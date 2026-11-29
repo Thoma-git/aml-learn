@@ -158,3 +158,8 @@ vite.config.ts.timestamp-*
 
 # Local-only reference material (never commit)
 /references/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

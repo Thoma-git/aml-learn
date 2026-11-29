@@ -1,0 +1,12 @@
+---
+id: "M3.10"
+title: "Bagging and random forests"
+kind: recap
+status: stub
+prereqs: ["M3.9", "M1.10"]
+stage:
+  primary: "5"
+  secondary: "2"
+contribution: "Bagging: bootstrap resamples make averaging possible with one dataset; random forests lower the floor by decorrelating trees"
+summary: "Bagging (bootstrap + aggregate) trains the same unstable learner on B resampled copies of the one training set and averages or votes; it lowers variance, not bias, and the overlap of the resamples leaves a variance floor that random forests push down by decorrelating the trees."
+---

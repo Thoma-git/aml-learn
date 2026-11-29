@@ -1,0 +1,12 @@
+---
+id: "M11.2"
+title: "Self-attention and cross-attention: the attention layer in matrix form"
+kind: recap
+status: stub
+prereqs: ["M11.1", "M0.4", "M10.1"]
+stage:
+  primary: "2"
+  secondary: "1"
+contribution: "One layer for any lengths: self-attention within a sentence, cross-attention between two sequences (sentence ↔ sentence, image ↔ prompt)"
+summary: "One attention layer turns the n rows of a sentence into n new rows at once. Queries, keys and values are linear maps of the rows, and the weight block S says who reads whom. If queries and keys/values come from the same sequence it is self-attention; if they come from two sequences it is cross-attention."
+---

@@ -1,0 +1,53 @@
+---
+import { STAGES, type StageId } from '../../data/stages';
+
+interface Ref {
+  id: string;
+  title: string;
+  url: string;
+  stage: StageId;
+}
+interface Props {
+  current: { stage: StageId };
+  prev?: Ref | undefined;
+  next?: Ref | undefined;
+}
+const { current, prev, next } = Astro.props;
+const stageName = (s: StageId) => (s === 'F' || s === 'O' ? STAGES[s].name.toLowerCase() : `stage ${s} (${STAGES[s].name.toLowerCase()})`);
+const changes = next && next.stage !== current.stage;
+---
+
+{
+  changes && next && (
+    <aside class={`stage-${next.stage} stage-line mt-10 rounded-lg border-l-4 bg-surface px-4 py-3 text-sm`} aria-label="Change of stage">
+      <p>
+        <span class="font-medium">Next we leave {stageName(current.stage)} for {stageName(next.stage)}:</span>
+        <span class="text-muted"> {STAGES[next.stage].question}</span>
+      </p>
+    </aside>
+  )
+}
+<nav aria-label="Previous and next unit" class="mt-6 grid gap-3 sm:grid-cols-2">
+  {
+    prev ? (
+      <a href={prev.url} class="rounded-lg border border-border px-4 py-3 no-underline hover:border-link">
+        <span class="block text-xs text-muted">← Previous</span>
+        <span class="text-text">
+          {prev.id} {prev.title}
+        </span>
+      </a>
+    ) : (
+      <span />
+    )
+  }
+  {
+    next && (
+      <a href={next.url} class="rounded-lg border border-border px-4 py-3 text-right no-underline hover:border-link">
+        <span class="block text-xs text-muted">Next on the recommended path →</span>
+        <span class="text-text">
+          {next.id} {next.title}
+        </span>
+      </a>
+    )
+  }
+</nav>

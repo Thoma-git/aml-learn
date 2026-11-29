@@ -1,0 +1,223 @@
+---
+import { layoutMap } from '../../lib/map-layout';
+import { downstream, isBlocking, isEntryPoint, upstream } from '../../lib/graph';
+import { moduleOf } from '../../lib/ids';
+import { unitUrl } from '../../lib/urls';
+import type { Unit } from '../../lib/units';
+
+interface Props {
+  units: Unit[];
+}
+const { units } = Astro.props;
+const graphNodes = units.map((u) => ({ id: u.data.id, prereqs: u.data.prereqs }));
+const layout = await layoutMap(graphNodes);
+const byId = new Map(units.map((u) => [u.data.id, u]));
+const foundationY = Math.min(...layout.nodes.filter((n) => n.foundation).map((n) => n.y));
+---
+
+<section id="map" aria-labelledby="map-title" class="scroll-mt-28">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 id="map-title" class="text-xl font-semibold">Course map</h2>
+      <p class="mt-1 max-w-2xl text-sm text-muted">
+        Units run left to right in the order they build on each other. Nothing is locked: hover or focus a unit to light up what it
+        builds on and what it leads to. <span class="whitespace-nowrap">⚑ = start here</span> (needs no other unit).
+      </p>
+    </div>
+    <div class="flex items-center gap-1" role="group" aria-label="Map view">
+      <button type="button" data-map-zoom="in" class="map-btn" aria-label="Zoom in">+</button>
+      <button type="button" data-map-zoom="out" class="map-btn" aria-label="Zoom out">−</button>
+      <button type="button" data-map-zoom="fit" class="map-btn px-2.5 text-sm" aria-label="Fit: show the whole map">Fit</button>
+    </div>
+  </div>
+  <p data-map-filter hidden class="mt-2 text-sm">
+    <span data-map-filter-text></span>
+    <button type="button" data-map-clear class="ml-2 underline">show all units</button>
+  </p>
+
+  <div
+    data-map
+    data-widget
+    data-width={layout.width}
+    data-height={layout.height}
+    class="relative mt-3 h-[72vh] min-h-[28rem] touch-none overflow-hidden rounded-lg border border-border bg-surface"
+  >
+    <svg class="block h-full w-full" role="group" aria-label="Course map: every unit and its prerequisites">
+      <defs>
+        <marker id="map-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="currentColor"></path>
+        </marker>
+      </defs>
+      <g data-map-content>
+        <g class="map-edges" fill="none">
+          {layout.edges.map((e) => <path d={e.d} data-from={e.from} data-to={e.to} class="map-edge" marker-end="url(#map-arrow)" />)}
+        </g>
+        <text x="24" y={foundationY - 12} class="map-caption">Foundations · refreshers you can open any time; they never block</text>
+        <g class="map-nodes">
+          {
+            layout.nodes.map((n) => {
+              const u = byId.get(n.id)!;
+              const d = u.data;
+              const entry = moduleOf(d.id) !== 'M0' && isEntryPoint({ id: d.id, prereqs: d.prereqs });
+              return (
+                <a
+                  href={unitUrl(d.id)}
+                  class={`map-node stage-${d.stage.primary}`}
+                  data-unit-id={d.id}
+                  data-module={moduleOf(d.id)}
+                  data-title={d.title}
+                  data-x={n.x}
+                  data-y={n.y}
+                  data-stage={d.stage.primary}
+                  data-stage2={d.stage.secondary ?? ''}
+                  data-up={upstream(d.id, graphNodes).join(' ')}
+                  data-down={downstream(d.id, graphNodes).join(' ')}
+                  data-blocking={d.prereqs.filter(isBlocking).join(' ')}
+                  data-entry={entry ? 'yes' : undefined}
+                >
+                  <g transform={`translate(${n.x},${n.y})`}>
+                  <title>{`${d.id} ${d.title}`}</title>
+                  <rect class="node-box" width={n.w} height={n.h} rx="7" />
+                  <foreignObject x="0" y="0" width={n.w} height={n.h}>
+                    <div class="node-label">
+                      <span class="node-id">
+                        {d.id}
+                        {entry && <span class="node-flag" aria-hidden="true">⚑</span>}
+                        <span class="node-status" aria-hidden="true" />
+                      </span>
+                      <span class="node-title">{d.title}</span>
+                    </div>
+                  </foreignObject>
+                  </g>
+                </a>
+              );
+            })
+          }
+        </g>
+      </g>
+    </svg>
+  </div>
+  <p data-map-caption aria-live="polite" class="mt-2 min-h-5 text-sm text-muted">
+    Drag to move, scroll or pinch to zoom. Zoom in to read the titles.
+  </p>
+</section>
+
+<style is:global>
+  .map-btn {
+    display: inline-flex;
+    min-width: 2rem;
+    height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .map-btn:hover {
+    border-color: var(--link);
+  }
+  .map-edge {
+    stroke: var(--border);
+    stroke-width: 1.4;
+    color: var(--border);
+    transition: opacity 0.2s, stroke 0.2s;
+  }
+  .map-caption {
+    fill: var(--text-muted);
+    font-size: 13px;
+  }
+  .map-node {
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .map-node .node-box {
+    fill: oklch(var(--stage-bg-l) var(--stage-bg-c) var(--sh));
+    stroke: oklch(var(--stage-line-l) var(--stage-line-c) var(--sh));
+    stroke-width: 1.2;
+    transition: stroke-width 0.15s;
+  }
+  /* prerequisites not yet marked understood: outlined, never locked */
+  .map-node[data-ready='no'] .node-box {
+    fill: var(--bg);
+    stroke-dasharray: 4 3;
+  }
+  /* semantic zoom: far away, show big IDs instead of titles */
+  [data-map].is-far .node-title {
+    display: none;
+  }
+  [data-map].is-far .node-label {
+    align-items: center;
+  }
+  [data-map].is-far .node-id {
+    font-size: 26px;
+    gap: 8px;
+  }
+  [data-map].is-far .node-status {
+    margin-left: 0;
+  }
+  .map-node:hover .node-box,
+  .map-node:focus-visible .node-box,
+  .map-node.is-focus .node-box {
+    stroke-width: 2.6;
+  }
+  .node-label {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 4px 9px;
+    font-family: var(--font-sans);
+    line-height: 1.2;
+    color: var(--text);
+  }
+  .node-id {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: oklch(var(--stage-fg-l) var(--stage-fg-c) var(--sh));
+  }
+  .node-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 11.5px;
+  }
+  .node-flag {
+    color: var(--c-truth);
+  }
+  .node-status {
+    margin-left: auto;
+  }
+  .map-node[data-status='understood'] .node-status::after {
+    content: '✓';
+    color: var(--c-truth);
+  }
+  .map-node[data-status='visited'] .node-status::after {
+    content: '•';
+    color: var(--text-muted);
+  }
+  [data-map].is-highlighting .map-node:not(.is-lit),
+  [data-map].is-filtering .map-node:not(.is-match) {
+    opacity: 0.22;
+  }
+  [data-map].is-highlighting .map-edge:not(.is-lit),
+  [data-map].is-filtering .map-edge {
+    opacity: 0.15;
+  }
+  .map-edge.is-lit {
+    stroke: var(--text-muted);
+    color: var(--text-muted);
+    stroke-width: 2;
+  }
+</style>
+
+<script>
+  import '../../scripts/course-map';
+</script>

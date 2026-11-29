@@ -1,0 +1,12 @@
+---
+id: "M10.5"
+title: "Activation functions and vanishing or exploding gradients"
+kind: recap
+status: stub
+prereqs: ["M10.3"]
+stage:
+  primary: "4"
+  secondary: "2"
+contribution: "The activation decides whether gradients reach the first layers (vanishing, exploding, dead units)"
+summary: "On its way back every layer multiplies the error signal by φ′ and by Wᵀ; saturating activations (sigmoid, tanh) shrink it layer by layer until the first layers barely learn, large weights can make it explode, and ReLU passes it unchanged through active units but not at all through inactive ones."
+---

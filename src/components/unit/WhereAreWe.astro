@@ -1,0 +1,29 @@
+---
+import { STAGES, type StageId } from '../../data/stages';
+
+interface Props {
+  primary: StageId;
+  secondary?: StageId | undefined;
+  contribution: string;
+}
+const { primary, secondary, contribution } = Astro.props;
+const s = STAGES[primary];
+const label = primary === 'F' || primary === 'O' ? s.name : `Stage ${primary} · ${s.name}`;
+---
+
+<aside class={`stage-${primary} stage-line rounded-lg border-l-4 bg-surface px-4 py-3 text-sm`} aria-label="Where are we?">
+  <p class="stage-fg font-semibold">{label}</p>
+  <p class="mt-0.5 text-muted">{s.question}</p>
+  <p class="mt-1.5">
+    <span class="font-medium">This unit:</span>
+    {contribution}
+    {
+      secondary && (
+        <span class="text-muted">
+          {' '}
+          (also touches {secondary === 'F' || secondary === 'O' ? STAGES[secondary].name.toLowerCase() : `stage ${secondary}, ${STAGES[secondary].name.toLowerCase()}`})
+        </span>
+      )
+    }
+  </p>
+</aside>

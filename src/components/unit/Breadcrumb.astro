@@ -1,0 +1,24 @@
+---
+import { STAGES, type StageId } from '../../data/stages';
+import { moduleUrl, url } from '../../lib/urls';
+
+interface Props {
+  stage: StageId;
+  moduleId: string;
+  moduleTitle: string;
+  unitId: string;
+  unitTitle: string;
+}
+const { stage, moduleId, moduleTitle, unitId, unitTitle } = Astro.props;
+const stageLabel = stage === 'F' || stage === 'O' ? STAGES[stage].name : `${stage}. ${STAGES[stage].name}`;
+---
+
+<nav aria-label="Breadcrumb" class="text-sm text-muted">
+  <ol class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+    <li><a class={`stage-${stage} stage-fg no-underline hover:underline`} href={`${url('')}?stage=${stage}#map`}>{stageLabel}</a></li>
+    <li aria-hidden="true">›</li>
+    <li><a class="text-muted no-underline hover:underline" href={moduleUrl(moduleId)}>{moduleId} {moduleTitle}</a></li>
+    <li aria-hidden="true">›</li>
+    <li aria-current="page" class="text-text">{unitId} {unitTitle}</li>
+  </ol>
+</nav>

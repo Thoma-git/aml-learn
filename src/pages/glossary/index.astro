@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import glossary from '../../data/glossary.json';
+import notation from '../../data/notation.json';
+import { unitUrl } from '../../lib/urls';
+import { unitById } from '../../lib/units';
+
+const known = await unitById();
+const terms = [...glossary].sort((a, b) => a.term.localeCompare(b.term, 'en'));
+for (const t of terms) for (const id of t.units) if (!known.has(id)) throw new Error(`glossary term "${t.term}" links unknown unit ${id}`);
+---
+
+<BaseLayout title="Glossary and notation" description="Short definitions of the course's terms and the symbols that mean different things in different units.">
+  <article data-pagefind-body>
+    <h1 class="text-3xl font-semibold tracking-tight">Glossary and notation</h1>
+    <p class="mt-2 max-w-2xl text-muted">
+      Short definitions with links to the units that explain them. The course reuses several symbols for different things; the
+      notation table lists them, and each unit shows the meaning that applies there.
+    </p>
+
+    <section class="mt-8" aria-labelledby="gl-title">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <h2 id="gl-title" class="text-xl font-semibold">Glossary</h2>
+        <label class="text-sm">
+          <span class="sr-only">Filter terms</span>
+          <input
+            data-gl-filter
+            type="search"
+            placeholder="Filter terms…"
+            class="w-64 rounded-md border border-border bg-surface px-3 py-1.5 text-sm"
+          />
+        </label>
+      </div>
+      <dl class="mt-4 divide-y divide-border rounded-lg border border-border" data-gl-list>
+        {
+          terms.map((t) => (
+            <div class="grid gap-1 px-4 py-3 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-4" data-gl-item={`${t.term} ${t.definition}`.toLowerCase()}>
+              <dt class="font-medium">{t.term}</dt>
+              <dd class="text-sm">
+                <span>{t.definition}</span>
+                {t.units.length > 0 && (
+                  <span class="ml-1 text-muted">
+                    ·{' '}
+                    {t.units.map((id, i) => (
+                      <>
+                        {i > 0 && ', '}
+                        <a href={unitUrl(id)}>{id}</a>
+                      </>
+                    ))}
+                  </span>
+                )}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p data-gl-empty hidden class="mt-3 text-sm text-muted">No term matches.</p>
+    </section>
+
+    <section class="mt-12" aria-labelledby="nt-title">
+      <h2 id="nt-title" class="text-xl font-semibold">Symbols with several meanings</h2>
+      <table class="mt-4 w-full border-collapse text-sm">
+        <thead>
+          <tr class="border-b border-border text-left">
+            <th scope="col" class="w-24 py-2 pr-4 font-medium">Symbol</th>
+            <th scope="col" class="py-2 font-medium">Meanings (unit)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            notation.map((n) => (
+              <tr class="border-b border-border align-top">
+                <td class="py-2 pr-4 font-serif text-base">{n.symbol}</td>
+                <td class="py-2">{n.meanings}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </section>
+  </article>
+</BaseLayout>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const input = document.querySelector<HTMLInputElement>('[data-gl-filter]');
+    if (!input) return;
+    const items = [...document.querySelectorAll<HTMLElement>('[data-gl-item]')];
+    const empty = document.querySelector<HTMLElement>('[data-gl-empty]')!;
+    input.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      for (const it of items) {
+        const hit = !q || it.dataset.glItem!.includes(q);
+        it.hidden = !hit;
+        if (hit) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  });
+</script>

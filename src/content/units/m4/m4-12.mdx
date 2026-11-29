@@ -1,0 +1,12 @@
+---
+id: "M4.12"
+title: "Sequential GP updates and information gain"
+kind: recap
+status: stub
+prereqs: ["M4.9", "M0.3"]
+stage:
+  primary: "4"
+  secondary: "5"
+contribution: "Recap: update the GP one evaluation at a time (rank-one) and choose the next evaluation by information gain"
+summary: "In Bayesian optimisation the GP is refined after every evaluation. Each observation is a rank-one update: the mean moves by the posterior covariance with the new input times the surprise, the variance shrinks whatever value is observed, and the information an evaluation brings, ½ log(1 + σ²_{t−1}(x_t)/σ_n²), says where to evaluate next."
+---

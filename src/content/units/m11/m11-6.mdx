@@ -1,0 +1,11 @@
+---
+id: "M11.6"
+title: "Writing text: the cost of generation and the key–value cache"
+kind: recap
+status: stub
+prereqs: ["M11.5", "M11.3"]
+stage:
+  primary: "4"
+contribution: "Cost of writing text: recompute O(L(n³d + n²d²)) vs KV cache O(L(n²d + nd²)) with 2Lnd numbers stored"
+summary: "A language model writes one word at a time. Recomputing all rows for every new word costs O(L(n³d + n²d²)) multiplications. Storing every block's keys and values (the KV cache) cuts this to O(L(n²d + nd²)), at a memory cost of 2Lnd numbers."
+---

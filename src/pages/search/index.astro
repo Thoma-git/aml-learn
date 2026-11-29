@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Search from 'astro-pagefind/components/Search.astro';
+---
+
+<BaseLayout title="Search" description="Search every unit, module and glossary entry.">
+  <h1 class="text-3xl font-semibold tracking-tight">Search</h1>
+  <p class="mt-2 text-muted">Searches unit titles, summaries, module pages and the glossary. The index is built with the site and runs entirely in your browser.</p>
+  <div class="mt-6 max-w-2xl" data-widget>
+    <Search />
+  </div>
+</BaseLayout>

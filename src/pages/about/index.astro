@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProgressIO from '../../components/ProgressIO.svelte';
+---
+
+<BaseLayout title="About" description="What this site is, what it is not, and how it handles your data.">
+  <article class="prose">
+    <h1 class="font-sans text-3xl font-semibold tracking-tight">About AML Learn</h1>
+
+    <p>
+      AML Learn is an unofficial study aid for the Advanced Machine Learning course (ETH Zurich, HS 2026). It is not affiliated with or
+      endorsed by ETH Zurich or the course's lecturers.
+    </p>
+    <p>
+      The explanations are our own summaries for study purposes; all rights to the original course material remain with its authors.
+      Every figure is drawn by this site's code. Parts that go beyond the course are marked as supplementary. Where course material
+      contains an error, the unit shows the corrected statement with a note.
+    </p>
+
+    <h2>How it works</h2>
+    <p>
+      Each unit covers one idea at several depths: a short summary, the intuition with an interactive figure, the formal statement,
+      the derivation step by step, worked examples and connections to other units. Nothing is locked and nothing is graded – the
+      course map shows what builds on what, so you can start anywhere.
+    </p>
+
+    <h2>Your data</h2>
+    <p>
+      Your progress (units you visited or marked as understood), the theme and the depth setting are stored only in this browser's local
+      storage. There are no accounts, no cookies, no analytics and no requests to third parties: everything, fonts included, is served
+      from this site. To move your progress to another device, export it here and import the file there.
+    </p>
+    <div class="not-prose my-4 rounded-lg border border-border bg-surface p-4 font-sans">
+      <ProgressIO client:visible />
+    </div>
+
+    <h2>Open source</h2>
+    <p>
+      The code is MIT-licensed and builds on open-source software: Astro, Svelte, KaTeX, D3, ELK, nanostores, Tailwind CSS and
+      Pagefind; the fonts Inter and Source Serif 4 are licensed under the SIL Open Font License.
+    </p>
+  </article>
+</BaseLayout>
