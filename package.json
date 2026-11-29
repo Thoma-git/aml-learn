@@ -1,0 +1,56 @@
+{
+  "name": "aml-learn",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive study aid for the Advanced Machine Learning course (unofficial)",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "budget": "node scripts/check-budget.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/mdx": "8.1.6",
+    "@astrojs/svelte": "9.1.6",
+    "@floating-ui/dom": "1.8.0",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/source-serif-4": "5.3.1",
+    "@nanostores/persistent": "1.3.5",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.4.13",
+    "astro-pagefind": "2.0.1",
+    "d3-interpolate": "3.0.2",
+    "d3-selection": "3.0.1",
+    "d3-zoom": "3.0.1",
+    "katex": "0.19.1",
+    "nanostores": "1.5.5",
+    "pagefind": "1.6.0",
+    "rehype-katex": "7.0.1",
+    "remark-math": "6.0.0",
+    "svelte": "5.59.2",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@types/d3-interpolate": "3.0.4",
+    "@types/d3-selection": "3.0.13",
+    "@types/d3-zoom": "3.0.9",
+    "@types/node": "24.19.4",
+    "elkjs": "0.12.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  }
+}

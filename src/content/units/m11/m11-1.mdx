@@ -1,0 +1,12 @@
+---
+id: "M11.1"
+title: "Attention as a soft lookup: scores, softmax weights, copy vs average"
+kind: recap
+status: stub
+prereqs: ["M0.4", "M1.4", "M10.2"]
+stage:
+  primary: "2"
+  secondary: "1"
+contribution: "A word's new row as a softmax-weighted average of value rows: content-based lookup; the query scale moves it from averaging to copying"
+summary: "A word updates its row by reading other words. It scores each word by the inner product of its query with that word's key, turns the scores into weights with a softmax and outputs the weighted average of the words' values. Sharp scores copy one word; flat scores average many."
+---

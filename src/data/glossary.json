@@ -1,0 +1,721 @@
+[
+ {
+  "term": "---",
+  "definition": "---",
+  "units": []
+ },
+ {
+  "term": "Expected risk",
+  "definition": "Average loss on new data from the true distribution",
+  "units": [
+   "M1.10"
+  ]
+ },
+ {
+  "term": "Empirical risk / ERM",
+  "definition": "Average training loss; choose f minimising it",
+  "units": [
+   "M1.10"
+  ]
+ },
+ {
+  "term": "Gibbs posterior",
+  "definition": "P(h ∣ X) ∝ exp(−βR(X, h))",
+  "units": [
+   "M1.4",
+   "M6.5"
+  ]
+ },
+ {
+  "term": "Posterior agreement",
+  "definition": "log Σ_h P(h ∣ X′) P(h ∣ X″): overlap of posteriors from two datasets",
+  "units": [
+   "M1.5"
+  ]
+ },
+ {
+  "term": "Scale types",
+  "definition": "nominal, ordinal, interval, ratio, absolute; defined by admissible transformations",
+  "units": [
+   "M1.9"
+  ]
+ },
+ {
+  "term": "MLE",
+  "definition": "Parameter maximising the likelihood",
+  "units": [
+   "M2.4"
+  ]
+ },
+ {
+  "term": "Fisher information",
+  "definition": "Variance of the score; curvature of the log-likelihood",
+  "units": [
+   "M2.6"
+  ]
+ },
+ {
+  "term": "Rao–Cramér bound (Cramér–Rao in the exercises)",
+  "definition": "Variance of any unbiased estimator ≥ 1/I",
+  "units": [
+   "M2.7"
+  ]
+ },
+ {
+  "term": "James–Stein estimator",
+  "definition": "Shrinkage estimator beating MLE in d ≥ 3",
+  "units": [
+   "M2.9"
+  ]
+ },
+ {
+  "term": "Bias–variance decomposition",
+  "definition": "Error = bias² + variance + noise",
+  "units": [
+   "M3.4"
+  ]
+ },
+ {
+  "term": "Ridge / LASSO",
+  "definition": "L2 / L1 penalised least squares; Gaussian / Laplace priors",
+  "units": [
+   "M3.6",
+   "M3.7"
+  ]
+ },
+ {
+  "term": "Kernel trick",
+  "definition": "Replace inner products of features by kernel evaluations",
+  "units": [
+   "M4.4"
+  ]
+ },
+ {
+  "term": "Gram matrix",
+  "definition": "K_ij = k(x_i, x_j); PSD for a valid kernel",
+  "units": [
+   "M4.7"
+  ]
+ },
+ {
+  "term": "Random Fourier features",
+  "definition": "Monte-Carlo feature map approximating a shift-invariant kernel (Bochner)",
+  "units": [
+   "M4.5"
+  ]
+ },
+ {
+  "term": "Gaussian process",
+  "definition": "Distribution over functions; any finite set of outputs jointly Gaussian with kernel covariance",
+  "units": [
+   "M4.8"
+  ]
+ },
+ {
+  "term": "Lagrangian, KKT",
+  "definition": "f + Σλg + Σαh; stationarity, feasibility, α ≥ 0, complementary slackness",
+  "units": [
+   "M5.2"
+  ]
+ },
+ {
+  "term": "Weak / strong duality",
+  "definition": "Dual optimum ≤ / = primal optimum",
+  "units": [
+   "M5.3",
+   "M5.4"
+  ]
+ },
+ {
+  "term": "Slater's condition",
+  "definition": "Existence of a strictly feasible point; implies strong duality",
+  "units": [
+   "M5.4"
+  ]
+ },
+ {
+  "term": "Support vector",
+  "definition": "Training point with α_i > 0, on the margin (or violating it, soft margin)",
+  "units": [
+   "M5.6"
+  ]
+ },
+ {
+  "term": "Entropy",
+  "definition": "Expected surprise −Σ p log p",
+  "units": [
+   "M6.1"
+  ]
+ },
+ {
+  "term": "Maximum entropy principle",
+  "definition": "Least committal distribution matching given expectations",
+  "units": [
+   "M6.3"
+  ]
+ },
+ {
+  "term": "Shortcut learning",
+  "definition": "Using a non-causal feature correlated with the label in training",
+  "units": [
+   "M7.2"
+  ]
+ },
+ {
+  "term": "Domain shift",
+  "definition": "p_test ≠ p_train",
+  "units": [
+   "M7.2"
+  ]
+ },
+ {
+  "term": "Counterfactual invariance",
+  "definition": "f(X(w)) = f(X(w')) for all w, w'",
+  "units": [
+   "M7.3"
+  ]
+ },
+ {
+  "term": "Confounder / collider",
+  "definition": "Common cause / common effect of two variables",
+  "units": [
+   "M7.4"
+  ]
+ },
+ {
+  "term": "d-separation",
+  "definition": "Graphical criterion for conditional independence",
+  "units": [
+   "M7.5"
+  ]
+ },
+ {
+  "term": "MMD",
+  "definition": "Largest mean gap over an RKHS unit ball = ‖μ_p − μ_q‖",
+  "units": [
+   "M7.7"
+  ]
+ },
+ {
+  "term": "Consistency",
+  "definition": "θ̂ₙ → θ in probability as n → ∞",
+  "units": [
+   "M2.5"
+  ]
+ },
+ {
+  "term": "Efficiency",
+  "definition": "An unbiased estimator attaining the Rao–Cramér bound",
+  "units": [
+   "M2.7"
+  ]
+ },
+ {
+  "term": "Conjugate prior",
+  "definition": "A prior whose posterior stays in the same family (Gamma for Poisson, Gaussian for Gaussian)",
+  "units": [
+   "M2.2"
+  ]
+ },
+ {
+  "term": "BLUE / Gauss–Markov",
+  "definition": "OLSE has the smallest variance among linear unbiased estimators",
+  "units": [
+   "M3.3"
+  ]
+ },
+ {
+  "term": "Condition number",
+  "definition": "Largest over smallest eigenvalue; how strongly a linear solve amplifies errors",
+  "units": [
+   "M3.6"
+  ]
+ },
+ {
+  "term": "Logistic regression / cross-entropy",
+  "definition": "P(y = 1 ∣ x) = σ(wᵀx); loss = negative Bernoulli log-likelihood",
+  "units": [
+   "M2.10"
+  ]
+ },
+ {
+  "term": "PCA",
+  "definition": "Projection onto the top eigenvectors of the covariance: maximal variance = minimal reconstruction error",
+  "units": [
+   "M1.14"
+  ]
+ },
+ {
+  "term": "Responsibility, EM",
+  "definition": "Posterior probability that a mixture component generated a point; alternate E- and M-steps",
+  "units": [
+   "M2.11"
+  ]
+ },
+ {
+  "term": "Lengthscale, signal variance",
+  "definition": "ℓ: distance over which f-values decorrelate; σ_f²: prior variance k(x, x), the far-field band width",
+  "units": [
+   "M4.10"
+  ]
+ },
+ {
+  "term": "Evidence (log marginal likelihood)",
+  "definition": "log p(y ∣ X, θ) = −½yᵀC⁻¹y − ½ log det C − (n/2) log 2π; data fit against complexity",
+  "units": [
+   "M4.10"
+  ]
+ },
+ {
+  "term": "Rank-one update",
+  "definition": "Posterior after one more observation: mean and covariance change along k_{t−1}(·, x_t)",
+  "units": [
+   "M4.12"
+  ]
+ },
+ {
+  "term": "Information gain",
+  "definition": "Mutual information I(y_A; f) = ½ log det(I + σ_n⁻²K_A) between measurements and f",
+  "units": [
+   "M4.12"
+  ]
+ },
+ {
+  "term": "Uncertainty sampling",
+  "definition": "Evaluate where the posterior variance is largest; maximises information, ignores the mean",
+  "units": [
+   "M4.12",
+   "M4.11"
+  ]
+ },
+ {
+  "term": "Mean embedding",
+  "definition": "μ_p = E_p[φ(X)]; MMD = ‖μ_p − μ_q‖",
+  "units": [
+   "M7.7"
+  ]
+ },
+ {
+  "term": "Witness function",
+  "definition": "The test function attaining the MMD, ∝ E_p[k(X, ·)] − E_q[k(Y, ·)]",
+  "units": [
+   "M7.7"
+  ]
+ },
+ {
+  "term": "Universal kernel",
+  "definition": "Kernel whose RKHS is dense in the continuous functions; MMD = 0 iff p = q (Gaussian kernel)",
+  "units": [
+   "M7.7"
+  ]
+ },
+ {
+  "term": "Selection bias",
+  "definition": "Data filtered on a common effect S of W and Y; observing S = 1 opens a W–Y path",
+  "units": [
+   "M7.4"
+  ]
+ },
+ {
+  "term": "Convex function (first-/second-order test)",
+  "definition": "f(y) ≥ f(x) + ∇f(x)ᵀ(y − x) for all x, y; for twice differentiable f, ∇²f ⪰ 0",
+  "units": [
+   "M0.5"
+  ]
+ },
+ {
+  "term": "Dual function",
+  "definition": "θ(λ, α) = inf_w L(λ, α, w); always concave; every value with α ≥ 0 is a lower bound on p*",
+  "units": [
+   "M5.3"
+  ]
+ },
+ {
+  "term": "Duality gap",
+  "definition": "p* − d* ≥ 0; zero under strong duality",
+  "units": [
+   "M5.3",
+   "M5.4"
+  ]
+ },
+ {
+  "term": "Complementary slackness",
+  "definition": "αⱼ*hⱼ(w*) = 0: a slack constraint has price zero, a positive price means the constraint is tight",
+  "units": [
+   "M5.4"
+  ]
+ },
+ {
+  "term": "KKT theorem",
+  "definition": "For a convex problem with Slater: w* optimal ⇔ stationarity, primal feasibility, dual feasibility, complementary slackness",
+  "units": [
+   "M5.2",
+   "M5.4"
+  ]
+ },
+ {
+  "term": "Multiplier as price (envelope theorem)",
+  "definition": "Relaxing gᵢ = 0 to gᵢ = ε changes the optimal value at rate −λᵢ",
+  "units": [
+   "M5.2"
+  ]
+ },
+ {
+  "term": "Hinge loss",
+  "definition": "max(0, 1 − y f(x)); the optimal slack of the soft-margin SVM",
+  "units": [
+   "M5.7"
+  ]
+ },
+ {
+  "term": "Margin error",
+  "definition": "Training point with ξᵢ > 0: inside the margin or misclassified",
+  "units": [
+   "M5.7",
+   "M5.10"
+  ]
+ },
+ {
+  "term": "ν-SVM",
+  "definition": "Soft-margin SVM whose parameter ν bounds the fraction of margin errors from above and of support vectors from below",
+  "units": [
+   "M5.10"
+  ]
+ },
+ {
+  "term": "Convex hull",
+  "definition": "All convex combinations of a point set; the SVM margin equals the distance between the two classes' hulls",
+  "units": []
+ },
+ {
+  "term": "Linear program (LP)",
+  "definition": "Linear objective with affine constraints; its dual is again an LP",
+  "units": []
+ },
+ {
+  "term": "Ensemble (average estimator)",
+  "definition": "Average or vote of B models; keeps the bias, lowers the variance down to ρσ²",
+  "units": [
+   "M3.9"
+  ]
+ },
+ {
+  "term": "Bootstrap sample",
+  "definition": "n draws with replacement from the n training points; ≈ 63 % distinct, ≈ 37 % out-of-bag",
+  "units": [
+   "M3.10"
+  ]
+ },
+ {
+  "term": "Bagging",
+  "definition": "Bootstrap + aggregate: average or majority vote of models trained on bootstrap samples",
+  "units": [
+   "M3.10"
+  ]
+ },
+ {
+  "term": "Random forest",
+  "definition": "Bagged deep trees that consider a random feature subset at each split (lower ρ)",
+  "units": [
+   "M3.10"
+  ]
+ },
+ {
+  "term": "Boosting, AdaBoost",
+  "definition": "Weak learners fitted in sequence on reweighted data and combined as sign(Σ αᵦcᵦ); lowers bias",
+  "units": [
+   "M3.11"
+  ]
+ },
+ {
+  "term": "Weak learner",
+  "definition": "Classifier only slightly better than chance (εᵦ < ½), e.g. a decision stump",
+  "units": [
+   "M3.11"
+  ]
+ },
+ {
+  "term": "Exponential loss",
+  "definition": "e^{−yF(x)}; equals AdaBoost's example weight up to normalisation; unbounded for negative margins",
+  "units": [
+   "M3.11"
+  ]
+ },
+ {
+  "term": "Feed-forward network",
+  "definition": "zᵢ = φᵢ(Wᵢzᵢ₋₁ + bᵢ), i = 1, …, L; output f(x ∣ θ) = z_L",
+  "units": [
+   "M10.1"
+  ]
+ },
+ {
+  "term": "Activation function",
+  "definition": "Element-wise non-linearity φ: sigmoid, tanh, ReLU, leaky ReLU, ELU",
+  "units": [
+   "M10.1",
+   "M10.5"
+  ]
+ },
+ {
+  "term": "Softmax",
+  "definition": "pₖ = e^{αₖ}/Σₘ e^{αₘ}; with cross-entropy the error signal is p − y",
+  "units": [
+   "M10.2",
+   "M11.1"
+  ]
+ },
+ {
+  "term": "Backpropagation, error signal",
+  "definition": "δᵢ = ∂ℒ/∂αᵢ = φ′ᵢ(αᵢ) ⊙ (Wᵢ₊₁ᵀδᵢ₊₁); ∂ℒ/∂Wᵢ = δᵢzᵢ₋₁ᵀ",
+  "units": [
+   "M10.3"
+  ]
+ },
+ {
+  "term": "Learning rate",
+  "definition": "Step size η in θ ← θ − η∇ℒ",
+  "units": [
+   "M10.4"
+  ]
+ },
+ {
+  "term": "Simulated annealing",
+  "definition": "Also accept uphill steps with probability e^{−Δℒ/T}, lowering T over time",
+  "units": [
+   "M10.4"
+  ]
+ },
+ {
+  "term": "Vanishing / exploding gradients",
+  "definition": "Backward products of per-layer factors below / above 1 shrink / grow exponentially with depth",
+  "units": [
+   "M10.5"
+  ]
+ },
+ {
+  "term": "Dead ReLU",
+  "definition": "ReLU unit inactive on every training example; receives zero gradient forever",
+  "units": [
+   "M10.5"
+  ]
+ },
+ {
+  "term": "Residual connection",
+  "definition": "zᵢ = zᵢ₋₁ + gᵢ(zᵢ₋₁); layer Jacobian I + Jᵢ, a sum over 2^L paths",
+  "units": [
+   "M10.6"
+  ]
+ },
+ {
+  "term": "Attention (soft lookup)",
+  "definition": "o = Σⱼ sⱼvⱼ with sⱼ = softmax of qkⱼᵀ/√d_k: values averaged by how well their keys match the query",
+  "units": [
+   "M11.1"
+  ]
+ },
+ {
+  "term": "Query, key, value",
+  "definition": "The three linear maps EW_Q, EW_K, EW_V of the rows: what a word looks for, what it can be found by, what it passes on",
+  "units": [
+   "M11.1",
+   "M11.2"
+  ]
+ },
+ {
+  "term": "Self-/cross-attention",
+  "definition": "Queries and keys/values from the same sequence / from two sequences (e.g. target and source sentence, image and prompt)",
+  "units": [
+   "M11.2"
+  ]
+ },
+ {
+  "term": "Multi-head attention",
+  "definition": "h heads of width d/h side by side, mixed by W_O; 4d² weights for any h",
+  "units": [
+   "M11.3"
+  ]
+ },
+ {
+  "term": "Positional encoding",
+  "definition": "Rows pᵢ added to the word rows so that attention sees order; sinusoidal: sin/cos at ωⱼ = 10000^{−2j/d}",
+  "units": [
+   "M11.4"
+  ]
+ },
+ {
+  "term": "Permutation equivariance",
+  "definition": "Attn(ΠE) = Π Attn(E): reordering the input rows reorders the output rows",
+  "units": [
+   "M11.4"
+  ]
+ },
+ {
+  "term": "Causal (masked) attention",
+  "definition": "Scores of later words set to −∞: row i reads only words 1, …, i",
+  "units": [
+   "M11.5"
+  ]
+ },
+ {
+  "term": "Transformer block",
+  "definition": "(Masked) multi-head attention and a row-wise feed-forward network, each with a residual connection",
+  "units": [
+   "M11.5"
+  ]
+ },
+ {
+  "term": "Language model",
+  "definition": "Predicts each next word from the words before it; trained on all positions in one pass",
+  "units": [
+   "M11.5"
+  ]
+ },
+ {
+  "term": "KV cache",
+  "definition": "Stored keys and values of all earlier rows; writing n words costs O(L(n²d + nd²)) at 2Lnd numbers of memory",
+  "units": [
+   "M11.6"
+  ]
+ },
+ {
+  "term": "PAC learning",
+  "definition": "With probability ≥ 1 − δ the learned hypothesis has error ≤ ε, for every distribution, from polynomially many samples",
+  "units": [
+   "M8.3"
+  ]
+ },
+ {
+  "term": "Error parameter ε, confidence δ",
+  "definition": "Accuracy demanded and failure probability allowed in a PAC guarantee",
+  "units": [
+   "M8.3"
+  ]
+ },
+ {
+  "term": "Instance space, concept, concept class",
+  "definition": "𝒳; a subset c ⊆ 𝒳 (a 0/1 labelling rule); the set 𝒞 of concepts to be learned",
+  "units": [
+   "M8.1"
+  ]
+ },
+ {
+  "term": "Hypothesis class",
+  "definition": "The set ℋ the learner picks its output from; may differ from 𝒞",
+  "units": [
+   "M8.1",
+   "M1.2"
+  ]
+ },
+ {
+  "term": "Generalization error (0/1)",
+  "definition": "𝓡(ĉ) = P(ĉ(X) ≠ c(X)), or P(ĉ(x) ≠ y) with noisy labels; not computable by the learner",
+  "units": [
+   "M8.2",
+   "M8.7"
+  ]
+ },
+ {
+  "term": "Empirical error",
+  "definition": "Fraction of training points misclassified; unbiased only for a hypothesis fixed in advance",
+  "units": [
+   "M8.2"
+  ]
+ },
+ {
+  "term": "Consistent hypothesis",
+  "definition": "A hypothesis with zero training error",
+  "units": [
+   "M8.4",
+   "M8.6"
+  ]
+ },
+ {
+  "term": "Sample complexity",
+  "definition": "Samples sufficient for an (ε, δ) guarantee, e.g. (4/ε) ln(4/δ) for rectangles, (1/ε)(ln∣ℋ∣ + ln(1/δ)) for finite classes",
+  "units": [
+   "M8.4",
+   "M8.6"
+  ]
+ },
+ {
+  "term": "Efficient PAC learning",
+  "definition": "PAC learning in time polynomial in 1/ε and 1/δ",
+  "units": [
+   "M8.3",
+   "M8.8"
+  ]
+ },
+ {
+  "term": "Union bound",
+  "definition": "P(A₁ ∪ … ∪ Aₖ) ≤ P(A₁) + … + P(Aₖ)",
+  "units": [
+   "M8.4",
+   "M8.6",
+   "M8.9"
+  ]
+ },
+ {
+  "term": "Hoeffding's inequality",
+  "definition": "P(∣Z̄ − 𝔼Z∣ > t) ≤ 2e^{−2nt²} for i.i.d. Zᵢ ∈ [0, 1]",
+  "units": [
+   "M8.9"
+  ]
+ },
+ {
+  "term": "Universal concept class",
+  "definition": "All subsets of an infinite instance space; not PAC learnable",
+  "units": [
+   "M8.5"
+  ]
+ },
+ {
+  "term": "Bayes error, Bayes classifier",
+  "definition": "Smallest achievable error 𝓡*; c^Bayes(x) = argmax_y P(y ∣ x) attains it",
+  "units": [
+   "M8.7"
+  ]
+ },
+ {
+  "term": "Approximation vs estimation error",
+  "definition": "inf_𝒞 𝓡 − 𝓡* (class too small) vs 𝓡(ĉ) − inf_𝒞 𝓡 (too few data)",
+  "units": [
+   "M8.7"
+  ]
+ },
+ {
+  "term": "Agnostic (general) PAC learning",
+  "definition": "PAC guarantee on the excess risk 𝓡(ĉ) − inf_𝒞 𝓡 for any distribution on 𝒳 × {0, 1}",
+  "units": [
+   "M8.8"
+  ]
+ },
+ {
+  "term": "Shattering",
+  "definition": "A class realises every labelling of a point set",
+  "units": [
+   "M8.10"
+  ]
+ },
+ {
+  "term": "VC dimension",
+  "definition": "Size of the largest shattered set; finite ⇔ PAC learnable",
+  "units": [
+   "M8.10",
+   "M8.11"
+  ]
+ },
+ {
+  "term": "Weak / strong learner",
+  "definition": "Error ≤ 1/2 − γ vs arbitrarily small error, each with high probability",
+  "units": [
+   "M8.12"
+  ]
+ },
+ {
+  "term": "Free energy",
+  "definition": "F(X) = −(1/β) log Σ_θ exp(−βR(θ, X)); P(θ ∣ X) = exp(−β(R(θ, X) − F(X)))",
+  "units": [
+   "M1.4"
+  ]
+ }
+]

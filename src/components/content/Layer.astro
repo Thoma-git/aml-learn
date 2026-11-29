@@ -1,0 +1,32 @@
+---
+/**
+ * One depth layer of a unit. Which layers start open is set by the depth switch
+ * (Intuition / Standard / Everything) and applied by src/scripts/depth.ts.
+ */
+export type LayerKind = 'L1' | 'L2' | 'recipe' | 'L3' | 'examples' | 'insights' | 'L4';
+interface Props {
+  kind: LayerKind;
+  title?: string;
+}
+const DEFAULT_TITLES: Record<LayerKind, string> = {
+  L1: 'Intuition',
+  L2: 'Formal',
+  recipe: 'Recipe',
+  L3: 'Derivation',
+  examples: 'Worked examples',
+  insights: 'Key insights',
+  L4: 'Connections',
+};
+const { kind, title = DEFAULT_TITLES[kind] } = Astro.props;
+---
+
+<details class="layer group mt-6 rounded-lg border border-border bg-bg open:bg-bg" data-layer={kind} open>
+  <summary class="flex cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2.5 font-semibold select-none hover:bg-surface">
+    <span aria-hidden="true" class="inline-block text-muted transition-transform group-open:rotate-90">▸</span>
+    <span>{title}</span>
+    <span class="ml-auto text-xs font-normal text-muted">{kind.startsWith('L') ? kind : ''}</span>
+  </summary>
+  <div class="prose px-4 pb-4">
+    <slot />
+  </div>
+</details>

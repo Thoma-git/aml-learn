@@ -1,0 +1,12 @@
+---
+/** Numbered steps for solving the unit's typical problem; rendered after L2. */
+interface Props {
+  title?: string;
+}
+const { title = 'Recipe' } = Astro.props;
+---
+
+<section class="not-prose my-4 rounded-lg border border-border bg-surface-2/60 p-4 font-sans" aria-label={title}>
+  <h4 class="font-semibold">{title}</h4>
+  <div class="prose mt-2 max-w-none text-[1rem] [&_ol]:mt-1"><slot /></div>
+</section>

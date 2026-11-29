@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { allUnits } from '../../lib/units';
+import { isBlocking, isEntryPoint } from '../../lib/graph';
+import { moduleOf, moduleSlug } from '../../lib/ids';
+import { moduleUrl, unitUrl } from '../../lib/urls';
+import { MODULES, type Module } from '../../data/modules';
+import { STAGES, PIPELINE, type StageId } from '../../data/stages';
+
+export async function getStaticPaths() {
+  const units = await allUnits();
+  return MODULES.filter((m) => units.some((u) => moduleOf(u.data.id) === m.id)).map((m) => ({
+    params: { module: moduleSlug(m.id) },
+    props: { mod: m },
+  }));
+}
+
+const { mod } = Astro.props as { mod: Module };
+const all = await allUnits();
+const units = all.filter((u) => moduleOf(u.data.id) === mod.id);
+const touched = new Set<StageId>();
+for (const u of units) {
+  touched.add(u.data.stage.primary);
+  if (u.data.stage.secondary) touched.add(u.data.stage.secondary);
+}
+const stageList = (['F', ...PIPELINE, 'O'] as StageId[]).filter((s) => touched.has(s));
+const present = MODULES.filter((m) => all.some((u) => moduleOf(u.data.id) === m.id));
+const i = present.findIndex((m) => m.id === mod.id);
+const prevMod = present[i - 1];
+const nextMod = present[i + 1];
+---
+
+<BaseLayout title={`${mod.id} ${mod.title}`} description={mod.intro}>
+  <article data-pagefind-body>
+    <p class="font-mono text-sm text-muted">Module {mod.id}</p>
+    <h1 class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{mod.title}</h1>
+    <p class="prose mt-3 text-lg">{mod.intro}</p>
+    {mod.hook && <p class="prose mt-2 text-muted italic">{mod.hook}</p>}
+
+    <div class="mt-5 flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-muted">Pipeline stages in this module:</span>
+      {
+        stageList.map((s) => (
+          <span class={`stage-${s} stage-bg stage-fg rounded-full px-2.5 py-0.5`}>
+            {s === 'F' || s === 'O' ? STAGES[s].name : `${s} ${STAGES[s].name}`}
+          </span>
+        ))
+      }
+    </div>
+
+    <ol class="mt-8 divide-y divide-border rounded-lg border border-border">
+      {
+        units.map((u) => {
+          const d = u.data;
+          const entry = isEntryPoint({ id: d.id, prereqs: d.prereqs });
+          return (
+            <li data-unit-id={d.id} data-blocking={d.prereqs.filter(isBlocking).join(' ')} class="module-unit">
+              <a href={unitUrl(d.id)} class="flex gap-4 px-4 py-3 no-underline hover:bg-surface">
+                <span class={`stage-${d.stage.primary} stage-fg w-14 shrink-0 font-mono text-sm font-semibold`}>{d.id}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block font-medium text-text">
+                    {d.title}
+                    {d.kind === 'recap' && <span class="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-normal text-muted">recap</span>}
+                    {d.kind === 'refresher' && <span class="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-normal text-muted">refresher</span>}
+                    {entry && <span class="ml-2 text-xs font-normal text-c-truth">⚑ start here</span>}
+                  </span>
+                  <span class="mt-0.5 block text-sm text-muted">{d.summary}</span>
+                </span>
+                <span class="unit-status w-5 shrink-0 text-right" aria-hidden="true" />
+              </a>
+            </li>
+          );
+        })
+      }
+    </ol>
+
+    <nav aria-label="Other modules" class="mt-8 flex justify-between gap-3 text-sm">
+      {prevMod ? <a href={moduleUrl(prevMod.id)}>← {prevMod.id} {prevMod.title}</a> : <span />}
+      {nextMod && <a href={moduleUrl(nextMod.id)}>{nextMod.id} {nextMod.title} →</a>}
+    </nav>
+  </article>
+</BaseLayout>
+
+<style is:global>
+  .module-unit[data-status='understood'] .unit-status::after {
+    content: '✓';
+    color: var(--c-truth);
+  }
+  .module-unit[data-status='visited'] .unit-status::after {
+    content: '•';
+    color: var(--text-muted);
+  }
+</style>
+
+<script>
+  import '../../scripts/status';
+</script>

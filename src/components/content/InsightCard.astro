@@ -1,0 +1,21 @@
+---
+/** Key-insight card: the question as a heading, the answer and reasoning visible – never a quiz. */
+interface Props {
+  question: string;
+}
+const { question } = Astro.props;
+const hasTrap = Astro.slots.has('trap');
+---
+
+<article class="not-prose my-4 rounded-lg border border-border bg-surface p-4 font-sans">
+  <h4 class="font-semibold">{question}</h4>
+  <div class="prose mt-2 max-w-none text-[1rem]"><slot /></div>
+  {
+    hasTrap && (
+      <p class="mt-3 border-t border-border pt-2 text-sm text-muted">
+        <span class="font-medium text-text">Tempting but wrong: </span>
+        <slot name="trap" />
+      </p>
+    )
+  }
+</article>

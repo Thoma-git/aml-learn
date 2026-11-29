@@ -1,0 +1,12 @@
+---
+id: "M11.7"
+title: "What soft attention cannot count"
+kind: recap
+status: stub
+prereqs: ["M11.1", "M11.5", "M2.10"]
+stage:
+  primary: "2"
+  secondary: "5"
+contribution: "A limit of the hypothesis class: with bounded scores, soft attention cannot decide parity on long inputs"
+summary: "If the scores and values stay bounded as a sentence grows, every word gets a weight of order 1/T, so changing a single word moves the output by at most O(1/T). A task in which one word flips the answer – is the number of \"not\"s odd? – then cannot be solved reliably on long sentences."
+---

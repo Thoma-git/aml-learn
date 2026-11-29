@@ -1,0 +1,9 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/urls';
+---
+
+<BaseLayout title="Page not found">
+  <h1 class="text-3xl font-semibold tracking-tight">Page not found</h1>
+  <p class="mt-3 text-muted">This page does not exist (any more). The <a href={url('')}>course map</a> lists every unit.</p>
+</BaseLayout>

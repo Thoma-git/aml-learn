@@ -1,0 +1,103 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../../components/unit/Breadcrumb.astro';
+import WhereAreWe from '../../../components/unit/WhereAreWe.astro';
+import DependencyStrip from '../../../components/unit/DependencyStrip.svelte';
+import UnderstoodToggle from '../../../components/unit/UnderstoodToggle.svelte';
+import DepthSwitch from '../../../components/unit/DepthSwitch.svelte';
+import PrevNext from '../../../components/unit/PrevNext.astro';
+import { allUnits, type Unit } from '../../../lib/units';
+import { dependentsMap, isBlocking } from '../../../lib/graph';
+import { moduleOf, moduleSlug, unitSlug } from '../../../lib/ids';
+import { neighbours } from '../../../lib/path';
+import { unitUrl, url } from '../../../lib/urls';
+import { MODULE_BY_ID } from '../../../data/modules';
+
+export async function getStaticPaths() {
+  const units = await allUnits();
+  return units.map((unit) => ({
+    params: { module: moduleSlug(moduleOf(unit.data.id)), unit: unitSlug(unit.data.id) },
+    props: { unit },
+  }));
+}
+
+const { unit } = Astro.props as { unit: Unit };
+const d = unit.data;
+const units = await allUnits();
+const byId = new Map(units.map((u) => [u.data.id, u]));
+const ids = units.map((u) => u.data.id);
+const mod = MODULE_BY_ID[moduleOf(d.id)];
+if (!mod) throw new Error(`no module for ${d.id}`);
+
+const ref = (id: string) => {
+  const u = byId.get(id)!;
+  return { id, title: u.data.title, url: unitUrl(id), stage: u.data.stage.primary };
+};
+const prereqs = d.prereqs.map((id) => ({ ...ref(id), blocking: isBlocking(id) }));
+const leadsTo = (dependentsMap(units.map((u) => ({ id: u.data.id, prereqs: u.data.prereqs }))).get(d.id) ?? []).map(ref);
+const { prev, next } = neighbours(d.id, ids);
+const { Content } = d.status === 'stub' ? { Content: null } : await render(unit);
+const kindNote =
+  d.kind === 'recap'
+    ? 'Built from exercise and tutorial material; no lecture slides yet.'
+    : d.kind === 'refresher'
+      ? 'Background maths the course uses without teaching it.'
+      : null;
+---
+
+<BaseLayout title={`${d.id} ${d.title}`} description={d.summary} stage={d.stage}>
+  <article data-pagefind-body data-unit={d.id}>
+    <Breadcrumb stage={d.stage.primary} moduleId={mod.id} moduleTitle={mod.title} unitId={d.id} unitTitle={d.title} />
+
+    <header class="mt-4">
+      <p class="font-mono text-sm text-muted">{d.id}</p>
+      <h1 class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{d.title}</h1>
+      <p class="prose mt-3 text-lg text-text">{d.summary}</p>
+      {kindNote && <p class="mt-2 text-sm text-muted">{kindNote}</p>}
+    </header>
+
+    <div class="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+      <WhereAreWe primary={d.stage.primary} secondary={d.stage.secondary} contribution={d.contribution} />
+      <a
+        href={`${url('')}?focus=${d.id}#map`}
+        class="inline-flex items-center gap-1.5 self-start rounded-md border border-border px-3 py-1.5 text-sm no-underline hover:border-link"
+      >
+        <span aria-hidden="true">⤢</span> Zoom out to the course map
+      </a>
+    </div>
+
+    <div class="mt-4">
+      <DependencyStrip client:idle prereqs={prereqs} leadsTo={leadsTo} />
+    </div>
+
+    {
+      Content ? (
+        <>
+          <div class="mt-6 flex justify-end">
+            <DepthSwitch client:idle />
+          </div>
+          <Content />
+        </>
+      ) : (
+        <section class="mt-8 rounded-lg border border-dashed border-border bg-surface px-5 py-6" aria-label="Unit in preparation">
+          <h2 class="font-semibold">This unit is being written</h2>
+          <p class="mt-1 text-sm text-muted">
+            The intuition, the formal statements, the derivations and the interactive figures arrive module by module. Until then, the
+            summary above, the connections and the course map show where it fits.
+          </p>
+        </section>
+      )
+    }
+
+    <div class="mt-10 flex flex-wrap items-center gap-3">
+      <UnderstoodToggle client:idle id={d.id} />
+    </div>
+
+    <PrevNext current={{ stage: d.stage.primary }} prev={prev ? ref(prev) : undefined} next={next ? ref(next) : undefined} />
+  </article>
+</BaseLayout>
+
+<script>
+  import '../../../scripts/depth';
+</script>

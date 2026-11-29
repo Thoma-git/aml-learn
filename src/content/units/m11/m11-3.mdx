@@ -1,0 +1,12 @@
+---
+id: "M11.3"
+title: "Multi-head attention: several small lookups for the price of one"
+kind: recap
+status: stub
+prereqs: ["M11.2"]
+stage:
+  primary: "2"
+  secondary: "4"
+contribution: "Several narrow heads: robust lookups at the same 4d² weights and 4nd² + 2n²d multiplications"
+summary: "Instead of one wide attention, h narrow heads run side by side, each with its own query, key and value maps, and W_O mixes their outputs. Each head can look for one thing. The number of weights (4d²) and of multiplications (4nd² + 2n²d) is the same for every h."
+---

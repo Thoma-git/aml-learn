@@ -1,0 +1,12 @@
+---
+id: "M10.6"
+title: "Residual connections: a gradient highway and an ensemble of paths"
+kind: recap
+status: stub
+prereqs: ["M10.5", "M3.9"]
+stage:
+  primary: "4"
+  secondary: "2"
+contribution: "Residual connections keep a direct gradient route; the network as an ensemble of paths"
+summary: "A residual block adds its input back, zᵢ = z_{i−1} + gᵢ(z_{i−1}), so every layer's Jacobian is I + Jᵢ: the gradient always has a direct route through the identity, and the network behaves like an ensemble of 2^L paths of different depths."
+---

@@ -1,0 +1,12 @@
+---
+id: "M11.5"
+title: "Masked attention and the transformer block: training a language model"
+kind: recap
+status: stub
+prereqs: ["M11.3", "M11.4", "M10.6", "M10.2", "M10.3"]
+stage:
+  primary: "2"
+  secondary: "3"
+contribution: "Causal mask and stacked blocks: every row a next-word predictor, all n losses from one pass"
+summary: "Setting the scores of later words to −∞ makes row i depend only on words 1, …, i. This survives a whole stack of transformer blocks, so one pass over a sentence gives all n next-word predictions, and no word ever reads its own answer during training."
+---

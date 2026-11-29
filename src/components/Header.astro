@@ -1,0 +1,35 @@
+---
+import ThemeToggle from './ThemeToggle.svelte';
+import { url } from '../lib/urls';
+
+const links = [
+  { href: url(''), label: 'Course map' },
+  { href: url('glossary/'), label: 'Glossary' },
+  { href: url('search/'), label: 'Search' },
+  { href: url('about/'), label: 'About' },
+];
+const here = Astro.url.pathname;
+---
+
+<header class="border-b border-border bg-surface">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+    <a href={url('')} class="flex items-baseline gap-2 font-semibold text-text no-underline">
+      <span class="text-lg tracking-tight">AML Learn</span>
+      <span class="hidden text-xs font-normal text-muted sm:inline">unofficial study aid</span>
+    </a>
+    <nav aria-label="Main" class="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      {
+        links.map((l) => (
+          <a
+            href={l.href}
+            class="text-muted no-underline hover:text-text aria-[current=page]:font-semibold aria-[current=page]:text-text"
+            aria-current={here === l.href ? 'page' : undefined}
+          >
+            {l.label}
+          </a>
+        ))
+      }
+    </nav>
+    <ThemeToggle client:idle />
+  </div>
+</header>

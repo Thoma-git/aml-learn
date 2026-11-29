@@ -1,0 +1,78 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/source-serif-4';
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import PipelineBar from '../components/PipelineBar.svelte';
+import { allUnits } from '../lib/units';
+import { url } from '../lib/urls';
+import { STAGE_IDS, type StageId } from '../data/stages';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** the current unit's stage; omitted on pages that are not units */
+  stage?: { primary: StageId; secondary?: StageId | undefined };
+}
+const { title, description = 'An interactive study aid for the Advanced Machine Learning course.', stage } = Astro.props;
+
+const units = await allUnits();
+const counts = Object.fromEntries(STAGE_IDS.map((s) => [s, 0])) as Record<StageId, number>;
+for (const u of units) counts[u.data.stage.primary] += 1;
+const pageTitle = title === 'AML Learn' ? title : `${title} · AML Learn`;
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <title>{pageTitle}</title>
+    <script is:inline>
+      // Theme and depth before first paint; re-applied after every client-side navigation.
+      (() => {
+        const read = (k, d) => {
+          try { return localStorage.getItem(k) ?? d; } catch { return d; }
+        };
+        const mq = matchMedia('(prefers-color-scheme: dark)');
+        const apply = () => {
+          const pref = read('aml:theme', 'system');
+          const dark = pref === 'dark' || (pref === 'system' && mq.matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          document.documentElement.dataset.depth = read('aml:depth', 'standard');
+        };
+        apply();
+        mq.addEventListener('change', apply);
+        document.addEventListener('astro:after-swap', apply);
+        window.__amlApply = apply;
+      })();
+    </script>
+    <ClientRouter />
+  </head>
+  <body class="min-h-screen bg-bg text-text antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
+      Skip to content
+    </a>
+    <Header />
+    <div class="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur">
+      <!-- persisted island: Astro hands it the new page's props, so the highlight slides instead of re-mounting -->
+      <PipelineBar
+        client:load
+        transition:persist="pipeline"
+        primary={stage?.primary ?? null}
+        secondary={stage?.secondary ?? null}
+        counts={counts}
+        mapUrl={url('')}
+      />
+    </div>
+    <main id="main" class="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

@@ -1,0 +1,94 @@
+[
+ {
+  "symbol": "---",
+  "meanings": "---"
+ },
+ {
+  "symbol": "φ",
+  "meanings": "feature map (M4, M5.8, M7.7); scalar product (M0.1)"
+ },
+ {
+  "symbol": "ψ",
+  "meanings": "random-feature map (M4.5); RKHS test function (M7.7)"
+ },
+ {
+  "symbol": "ω",
+  "meanings": "random frequency (M4.5); ω(α) = Σ α_i y_i x_i in the SVM dual (M5.6); elementary event (M0.2)"
+ },
+ {
+  "symbol": "Λ",
+  "meanings": "score function (M2.6–M2.8); prior precision matrix (M2.3, M4.8)"
+ },
+ {
+  "symbol": "λ",
+  "meanings": "ridge/regularisation weight (M3, M4); equality multipliers (M5); max-ent multipliers (M6); MMD penalty weight (M7.7); Poisson rate (M2.2); eigenvalues λⱼ of XᵀX or S (M3.6, M1.14)"
+ },
+ {
+  "symbol": "α",
+  "meanings": "inequality multipliers / SVM dual variables (M5); multi-index (M4.2–M4.4); prior precision (M2.3); rational-quadratic shape (M4.10); Gamma shape (M2.2)"
+ },
+ {
+  "symbol": "β",
+  "meanings": "inverse temperature (M1.4); regression coefficients (M3, M4.8); RKHS weights (M7.7); Gamma rate (M2.2); regression weights are also written w"
+ },
+ {
+  "symbol": "k, K",
+  "meanings": "kernel function and Gram matrix; k also the vector k(x*, X)"
+ },
+ {
+  "symbol": "Q",
+  "meanings": "loss function (M1.10); number of random frequencies (M4.5)"
+ },
+ {
+  "symbol": "R",
+  "meanings": "risk (M1, M6); regulariser R(θ) (M3.5); arity of a measurement (M1.8); logistic-regression weight matrix R = diag(μᵢ(1 − μᵢ)) (M2.10)"
+ },
+ {
+  "symbol": "I, J",
+  "meanings": "Fisher information and expected negative Hessian (M2.8); I also identity; J(p) the max-ent functional (M6.5)"
+ },
+ {
+  "symbol": "S, H",
+  "meanings": "entropy (M6); selection node S (M7); hypothesis space ℋ and RKHS ℋ; empirical covariance S (M1.14)"
+ },
+ {
+  "symbol": "C, 𝒞",
+  "meanings": "hypothesis class (M1, M3); solution space (M6); soft-margin weight C (M5.7); C_n = K + σ²I (M4.9)"
+ },
+ {
+  "symbol": "W, w",
+  "meanings": "environment (M7) vs weight vector w (M3–M5)"
+ },
+ {
+  "symbol": "X', X''",
+  "meanings": "training and test measurement of the same experiment (M1.3–M1.5)"
+ },
+ {
+  "symbol": "σ",
+  "meanings": "noise standard deviation (M1.3, M2–M4); sigmoid σ(t) = 1/(1 + e^{−t}) (M2.10) – always show the sigmoid with its argument"
+ },
+ {
+  "symbol": "τ",
+  "meanings": "prior standard deviation in w ∼ 𝒩(0, τ²I) (M3.5, M2.3); the same prior as α = τ⁻² (M2.3) and Λ = τ⁻²I (M4.8), with λ = σ²/τ²"
+ },
+ {
+  "symbol": "γ",
+  "meanings": "responsibility γᵢₖ (M2.11); RBF parameter γ (M5.8)"
+ },
+ {
+  "symbol": "π",
+  "meanings": "mixing weight or class prior (M2.10, M2.11); the constant π in densities"
+ },
+ {
+  "symbol": "κ",
+  "meanings": "condition number (M3.6); shift-invariant kernel κ(x − x′) (M4.5); sigmoid-kernel slope (M4.7)"
+ },
+ {
+  "symbol": "μ",
+  "meanings": "mean (throughout); predicted probability μᵢ = σ(wᵀxᵢ) (M2.10); constraint values μⱼ (M6.3); mean embedding μ_p (M7.7)"
+ },
+ {
+  "symbol": "ν",
+  "meanings": "Lagrange multiplier of the unit-norm constraint in PCA (M1.14)"
+ }
+]

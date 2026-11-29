@@ -1,0 +1,12 @@
+---
+id: "M11.4"
+title: "Positional information: permutation equivariance and sinusoidal encodings"
+kind: recap
+status: stub
+prereqs: ["M11.2", "M0.6", "M1.9"]
+stage:
+  primary: "1"
+  secondary: "2"
+contribution: "Encoding order: without positions attention is permutation-equivariant; sinusoids make relative position readable"
+summary: "Attention by itself ignores word order: permuting the input rows permutes the output rows the same way. Adding a positional encoding pᵢ to each row restores order. With sines and cosines, the inner product of two encodings depends only on their distance, so a head can learn to look a fixed number of words back."
+---
