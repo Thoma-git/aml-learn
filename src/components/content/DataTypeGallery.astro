@@ -1,0 +1,53 @@
+---
+/** M1.8: example datasets sorted by the arity of the measurement (a pre-sorted gallery, not a game). */
+const cols = [
+  { name: 'monadic', sig: '𝒪 → 𝕂', grid: [1, 6], examples: ['temperature map', 'water depth, pressure', 'feature vectors (one row per object)'] },
+  { name: 'dyadic', sig: '𝒪⁽¹⁾ × 𝒪⁽²⁾ → 𝕂', grid: [5, 6], examples: ['users × movies (ratings)', 'words × documents (counts)', 'users × permissions (role-based access)', 'diseases × gene expression'] },
+  { name: 'pairwise', sig: '𝒪 × 𝒪 → 𝕂', grid: [6, 6], examples: ['proteins × proteins (alignment scores)', 'image patches × patches (similarities)'] },
+  { name: 'polyadic', sig: '𝒪⁽¹⁾ × 𝒪⁽²⁾ × 𝒪⁽²⁾ → 𝕂', grid: [3, 6], examples: ['persons × item × item (preferential choice)', 'test persons × behaviours × traits'] },
+];
+---
+
+<figure class="not-prose my-6 font-sans">
+  <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    {
+      cols.map((c, ci) => (
+        <li class="rounded-lg border border-border bg-surface p-3">
+          <p class="font-semibold">{c.name}</p>
+          <p class="text-xs text-muted">{c.sig}</p>
+          <svg viewBox="0 0 120 80" class="my-2 h-20 w-full" aria-hidden="true">
+            {ci === 3 ? (
+              [0, 1, 2].map((k) => (
+                <g transform={`translate(${12 + k * 10},${4 + k * 8})`}>
+                  <rect width="70" height="50" fill="var(--surface-2)" stroke="var(--text-muted)" stroke-width="0.8" />
+                </g>
+              ))
+            ) : (
+              Array.from({ length: c.grid[0]! }, (_, r) =>
+                Array.from({ length: c.grid[1]! }, (_, k) => (
+                  <rect
+                    x={20 + k * 13}
+                    y={6 + r * 12}
+                    width="11"
+                    height="10"
+                    fill="var(--text-muted)"
+                    fill-opacity={ci === 2 ? (Math.floor(r / 3) === Math.floor(k / 3) ? 0.55 : 0.12) : 0.15 + 0.4 * (((r * 7 + k * 3) % 5) / 5)}
+                  />
+                )),
+              )
+            )}
+          </svg>
+          <ul class="list-disc space-y-0.5 pl-4 text-sm">
+            {c.examples.map((e) => (
+              <li>{e}</li>
+            ))}
+          </ul>
+        </li>
+      ))
+    }
+  </ul>
+  <figcaption class="mt-2 text-sm text-muted">
+    The pairwise matrix shows the block structure that similarity data often have – like the 145 globin proteins that fall into four classes when compared by
+    sequence alignment.
+  </figcaption>
+</figure>

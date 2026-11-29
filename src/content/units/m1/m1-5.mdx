@@ -2,10 +2,95 @@
 id: "M1.5"
 title: "Generalization: informativity vs robustness, posterior agreement"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.4"]
 stage:
   primary: "5"
 contribution: "Judges a posterior: informative and stable across datasets"
 summary: "A good posterior is both sharp (informative) and stable across two datasets from the same experiment (robust)."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import PosteriorAgreement from '~/components/widgets/m1/PosteriorAgreement.svelte';
+
+<Symbols items={[
+  { tex: "X'", meaning: 'training measurement', concept: 'data' },
+  { tex: "X''", meaning: 'second (test) measurement of the same experiment', concept: 'data' },
+  { tex: "P(h \\mid X')", meaning: 'posterior from the training data', concept: 'post' },
+  { tex: "\\log \\sum_h P(h \\mid X')P(h \\mid X'')", meaning: 'posterior agreement' },
+]} />
+
+<Layer kind="L1">
+
+Train on $X'$, check on $X''$ – two measurements of the same experiment. What makes a posterior good?
+
+It should be **informative**: concentrated on few hypotheses, so it says something. And it should be **robust**: the posterior from $X''$ should look like the one from $X'$, because both measured the same thing. The two pull in opposite directions:
+
+- a **too broad** posterior overlaps perfectly with its twin but says nothing – underfitting;
+- a **too narrow** posterior is sharp, but it latches onto the noise of its own sample and no longer overlaps with its twin – overfitting.
+
+The best generalisation sits in between: maximal overlap at a useful sharpness. Model complexity – here the inverse temperature – is the dial.
+
+<PosteriorAgreement client:visible />
+
+Classical analysis of algorithms asks about runtime, memory and energy. Machine learning has to add **robustness, abstraction and generalisation**.
+
+**How algorithms are validated depends on the task.** (I) Humans know how to solve it: design and engineer an algorithm. (II) Humans can solve it but cannot say how: supervised learning, mimicking experts. (III) Humans cannot solve it (well enough): autonomous learning by self-play or unsupervised learning, validated by reproducibility – the posterior-agreement idea.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Validation criteria.** *Informativity:* $P(\cdot \mid X')$ maximally concentrated. *Robustness:* $P(\cdot \mid X') \approx P(\cdot \mid X'')$, large overlap. Three ways to choose the posterior $P^*$:
+
+$$
+\text{(1) out-of-sample risk: } P^* = \arg\min_P\ \mathbb E_{X',X''}\ \mathbb E_{h \sim P(\cdot\mid X')}\big[R(h, X'')\big]
+$$
+
+$$
+\text{(2) log loss of posterior: } P^* = \arg\min_P\ \mathbb E_{X',X''}\ \mathbb E_{h \sim P(\cdot\mid X')}\big[-\log P(h \mid X'')\big] = \arg\min_P\ \mathbb E\big[\beta R(h,X'') + \log Z(X'')\big]
+$$
+
+$$
+\text{(3) posterior agreement: } P^* = \arg\max_P\ \mathbb E_{X',X''}\ \log \sum_{h \in \mathcal H} \htmlClass{c-post}{P(h \mid X')}\,\htmlClass{c-post}{P(h \mid X'')}
+$$
+
+Criterion (2) shows that risks and probabilities are linked: for a Gibbs posterior the log loss is the risk plus the log partition function.
+
+**Three-dataset form.** With $X'$ (training), $X''$ (validation) and $X'''$ (test): the posterior $\mathbb P^{\mathcal A}(\theta \mid X)$ is chosen with $X'$ and $X''$ by one of the criteria, and the final hypothesis is then drawn on the third dataset, $\theta^* \sim \mathbb P^{\mathcal A}(\theta \mid X''')$. Writing $\mathbb E_{X''\mid X'}$ makes explicit that $X''$ is a second measurement of the same experiment:
+
+$$
+\text{(I) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \mathbb E_{X'}\,\mathbb E_{\theta\mid X'}\,\mathbb E_{X''\mid X'}\,R(\theta,X'')
+$$
+
+$$
+\text{(II) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \mathbb E_{X'}\mathbb E_{\theta\mid X'}\mathbb E_{X''\mid X'}\big(-\log\mathbb P(\theta\mid X'')\big) = \arg\min_{\mathbb P(\cdot\mid\cdot)}\ \mathbb E_{X'}\mathbb E_{\theta\mid X'}\mathbb E_{X''\mid X'}\big(\beta R(\theta,X'')+\log Z\big)
+$$
+
+$$
+\text{(III) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \mathbb E_{X'}\,\mathbb E_{X''\mid X'}\Big(-\log\mathbb E_{\theta\mid X'}\,\mathbb P(\theta\mid X'')\Big)
+$$
+
+(III) is criterion (3): $\mathbb E_{\theta\mid X'}\,\mathbb P(\theta \mid X'') = \sum_\theta P(\theta \mid X')\,P(\theta \mid X'')$, and minimising $-\log$ is maximising $\log$.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why is a very sharp posterior not automatically good?">
+
+It may not agree across datasets. A posterior that is sharp because it fits the noise of its own sample points somewhere else on the next measurement – that is overfitting.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Posterior agreement is used again to choose kernels for Gaussian processes (<UnitLink id="M4.10" />) and to validate fibre tracking in connectomics (<UnitLink id="M1.1" />).
+- PAC learning gives a fourth, distribution-free answer to "what is generalisation?": instead of choosing a posterior that agrees across datasets, it bounds the probability that the learned hypothesis errs by more than ε, for every data distribution (<UnitLink id="M8.3" />, <UnitLink id="M8.8" />).
+- The everyday version of criterion (1) is the test error of <UnitLink id="M1.10" />.
+
+</Layer>

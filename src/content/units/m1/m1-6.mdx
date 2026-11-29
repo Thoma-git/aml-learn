@@ -2,10 +2,61 @@
 id: "M1.6"
 title: "The learning problem of pattern recognition"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.2"]
 stage:
   primary: "O"
 contribution: "Names the stages: representation, structure, approximation, validation"
 summary: "Four tasks: represent, define structure, approximate (search), validate."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import PipelineTasks from '~/components/widgets/m1/PipelineTasks.svelte';
+
+<Symbols items={[
+  { tex: 'f \\in \\mathcal C', meaning: 'a function from the hypothesis class', concept: 'est' },
+  { tex: 'f_\\theta', meaning: 'parametrised function' },
+  { tex: '\\eta', meaning: 'observation noise' },
+  { tex: '\\mathcal K', meaning: 'label space' },
+]} />
+
+<Layer kind="L1">
+
+Every learning problem in this course decomposes into four tasks – the backbone of the pipeline shown at the top of each page:
+
+<PipelineTasks client:load />
+
+1. **Representation.** The wrong data representation induces an inappropriate similarity measure.
+2. **Structure definition.** A statistical definition of good versus poor structure – costs, risk – is mandatory.
+3. **Approximation.** Search efficiently for the preferred structures, for example by multiscale optimisation or stochastic approximation.
+4. **Validation.** Are the structures really in the data, or explained by fluctuations? Without validation any strategy is arbitrary.
+
+Supporting tools: quantisation of the solution space (information and rate–distortion theory), regularisation of statistical and computational complexity, statistical learning theory for validation – and feedback loops between the stages.
+
+**Typical tasks.** *Classification* partitions the data space (disks versus crosses). *Regression* estimates a real-valued function (feature 2 from feature 1). *Density estimation* estimates the probability density of the source (the joint density of both features). *Dimension reduction* projects linearly or non-linearly; *data compression* finds a coding-efficient representation; *behaviour learning* learns how to act.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Learning as estimation.** Find $\htmlClass{c-est}{f} \in \mathcal C$ with $f : \mathcal X \to \mathcal Y$, often parametrised as $f_\theta$, and estimate $\theta$ from noisy observations
+
+$$
+y = f_\theta(x) + \eta,\qquad \eta \sim P(\eta \mid 0, \sigma^2) .
+$$
+
+Without extra assumptions this is ill-posed: many functions fit noisy data, so inference must aim at future data – the expected, not the empirical, quality. The **complexity of the function class** $\mathcal C$ is the key quantity: too complex for too few data means overfitting, noise mistaken for signal.
+
+**Supervised data.** Pairs $\{(x_1, y_1), \dots, (x_n, y_n)\}$ with $x_i \in \mathcal X \subset \mathbb R^d$ and $y_i \in \mathcal K$, where $\mathcal K = \{1, \dots, k\}$ for classification, $\mathcal K \subset [0,1]^k$ with $\sum_j y_j = 1$ (the probability simplex) for probabilistic classification, and $\mathcal K \subset \mathbb R$ for regression.
+
+</Layer>
+
+<Layer kind="L4">
+
+- The page header's pipeline splits "structure definition" into model (stage 2) and objective (stage 3), and adds robustness under shift (stage 6) for <UnitLink id="M7.2" />.
+- The complexity of $\mathcal C$ becomes a number in PAC learning: $\log|\mathcal C|$ for finite classes (<UnitLink id="M8.6" />, <UnitLink id="M8.9" />) and the VC dimension for infinite ones (<UnitLink id="M8.10" />); the class of all subsets is the ill-posed extreme (<UnitLink id="M8.5" />).
+- Expected versus empirical quality is made precise in <UnitLink id="M1.10" />.
+- A full walk through all four tasks: the hearing-aid case study (<UnitLink id="M1.12" />).
+
+</Layer>

@@ -1,0 +1,35 @@
+---
+/** M1.3: the experiment E generates training data X′ and test data X″; the algorithm maps X′ to h. */
+---
+
+<figure class="not-prose my-6 rounded-xl border border-border bg-surface p-4 font-sans">
+  <svg viewBox="0 0 520 170" class="mx-auto w-full max-w-lg" role="img" aria-label="Graph: experiment E points to training data X prime and to test data X double prime; X prime points to the hypothesis h through the algorithm A.">
+    <defs>
+      <marker id="eg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--text-muted)"></path>
+      </marker>
+    </defs>
+    <g stroke="var(--text-muted)" stroke-width="1.6" fill="none">
+      <line x1="95" y1="72" x2="182" y2="36" marker-end="url(#eg-arrow)"></line>
+      <line x1="95" y1="98" x2="182" y2="134" marker-end="url(#eg-arrow)"></line>
+      <line x1="238" y1="30" x2="388" y2="30" marker-end="url(#eg-arrow)"></line>
+      <path d="M 236 140 C 330 140, 400 100, 415 52" stroke-dasharray="5 4"></path>
+    </g>
+    <g font-size="17" text-anchor="middle" fill="var(--text)">
+      <circle cx="70" cy="85" r="26" fill="var(--surface-2)" stroke="var(--border)"></circle>
+      <text x="70" y="91" font-style="italic">E</text>
+      <circle cx="210" cy="30" r="24" fill="var(--surface-2)" stroke="var(--border)"></circle>
+      <text x="210" y="36" font-style="italic">X′</text>
+      <circle cx="210" cy="140" r="24" fill="var(--surface-2)" stroke="var(--border)"></circle>
+      <text x="210" y="146" font-style="italic">X″</text>
+      <circle cx="415" cy="30" r="24" fill="var(--surface)" stroke="var(--c-est)" stroke-width="2"></circle>
+      <text x="415" y="36" font-style="italic" fill="var(--c-est-ink)">h</text>
+      <text x="312" y="22" font-size="13" fill="var(--text-muted)">algorithm 𝒜</text>
+      <text x="350" y="134" font-size="12" fill="var(--text-muted)">test: how well does h fit X″?</text>
+    </g>
+  </svg>
+  <figcaption class="mt-2 text-sm text-muted">
+    Training data X′ and test data X″ are two measurements of the same experiment E. Given E they are independent; the only route from X″ to h goes through
+    E – which is why the test set must not be used to choose h.
+  </figcaption>
+</figure>

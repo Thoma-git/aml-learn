@@ -2,10 +2,77 @@
 id: "M1.3"
 title: "Structure of the data space: experiments, signal and noise"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.2", "M0.3"]
 stage:
   primary: "1"
 contribution: "Data = signal + noise; training and test data as two measurements of one experiment"
 summary: "Measurements = stable signal + unpredictable noise; repeated measurements are independent given the experiment."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import ExperimentGraph from '~/components/content/ExperimentGraph.astro';
+import Measurements from '~/components/widgets/m1/Measurements.svelte';
+
+<Symbols items={[
+  { tex: '\\mu', meaning: 'signal (or drift)', concept: 'truth' },
+  { tex: '\\sigma', meaning: 'noise level (or diffusion)' },
+  { tex: '\\mathcal E', meaning: 'the experiment' },
+  { tex: "X', X''", meaning: 'training and test measurement', concept: 'data' },
+]} />
+
+<Layer kind="L1">
+
+An **experiment** is a controlled observation. Measure the same item again and you get the same signal – or a signal that evolves in a predictable way – plus fresh, unpredictable noise.
+
+<Measurements client:visible />
+
+Training data and test data are two measurements of the **same experiment**. Their only link is the experiment itself: given the experiment, the two are independent. That independence is what makes the error on the test data an honest estimate of how well a hypothesis will do in the future.
+
+<ExperimentGraph />
+
+The core question of learning can then be phrased in information terms: how much information do the test data and the hypothesis learned from the training data share?
+
+</Layer>
+
+<Layer kind="L2">
+
+**Static item** (measured repeatedly):
+
+$$
+\text{static item: } X_i = \htmlClass{c-truth}{\mu_i} + \sigma\,\xi_i,\quad \xi_i \sim \mathcal N(0,1)
+$$
+
+**Evolving item** (a stochastic differential equation):
+
+$$
+\text{evolving item: } dX_{it} = \htmlClass{c-truth}{\mu}\,dt + \sigma\,dW_{it}\quad (\mu:\ \text{signal/drift},\ \sigma:\ \text{noise/diffusion},\ W:\ \text{Wiener process})
+$$
+
+**Two measurements of one experiment** are conditionally independent:
+
+$$
+P(X', X'' \mid \mathcal E) = P(X' \mid \mathcal E)\,P(X'' \mid \mathcal E)\quad (X':\ \text{training},\ X'':\ \text{test measurement})
+$$
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="In the graphical model, why must the test set not influence h?">
+
+It would break the conditional independence that makes the test error an honest estimate: if $h$ depended on $X''$, then $X''$ would no longer be a fresh measurement for $h$, and the test error would come out too optimistic (<UnitLink id="M1.10" />, <UnitLink id="M1.11" />).
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The probability tools used here – random variables, independence, the Gaussian, the Wiener process – are in <UnitLink id="M0.3" />.
+- Regression makes the same split explicit: $y = f^*(x) + \varepsilon$ (<UnitLink id="M3.1" />).
+- Using the two measurements to choose and judge a posterior is the subject of <UnitLink id="M1.4" /> and <UnitLink id="M1.5" />.
+
+</Layer>

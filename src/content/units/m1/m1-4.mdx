@@ -2,10 +2,93 @@
 id: "M1.4"
 title: "Selecting a posterior: risk and the Gibbs distribution"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.3"]
 stage:
   primary: "3"
 contribution: "Turns a risk into a posterior over hypotheses"
 summary: "Turn a risk function into a posterior: low risk ⇒ high probability."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import GibbsPosterior from '~/components/widgets/m1/GibbsPosterior.svelte';
+
+<Symbols items={[
+  { tex: 'R(X, h)', meaning: 'risk of hypothesis h on data X' },
+  { tex: '\\beta', meaning: 'inverse temperature' },
+  { tex: 'P(h \\mid X)', meaning: 'Gibbs posterior', concept: 'post' },
+  { tex: 'F(X)', meaning: 'free energy' },
+]} />
+
+<Layer kind="L1">
+
+Suppose we can score every hypothesis with a **risk** $R(X, h)$ – how badly $h$ fits the data $X$. How do we turn those scores into a posterior?
+
+The **Gibbs distribution** gives exponentially more weight to hypotheses with lower risk. One number, the **inverse temperature** $\beta$, sets how peaked the posterior is. As $\beta \to \infty$ all the mass lands on the hypotheses with the smallest empirical risk; as $\beta \to 0$ the posterior becomes uniform. The risk acts as an index function that defines $P(h \mid X)$ for all hypotheses at once.
+
+<GibbsPosterior client:visible />
+
+That leaves two design choices open – which risk $R$, and which $\beta$? The next unit answers the second: choose the $\beta$ whose posteriors generalise (<UnitLink id="M1.5" />).
+
+**Free energy** <Supplementary />. The normalising sum defines the free energy $F(X) = -\frac1\beta \log Z(X)$. The negative log-posterior is then the risk measured from the free energy, $-\log P(h \mid X) = \beta\,(R(X, h) - F(X))$, and as $\beta \to \infty$, $F(X) \to \min_h R(X, h)$: the free energy is a "soft minimum" of the risk.
+
+</Layer>
+
+<Layer kind="L2">
+
+$$
+R : \mathcal X \times \mathcal H \to \mathbb R_{\ge 0},\qquad \htmlClass{c-post}{P(h \mid X)} = \frac{\exp(-\beta R(X,h))}{\sum_{h' \in \mathcal H} \exp(-\beta R(X,h'))}
+$$
+
+The same posterior written with hypotheses $\theta \in \mathcal H$, the risk as $R(\theta, X)$, and $\beta$ called the concentration parameter:
+
+$$
+\mathbb P^{\mathcal A}(\theta\mid X) = \frac{\exp(-\beta R(\theta,X))}{\sum_{\theta'\in\mathcal H}\exp(-\beta R(\theta',X))} = \exp\big(-\beta(R(\theta,X)-F(X))\big),\qquad F(X) = -\frac1\beta\log\sum_{\theta\in\mathcal H}\exp\big(-\beta R(\theta,X)\big)
+$$
+
+</Layer>
+
+<Layer kind="L3">
+
+Why the free energy is a soft minimum <Supplementary />.
+
+<Derivation>
+<Step>Let $R_{\min} = \min_h R(X, h)$, attained by $k \ge 1$ hypotheses. Factor it out of the sum: $\sum_h e^{-\beta R(X,h)} = e^{-\beta R_{\min}} \sum_h e^{-\beta (R(X,h) - R_{\min})}$.</Step>
+<Step>
+
+So $F(X) = R_{\min} - \frac1\beta \log \sum_h e^{-\beta(R(X,h) - R_{\min})}$.
+
+</Step>
+<Step>Every term in the remaining sum is at most 1, and the $k$ minimisers contribute exactly 1 each. As $\beta \to \infty$ all other terms vanish and the sum tends to $k$.</Step>
+<Step>
+
+Hence $F(X) = R_{\min} - \frac{\log k}{\beta} + o(1/\beta) \to R_{\min}$: for finite $\beta$ the free energy lies a little below the smallest risk, and the gap closes as the temperature drops.
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What happens to the Gibbs posterior as β → ∞?">
+
+The mass concentrates on $\arg\min_h R(X, h)$: the posterior becomes uniform over the empirical risk minimisers and zero everywhere else.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The same exponential form comes back as the Boltzmann and maximum-entropy distributions, which justify it (<UnitLink id="M6.5" />), and as "loss = negative log-likelihood" in <UnitLink id="M2.4" /> and <UnitLink id="M3.2" />.
+- Simulated annealing lowers the temperature $T = 1/\beta$ over time so that the Gibbs distribution settles on low-risk hypotheses (<UnitLink id="M10.4" />).
+- Softmax attention is a Gibbs distribution over the words a query can read, with the score as negative risk and the length of the query as $\beta$ (<UnitLink id="M11.1" />).
+- The partition function $Z$ is the same object as in maximum-entropy inference (<UnitLink id="M6.5" />).
+
+</Layer>

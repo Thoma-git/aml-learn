@@ -2,10 +2,38 @@
 id: "M1.7"
 title: "Data, objects, measurements, features"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "1"
 contribution: "Objects, measurements, features"
 summary: "Data are measurements of objects; the chosen feature space fixes the metric – the first big design decision."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+
+<Layer kind="L1">
+
+A **measurement** associates numbers with physical quantities by comparison with a known quantity of the same kind – a metre, a second, a volt. **Data** are factual information used for reasoning: sensor output that contains useful as well as irrelevant or redundant information, in a numerical form that can be transmitted and processed.
+
+The goal is to represent **objects** so that we can detect, classify or abstract (compress) them. Handwritten digits are the objects; pixel intensities are the measurements.
+
+The choice of representation is the first big design decision: the feature space fixes what "close" means, and every later step inherits that metric.
+
+</Layer>
+
+<Layer kind="L2">
+
+The **measurement space** $\mathcal X$ can be numerical ($\mathbb R^d$), boolean ($\mathbb B$) or categorical ($\{1, \dots, k\}$).
+
+**Features** are derived, indirect quantities that compress the information in raw measurements: edges, corners and motion vectors for images and video; mel-cepstral features for acoustics; wavelet amplitudes for seismology.
+
+</Layer>
+
+<Layer kind="L4">
+
+- What kinds of space data can live in – topological, metric, Euclidean: <UnitLink id="M0.1" />.
+- Measurements can relate one, two or more sets of objects: <UnitLink id="M1.8" />; and they come on different scales: <UnitLink id="M1.9" />.
+- Choosing features well is half of the hearing-aid case study (<UnitLink id="M1.12" />); learning them is what neural networks do (<UnitLink id="M10.1" />).
+
+</Layer>

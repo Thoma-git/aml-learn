@@ -49,7 +49,7 @@ test('the bias–variance bars change the degree with the arrow keys', async ({ 
   await expect(widget.locator('figcaption')).toContainText('Degree 4:');
 });
 
-for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/']) {
+for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/']) {
   test(`no serious accessibility violations on a widget page /${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('radio', { name: 'Everything' }).click();
@@ -60,10 +60,12 @@ for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/']) {
   });
 }
 
+const WRITTEN = [...Array.from({ length: 14 }, (_, k) => `m1/m1-${k + 1}/`), ...Array.from({ length: 8 }, (_, k) => `m3/m3-${k + 1}/`)];
+
 test('no written unit is wider than the screen (no sideways scrolling on phones)', async ({ page }) => {
-  for (let k = 1; k <= 8; k++) {
-    await page.goto(`m3/m3-${k}/`);
+  for (const path of WRITTEN) {
+    await page.goto(path);
     const [inner, scroll] = await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
-    expect(scroll, `m3/m3-${k}/`).toBeLessThanOrEqual(inner);
+    expect(scroll, path).toBeLessThanOrEqual(inner);
   }
 });

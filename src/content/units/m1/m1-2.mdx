@@ -2,10 +2,72 @@
 id: "M1.2"
 title: "Philosophy of ML: items, measurements, hypotheses"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.1"]
 stage:
   primary: "O"
 contribution: "The pipeline end to end: an algorithm maps random data to random hypotheses"
 summary: "An inference algorithm maps random data to hypotheses, so its output is random and must be described by a posterior."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import PosteriorJitter from '~/components/widgets/m1/PosteriorJitter.svelte';
+
+<Symbols items={[
+  { tex: 'X = \\{(i, x_i)\\}', meaning: 'data: items and their measurements', concept: 'data' },
+  { tex: '\\mathcal H', meaning: 'hypothesis space' },
+  { tex: '\\mathcal A : \\mathcal D \\to \\mathcal H', meaning: 'inference algorithm' },
+  { tex: 'h = \\mathcal A(X)', meaning: 'the hypothesis it returns', concept: 'est' },
+  { tex: 'P(h \\mid X)', meaning: 'posterior over hypotheses', concept: 'post' },
+]} />
+
+<Layer kind="L1">
+
+We observe – sense or measure – **items**, and reason about the observations to interpret, plan and act. Observation and action are intertwined: the perception–action cycle. If the items are faces, the measurements might be pixel intensities, temperatures, or similarities to other faces; a hypothesis might be a grouping of similar faces.
+
+Here is the key step. Measurements are **random variables**: measure the same items again and the numbers change. The algorithm is a deterministic function of its input, so the hypothesis it returns is a random variable too. Run the same clustering algorithm on two measurements of the same items and you get two different answers.
+
+<PosteriorJitter client:visible />
+
+So a "correctness certificate" for a learning algorithm cannot be a single deterministic statement about its output. The right object to study is the distribution of outputs given the data – a **posterior**.
+
+**The conceptual foundation of inference, in five points.**
+
+1. Our perception of the world is mediated by data from senses or sensors.
+2. Data are influenced by chance.
+3. Creatures interpret selected aspects of reality by hypotheses, to achieve a benefit – "to survive and reproduce".
+4. Data and hypotheses define models for judgements, decisions and actions.
+5. Algorithms define relations between data and hypotheses: they select models.
+
+**The rationale of inference.** Learning yields random relations of (observation, value) pairs; algorithms generate them; posteriors characterise learning algorithms; validating these posteriors gives the best trade-off between stability and predictive information; generalisation controls validation. Which raises the question the next units answer: *what is generalisation?*
+
+</Layer>
+
+<Layer kind="L2">
+
+- **Data:** a set of (item, measurement) pairs $\htmlClass{c-data}{X} = \{(i, x_i)\}$; the measurements are modelled as random variables.
+- **Hypothesis space** $\mathcal H$ and **inference algorithm** $\mathcal A : \mathcal D \to \mathcal H$, with $\htmlClass{c-est}{h = \mathcal A(X)}$.
+- Since $X$ is random, $h = \mathcal A(X)$ is random: algorithms select stochastic relations of (data, hypothesis) pairs.
+- The right description of these pairs is the **posterior** $\htmlClass{c-post}{P(h \mid X)}$.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why can't the correctness of an ML algorithm be certified on one dataset?">
+
+Its output is a random variable. Another measurement of the same items would give another output, so one run shows one draw from the posterior, not the behaviour of the algorithm.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- How the data space is structured – signal, noise, and training versus test measurements: <UnitLink id="M1.3" />.
+- How to choose a posterior from a risk: <UnitLink id="M1.4" />; how to judge one: <UnitLink id="M1.5" />.
+- PAC learning answers "what is generalisation?" differently, with worst-case guarantees instead of posteriors (<UnitLink id="M8.0" />).
+
+</Layer>
