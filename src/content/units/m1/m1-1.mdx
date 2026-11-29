@@ -2,10 +2,102 @@
 id: "M1.1"
 title: "Why machine learning: data → algorithms → values"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "O"
 contribution: "Why the pipeline exists: data → algorithms → values"
 summary: "ML turns observations of reality into decisions (values); algorithms are the link between data and values."
 ---
+import Layer from '~/components/content/Layer.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Timeline from '~/components/content/Timeline.astro';
+import ThreePillars from '~/components/widgets/m1/ThreePillars.svelte';
+
+<Layer kind="L1">
+
+Humans reason in **models** to predict the future. Science builds knowledge on three pillars: a **mathematical model** (theory), an **empirical model** (experiment) and, increasingly, a **computational model** (simulation). The detection of gravitational waves needed all three.
+
+<ThreePillars client:visible />
+
+There are two modes of reasoning. **Deduction** starts from axioms – Euclid's five, Hilbert's twenty for geometry in 1899 – and derives what must follow. **Induction**, championed by Francis Bacon, starts from data and generalises. Leibniz's "thinking is computing", and later Turing and Feynman (who imagined quantum computers), frame both as forms of computation.
+
+Traditional science condenses data into compact knowledge – a few equations. Deep learning works differently: models with billions of parameters are essentially **non-parametric**; local patterns take the place of one global model.
+
+### A short history of data
+
+<Timeline label="Milestones in collecting data and learning from it" events={[
+  { when: '≈ 20,000 BC', what: 'Ishango bone: tally marks, one of the oldest records of counting.' },
+  { when: '≈ 250 BC', what: 'Library of Alexandria: collecting the written knowledge of its time.' },
+  { when: '1662', what: 'Graunt’s table of burials: statistics drawn from records of deaths.' },
+  { when: '1899', what: 'Hilbert’s 20 axioms of geometry: knowledge by deduction.' },
+  { when: '1936', what: 'Turing describes what machines can compute.' },
+  { when: '2005', what: 'DARPA Grand Challenge: the car “Stanley” drives itself through the desert.' },
+  { when: '2016', what: 'AlphaGo beats Lee Sedol; its successor AlphaGo Zero learns from self-play alone.' },
+  { when: '30 Nov 2020', what: 'AlphaFold 2 predicts protein structures at experimental accuracy.' },
+  { when: '2023', what: 'First Level-3 certification for automated driving on public roads.' },
+  { when: '2024', what: 'Nobel prizes for neural networks (Hopfield, Hinton) and protein structure (Baker, Hassabis, Jumper).' },
+  { when: '2026', what: 'An LLM agent designs a RISC-V processor from a 219-word prompt.' },
+]} />
+
+### From data to value
+
+The information-technology value chain runs **my data → my information → my knowledge → my value**. Personalised medicine is the textbook case: from a patient's measurements to a treatment that fits a specific molecular pathway of their tumour.
+
+### Four open problems
+
+Learning algorithms raise questions classical algorithmics never had to answer:
+
+1. Algorithms fed with noisy inputs output random variables – **what does correctness mean?**
+2. Algorithms should compute **typical** solutions, not just one optimum.
+3. When do algorithms **generalise** over noise or model mismatch?
+4. How can algorithms **improve autonomously**?
+
+Shannon, Kolmogorov and Vapnik are the names behind the theory that tackles them.
+
+### Where it is used
+
+- A personalised 4-D heart model built from ultrasound, ECG and CT, used to locate infarcts and predict survival.
+- Connectomics: diffusion MRI (1–10 GB per brain) → diffusion tensors → fibres → clusters of fibres → a connectivity matrix – and the question of how to validate the fibre tracking.
+- The macaque visual system: areas V1–V5, the LGN and the two visual streams.
+- Deep cosmology: learning cosmological parameters from about 600,000 simulated density maps.
+- Large language models and foundation models.
+- AlphaFold 2 and protein structure.
+- Self-driving cars, from the 2005 Grand Challenge to certified Level-3 systems.
+- Game play by self-play (AlphaGo Zero).
+- Brain imaging: functional-MRI data that split patients with schizophrenia into three subgroups.
+
+### Questions it raises
+
+Privacy against personalised medicine; material against immaterial values; autonomy and legal responsibility; plausibility against algorithmic complexity; prejudiced algorithms and fairness; what to do when results mirror our own questionable behaviour; whether the news reports causes of death faithfully.
+
+### What is missing
+
+The scientific method – ask, hypothesise, experiment, analyse, conclude – has to be built into learning, or it stays curve fitting. The course's thesis: AI is a paradigm shift in human thought. We must learn to control models we cannot fully design or understand, and keep ethical values at the centre.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What are the three pillars of scientific knowledge, with one example each?">
+
+The mathematical model (theory: Einstein's field equations), the empirical model (experiment: LIGO detecting gravitational waves) and the computational model (simulation: a black-hole merger).
+
+</InsightCard>
+
+<InsightCard question="Which of the four open problems does validation address?">
+
+Problem III – when algorithms generalise over noise or model mismatch. Validation checks that what an algorithm found is really in the data and not in the noise (<UnitLink id="M1.5" />).
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Problem I is the starting point of the next unit: an algorithm's output is a random variable (<UnitLink id="M1.2" />).
+- The pipeline every page shows – data, model, objective, optimisation, validation – is introduced in <UnitLink id="M1.6" />.
+- Validating fibre tracking in connectomics uses the posterior-agreement idea of <UnitLink id="M1.5" />; the limits of what can be learned at all are the topic of PAC learning (<UnitLink id="M8.0" />).
+
+</Layer>

@@ -1,11 +1,39 @@
 ---
 id: "M1.12"
-title: "Case study: intelligent hearing aids (Phonak)"
+title: "Case study: intelligent hearing aids"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.7", "M1.10"]
 stage:
   primary: "O"
 contribution: "Hearing-aid case study through every stage"
 summary: "A full ML pipeline: features → classifier → post-processing → scoring → device control."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import HearingAidClassifier from '~/components/widgets/m1/HearingAidClassifier.svelte';
+
+<Layer kind="L1">
+
+A modern hearing instrument listens to its surroundings and decides which of four acoustic situations it is in – **speech**, **music**, **speech in noise** or **noise** – so that it can adapt its sound processing. It is a complete machine-learning pipeline in a device the size of a fingertip, and it walks through every stage of the pipeline:
+
+1. **Feature extraction** (stage 1). Compute many candidate features of the sound and select a subset.
+2. **Classifier design** (stages 2–4). Choose a model class, an objective, and fit it.
+3. **Post-processing** (stage 4). Stabilise the output and suppress rapid flickering between classes over time.
+4. **Scoring** (stage 5). Evaluate the decisions – which then control the device.
+
+The candidate features include the broadband signal-to-noise ratio, the mean and the variance of the **spectral centre of gravity**, common onsets across frequency bands, tonality, pitch variance, the balance of low versus high frequencies, wind and telephone detectors, the mean RMS level and low-frequency power. The spectral centre of gravity is a good psychoacoustic feature because the shape of a spectrum stays the same when the overall level changes.
+
+**Overfitting, made visible.** With two features, compare one Gaussian per class (a smooth boundary), ten Gaussians per class, a nearest-neighbour classifier – both of which memorise the training set – and a tuned non-linear classifier.
+
+<HearingAidClassifier client:visible />
+
+</Layer>
+
+<Layer kind="L4">
+
+- The four steps are the four tasks of <UnitLink id="M1.6" />; the gap between training and test accuracy is the theme of <UnitLink id="M1.10" />.
+- Choosing what to measure is representation (<UnitLink id="M1.7" />); classifying with one Gaussian per class is the generative route of <UnitLink id="M2.10" />.
+- Literature: Büchler et al., "Sound classification in hearing aids inspired by auditory scene analysis", EURASIP Journal on Applied Signal Processing, 2005.
+
+</Layer>

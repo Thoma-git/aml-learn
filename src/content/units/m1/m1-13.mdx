@@ -2,10 +2,30 @@
 id: "M1.13"
 title: "Prerequisites from Introduction to ML (recap list)"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "F"
 contribution: "Prerequisites from Introduction to ML"
-summary: "What the course assumes you know."
+summary: "What the course assumes you know – and where it is used again."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import PrereqChecklist from '~/components/widgets/m1/PrereqChecklist.svelte';
+
+<Layer kind="L1">
+
+This course builds on an introductory machine-learning course. The key ideas it assumes: training error versus model complexity; regularisers that prevent overfitting; choosing hyperparameters and models by cross-validation; probabilistic modelling with **loss ≡ likelihood** and **regulariser ≡ prior**; the kernel trick; neural networks that learn features; **discriminative** models, which learn $f : X \to Y$, i.e. $P(Y \mid X)$, versus **generative** models, which learn $P(X, Y) = P(Y)P(X \mid Y)$; unsupervised learning as latent-variable modelling (clustering is classification with hidden labels, dimension reduction is regression with hidden inputs); and EM training.
+
+<PrereqChecklist client:visible />
+
+**What this course adds:** formal statistical learning theory, more depth (validation, structured SVMs) and advanced topics – PAC learning (<UnitLink id="M8.0" />) and sequences, taught through attention and transformers (<UnitLink id="M11.1" />).
+
+</Layer>
+
+<Layer kind="L4">
+
+- Three of the prerequisites have their own recap units, worked through in the exercise series: PCA (<UnitLink id="M1.14" />), logistic regression (<UnitLink id="M2.10" />) and Gaussian mixtures with EM (<UnitLink id="M2.11" />).
+- Neural networks, the perceptron and gradient descent are recapped in module M10 (<UnitLink id="M10.1" />).
+
+</Layer>

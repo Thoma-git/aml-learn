@@ -2,7 +2,7 @@
 id: "M1.9"
 title: "Scales and transformation invariances"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.7"]
 stage:
   primary: "1"
@@ -10,3 +10,62 @@ stage:
 contribution: "Scales and the invariances a model must respect"
 summary: "The scale type says which transformations leave the information unchanged; the structure definition must respect those invariances."
 ---
+import Layer from '~/components/content/Layer.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import ScaleInvariance from '~/components/widgets/m1/ScaleInvariance.svelte';
+
+<Layer kind="L1">
+
+A number does not carry the same information on every scale. The **scale type** says which transformations of the measurements leave the information unchanged:
+
+- **Nominal** (categorical): qualitative labels without quantities – presence or absence; the tastes sweet, sour, salty, bitter, umami.
+- **Ordinal**: only the rank order matters – the finishing order of a marathon.
+- **Interval**: ratios of differences matter; the data are invariant to shifting and scaling – Fahrenheit or Celsius.
+- **Ratio**: zero carries meaning, the unit does not – Kelvin.
+- **Absolute**: the values themselves matter – exam grades.
+
+<ScaleInvariance client:visible />
+
+A practical consequence: when features come in different units, **whitening** – dividing each feature by its standard deviation – removes the arbitrary units. And treating data on the right scale can rescue a comparison: when 13 pathologists estimated the staining grade of 9 images, their raw estimates disagreed, but the distributions of their ranks agreed much better.
+
+</Layer>
+
+<Layer kind="L2">
+
+| Scale | Admissible transformations 𝒯 |
+| --- | --- |
+| Nominal | $f : \mathbb R \to \mathbb R$ bijective |
+| Ordinal | $f$ strictly increasing: $f(x_1) < f(x_2)$ for all $x_1 < x_2$ |
+| Interval | $f(x) = ax + c$, $a \in \mathbb R^+$, $c \in \mathbb R$ |
+| Ratio | $f(x) = ax$, $a \in \mathbb R^+$ |
+| Absolute | $f = $ identity |
+
+If the measurements are invariant under $\mathcal T$ but the structure definition is not, the search breaks the symmetry a priori – not driven by the data.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which scale is temperature in Celsius?">
+
+Interval: $0\,^\circ\mathrm C$ is an arbitrary zero, so ratios of temperatures are meaningless, but ratios of temperature differences survive the change to Fahrenheit.
+
+</InsightCard>
+
+<InsightCard question="Which transformations does an ordinal-scale method have to be invariant to?">
+
+All strictly increasing maps: only the order of the values carries information, so any method whose result changes under a monotone warp is reading something that is not in the data.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Kernels have invariances of their own – a Gaussian kernel is translation- and rotation-invariant (<UnitLink id="M4.7" />).
+- Counterfactual invariance asks a model to ignore an environment variable (<UnitLink id="M7.3" />).
+- Self-attention without positions is invariant to reordering the words – an invariance sentences do not have, which positional encodings break on purpose (<UnitLink id="M11.4" />).
+- Units and standardisation decide what PCA finds (<UnitLink id="M1.14" />).
+
+</Layer>

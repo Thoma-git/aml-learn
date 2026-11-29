@@ -2,7 +2,7 @@
 id: "M1.14"
 title: "Principal component analysis"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M1.7", "M0.4", "M0.5"]
 stage:
   primary: "1"
@@ -10,3 +10,96 @@ stage:
 contribution: "Recap: a compact representation along the directions of maximal variance (PCA)"
 summary: "Represent centred data along the directions of maximal variance; the same directions minimise the squared reconstruction error."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import PCAExplorer from '~/components/widgets/m1/PCAExplorer.svelte';
+
+<Symbols items={[
+  { tex: 'S = \\tfrac1n X^\\top X', meaning: 'empirical covariance of centred data' },
+  { tex: 'w', meaning: 'unit direction to project on', concept: 'est' },
+  { tex: 'w^\\top S w', meaning: 'variance kept by the projection', concept: 'est' },
+  { tex: '\\lambda_j,\\ v_j', meaning: 'eigenvalues and eigenvectors of S' },
+]} />
+
+<Layer kind="L1">
+
+Project every point onto a unit direction $\htmlClass{c-est}{w}$. The spread of the projections is $\htmlClass{c-est}{w^\top S w}$, so the covariance matrix $S$ answers "how much variance along $w$?" for every direction at once.
+
+Keeping as much variance as possible and losing as little as possible are the **same goal**: the total variance $\operatorname{tr}(S)$ is fixed, and what the projection keeps plus what it loses always adds up to it. The best directions are the top eigenvectors of $S$, and each eigenvalue says how much variance its direction carries.
+
+<PCAExplorer client:visible />
+
+Two choices decide what "variance" means. **Centring**: without it, the first direction just points at the mean. **Units**: rescaling a feature rescales its variance quadratically, so features without a common unit are standardised first.
+
+</Layer>
+
+<Layer kind="L2">
+
+For centred data ($\sum_i x_i = 0$) stacked as the rows of $X$:
+
+$$
+S = \frac1n X^\top X = \frac1n\sum_{i\le n}x_ix_i^\top,\qquad \frac1n\sum_{i\le n}(w^\top x_i)^2 = \htmlClass{c-est}{w^\top Sw}
+$$
+
+$$
+\max_{\|w\|=1}w^\top Sw = \lambda_1\ \text{at}\ w = v_1,\qquad \frac1n\sum_{i\le n}\big\|x_i-(w^\top x_i)\,w\big\|^2 = \operatorname{tr}(S) - w^\top Sw
+$$
+
+With $k$ directions the optimum is spanned by $v_1, \dots, v_k$, the reconstruction error is $\lambda_{k+1} + \dots + \lambda_d$, and the explained fraction of the variance is $(\lambda_1 + \dots + \lambda_k)/(\lambda_1 + \dots + \lambda_d)$.
+
+</Layer>
+
+<Layer kind="L3">
+
+Why the best direction is the top eigenvector:
+
+<Derivation>
+<Step>The objective $w^\top S w$ grows without bound as $w$ is scaled, so constrain $\|w\|^2 = 1$ and use a Lagrange multiplier: $L(w, \nu) = w^\top S w - \nu\,(w^\top w - 1)$.</Step>
+<Step>Stationarity: $\nabla_w L = 2Sw - 2\nu w = 0$, i.e. $Sw = \nu w$. Every stationary point is an eigenvector of $S$, and there $w^\top S w = \nu\, w^\top w = \nu$.</Step>
+<Step>
+
+To see that the largest eigenvalue wins, expand $w = \sum_j a_j v_j$ in the orthonormal eigenvectors, with $\sum_j a_j^2 = 1$:
+
+$$
+w^\top Sw = \sum_{j\le d}\lambda_j a_j^2 \le \lambda_1\sum_{j\le d}a_j^2 = \lambda_1 ,
+$$
+
+with equality for $w = v_1$.
+
+</Step>
+<Step>The reconstruction error: $x_i - \hat x_i$ is orthogonal to $\hat x_i = (w^\top x_i)w$, so $\|x_i - \hat x_i\|^2 = \|x_i\|^2 - (w^\top x_i)^2$; averaging gives $\operatorname{tr}(S) - w^\top S w$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="principal component analysis, start to finish">
+<Fragment slot="statement">
+
+Let $x_1, \dots, x_n \in \mathbb R^d$ be centred, $S = \frac1n X^\top X$ with eigenvalues $\lambda_1 \ge \dots \ge \lambda_d \ge 0$ and orthonormal eigenvectors $v_j$. (1) For a unit $w$ and $z_i = w^\top x_i$, show that the $z_i$ have mean 0 and mean square $w^\top S w$. (2) Show $\frac1n \sum_i \|x_i - \hat x_i\|^2 = \operatorname{tr}(S) - w^\top S w$ for $\hat x_i = (w^\top x_i)w$, and say which fraction of the variance $k$ components explain. (3) A dataset with $d = 5$ has the spectrum $\lambda = (12, 6, 1.5, 0.3, 0.2)$: how many components explain at least 90 %, and what is the reconstruction error? Why centre the data? Why do features in different units make PCA arbitrary?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>$\frac1n\sum_i z_i = w^\top(\frac1n\sum_i x_i) = 0$, so the variance of the $z_i$ is their mean square, $\frac1n \sum_i w^\top x_i x_i^\top w = w^\top S w$: $S$ gives the variance along every direction at once.</Step>
+<Step>By Pythagoras $\|x_i - \hat x_i\|^2 = \|x_i\|^2 - (w^\top x_i)^2$; averaging, with $\frac1n\sum_i \|x_i\|^2 = \operatorname{tr}(S)$, gives $\operatorname{tr}(S) - w^\top S w$. Total variance minus kept variance is lost variance, so minimising the error and maximising the kept variance are the same problem. Since $\operatorname{tr}(S) = \sum_j \lambda_j$, $k$ components explain $(\lambda_1 + \dots + \lambda_k)/(\lambda_1 + \dots + \lambda_d)$.</Step>
+<Step>The total variance is $12 + 6 + 1.5 + 0.3 + 0.2 = 20$. The cumulative fractions are $12/20 = 60\,\%$ for $k = 1$ and $18/20 = 90\,\%$ for $k = 2$, so two components suffice. The reconstruction error is $1.5 + 0.3 + 0.2 = 2$, i.e. 10 %; the gap between $\lambda_2 = 6$ and $\lambda_3 = 1.5$ supports the same choice.</Step>
+<Step>Without centring one diagonalises $\frac1n X^\top X = S + \bar x\bar x^\top$ (expand $x_i = (x_i - \bar x) + \bar x$). The extra term adds $\|\bar x\|^2$ in the direction of $\bar x$ and pulls the leading eigenvector towards the mean: for data far from the origin, the first component says where the data are, not how they vary.</Step>
+<Step>A variance has the squared unit of its feature, so measuring a feature in millimetres instead of metres multiplies its variance by $10^6$ and it dominates the leading components, although nothing about the data changed. Without a common unit, standardise each feature to zero mean and unit variance first – that is, diagonalise the correlation matrix.</Step>
+</Derivation>
+<Fragment slot="takeaway">maximal variance = minimal reconstruction error = top eigenvectors of the covariance; centring and units decide what "variance" means.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Units and standardisation are the scale question of <UnitLink id="M1.9" />; whitening divides by the standard deviations.
+- The Lagrange multiplier used here is the first of many; the general method is <UnitLink id="M5.2" />.
+- PCA produces the two-dimensional view of high-dimensional clusters in <UnitLink id="M1.8" />; its eigen-directions reappear as the singular directions that ridge regression shrinks (<UnitLink id="M3.6" />).
+
+</Layer>

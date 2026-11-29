@@ -2,10 +2,58 @@
 id: "M1.11"
 title: "Comparing two algorithms on test data"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.10"]
 stage:
   primary: "5"
 contribution: "Comparing two trained algorithms fairly"
 summary: "First compare per example, then average."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import PairedComparison from '~/components/widgets/m1/PairedComparison.svelte';
+
+<Symbols items={[
+  { tex: 'A_I,\\ A_{II}', meaning: 'two algorithms trained on the same data' },
+  { tex: '\\Delta_j', meaning: 'loss difference on test point j', concept: 'est' },
+  { tex: '\\bar\\Delta', meaning: 'mean difference', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+Two algorithms are trained on the same data and tested on the same test set. Comparing their two average test losses is wasteful: most of the variation in the losses comes from the **test points** themselves – some are hard for every method. That shared difficulty hides the difference we are after.
+
+Pair the losses instead. On every test point compute the difference between the two losses, then average the differences. The shared per-example difficulty cancels, and the comparison becomes much sharper.
+
+<PairedComparison client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+Given $A_I$ and $A_{II}$ trained on the same data, compute the paired loss differences on each test point,
+
+$$
+\htmlClass{c-est}{\Delta_j} = Q\big(Y_j, \hat f^{I}(X_j)\big) - Q\big(Y_j, \hat f^{II}(X_j)\big),\qquad j = n+1, \dots, n+m ,
+$$
+
+their mean $\htmlClass{c-est}{\bar\Delta} = \frac1m \sum_j \Delta_j$ and their standard deviation $\operatorname{std}(\Delta)$. If
+
+$$
+\bar\Delta - 2\operatorname{std}(\Delta) > 0 ,
+$$
+
+then $A_{II}$ is superior to $A_I$.
+
+The standard deviation of the mean itself is $\operatorname{std}(\Delta)/\sqrt m$; replacing $\operatorname{std}(\Delta)$ by it gives the usual paired test of whether the *average* difference is positive, while the rule above asks for more – that $A_{II}$ is better on almost every test point <Supplementary />.
+
+</Layer>
+
+<Layer kind="L4">
+
+- Why test losses must come from data the algorithms never saw: <UnitLink id="M1.3" />, <UnitLink id="M1.10" />.
+- The same idea – remove shared variation before comparing – drives the variance reduction of averaging correlated estimators (<UnitLink id="M3.9" />).
+
+</Layer>

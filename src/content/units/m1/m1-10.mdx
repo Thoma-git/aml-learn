@@ -2,11 +2,75 @@
 id: "M1.10"
 title: "Expected risk, empirical risk, ERM"
 kind: lecture
-status: stub
-prereqs: ["M1.6", "M0.3"]
+status: draft
+prereqs: ["M0.3", "M1.6"]
 stage:
   primary: "3"
   secondary: "5"
 contribution: "Expected vs empirical risk; ERM as the objective; test error"
 summary: "We want low error on future data (expected risk) but can only measure error on samples (empirical risk)."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import TrainTestError from '~/components/widgets/m1/TrainTestError.svelte';
+
+<Symbols items={[
+  { tex: 'Q(Y, f(X))', meaning: 'loss of predicting f(X) when the truth is Y' },
+  { tex: 'R(f)', meaning: 'expected risk on future data' },
+  { tex: '\\hat R(f, Z)', meaning: 'empirical risk on a sample Z' },
+  { tex: '\\hat f_n', meaning: 'empirical risk minimiser', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+What we care about is the error on **future data** – the expected risk. What we can compute is the error on the **samples** we have – the empirical risk. Empirical risk minimisation (ERM) picks the function with the smallest training error; how far that is from the smallest expected risk is the whole question of generalisation.
+
+So split the samples. A **training set** is used to fit; a separate **test set** is kept aside to estimate the error on future data; extra **validation data** guide the choice between estimators. The test set must not be touched before the final estimator is chosen: using it for any adaptation makes the estimator depend on it, and the test error becomes too optimistic.
+
+<TrainTestError client:visible />
+
+Even an untouched test error is only an estimate: almost surely $\hat R(\hat f_n, Z^{test}) \ne \mathbb E_X[R(\hat f_n, X)]$. The real question is how likely a large deviation is, $P(|\hat R - \mathbb E R| > \varepsilon)$. Always report a mean **and** a variance (or another measure of spread) of the test error.
+
+</Layer>
+
+<Layer kind="L2">
+
+$$
+\text{conditional expected risk: } R(f, X) = \int_{\mathcal Y} Q\big(Y, f(X)\big)\,P(Y \mid X)\,dY
+$$
+
+$$
+\text{total expected risk: } R(f) = \mathbb E_X[R(f,X)] = \int_{\mathcal Y}\int_{\mathcal X} Q(Y, f(X))\,P(X,Y)\,dX\,dY
+$$
+
+With $Z^{train} = \{(X_1,Y_1),\dots,(X_n,Y_n)\}$ and $Z^{test} = \{(X_{n+1},Y_{n+1}),\dots,(X_{n+m},Y_{n+m})\}$:
+
+$$
+\hat R(\htmlClass{c-est}{\hat f_n}, Z^{train}) = \frac1n \sum_{i=1}^n Q(Y_i, \htmlClass{c-est}{\hat f_n}(X_i)),\qquad \htmlClass{c-est}{\hat f_n} \in \arg\min_{f \in \mathcal C} \hat R(f, Z^{train})
+$$
+
+$$
+\hat R(\htmlClass{c-est}{\hat f_n}, Z^{test}) = \frac1m \sum_{i=n+1}^{n+m} Q(Y_i, \htmlClass{c-est}{\hat f_n}(X_i))
+$$
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why is the test error optimistic after choosing the model on the test set?">
+
+Because the chosen estimator now depends on the test data: among many candidates, the one that happened to fit this particular test sample best was picked, so its test error underestimates its error on genuinely new data.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- For squared loss, the expected risk splits into distance to the truth plus noise (<UnitLink id="M3.1" />), and over training sets into bias, variance and noise (<UnitLink id="M3.4" />).
+- With the 0/1 loss, $R(f)$ is the probability of misclassification (<UnitLink id="M8.2" />). The deviation $P(|\hat R - \mathbb E R| > \varepsilon)$ is bounded by Hoeffding's inequality for one hypothesis, and for a whole class at once in <UnitLink id="M8.9" /> (finite classes) and <UnitLink id="M8.11" /> (finite VC dimension).
+- Comparing two trained algorithms on the same test set: <UnitLink id="M1.11" />.
+
+</Layer>
