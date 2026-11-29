@@ -16,6 +16,20 @@ const katexOptions = {
   strict: (/** @type {string} */ code) => (code === 'htmlExtension' ? 'ignore' : 'warn'),
 };
 
+/**
+ * Display maths scrolls sideways on narrow screens; a scrollable region must be reachable by
+ * keyboard (WCAG 2.1.1), so every .katex-display becomes focusable.
+ */
+function focusableDisplayMath() {
+  /** @param {any} node */
+  const walk = (node) => {
+    const cls = node.properties?.className;
+    if (node.type === 'element' && Array.isArray(cls) && cls.includes('katex-display')) node.properties.tabIndex = 0;
+    node.children?.forEach(walk);
+  };
+  return walk;
+}
+
 export default defineConfig({
   site: 'https://thoma-git.github.io',
   base: '/aml-learn',
@@ -28,7 +42,7 @@ export default defineConfig({
     // Astro 7's default Sätteri processor mishandles display maths; keep remark/rehype.
     processor: unified({
       remarkPlugins: [remarkMath],
-      rehypePlugins: [[rehypeKatex, katexOptions]],
+      rehypePlugins: [[rehypeKatex, katexOptions], focusableDisplayMath],
     }),
   },
   prefetch: { defaultStrategy: 'hover' },

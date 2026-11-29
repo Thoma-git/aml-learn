@@ -35,7 +35,7 @@ The app never asks the learner to answer: no scores, no answer options, no gener
 | Plots | Own Svelte SVG kit on D3 modules (scale, shape, contour, zoom, interpolate); Canvas for large heatmaps |
 | 3-D | Threlte + three.js, lazy-loaded, render on demand (M4.2 lift, M5.2 drone) |
 | Course map | Custom SVG; ELK layered layout computed at build time; d3-zoom camera |
-| Numerics | ml-matrix (Cholesky, SVD, eig); own SMO solver for SVMs; seeded d3-random; Web Workers for Monte Carlo |
+| Numerics | ml-matrix (Cholesky, SVD, eig) in `src/lib/math/`; own SMO solver for SVMs; seeded RNG `src/lib/math/rng.ts` (mulberry32 + Box–Muller); Web Workers for Monte Carlo when a widget gets slow |
 | UI | Tailwind CSS 4 (tokens via `@theme`), Bits UI, Floating UI, nanostores (+ persistent) for progress and theme |
 | Search | Pagefind (astro-pagefind) |
 | Tooling | TypeScript strict, pnpm, Vitest, Playwright + axe |
@@ -46,7 +46,7 @@ GitHub Pages gotchas: set `site` and `base: '/aml-learn'`, `trailingSlash: 'alwa
 
 ## Design rules
 
-1. **One colour per concept, everywhere** – a single tokens file feeds CSS, SVG and KaTeX classes (`\htmlClass{c-post}{…}`), light and dark. Okabe–Ito based: data = neutral ink, truth f\* = green, estimate/prediction = blue, prior = orange, likelihood = pink, posterior = vermilion, constraints/feasible sets = sky blue, uncertainty bands = concept colour translucent; heatmaps viridis/cividis, signed matrices RdBu centred at 0.
+1. **One colour per concept, everywhere** – a single tokens file feeds CSS, SVG and KaTeX classes (`\htmlClass{c-post}{…}`), light and dark. Each concept has a graphics shade `--c-*` (≥ 3:1, for lines and fills via `conceptColor()`) and a text shade `--c-*-ink` (≥ 4.5:1, used by KaTeX classes, `text-c-*` utilities, plot labels and slider labels via `conceptInk()`). Okabe–Ito based: data = neutral ink, truth f\* = green, estimate/prediction = blue, prior = orange, likelihood = pink, posterior = vermilion, constraints/feasible sets = sky blue, uncertainty bands = concept colour translucent; heatmaps viridis/cividis, signed matrices RdBu centred at 0.
 2. Stage colours only in navigation chrome (pipeline bar, map, breadcrumb), as muted tints – never inside figures.
 3. Never colour alone: pair it with line style, shape or a direct label. Labels on curves, no legends. Non-text contrast ≥ 3:1.
 4. Formula next to its plot; hovering or focusing a term highlights its plot element and vice versa.
@@ -84,7 +84,10 @@ GitHub Pages gotchas: set `site` and `base: '/aml-learn'`, `trailingSlash: 'alwa
 - Unit files: `src/content/units/m<k>/m<k>-<n>.mdx`. Frontmatter: `id, title, kind (lecture|recap|refresher), status (stub|draft|reviewed), prereqs, stage {primary, secondary?}, contribution, summary`. The body uses `Layer` (L1, L2, recipe, L3, examples, insights, L4), `Recipe`, `InsightCard` and `UnitLink` from `src/components/content/`.
 - When the spec changes: `python3 -I scripts/sync-stubs-from-spec.py "references/AML Master Curriculum – Content Spec for the Learning App.md" .` – creates missing stubs and refreshes stub metadata; never touches units whose status is draft or reviewed.
 - Every internal link goes through `src/lib/urls.ts` (`url`, `unitUrl`, `moduleUrl`) or `<UnitLink>`; never hard-code `/aml-learn/`.
-- Mark pages that host an interactive widget with a `data-widget` element; the JS budget applies to all other pages.
+- Mark pages that host an interactive widget with a `data-widget` element; the JS budget applies to all other pages. The `Widget` frame sets it.
+- Content components (`src/components/content/`): `Layer`, `Symbols` (symbol strip, KaTeX at build time), `Derivation` + `Step` (one step per click), `WorkedExample` (named slots via `<Fragment slot="statement">` / `"takeaway"`), `InsightCard`, `Recipe`, `UnitLink`, `Supplementary` (badge for *(added)* material). Layers render open in their Standard-depth state, so the default view has no layout shift.
+- Plot kit (`src/components/plot/`): `Plot` (scales via context), `Line`, `Dots`, `Area`, `Region`, `Handle` (pointer + arrow keys, Shift ×10), `Slider`, `Segmented`, `StackBars`, `Widget`. Widgets live in `src/components/widgets/m<k>/`, their seeded synthetic data in `src/lib/data/m<k>.ts`; maths they rely on gets a Vitest test in `tests/unit/math.test.ts`.
+- MDX: LaTeX (braces included) is fine inside `$…$`; outside maths avoid `{`, `}` and `<` (write comparisons as `$q<1$`). Load widgets with `client:visible`.
 - Astro 7 specifics checked against the installed package: Markdown uses `unified()` from `@astrojs/markdown-remark` (MDX inherits its plugins); persisted islands only receive new props when `transition:persist` sits on the island itself; `compressHTML: true` keeps spaces around inline maths.
 
 ## Workflow
