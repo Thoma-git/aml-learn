@@ -2,10 +2,51 @@
 id: "M3.8"
 title: "Generalised ridge (bridge penalties) and the shrinkage idea"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M3.7"]
 stage:
   primary: "3"
 contribution: "Bridge penalties with exponent q"
-summary: "Bridge penalties with exponent q"
+summary: "Penalise Σ|βⱼ|^q: q = 2 is ridge, q = 1 is LASSO, and only q ≥ 1 keeps the problem convex."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import BridgeBall from '~/components/widgets/m3/BridgeBall.svelte';
+
+<Symbols items={[
+  { tex: 'q', meaning: 'exponent of the penalty', concept: 'constraint' },
+  { tex: '\\textstyle\\sum_j |\\beta_j|^q', meaning: 'bridge penalty', concept: 'constraint' },
+  { tex: '\\hat\\beta', meaning: 'penalised estimate', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+Ridge and LASSO are two members of one family: penalise $\sum_j |\beta_j|^q$. As $q$ changes, the set of allowed coefficients changes shape – a rounded square for $q = 4$, a circle for $q = 2$, a diamond for $q = 1$, and for $q < 1$ a star whose arms run along the axes, sharper the smaller $q$ gets.
+
+Two things follow. The sharper the corners on the axes, the more often the solution lands on an axis: smaller $q$ means more exact zeros. But for $q < 1$ the set is no longer convex, so the optimisation problem can have many local minima. $q = 1$ is the smallest exponent that still gives a convex problem – one reason LASSO is so popular.
+
+<BridgeBall client:visible />
+
+Why shrink at all? A heuristic: white noise raises all Fourier coefficients of a signal by about the same amount on average. Shrinking every coefficient by the estimated noise level therefore removes much of the noise and little of the signal, which makes the predictor robust.
+
+</Layer>
+
+<Layer kind="L2">
+
+$$
+\htmlClass{c-est}{\hat\beta} = \arg\min_\beta\Big\{\sum_{i=1}^n\Big(y_i-\beta_0-\sum_{j=1}^d x_{ij}\beta_j\Big)^2 + \lambda\htmlClass{c-constraint}{\sum_{j=1}^d|\beta_j|^q}\Big\}
+$$
+
+The level sets of $\sum_j|\beta_j|^q$ for $q = 4, 2, 1, 0.5, 0.1$ morph from a rounded square to a circle to a diamond to a star. The penalty is convex for $q \ge 1$ and non-convex for $q < 1$. As $q \to 0$ the penalty approaches the number of non-zero coefficients, i.e. best-subset selection <Supplementary />.
+
+</Layer>
+
+<Layer kind="L4">
+
+- $q = 2$: ridge (<UnitLink id="M3.6" />); $q = 1$: LASSO (<UnitLink id="M3.7" />).
+- Convexity of the penalty decides whether the optimisation is easy: every local minimum of a convex problem is global (<UnitLink id="M5.2" />).
+- Shrinking towards zero beats the unbiased estimate already for a simple mean in three or more dimensions: Stein's paradox (<UnitLink id="M2.9" />).
+
+</Layer>

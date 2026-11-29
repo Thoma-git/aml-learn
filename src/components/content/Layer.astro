@@ -18,15 +18,18 @@ const DEFAULT_TITLES: Record<LayerKind, string> = {
   L4: 'Connections',
 };
 const { kind, title = DEFAULT_TITLES[kind] } = Astro.props;
+/** rendered in the default (Standard) state, so readers on the default depth see no layout shift */
+const OPEN_AT_STANDARD: LayerKind[] = ['L1', 'L2', 'recipe', 'insights', 'L4'];
+const open = OPEN_AT_STANDARD.includes(kind);
 ---
 
-<details class="layer group mt-6 rounded-lg border border-border bg-bg open:bg-bg" data-layer={kind} open>
+<details class="layer group mt-6 rounded-lg border border-border bg-bg open:bg-bg" data-layer={kind} open={open}>
   <summary class="flex cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2.5 font-semibold select-none hover:bg-surface">
     <span aria-hidden="true" class="inline-block text-muted transition-transform group-open:rotate-90">▸</span>
     <span>{title}</span>
     <span class="ml-auto text-xs font-normal text-muted">{kind.startsWith('L') ? kind : ''}</span>
   </summary>
-  <div class="prose px-4 pb-4">
+  <div class="prose prose-wide px-4 pb-4">
     <slot />
   </div>
 </details>

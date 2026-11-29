@@ -2,10 +2,108 @@
 id: "M3.3"
 title: "OLSE is unbiased and BLUE (Gauss–Markov)"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M3.2"]
 stage:
   primary: "5"
 contribution: "OLSE is unbiased and best linear unbiased"
 summary: "If the truth is linear, OLSE is right on average and has the smallest variance among linear unbiased estimators."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import GaussMarkov from '~/components/widgets/m3/GaussMarkov.svelte';
+
+<Symbols items={[
+  { tex: 'w^*', meaning: 'true weights (the truth is linear)', concept: 'truth' },
+  { tex: '\\hat w', meaning: 'OLSE from one dataset', concept: 'est' },
+  { tex: '\\tilde w = Cy', meaning: 'any other linear estimator' },
+  { tex: '\\sigma^2(X^\\top X)^{-1}', meaning: 'covariance of the OLSE' },
+]} />
+
+<Layer kind="L1">
+
+Repeat the experiment many times: same inputs $X$, fresh noise each time. Each dataset gives its own least-squares estimate $\htmlClass{c-est}{\hat w}$, so the estimate is a random variable with a cloud of possible values.
+
+If the truth really is linear, the centre of that cloud sits exactly on the true weights $\htmlClass{c-truth}{w^*}$: the OLSE is **unbiased**. And among all estimators that are linear in $y$ and unbiased, its cloud is the tightest – the **Gauss–Markov theorem**: OLSE is the *best linear unbiased estimator* (BLUE). Least squares on only half the rows, for instance, is linear and unbiased too, but visibly wider.
+
+<GaussMarkov client:visible />
+
+Both statements rest on the truth being linear. If $f^*$ is curved, the average linear fit no longer matches it – the estimator is biased, whatever the amount of data.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Model.** $y_i = x_i^\top \htmlClass{c-truth}{w^*} + \varepsilon_i$ with $\varepsilon_i \sim \mathcal N(0, \sigma^2)$, $X$ fixed.
+
+**Unbiasedness.** $\mathbb E_{y\mid X}[\htmlClass{c-est}{\hat w}] = \htmlClass{c-truth}{w^*}$.
+
+**Gauss–Markov.** For any unbiased estimator of the form $\tilde w = Cy$ and every input $x^*$,
+
+$$
+\operatorname{Var}[x^{*\top} \htmlClass{c-est}{\hat w}] \le \operatorname{Var}[x^{*\top} \tilde w] .
+$$
+
+The covariance of the OLSE is $\operatorname{Cov}(\htmlClass{c-est}{\hat w}) = \sigma^2 (X^\top X)^{-1}$ – the ellipse in the figure.
+
+</Layer>
+
+<Layer kind="L3">
+
+Unbiasedness of the OLSE, assuming $y_i = x_i^\top w^* + \varepsilon_i$ with $\varepsilon_i \sim \mathcal N(0, \sigma^2)$:
+
+<Derivation>
+<Step>The expected targets are $\mathbb E[y] = X\htmlClass{c-truth}{w^*}$, because the noise has mean zero.</Step>
+<Step>
+
+$(X^\top X)^{-1}X^\top$ is a fixed matrix, so it moves out of the expectation:
+
+$$
+\mathbb E_{y\mid X}[\htmlClass{c-est}{\hat w}] = \mathbb E\big[(X^\top X)^{-1}X^\top y\big] = (X^\top X)^{-1}X^\top X\,\htmlClass{c-truth}{w^*} = \htmlClass{c-truth}{w^*} .
+$$
+
+</Step>
+<Step>If $f^*$ is not linear, $\mathbb E[y] \ne Xw$ for every $w$, and the average fit misses the curved truth: the estimator is biased.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the Gauss–Markov proof">
+<Fragment slot="statement">
+
+Let $Y = X\beta + \varepsilon$ with $\varepsilon \sim \mathcal N(0, \sigma^2 I)$, $X \in \mathbb R^{n\times d}$ containing a column of ones for the intercept, and $X^\top X$ invertible. (1) Show that $\hat\beta = (X^\top X)^{-1}X^\top Y$ is unbiased. (2) For another unbiased estimator $\tilde\beta = CY$, show $\operatorname{Var}(a^\top\tilde\beta) \ge \operatorname{Var}(a^\top\hat\beta)$ for every $a \in \mathbb R^d$, using the given fact $\operatorname{Var}(a^\top\tilde\beta) = a^\top\operatorname{Cov}(\tilde\beta)\,a \ge a^\top\sigma^2(X^\top X)^{-1}a$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>$\mathbb E[Y] = X\beta$, so $\mathbb E[\hat\beta] = (X^\top X)^{-1}X^\top X\beta = \beta$: unbiased.</Step>
+<Step>For any random vector, $\operatorname{Var}(a^\top\hat\beta) = \mathbb E[(a^\top(\hat\beta - \mathbb E\hat\beta))^2] = a^\top \operatorname{Cov}(\hat\beta)\, a$.</Step>
+<Step>Write the estimator through the noise: $\hat\beta = (X^\top X)^{-1}X^\top(X\beta + \varepsilon) = \beta + (X^\top X)^{-1}X^\top\varepsilon$.</Step>
+<Step>
+
+Its covariance:
+
+$$
+\operatorname{Cov}(\hat\beta) = (X^\top X)^{-1}X^\top\,\mathbb E[\varepsilon\varepsilon^\top]\,X(X^\top X)^{-1} = \sigma^2(X^\top X)^{-1}(X^\top X)(X^\top X)^{-1} = \sigma^2(X^\top X)^{-1} .
+$$
+
+</Step>
+<Step>Chain the three facts: $\operatorname{Var}(a^\top\tilde\beta) \ge a^\top\sigma^2(X^\top X)^{-1}a = a^\top\operatorname{Cov}(\hat\beta)\,a = \operatorname{Var}(a^\top\hat\beta)$. With $a = x^*$ this is the statement above.</Step>
+</Derivation>
+<Fragment slot="takeaway">among linear unbiased estimators, nothing beats least squares in any direction $a$.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- "Best" here means best *among unbiased* estimators. Allowing a little bias can lower the total error a lot: <UnitLink id="M3.4" /> explains why, ridge (<UnitLink id="M3.6" />) does it, and Stein's paradox (<UnitLink id="M2.9" />) shows it even for estimating a mean.
+- The same kind of floor for unbiased estimators appears in the Rao–Cramér bound (<UnitLink id="M2.7" />).
+- The covariance $\sigma^2(X^\top X)^{-1}$ blows up when features are nearly collinear – small eigenvalues of $X^\top X$. Ridge regression lifts exactly those eigenvalues.
+
+</Layer>

@@ -1,0 +1,24 @@
+---
+import katex from 'katex';
+
+/**
+ * Symbol strip (design rule 5): the unit's key symbols in their concept colours, shown before the
+ * first figure so readers meet the notation first. `tex` is LaTeX; `concept` picks the colour.
+ */
+interface Props {
+  items: { tex: string; meaning: string; concept?: 'data' | 'truth' | 'est' | 'prior' | 'lik' | 'post' | 'constraint' }[];
+}
+const { items } = Astro.props;
+const render = (tex: string) => katex.renderToString(tex, { throwOnError: true, output: 'htmlAndMathml' });
+---
+
+<dl class="not-prose my-4 flex flex-wrap gap-x-5 gap-y-2 rounded-lg bg-surface px-4 py-2.5 font-sans text-sm" aria-label="Symbols in this unit">
+  {
+    items.map((it) => (
+      <div class="flex items-baseline gap-1.5" data-concept={it.concept}>
+        <dt class={it.concept ? `c-${it.concept}` : ''} set:html={render(it.tex)} />
+        <dd class="text-muted">{it.meaning}</dd>
+      </div>
+    ))
+  }
+</dl>

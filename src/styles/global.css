@@ -20,14 +20,22 @@
   --link: oklch(0.47 0.13 252);
   --focus: oklch(0.55 0.17 252);
 
-  /* concepts */
+  /* concepts: --c-* for lines and fills (≥ 3:1 on the surfaces), --c-*-ink for text (≥ 4.5:1).
+     Okabe–Ito hues, darkened where the original shade is too light on a light background. */
   --c-data: oklch(0.3 0.012 260);
   --c-truth: #009e73;
   --c-est: #0072b2;
-  --c-prior: #e69f00;
-  --c-lik: #cc79a7;
-  --c-post: #d55e00;
-  --c-constraint: #56b4e9;
+  --c-prior: #b97800;
+  --c-lik: #b85f92;
+  --c-post: #c95400;
+  --c-constraint: #3a97cf;
+  --c-data-ink: var(--c-data);
+  --c-truth-ink: #00785a;
+  --c-est-ink: #00669f;
+  --c-prior-ink: #985a00;
+  --c-lik-ink: #a2427a;
+  --c-post-ink: #ad4600;
+  --c-constraint-ink: #22709d;
 
   /* stages: hue per stage, muted */
   --stage-1-h: 200;
@@ -64,6 +72,13 @@
   --c-lik: oklch(0.78 0.11 345);
   --c-post: oklch(0.72 0.15 45);
   --c-constraint: oklch(0.84 0.09 215);
+  /* light shades on a dark background already pass for text */
+  --c-truth-ink: var(--c-truth);
+  --c-est-ink: var(--c-est);
+  --c-prior-ink: var(--c-prior);
+  --c-lik-ink: var(--c-lik);
+  --c-post-ink: var(--c-post);
+  --c-constraint-ink: var(--c-constraint);
 
   --stage-bg-l: 0.3;
   --stage-bg-c: 0.04;
@@ -88,13 +103,14 @@
   --color-text: var(--text);
   --color-muted: var(--text-muted);
   --color-link: var(--link);
-  --color-c-data: var(--c-data);
-  --color-c-truth: var(--c-truth);
-  --color-c-est: var(--c-est);
-  --color-c-prior: var(--c-prior);
-  --color-c-lik: var(--c-lik);
-  --color-c-post: var(--c-post);
-  --color-c-constraint: var(--c-constraint);
+  /* utilities like text-c-truth are used for text, so they take the ink shades */
+  --color-c-data: var(--c-data-ink);
+  --color-c-truth: var(--c-truth-ink);
+  --color-c-est: var(--c-est-ink);
+  --color-c-prior: var(--c-prior-ink);
+  --color-c-lik: var(--c-lik-ink);
+  --color-c-post: var(--c-post-ink);
+  --color-c-constraint: var(--c-constraint-ink);
 }
 
 /* stage helpers: class="stage-3" sets --sh, then use the stage-* utilities below */
@@ -110,14 +126,14 @@
 .stage-fg { color: oklch(var(--stage-fg-l) var(--stage-fg-c) var(--sh)); }
 .stage-line { border-color: oklch(var(--stage-line-l) var(--stage-line-c) var(--sh)); }
 
-/* KaTeX terms tagged with \htmlClass{c-post}{…} take the concept colour */
-.c-data { color: var(--c-data); }
-.c-truth { color: var(--c-truth); }
-.c-est { color: var(--c-est); }
-.c-prior { color: var(--c-prior); }
-.c-lik { color: var(--c-lik); }
-.c-post { color: var(--c-post); }
-.c-constraint { color: var(--c-constraint); }
+/* KaTeX terms tagged with \htmlClass{c-post}{…} take the concept colour (text shade) */
+.c-data { color: var(--c-data-ink); }
+.c-truth { color: var(--c-truth-ink); }
+.c-est { color: var(--c-est-ink); }
+.c-prior { color: var(--c-prior-ink); }
+.c-lik { color: var(--c-lik-ink); }
+.c-post { color: var(--c-post-ink); }
+.c-constraint { color: var(--c-constraint-ink); }
 
 @layer base {
   html {
@@ -156,6 +172,13 @@
   line-height: 1.7;
   max-width: 44rem;
 }
+/* inside a layer the column is wide (figures use it); text keeps a readable line length */
+.prose.prose-wide {
+  max-width: none;
+}
+.prose-wide > :where(p, ul, ol, h2, h3, h4, blockquote, dl) {
+  max-width: 44rem;
+}
 .prose p,
 .prose ul,
 .prose ol {
@@ -182,4 +205,45 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* step-by-step derivations: hidden steps keep their space (no layout shift) */
+.derivation-step.is-hidden {
+  visibility: hidden;
+}
+.derivation-step.is-new {
+  animation: step-in 0.35s ease-out;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.derivation-step .katex-display {
+  margin: 0.4em 0;
+}
+
+/* formula ↔ figure linking: everything of the hovered concept stays, the rest dims */
+[data-concept-active] [data-concept] {
+  transition: opacity 0.18s;
+}
+[data-concept-active='data'] [data-concept]:not([data-concept='data']),
+[data-concept-active='truth'] [data-concept]:not([data-concept='truth']),
+[data-concept-active='est'] [data-concept]:not([data-concept='est']),
+[data-concept-active='prior'] [data-concept]:not([data-concept='prior']),
+[data-concept-active='lik'] [data-concept]:not([data-concept='lik']),
+[data-concept-active='post'] [data-concept]:not([data-concept='post']),
+[data-concept-active='constraint'] [data-concept]:not([data-concept='constraint']) {
+  opacity: 0.22;
+}
+[data-concept-active='data'] .katex .c-data,
+[data-concept-active='truth'] .katex .c-truth,
+[data-concept-active='est'] .katex .c-est,
+[data-concept-active='prior'] .katex .c-prior,
+[data-concept-active='lik'] .katex .c-lik,
+[data-concept-active='post'] .katex .c-post,
+[data-concept-active='constraint'] .katex .c-constraint {
+  background: color-mix(in oklch, currentColor 16%, transparent);
+  border-radius: 3px;
 }

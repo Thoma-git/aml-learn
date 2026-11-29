@@ -12,4 +12,4 @@ if (!unit) throw new Error(`<UnitLink id="${id}">: no such unit`);
 const hasText = Astro.slots.has('default');
 ---
 
-<a href={unitUrl(id)} title={`${id} ${unit.data.title}`} class="whitespace-nowrap">{hasText ? <slot /> : `${id} ${unit.data.title}`}</a>
+<a href={unitUrl(id)} title={`${id} ${unit.data.title}`}>{hasText ? <slot /> : `${id} ${unit.data.title}`}</a>

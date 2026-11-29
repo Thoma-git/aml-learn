@@ -1,0 +1,23 @@
+---
+/**
+ * Step-by-step derivation (L3) or worked solution. All steps are rendered at build time; the client
+ * script reveals them one at a time (button or → key), always with "Show all". Without JavaScript,
+ * every step is visible. Hidden steps keep their space, so nothing below jumps.
+ */
+interface Props {
+  label?: string;
+}
+const { label = 'Derivation' } = Astro.props;
+---
+
+<div class="derivation not-prose my-4 rounded-lg border border-border bg-bg font-serif" data-derivation tabindex="-1" aria-label={label}>
+  <div class="derivation-bar flex flex-wrap items-center gap-2 border-b border-border px-3 py-2 font-sans text-sm" hidden>
+    <button type="button" data-step-prev class="rounded border border-border px-2 py-0.5 hover:border-link" aria-label="Previous step">←</button>
+    <button type="button" data-step-next class="rounded border border-border px-2.5 py-0.5 font-medium hover:border-link">Next step →</button>
+    <button type="button" data-step-all class="rounded px-2 py-0.5 text-muted hover:text-text">Show all</button>
+    <span class="ml-auto text-xs text-muted" data-step-count aria-live="polite"></span>
+  </div>
+  <ol class="space-y-3 px-4 py-3 text-[1.02rem] leading-relaxed">
+    <slot />
+  </ol>
+</div>

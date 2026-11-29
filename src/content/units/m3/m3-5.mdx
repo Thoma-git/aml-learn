@@ -2,10 +2,109 @@
 id: "M3.5"
 title: "Regularisation as a complexity penalty = MAP estimation"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.3", "M3.4"]
 stage:
   primary: "3"
 contribution: "Regularised objective = MAP"
 summary: "Adding a penalty R(θ) to the loss is the same as putting a prior P(θ) ∝ exp(−R(θ)) on the parameters."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import PenaltyPrior from '~/components/widgets/m3/PenaltyPrior.svelte';
+
+<Symbols items={[
+  { tex: '\\ell', meaning: 'loss = −log-likelihood of one example', concept: 'lik' },
+  { tex: 'R(\\theta)', meaning: 'penalty (regulariser)', concept: 'prior' },
+  { tex: 'P(\\theta)', meaning: 'prior on the parameters', concept: 'prior' },
+  { tex: '\\lambda', meaning: 'penalty strength' },
+]} />
+
+<Layer kind="L1">
+
+There are three ways to keep a flexible model from overfitting: **regularisation** – add a penalty for complicated parameters to the loss; **model selection** with an estimate of the generalisation error, such as cross-validation; and **ensembles** – average many models (bagging and random forests, <UnitLink id="M3.10" />) or build them up step by step (boosting, which lowers bias instead, <UnitLink id="M3.11" />).
+
+The penalty looks like an engineering trick, but it has a clean meaning. Minimising "loss + penalty" is the same as maximising "likelihood × prior": the penalty is the negative logarithm of a prior belief about the parameters. A squared penalty says "I believe the weights are Gaussian around zero"; an absolute-value penalty says "Laplace around zero". The estimate is then the most probable parameter after seeing the data – the **maximum a posteriori (MAP)** estimate.
+
+<PenaltyPrior client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+$$
+\arg\min_\theta \sum_{i=1}^n \htmlClass{c-lik}{\ell}\big(f(x_i,\theta), y_i\big) + \htmlClass{c-prior}{R(\theta)} = \arg\max_\theta \prod_{i=1}^n \htmlClass{c-lik}{P(y_i\mid x_i,\theta)}\,\htmlClass{c-prior}{P(\theta)},\qquad \htmlClass{c-prior}{R(\theta)} = -\log \htmlClass{c-prior}{P(\theta)},\ \ \htmlClass{c-lik}{\ell} = -\log \htmlClass{c-lik}{P(y_i\mid x_i,\theta)}
+$$
+
+The strength of the penalty, and hence the width of the prior, is a hyperparameter chosen by an estimate of the generalisation error, e.g. cross-validation.
+
+</Layer>
+
+<Layer kind="L3">
+
+Why the two problems have the same solution <Supplementary />.
+
+<Derivation>
+<Step>By Bayes' rule the posterior is proportional to likelihood times prior: $P(\theta \mid \text{data}) \propto \prod_i \htmlClass{c-lik}{P(y_i \mid x_i, \theta)}\, \htmlClass{c-prior}{P(\theta)}$ (the examples are independent, and the evidence does not depend on $\theta$).</Step>
+<Step>$\log$ is increasing, so maximising the posterior is maximising $\sum_i \log \htmlClass{c-lik}{P(y_i \mid x_i, \theta)} + \log \htmlClass{c-prior}{P(\theta)}$.</Step>
+<Step>
+
+Maximising a function is minimising its negative:
+
+$$
+\arg\max_\theta\ \cdots = \arg\min_\theta \sum_i \underbrace{-\log P(y_i \mid x_i, \theta)}_{\ell} + \underbrace{(-\log P(\theta))}_{R(\theta)} .
+$$
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="a Gaussian prior gives ridge regression">
+<Fragment slot="statement">
+
+Let $y = X\beta + \varepsilon$ with $X$ fixed, $\varepsilon \sim \mathcal N(0, \sigma^2 I)$, and the prior $\beta \sim \mathcal N(0, \tau^2 I)$, independent of $\varepsilon$. Show that the MAP estimator $\hat\beta_{\text{MAP}} = \arg\max_\beta p(\beta \mid y, X)$ is the ridge estimator with $\lambda = \sigma^2/\tau^2$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+The prior says, before any data, that large coefficients are unlikely. By Bayes' rule $p(\beta \mid y, X) \propto p(y \mid X, \beta)\,p(\beta)$, so
+
+$$
+\log p(\beta\mid y,X) = \text{const} - \frac{1}{2\sigma^2}\|y-X\beta\|^2 - \frac{1}{2\tau^2}\|\beta\|^2 .
+$$
+
+</Step>
+<Step>
+
+Multiply by $-2\sigma^2$: maximising becomes minimising
+
+$$
+\|y-X\beta\|^2 + \frac{\sigma^2}{\tau^2}\|\beta\|^2 ,
+$$
+
+the ridge objective with $\lambda = \sigma^2/\tau^2$. Hence $\hat\beta_{\text{MAP}} = (X^\top X + \lambda I)^{-1}X^\top y$.
+
+</Step>
+<Step>A small prior variance $\tau^2$ – a strong belief in small coefficients – means a large $\lambda$; as $\tau^2 \to \infty$ (no prior information) we are back at least squares.</Step>
+</Derivation>
+<Fragment slot="takeaway">the penalty is the negative log-prior. The full posterior, not just its mode, is worked out in <UnitLink id="M2.3" />.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Squared penalty ↔ Gaussian prior: ridge (<UnitLink id="M3.6" />) and Bayesian linear regression (<UnitLink id="M2.3" />). Absolute penalty ↔ Laplace prior: LASSO (<UnitLink id="M3.7" />).
+- The Gaussian and the Laplace distribution both come out of maximum entropy arguments (<UnitLink id="M6.6" />).
+- The same "loss = negative log-likelihood, regulariser = negative log-prior" reading returns for logistic regression (<UnitLink id="M2.10" />) and for the output units of neural networks (<UnitLink id="M10.2" />).
+
+</Layer>
