@@ -2,7 +2,7 @@
 id: "M3.1"
 title: "The regression problem and what the expected risk measures"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.10"]
 stage:
   primary: "2"
@@ -10,3 +10,79 @@ stage:
 contribution: "Regression set-up, noise model, expected risk"
 summary: "Find f̂ that predicts future y well; the best possible predictor is E[Y | X = x], and noise sets a floor."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import NoiseFloor from '~/components/widgets/m3/NoiseFloor.svelte';
+
+<Symbols items={[
+  { tex: 'f^*', meaning: 'the unknown true function', concept: 'truth' },
+  { tex: '\\hat f', meaning: 'our estimate, learned from data', concept: 'est' },
+  { tex: '(x_i, y_i)', meaning: 'training pairs', concept: 'data' },
+  { tex: '\\sigma^2', meaning: 'noise variance' },
+  { tex: 'R(\\hat f)', meaning: 'expected risk: error on future data' },
+]} />
+
+<Layer kind="L1">
+
+Think of predicting the price $y$ of a house from its features $x \in \mathbb R^d$. Somewhere there is a true relation $\htmlClass{c-truth}{f^*}$, but every price we observe is $\htmlClass{c-truth}{f^*}(x)$ plus a bit of luck – noise. We get a finite sample of such pairs and want an estimate $\htmlClass{c-est}{\hat f}$ that predicts prices of houses we have **not** seen.
+
+So the quantity that matters is not the error on the training data but the error on future data, averaged over everything the world can throw at us: the **expected risk**. With squared error it splits into two parts. The first is how far our estimate is from the truth. The second is the noise itself – and that part stays even if we knew $\htmlClass{c-truth}{f^*}$ exactly. At every input, future $y$ scatter around $\htmlClass{c-truth}{f^*}(x)$; no predictor can guess the scatter.
+
+<NoiseFloor client:visible />
+
+Two things stand in our way: we only ever see a finite training set, and we do not know how rich a class of functions we should search. The rest of this module is about those two problems.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Set-up.** An unknown function $\htmlClass{c-truth}{f^*} : \mathbb R^d \to \mathbb R$; a sample $\{(x_i, y_i)\}_{i\le n} \subseteq \mathbb R^d \times \mathbb R$ drawn from an unknown distribution $p^*$, with
+
+$$
+y_i = \htmlClass{c-truth}{f^*}(x_i) + \varepsilon^*_i,\qquad \varepsilon^*_i \sim \mathcal N(0, \sigma^2).
+$$
+
+All four ingredients – $\htmlClass{c-truth}{f^*}$, $p^*$, the noise and $\sigma^2$ – are unknown. The goal is an $\htmlClass{c-est}{\hat f}$ with small error on any future sample $\{(x^*_i, y^*_i)\}_{i\le m}$, formally a small **expected risk**
+
+$$
+R(\htmlClass{c-est}{\hat f}) = \mathbb E_{(X,Y)\sim p^*}\big[(Y - \htmlClass{c-est}{\hat f}(X))^2\big] = \mathbb E\big[(\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))^2\big] + \sigma^2 .
+$$
+
+The optimum is $\htmlClass{c-truth}{f^*}(x) = \mathbb E(Y \mid X = x)$, the conditional mean. Two problems remain: we only have a finite training set, and the right complexity of the hypothesis class $\mathcal C$ is unknown.
+
+</Layer>
+
+<Layer kind="L3">
+
+Why the expected risk splits into distance-to-truth plus noise <Supplementary />. Here $\htmlClass{c-est}{\hat f}$ is fixed (already trained on separate data) and the noise has mean zero given $X$.
+
+<Derivation>
+<Step>Write a future pair as $Y = \htmlClass{c-truth}{f^*}(X) + \varepsilon$ with $\mathbb E[\varepsilon \mid X] = 0$ and $\mathbb E[\varepsilon^2 \mid X] = \sigma^2$.</Step>
+<Step>Expand the error: $(Y - \htmlClass{c-est}{\hat f}(X))^2 = (\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))^2 - 2\,(\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))\,\varepsilon + \varepsilon^2$.</Step>
+<Step>The cross term averages out: conditioning on $X$, the factor $\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X)$ is fixed and $\mathbb E[\varepsilon \mid X] = 0$.</Step>
+<Step>
+
+The last term averages to $\sigma^2$, which gives
+
+$$
+R(\htmlClass{c-est}{\hat f}) = \mathbb E\big[(\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))^2\big] + \sigma^2 .
+$$
+
+</Step>
+<Step>The first term is zero exactly when $\htmlClass{c-est}{\hat f} = \htmlClass{c-truth}{f^*}$, and $\htmlClass{c-truth}{f^*}(x) = \mathbb E(Y \mid X = x)$ because the noise has mean zero. So the conditional mean is the best possible predictor, and $\sigma^2$ is the floor.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="L4">
+
+- This is the expected risk of <UnitLink id="M1.10" /> for the squared loss. The training set only gives us the empirical risk; the gap between the two is what validation has to estimate.
+- <UnitLink id="M3.4" /> splits the distance-to-truth term further, by averaging over training sets: bias² plus variance.
+- The noise floor $\sigma^2$ is what no amount of data or model complexity removes – the "noise" term of the bias–variance decomposition.
+- Choosing the complexity of $\mathcal C$ is the theme of regularisation (<UnitLink id="M3.5" />) and, for classification, of PAC learning (<UnitLink id="M8.7" />).
+
+</Layer>

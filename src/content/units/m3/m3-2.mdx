@@ -2,7 +2,7 @@
 id: "M3.2"
 title: "Two strategies that lead to the same estimator: MLE and ERM"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.4", "M3.1"]
 stage:
   primary: "3"
@@ -10,3 +10,129 @@ stage:
 contribution: "Least-squares objective, its closed form and cost"
 summary: "Gaussian MLE and squared-error ERM over linear functions both give ordinary least squares (OLSE)."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import TwoRoads from '~/components/widgets/m3/TwoRoads.svelte';
+
+<Symbols items={[
+  { tex: 'X \\in \\mathbb R^{n\\times d}', meaning: 'design matrix, one row xᵢᵀ per example' },
+  { tex: 'y \\in \\mathbb R^n', meaning: 'targets', concept: 'data' },
+  { tex: '\\hat w', meaning: 'fitted weights (OLSE)', concept: 'est' },
+  { tex: 'p_\\theta', meaning: 'model likelihood', concept: 'lik' },
+  { tex: '\\hat R', meaning: 'empirical risk (training error)' },
+]} />
+
+<Layer kind="L1">
+
+Two people want the best straight line through the same points.
+
+The **statistician** makes an assumption about the noise: the prices scatter around the line like a Gaussian with spread $\sigma$. Every candidate line then gives each observed price a probability, and she picks the line under which the data are most probable – the **maximum likelihood** estimate.
+
+The **learning theorist** refuses to model the noise. She just asks which line has the smallest average squared error on the training data – **empirical risk minimisation**.
+
+They arrive at the same line. Under Gaussian noise the log-likelihood is, up to constants, minus the sum of squared residuals, so every step that shrinks the squares raises the likelihood. Try it below: the two panels always show the same line.
+
+<TwoRoads client:visible />
+
+The common answer is the **ordinary least-squares estimator (OLSE)**. It has a closed form, and computing it costs time linear in the number of examples and cubic in the number of features.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Strategy 1 – maximum likelihood.** Pick a parametrised model $\htmlClass{c-lik}{p_\theta}$, for example $y_i \sim \mathcal N(\theta^\top x_i, \sigma^2)$: we choose to believe that $\mathbb E[y_i \mid x_i] = f^*(x_i) = \theta_1 x_{i1} + \dots + \theta_d x_{id}$. Then
+
+$$
+\htmlClass{c-lik}{p_\theta}(x_1,y_1,\dots,x_n,y_n) \propto \prod_{i\le n} \htmlClass{c-lik}{p_\theta}(y_i\mid x_i) \propto \exp\Big(-\frac{1}{2\sigma^2}\sum_{i\le n}(y_i-\theta^\top x_i)^2\Big)\ \Rightarrow\ \hat\theta = \arg\min_{\theta\in\mathbb R^d}\sum_{i\le n}(y_i-\theta^\top x_i)^2 .
+$$
+
+The steps are justified because the pairs are independent, $p(x_i)$ does not depend on $\theta$, each factor is a Gaussian density in $y_i$, and $\exp$ is increasing.
+
+**Strategy 2 – statistical learning.** (1) Approximate $R(\hat f)$ by the empirical risk $\hat R(\hat f) = \frac1n \sum_i (y_i - \hat f(x_i))^2$; (2) choose a parametrised model $\mathcal H$, e.g. $\mathcal H_l = \{f(x) = w^\top x,\ w \in \mathbb R^d\}$ or $\mathcal H_p = \{f \text{ polynomial}\}$; (3) take $\hat f = \arg\min_{f \in \mathcal H} \hat R(f)$.
+
+**OLSE.** Both strategies give
+
+$$
+\htmlClass{c-est}{\hat w} = \arg\min_{w\in\mathbb R^d}\sum_{i\le n}(y_i - w^\top x_i)^2 = (X^\top X)^{-1}X^\top y,\qquad X = \begin{pmatrix}x_1^\top\\ \vdots\\ x_n^\top\end{pmatrix}\in\mathbb R^{n\times d},\ y\in\mathbb R^n ,
+$$
+
+so $\hat\theta_{\text{MLE}} = \htmlClass{c-est}{\hat w}_{\text{OLSE}}$. This also holds when $f$ is a polynomial instead of a linear function: a polynomial is linear in its coefficients.
+
+**Cost.** Building $X^\top X$ takes $d^2$ inner products over $n$ points, $O(nd^2)$; building $X^\top y$ takes $O(nd)$; solving the $d\times d$ system takes $O(d^3)$. In total $O(nd^2 + d^3)$: linear in the data, cubic in the number of features.
+
+</Layer>
+
+<Layer kind="L3">
+
+The normal equations <Supplementary />.
+
+<Derivation>
+<Step>Expand the loss: $\|y - Xw\|^2 = y^\top y - 2\,y^\top X w + w^\top X^\top X w$ (the two cross terms are the same number).</Step>
+<Step>
+
+Differentiate term by term – a linear term gives its coefficient vector, the quadratic form with symmetric $X^\top X$ gives $2X^\top X w$:
+
+$$
+\nabla_w \|y - Xw\|^2 = -2X^\top(y - Xw).
+$$
+
+</Step>
+<Step>Set the gradient to zero: $X^\top X\, w = X^\top y$ – the **normal equations**.</Step>
+<Step>The Hessian $2X^\top X$ is positive semi-definite, so the loss is convex and every solution of the normal equations is a global minimum. If $X^\top X$ is invertible, $\htmlClass{c-est}{\hat w} = (X^\top X)^{-1} X^\top y$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="when is the least-squares solution unique?">
+<Fragment slot="statement">
+
+Show that $X^\top X$ is invertible if and only if $\operatorname{rank}(X) = d$, and that this requires $n \ge d$. What is the set of minimisers of $\|y - Xw\|^2$ when $\operatorname{rank}(X) < d$?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>If $X^\top X v = 0$ then $\|Xv\|^2 = v^\top X^\top X v = 0$, so $Xv = 0$; conversely $Xv = 0$ gives $X^\top X v = 0$. Hence $\ker(X^\top X) = \ker(X)$.</Step>
+<Step>A square matrix is invertible iff its kernel is $\{0\}$, i.e. iff the columns of $X$ are linearly independent: $\operatorname{rank}(X) = d$. Since $\operatorname{rank}(X) \le \min(n, d)$, this needs $n \ge d$ – with fewer examples than features, $X^\top X$ is always singular.</Step>
+<Step>For $\operatorname{rank}(X) < d$ the normal equations are still solvable, because $X^\top y \in \operatorname{range}(X^\top) = \operatorname{range}(X^\top X)$, but not uniquely: if $Xv = 0$ then $X(\hat w + v) = X\hat w$.</Step>
+<Step>So the minimisers form the affine subspace $\hat w + \ker(X)$ of dimension $d - \operatorname{rank}(X)$. They all give the same fitted values $X\hat w$ – the data cannot tell them apart.</Step>
+</Derivation>
+<Fragment slot="takeaway">least squares is well posed only with at least as many independent examples as features; ridge (<UnitLink id="M3.6" />) repairs the other case.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="Gaussian maximum likelihood is least squares">
+<Fragment slot="statement">
+
+Let $y = Xw + \varepsilon$ with $X \in \mathbb R^{n\times d}$ fixed and $\varepsilon \sim \mathcal N(0, \sigma^2 I)$. Show that the maximum likelihood estimator of $w$ minimises $\|y - Xw\|^2$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Given $X$ and $w$, $y \sim \mathcal N(Xw, \sigma^2 I)$, so the log-likelihood is
+
+$$
+\ell(w) = -\frac n2 \log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\|y - Xw\|^2 .
+$$
+
+</Step>
+<Step>Only the last term depends on $w$, and it enters with a negative sign: maximising $\ell$ is minimising $\|y - Xw\|^2$.</Step>
+</Derivation>
+<Fragment slot="takeaway">the squared error is, up to constants, the negative log-likelihood of Gaussian noise.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Maximum likelihood in general: <UnitLink id="M2.4" />. Here it coincides with empirical risk minimisation from <UnitLink id="M1.10" /> – the thread "loss = negative log-likelihood".
+- Is the OLSE any good? <UnitLink id="M3.3" /> shows it is unbiased and has the smallest variance among linear unbiased estimators.
+- Polynomial regression is the same computation on new features (<UnitLink id="M4.2" />); with infinitely many features the cost moves from $O(nd^2 + d^3)$ to $O(n^2 d + n^3)$ (<UnitLink id="M4.4" />).
+- Not every likelihood has a closed-form maximum: logistic regression (<UnitLink id="M2.10" />) has the same gradient shape but needs iteration.
+
+</Layer>

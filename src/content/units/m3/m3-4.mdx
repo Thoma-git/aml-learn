@@ -2,10 +2,127 @@
 id: "M3.4"
 title: "Bias–variance decomposition"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M3.1", "M3.3"]
 stage:
   primary: "5"
 contribution: "Error = bias² + variance + noise"
 summary: "Expected squared error = bias² + variance + noise; complex models trade bias for variance."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import BiasVarianceFan from '~/components/widgets/m3/BiasVarianceFan.svelte';
+
+<Symbols items={[
+  { tex: 'D', meaning: 'a random training set' },
+  { tex: '\\hat f(x)', meaning: 'prediction of the model trained on D', concept: 'est' },
+  { tex: '\\mathbb E_D \\hat f(x)', meaning: 'average prediction over training sets', concept: 'est' },
+  { tex: 'f^*(x) = \\mathbb E(Y \\mid X = x)', meaning: 'the truth', concept: 'truth' },
+  { tex: '\\sigma^2', meaning: 'noise' },
+]} />
+
+<Layer kind="L1">
+
+A trained model depends on the training set it happened to get. Imagine drawing many training sets $D$ from the same source, fitting the same kind of model to each, and stacking the fits on top of each other: a **fan** of curves.
+
+The expected error at an input $x$ then splits into three parts:
+
+- **bias²** – how far the *centre* of the fan, $\htmlClass{c-est}{\mathbb E_D \hat f(x)}$, is from the truth $\htmlClass{c-truth}{f^*(x)}$. A model that is too stiff misses the truth on average.
+- **variance** – how *wide* the fan is: how much the prediction changes from one training set to the next. A model that is too flexible chases the noise of each set.
+- **noise** – the scatter of $Y$ around $\htmlClass{c-truth}{f^*(x)}$, which no model can remove (<UnitLink id="M3.1" />).
+
+<BiasVarianceFan client:visible />
+
+Small data and a large hypothesis class give large variance and small bias – **overfitting**. Large data and a small class give small variance and large bias – **underfitting**. The goal is the best balance, the bottom of the U. Least squares is usually unbiased but can have a lot of variance; accepting a little bias can remove much more variance – the idea behind every regulariser that follows.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Decomposition.** For a fixed input $x$, averaging over training sets $D$ and over the future target $Y$:
+
+$$
+\mathbb E_D\,\mathbb E_{Y\mid X=x}\big(\htmlClass{c-est}{\hat f}(x) - Y\big)^2 = \underbrace{\mathbb E_D\big(\htmlClass{c-est}{\hat f}(x) - \mathbb E_D\htmlClass{c-est}{\hat f}(x)\big)^2}_{\text{variance}} + \underbrace{\big(\mathbb E_D\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big)^2}_{\text{bias}^2} + \underbrace{\mathbb E\big(Y - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big)^2}_{\text{noise}}
+$$
+
+Equivalently, with $\mathbb E(Y \mid x^*) = \htmlClass{c-truth}{f^*}(x^*)$:
+
+$$
+\mathbb E\big[(y^* - \htmlClass{c-est}{\hat f}(x^*))^2\big] = \big(\mathbb E[\htmlClass{c-est}{\hat f}(x^*)] - \htmlClass{c-truth}{f^*}(x^*)\big)^2 + \operatorname{Var}[\htmlClass{c-est}{\hat f}(x^*)] + \sigma^2 .
+$$
+
+An unbiased estimator has $\mathbb E_D \htmlClass{c-est}{\hat f}(x) = \htmlClass{c-truth}{\mathbb E(Y \mid X = x)}$, so its error is variance plus noise.
+
+</Layer>
+
+<Layer kind="L3">
+
+The proof adds and subtracts the right quantities and lets the averages kill the cross terms.
+
+<Derivation>
+<Step>Add and subtract $\htmlClass{c-truth}{\mathbb E(Y\mid X=x)}$ inside the square: $\htmlClass{c-est}{\hat f}(x) - Y = \big(\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big) + \big(\htmlClass{c-truth}{\mathbb E(Y\mid X=x)} - Y\big)$.</Step>
+<Step>Expand the square and average over $Y$ given $X = x$. The cross term vanishes: the first bracket does not depend on $Y$, and $\mathbb E_{Y\mid X=x}\big(\mathbb E(Y\mid X=x) - Y\big) = 0$. The second bracket squared averages to the **noise**.</Step>
+<Step>In the remaining term $\mathbb E_D\big(\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big)^2$, add and subtract $\htmlClass{c-est}{\mathbb E_D \hat f(x)}$.</Step>
+<Step>Expand again. The cross term is $2\big(\mathbb E_D\hat f(x) - \mathbb E(Y\mid X=x)\big)\,\mathbb E_D\big(\hat f(x) - \mathbb E_D\hat f(x)\big) = 0$, because the first factor is a fixed number and the second averages to zero.</Step>
+<Step>What is left is $\mathbb E_D(\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-est}{\mathbb E_D\hat f(x)})^2$, the **variance**, plus $(\htmlClass{c-est}{\mathbb E_D\hat f(x)} - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)})^2$, the **squared bias**.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the decomposition, pointwise and on average">
+<Fragment slot="statement">
+
+Let $Y = f(X) + \varepsilon$ with $\mathbb E[\varepsilon] = 0$ and $\operatorname{Var}(\varepsilon) = \sigma^2$; $\hat f$ is learned from training data $D$; $D$, the test input $X$ and the test noise $\varepsilon$ are independent. (1) Prove the decomposition at a fixed test point $x$ and show that the noise term equals $\sigma^2$. (2) Deduce the decomposition of $\mathbb E_{D,X,Y}[(\hat f(X) - Y)^2]$ over random test inputs.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Write $\mathbb E$ for $\mathbb E_{D,Y}[\,\cdot \mid X = x]$ and $\bar f(x) = \mathbb E_D[\hat f(x)]$. Given $X = x$, $Y = f(x) + \varepsilon$, and $\hat f$ is unaffected by the conditioning because $D$ is independent of $X$:
+
+$$
+\mathbb E[(\hat f(x) - f(x) - \varepsilon)^2] = \mathbb E_D[(\hat f(x) - f(x))^2] + \mathbb E[\varepsilon^2] - 2\,\mathbb E[(\hat f(x) - f(x))\varepsilon] .
+$$
+
+</Step>
+<Step>$\hat f(x)$ depends only on $D$, which is independent of $\varepsilon$, so the cross term is $\mathbb E_D[\hat f(x) - f(x)]\cdot\mathbb E[\varepsilon] = 0$; and $\mathbb E[\varepsilon^2] = \sigma^2$. Since $\mathbb E[Y \mid X = x] = f(x)$, this $\sigma^2$ is exactly the noise term.</Step>
+<Step>Add and subtract $\bar f(x)$: $\mathbb E_D[(\hat f - f)^2] = \mathbb E_D[(\hat f - \bar f)^2] + (\bar f - f)^2 + 2\,\mathbb E_D[(\hat f - \bar f)(\bar f - f)]$, all at $x$. The last term is $(\bar f(x) - f(x))\,\mathbb E_D[\hat f(x) - \bar f(x)] = 0$.</Step>
+<Step>
+
+Averaging over test inputs with the law of total expectation, $\mathbb E_{D,X,Y}[\cdot] = \mathbb E_X\,\mathbb E_{D,Y}[\cdot \mid X]$:
+
+$$
+\mathbb E_{D,X,Y}\big[(\hat f(X) - Y)^2\big] = \underbrace{\mathbb E_X\big[(\bar f(X) - f(X))^2\big]}_{\text{bias}^2} + \underbrace{\mathbb E_X\,\mathbb E_D\big[(\hat f(X) - \bar f(X))^2\big]}_{\text{variance}} + \underbrace{\sigma^2}_{\text{noise}}
+$$
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">bias and variance are pointwise quantities averaged over the inputs – exactly what the bars in the figure show.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which term can no model reduce?">
+
+The noise $\sigma^2$. Bias and variance depend on the model and the data; the noise is the scatter of $Y$ around $\mathbb E(Y \mid X = x)$ itself, so even the true function pays it.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Ridge (<UnitLink id="M3.6" />) and LASSO (<UnitLink id="M3.7" />) are dials that buy a lot of variance with a little bias.
+- Ensembles lower the variance while keeping the bias (<UnitLink id="M3.9" />), down to a floor set by how correlated the members are (<UnitLink id="M3.10" />); the Rao–Cramér inequality (<UnitLink id="M2.7" />) ultimately limits that. Boosting lowers the bias instead (<UnitLink id="M3.11" />).
+- In classification the same trade-off appears as approximation error against estimation error (<UnitLink id="M8.7" />), with the VC dimension measuring the size of the class (<UnitLink id="M8.10" />).
+
+</Layer>

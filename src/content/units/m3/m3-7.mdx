@@ -2,7 +2,7 @@
 id: "M3.7"
 title: "LASSO and sparsity"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M3.6"]
 stage:
   primary: "3"
@@ -10,3 +10,96 @@ stage:
 contribution: "LASSO objective, sparsity, LARS"
 summary: "Penalise ‖w‖₁: coefficients hit exactly zero, giving variable selection."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import LassoGeometry from '~/components/widgets/m3/LassoGeometry.svelte';
+import CoefPaths from '~/components/widgets/m3/CoefPaths.svelte';
+
+<Symbols items={[
+  { tex: '\\|\\beta\\|_1 = \\textstyle\\sum_j |\\beta_j|', meaning: 'L1 norm' },
+  { tex: 's', meaning: 'budget in the constrained form', concept: 'constraint' },
+  { tex: '\\hat\\beta_{\\text{LASSO}}', meaning: 'LASSO estimate', concept: 'est' },
+  { tex: '\\lambda', meaning: 'penalty strength' },
+]} />
+
+<Layer kind="L1">
+
+LASSO – *Least Absolute Shrinkage and Selection Operator* – replaces the squared penalty of ridge by the sum of absolute values $\|\beta\|_1$. The change looks small, but the effect is qualitatively different: LASSO sets coefficients **exactly to zero**, so it selects variables while it fits.
+
+The reason is geometric. Write the penalty as a budget: minimise the squared error subject to $\|\beta\|_1 \le s$. The contours of the squared error are ellipses around the least-squares solution. Let them grow until they first touch the allowed region. For ridge that region is a disc, which is touched at a generic point. For LASSO it is a diamond with corners on the axes – and growing ellipses usually hit a corner first, where one coordinate is zero.
+
+<LassoGeometry client:visible />
+
+On data with many features, the LASSO paths reach zero one after another as the budget shrinks, while the ridge paths only approach zero.
+
+<CoefPaths mode="compare" client:visible />
+
+The price: $\|\beta\|_1$ has a kink at $\beta_j = 0$, so there is no closed form. Efficient algorithms such as LARS or coordinate descent compute the solution for all $\lambda$ at once. The strength of the penalty is again chosen by an estimate of the generalisation error, such as cross-validation. On real data, the cross-validated errors of best-subset selection, ridge, LASSO, principal-components regression and partial least squares often end up close to each other; LASSO's advantage is that its answer is sparse and readable.
+
+</Layer>
+
+<Layer kind="L2">
+
+$$
+\text{RSS}(\beta;\lambda) = (y-X\beta)^\top(y-X\beta) + \lambda\|\beta\|_1,\qquad \|\beta\|_1 = \sum_j|\beta_j|
+$$
+
+Equivalently, as a constrained problem:
+
+$$
+\htmlClass{c-est}{\hat\beta_{LASSO}} = \arg\min_\beta \sum_{i=1}^n\Big(y_i - \beta_0 - \sum_{j=1}^d x_{ij}\beta_j\Big)^2\ \ \text{s.t.}\ \htmlClass{c-constraint}{\sum_{j=1}^d|\beta_j| \le s}
+$$
+
+**Bayesian view.** A Laplace prior on each coefficient, $p(\beta_i) = \frac{\lambda}{4\sigma^2}\exp\!\big(-|\beta_i|\frac{\lambda}{2\sigma^2}\big)$.
+
+**Computation.** $\|\beta\|_1$ is not differentiable at $\beta_j = 0$; the solution is found by efficient optimisation, e.g. LARS.
+
+**Model selection.** $\lambda$ (or $s$) is chosen by an estimate of the generalisation error, e.g. cross-validation. The path figure uses the **shrinkage factor** $s/\sum_j|\hat\beta_j|$ – the budget relative to the least-squares solution $\hat\beta$ – which runs from 0 (all coefficients zero) to 1 (least squares).
+
+</Layer>
+
+<Layer kind="L3">
+
+Why LASSO subtracts while ridge divides: the case of orthonormal inputs <Supplementary />.
+
+<Derivation>
+<Step>Assume $X^\top X = I$, and let $\hat\beta$ be the least-squares solution. Then $\|y - X\beta\|^2 = \|y - X\hat\beta\|^2 + \|\beta - \hat\beta\|^2$, so the problem separates into one problem per coordinate.</Step>
+<Step>Ridge: minimise $(\beta_j - \hat\beta_j)^2 + \lambda\beta_j^2$. Setting the derivative to zero gives $\beta_j = \hat\beta_j/(1 + \lambda)$ – every coefficient is divided by the same factor and never reaches zero.</Step>
+<Step>LASSO: minimise $(\beta_j - \hat\beta_j)^2 + \lambda|\beta_j|$. Where $\beta_j \ne 0$ the derivative gives $\beta_j = \hat\beta_j - \frac\lambda2\operatorname{sign}(\beta_j)$, which is consistent only if $|\hat\beta_j| > \lambda/2$.</Step>
+<Step>
+
+Otherwise the minimum sits at the kink, $\beta_j = 0$. Together, **soft thresholding**:
+
+$$
+\beta_j = \operatorname{sign}(\hat\beta_j)\,\big(|\hat\beta_j| - \tfrac\lambda2\big)_+ .
+$$
+
+Small coefficients are set to zero; large ones are shifted towards zero by a constant.
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which prior corresponds to LASSO?">
+
+The Laplace prior, $p(\beta_i) \propto \exp(-|\beta_i|\lambda/(2\sigma^2))$: its negative logarithm is the absolute-value penalty, just as the Gaussian prior gives ridge's squared penalty. Its sharp peak at zero is what makes exact zeros likely.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Penalties as priors: <UnitLink id="M3.5" />. The Laplace distribution also appears as a maximum-entropy distribution (<UnitLink id="M6.6" />).
+- Between ridge ($q = 2$) and LASSO ($q = 1$) lies a whole family of penalties: <UnitLink id="M3.8" />.
+- LASSO is still a convex problem, so any local minimum is global (convex optimisation, <UnitLink id="M5.2" />).
+
+</Layer>

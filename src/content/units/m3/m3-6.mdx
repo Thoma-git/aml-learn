@@ -2,7 +2,7 @@
 id: "M3.6"
 title: "Ridge regression"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M3.5"]
 stage:
   primary: "3"
@@ -10,3 +10,167 @@ stage:
 contribution: "Ridge objective; shrinks noisy directions"
 summary: "Penalise ‖w‖²: a little bias for much less variance."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import RidgeExplorer from '~/components/widgets/m3/RidgeExplorer.svelte';
+import CoefPaths from '~/components/widgets/m3/CoefPaths.svelte';
+
+<Symbols items={[
+  { tex: '\\lambda', meaning: 'penalty strength' },
+  { tex: '\\hat w_r', meaning: 'ridge estimate', concept: 'est' },
+  { tex: 'X = UDV^\\top', meaning: 'singular value decomposition' },
+  { tex: 'd_j', meaning: 'singular values, d₁ ≥ … ≥ d_d' },
+  { tex: '\\mathrm{df}(\\lambda)', meaning: 'effective degrees of freedom' },
+]} />
+
+<Layer kind="L1">
+
+Ridge regression adds $\lambda\|w\|^2$ to the squared error: fit the data, but keep the weights small. It trades a little bias for a lot less variance (<UnitLink id="M3.4" />), and it always has a unique solution – even with more features than examples.
+
+The singular value decomposition shows *what* it shrinks. Write the inputs in their principal directions. Directions in which the data vary a lot (large singular value $d_j$) are well determined; directions with small $d_j$ are where the data barely vary, so the fitted coefficient there is mostly noise. Ridge multiplies the fit in direction $j$ by
+
+$$
+\frac{d_j^2}{d_j^2 + \lambda},
+$$
+
+which is close to 1 for strong directions and close to 0 for weak ones: a soft, built-in model selection. Summing these factors gives the **effective degrees of freedom** $\mathrm{df}(\lambda)$, which slides from the number of features (at $\lambda = 0$) down to 0.
+
+<RidgeExplorer client:visible />
+
+On data with several correlated features, all coefficients move smoothly towards zero as $\lambda$ grows – none of them ever becomes exactly zero.
+
+<CoefPaths mode="ridge" client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+$$
+\hat R_r(w) = \underbrace{\|y - Xw\|^2}_{\text{fit the data}} + \underbrace{\lambda\|w\|^2}_{\text{keep } w \text{ small}},\qquad \htmlClass{c-est}{\hat w_r} = (X^\top X + \lambda I)^{-1}X^\top y
+$$
+
+**Bayesian view.** $Y \mid (X, \beta) \sim \mathcal N(x^\top\beta, \sigma^2 I)$ with the prior $\beta \sim \mathcal N(0, (\sigma^2/\lambda) I)$. Also called Tikhonov regularisation, or weight decay for neural networks.
+
+**SVD view.** Centre $X$ (centre of mass at the origin) and write $X = UDV^\top$ with $U \in \mathbb R^{n\times d}$, $V \in \mathbb R^{d\times d}$ with orthonormal columns, $D = \operatorname{diag}(d_1 \ge \dots \ge d_d > 0)$, rank $d$. Then
+
+$$
+X\hat\beta_{ls} = X(X^\top X)^{-1}X^\top y = UDV^\top(VD^2V^\top)^{-1}VDU^\top y = UU^\top y
+$$
+
+$$
+X\hat\beta_{ridge} = X(X^\top X+\lambda I)^{-1}X^\top y = UD(D^2+\lambda I)^{-1}DU^\top y = \sum_{j=1}^d u_j\,\frac{d_j^2}{d_j^2+\lambda}\,u_j^\top y
+$$
+
+**Effective degrees of freedom** <Supplementary />: $\mathrm{df}(\lambda) = \sum_j d_j^2/(d_j^2 + \lambda)$.
+
+</Layer>
+
+<Layer kind="L3">
+
+From the ridge solution to the shrinkage factors:
+
+<Derivation>
+<Step>With $X = UDV^\top$ and $U^\top U = I$: $X^\top X = VDU^\top UDV^\top = VD^2V^\top$.</Step>
+<Step>$V$ is orthogonal, so $\lambda I = \lambda VV^\top$ and $X^\top X + \lambda I = V(D^2 + \lambda I)V^\top$, with inverse $V(D^2 + \lambda I)^{-1}V^\top$.</Step>
+<Step>
+
+Insert into the fitted values:
+
+$$
+X\hat\beta_{ridge} = UDV^\top\, V(D^2+\lambda I)^{-1}V^\top\, VDU^\top y = UD(D^2+\lambda I)^{-1}DU^\top y .
+$$
+
+</Step>
+<Step>$D$ is diagonal, so this is a sum over directions: $\sum_j u_j \frac{d_j^2}{d_j^2+\lambda}u_j^\top y$. Least squares is the case $\lambda = 0$, where every factor is 1 and the fit is the projection $UU^\top y$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="ridge always has a unique solution">
+<Fragment slot="statement">
+
+Let $\lambda_1 \ge \dots \ge \lambda_d \ge 0$ be the eigenvalues of $X^\top X$ and $\lambda > 0$. Find the eigenvalues and eigenvectors of $X^\top X + \lambda I$, show that it is invertible for every $X$, bound its condition number, and show that $L_\lambda(\beta) = \|y - X\beta\|^2 + \lambda\|\beta\|^2$ has exactly one minimiser – also when $d > n$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>If $X^\top X v_j = \lambda_j v_j$ then $(X^\top X + \lambda I)v_j = (\lambda_j + \lambda)v_j$: the same eigenvectors, every eigenvalue shifted to $\lambda_j + \lambda \ge \lambda > 0$. So the matrix is positive definite and invertible for every $X$.</Step>
+<Step>
+
+The condition number – largest over smallest eigenvalue – measures how much a linear solve can amplify errors:
+
+$$
+\kappa\big(X^\top X+\lambda I\big) = \frac{\lambda_1+\lambda}{\lambda_d+\lambda} \le \frac{\lambda_1+\lambda}{\lambda} = 1+\frac{\lambda_1}{\lambda} .
+$$
+
+A tiny $\lambda_d$ means nearly collinear features; at $\lambda = 0$ the condition number explodes, while the ridge shift bounds it whatever $\lambda_d$ is.
+
+</Step>
+<Step>The gradient is $\nabla L_\lambda(\beta) = 2X^\top(X\beta - y) + 2\lambda\beta$; setting it to zero gives $(X^\top X + \lambda I)\beta = X^\top y$, whose matrix is invertible: $\hat\beta_\lambda = (X^\top X + \lambda I)^{-1}X^\top y$.</Step>
+<Step>The Hessian $2(X^\top X + \lambda I)$ is positive definite, so $L_\lambda$ is strictly convex – a bowl with a single bottom – and $\hat\beta_\lambda$ is its unique global minimum, for every $X$. As $\lambda \to 0$ we recover least squares (when $\operatorname{rank} X = d$); as $\lambda \to \infty$, $\hat\beta_\lambda \to 0$.</Step>
+</Derivation>
+<Fragment slot="takeaway">the ridge term turns a possibly singular or ill-conditioned problem into a well-posed one.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="bias and variance of ridge, direction by direction">
+<Fragment slot="statement">
+
+Let $X$ be fixed with SVD $X = UDV^\top$ (singular values $d_j \ge 0$, columns $v_j$ of $V$), $Y = X\beta + \varepsilon$ with $\mathbb E\varepsilon = 0$ and $\operatorname{Cov}(\varepsilon) = \sigma^2 I$, and $\beta_r = (X^\top X + \lambda I)^{-1}X^\top Y$. Compute the bias and covariance of $\beta_r$, write them per singular direction, and show that the squared bias does not decrease and the total variance does not increase as $\lambda$ grows. What happens for $\lambda \to 0$ and $\lambda \to \infty$? What does the SVD form say about multicollinearity?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Under multicollinearity some $d_j = 0$ and $D^2$ is not invertible; $D^2 + \lambda I$ always is, so the ridge problem stays solvable.</Step>
+<Step>Write $A = (X^\top X + \lambda I)^{-1}$ (symmetric), so $\beta_r = AX^\top Y$. With $\mathbb E Y = X\beta$: $\mathbb E\beta_r = AX^\top X\beta = A(X^\top X + \lambda I - \lambda I)\beta = \beta - \lambda A\beta$, so the bias is $-\lambda A\beta$.</Step>
+<Step>$\beta_r - \mathbb E\beta_r = AX^\top\varepsilon$, so $\operatorname{Cov}(\beta_r) = AX^\top\,\mathbb E[\varepsilon\varepsilon^\top]\,XA = \sigma^2 AX^\top XA$.</Step>
+<Step>
+
+With $A = V(D^2 + \lambda I)^{-1}V^\top$, per direction:
+
+$$
+\mathbb E[\beta_r]-\beta = -\sum_{j}\frac{\lambda}{d_j^2+\lambda}\,(v_j^\top\beta)\,v_j,\qquad \operatorname{Cov}(\beta_r) = \sigma^2\sum_{j}\frac{d_j^2}{(d_j^2+\lambda)^2}\,v_jv_j^\top
+$$
+
+</Step>
+<Step>
+
+Because the $v_j$ are orthonormal,
+
+$$
+\|\mathbb E[\beta_r]-\beta\|^2 = \sum_{j}\Big(\frac{\lambda}{d_j^2+\lambda}\Big)^2(v_j^\top\beta)^2,\qquad \operatorname{tr}\operatorname{Cov}(\beta_r) = \sigma^2\sum_{j}\frac{d_j^2}{(d_j^2+\lambda)^2} .
+$$
+
+Each $\lambda/(d_j^2 + \lambda)$ grows with $\lambda$, so the squared bias does not decrease; each $d_j^2/(d_j^2+\lambda)^2$ shrinks, so the variance does not increase.
+
+</Step>
+<Step>As $\lambda \to 0$ (all $d_j > 0$): bias $\to 0$ and $\operatorname{tr}\operatorname{Cov} \to \sigma^2\sum_j d_j^{-2} = \sigma^2\operatorname{tr}(X^\top X)^{-1}$ – unbiased least squares, with huge variance when some $d_j$ are small. As $\lambda \to \infty$: variance $\to 0$ and bias $\to -\beta$, since $\beta_r \to 0$.</Step>
+</Derivation>
+<Fragment slot="takeaway">$\lambda$ trades bias for variance direction by direction, and the directions with small singular values gain the most.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which directions does ridge shrink most?">
+
+Those with small singular values. The factor $d_j^2/(d_j^2 + \lambda)$ is close to 1 when $d_j^2 \gg \lambda$ and close to 0 when $d_j^2 \ll \lambda$ – and small-$d_j$ directions are exactly where the least-squares coefficients are dominated by noise.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Ridge is MAP estimation with a Gaussian prior (<UnitLink id="M3.5" />); the full posterior is Bayesian linear regression (<UnitLink id="M2.3" />).
+- With infinitely many features the same formula becomes kernel ridge regression (<UnitLink id="M4.4" />), and the Gaussian-process posterior mean is the same expression again (<UnitLink id="M4.9" />).
+- In neural networks the squared penalty is called weight decay (<UnitLink id="M10.4" />).
+- For exact zeros instead of smooth shrinkage, change the penalty to $\|w\|_1$: LASSO (<UnitLink id="M3.7" />).
+
+</Layer>
