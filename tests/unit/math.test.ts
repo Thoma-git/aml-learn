@@ -146,3 +146,38 @@ describe('constrained minima in 2-D', () => {
     for (const q of [0.5, 1, 2, 4]) for (const [x, y] of lqBall(q, 1, 40)) close(Math.abs(x) ** q + Math.abs(y) ** q, 1, 1e-9);
   });
 });
+
+describe('M1 inference helpers', async () => {
+  const { gibbs, entropy, logAgreement, twoMeansThreshold, covariance2, projectedVariance, principalAxes } = await import('../../src/lib/math/inference');
+  it('Gibbs posterior: uniform at β → 0, concentrated on the minimisers as β grows; free energy is a soft minimum', () => {
+    const R = [3, 1, 1, 4, 2];
+    const flat = gibbs(R, 1e-9).p;
+    flat.forEach((v) => close(v, 0.2, 1e-6));
+    const sharp = gibbs(R, 60).p;
+    close(sharp[1]! + sharp[2]!, 1, 1e-9);
+    close(sharp[1]!, 0.5, 1e-9);
+    const F = (b: number) => gibbs(R, b).freeEnergy;
+    expect(F(0.5)).toBeLessThan(1); // below the minimum risk for finite β
+    close(F(200), 1 - Math.log(2) / 200, 1e-9); // two minimisers: F = min R − (log 2)/β
+    expect(entropy(flat)).toBeGreaterThan(entropy(sharp));
+  });
+  it('posterior agreement of identical posteriors is log Σ p²', () => {
+    const p = [0.5, 0.25, 0.25];
+    close(logAgreement(p, p), Math.log(0.25 + 0.0625 + 0.0625), 1e-12);
+  });
+  it('2-means puts the threshold between two clear clusters', () => {
+    const t = twoMeansThreshold([-2.1, -1.9, -2, 2, 1.8, 2.2]);
+    close(t, 0, 1e-9);
+  });
+  it('PCA in 2-D: the top eigenvector maximises the projected variance', () => {
+    const pts: [number, number][] = [[2, 1], [-2, -1], [1, 0.8], [-1, -0.8], [0.3, -0.2], [-0.3, 0.2]];
+    const { S } = covariance2(pts);
+    const { values, vectors } = principalAxes(S);
+    close(projectedVariance(S, vectors[0]), values[0], 1e-9);
+    for (let k = 0; k < 36; k++) {
+      const a = (k * Math.PI) / 36;
+      expect(projectedVariance(S, [Math.cos(a), Math.sin(a)])).toBeLessThanOrEqual(values[0] + 1e-12);
+    }
+    close(values[0] + values[1], S[0][0] + S[1][1], 1e-12); // trace = total variance
+  });
+});
