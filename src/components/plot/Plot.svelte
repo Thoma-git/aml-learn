@@ -54,7 +54,17 @@
   const yt = $derived(yTickValues ?? ys.ticks(yTicks));
 
   providePlot(() => ({ x: xs, y: ys, innerWidth, innerHeight, clipId, svg: () => svgEl }));
-  const fmt = (v: number) => (Math.abs(v) >= 1000 ? v.toExponential(0) : Number(v.toPrecision(3)).toString());
+  const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  /** tick labels: plain numbers, powers of ten as 10ⁿ when very large or small */
+  const fmt = (v: number) => {
+    const a = Math.abs(v);
+    if (a >= 1e4 || (a > 0 && a < 1e-3)) {
+      const e = Math.round(Math.log10(a));
+      if (Math.abs(a - 10 ** e) < 1e-9 * 10 ** e) return `${v < 0 ? '−' : ''}10${String(e).split('').map((c) => SUP[c]).join('')}`;
+      return v.toExponential(0);
+    }
+    return Number(v.toPrecision(3)).toString();
+  };
 </script>
 
 <svg bind:this={svgEl} viewBox={`0 0 ${width} ${height}`} class="block h-auto w-full select-none overflow-visible" role="group" aria-label={label}>
