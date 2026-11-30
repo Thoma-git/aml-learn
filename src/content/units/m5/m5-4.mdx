@@ -2,10 +2,227 @@
 id: "M5.4"
 title: "Strong duality, Slater's condition, complementary slackness"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M5.3"]
 stage:
   primary: "4"
-contribution: "Strong duality, Slater, solution recipe"
-summary: "Strong duality, Slater, solution recipe"
+contribution: "When the dual is exact; complementary slackness"
+summary: "For convex problems with a strictly feasible point, the best lower bound is exact, and every positive multiplier belongs to an active constraint."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import DualityFlow from '~/components/content/DualityFlow.astro';
+import DualityGap from '~/components/widgets/m5/DualityGap.svelte';
+
+<Symbols items={[
+  { tex: '(\\lambda^*, \\alpha^*)', meaning: 'optimal multipliers (dual solution)', concept: 'lik' },
+  { tex: 'w^*', meaning: 'primal solution', concept: 'est' },
+  { tex: 'w^\\circ', meaning: 'strictly feasible point (Slater)', concept: 'constraint' },
+  { tex: '\\alpha_j^* h_j(w^*) = 0', meaning: 'complementary slackness' },
+]} />
+
+<DualityFlow at={3} />
+
+<Layer kind="L1">
+
+**Strong duality.** For convex problems with a little room inside the feasible set, the right prices make the lower bound exact: $d^* = p^*$. Without that room, the prices that would close the gap may need to be infinite.
+
+**Complementary slackness.** A constraint the optimum does not touch could be deleted without changing anything, so its price is zero. A positive price means the constraint pushes against the solution, so it must be tight – like a wall you lean on. Read it in both directions: $\alpha_j^* > 0 \Rightarrow h_j(w^*) = 0$ (active); $h_j(w^*) < 0 \Rightarrow \alpha_j^* = 0$ (inactive, price zero).
+
+<DualityGap client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+- **Strong duality:** $\theta(\lambda^*, \alpha^*) = f(w^*)$.
+- **Slater's condition:** there is a feasible $w^\circ$ with $h_j(w^\circ) < 0$ for all $j$ (strictly feasible).
+- **Lemma 2:** for a convex problem, Slater ⇒ strong duality (the converse is false).
+- **Lemma 3:** under strong duality, $f(w^*) = L(\lambda^*, \alpha^*, w^*) = \min_wL(\lambda^*, \alpha^*, w)$: $w^*$ minimises the Lagrangian at the dual optimum, and complementary slackness $\alpha_j^*h_j(w^*) = 0$ holds.
+
+**Slater, refined.** Affine constraints need only plain feasibility; strict feasibility is required only for the non-affine inequality constraints. Slater also guarantees that the dual optimum is attained (when $p^*$ is finite) – but not that the primal optimum is attained (worked example below).
+
+**Saddle point.** Under strong duality with attained optima, $(w^*, \lambda^*, \alpha^*)$ is a saddle point of $L$: for all $w$, all $\lambda$ and all $\alpha \ge 0$,
+
+$$
+L(\lambda,\alpha,w^*)\ \le\ L(\lambda^*,\alpha^*,w^*)\ \le\ L(\lambda^*,\alpha^*,w)
+$$
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Solving a convex problem.** If Slater holds, either solve the KKT system of <UnitLink id="M5.2" /> directly (necessary and, by convexity, sufficient), or go via the dual:
+
+1. Compute $\theta(\lambda, \alpha) = \inf_wL$ (easy when $\nabla_wL = 0$ can be solved for $w$).
+2. Solve the dual (only constraint $\alpha \ge 0$).
+3. By strong duality $w^*$ minimises $L(\lambda^*, \alpha^*, \cdot)$ – if the minimiser is unique, that is $w^*$.
+4. Otherwise use complementary slackness: every $j$ with $\alpha_j^* > 0$ gives $h_j(w^*) = 0$.
+
+For SVMs, step 1 has a closed form, step 2 is a quadratic program and step 4 gives the intercept.
+
+**Checking Slater.**
+
+1. Convexity: $f$ and $h_j$ convex (Hessian $\succeq 0$), $g_i$ affine.
+2. Find a strictly feasible $\tilde w$: scale a feasible point (SVM: multiply a feasible $(w, w_0)$ by $c > 1$), or take a "centre" point (the uniform distribution on the simplex; $\tilde x = 0$ inside ellipsoids).
+3. If the $h_j$ are affine, plain feasibility is enough.
+4. Conclude $d^* = p^*$: you may solve the dual instead, and KKT applies.
+
+**Verifying a guessed candidate.** When the answer is given or easy to guess, choose its multipliers from stationarity, then check primal feasibility, dual feasibility and complementary slackness; for a convex problem all four together prove global optimality. Evaluating $\theta$ at the multipliers must reproduce $f(w^*)$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Proof of Lemma 3.**
+
+<Derivation>
+<Step>
+
+Chain the definitions: by strong duality, the definition of $\theta$, and weak duality at the feasible $w^*$,
+
+$$
+f(w^*) = \theta(\lambda^*, \alpha^*) = \inf_wL(\lambda^*, \alpha^*, w) \le L(\lambda^*, \alpha^*, w^*) \le f(w^*).
+$$
+
+So all are equal, and the infimum is attained at $w^*$.
+
+</Step>
+<Step>Expand $L$: $f(w^*) = f(w^*) + \sum_i\lambda_i^*g_i(w^*) + \sum_j\alpha_j^*h_j(w^*)$. The $g$-terms vanish, so $\sum_j\alpha_j^*h_j(w^*) = 0$.</Step>
+<Step>Each term is $\le 0$ ($\alpha_j^* \ge 0$, $h_j(w^*) \le 0$), and a sum of non-positive terms is zero only if every term is: $\alpha_j^*h_j(w^*) = 0$ for all $j$.</Step>
+</Derivation>
+
+**When Slater fails.** $\min x$ s.t. $x^2 \le 0$.
+
+<Derivation>
+<Step>The only feasible point is $x = 0$, so $p^* = 0$, and no point is strictly feasible.</Step>
+<Step>$\theta(\alpha) = \inf_x(x + \alpha x^2)$: the minimiser is $x = -1/(2\alpha)$, so $\theta(\alpha) = -1/(4\alpha)$ for $\alpha > 0$ (and $-\infty$ at $\alpha = 0$).</Step>
+<Step>$\sup\theta = 0 = p^*$, but only as $\alpha \to \infty$: there is no optimal multiplier, and KKT fails at $x^* = 0$ because stationarity would need $1 + 2\alpha\cdot0 = 0$. The same toy shows that strong duality does not imply Slater, and that convexity alone does not make KKT necessary.</Step>
+</Derivation>
+
+A convex problem without Slater can even keep a real gap <Supplementary />: $\min e^{-x}$ s.t. $x^2/y \le 0$ on the domain $y > 0$ has $p^* = 1$ (only $x = 0$ is feasible) but $\theta(\alpha) = 0$ for every $\alpha \ge 0$ (let $x \to \infty$ with $y = x^3$), so $d^* = 0$. Both cases are presets of the figure above.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="convex programming: true or false">
+<Fragment slot="statement">
+
+Primal: $\min f_0(x)$ s.t. $f_i(x) \le 0$ ($i \le n$), $Ax = b$. Lagrange dual: maximise $\theta(\alpha, \lambda) = \inf_x[f_0(x) + \sum_i\alpha_if_i(x) + \lambda^\top(Ax - b)]$ over $\alpha \ge 0$ and $\lambda$. Values $p^*$, $d^*$ in $\mathbb R \cup \{\pm\infty\}$. True or false:
+
+1. Weak duality $d^* \le p^*$ always holds.
+2. If the primal has a strictly feasible point, strong duality holds.
+3. If the functions are convex, the KKT conditions guarantee optimality (sufficiency).
+4. If the functions are convex, the optimal $x^*$ satisfies the KKT conditions (necessity).
+5. If strong duality holds, Slater's condition holds.
+6. Even without convexity, a point satisfying the KKT conditions is globally optimal.
+
+<Correction>The course material requires the equality multiplier to be positive; an equality multiplier is unrestricted in sign, as written here.</Correction>
+
+</Fragment>
+<Derivation label="Solution">
+<Step>(1) True. For feasible $x$ and $\alpha \ge 0$, $\theta(\alpha, \lambda) \le L \le f_0(x)$ (<UnitLink id="M5.3" />); no convexity is needed. If the primal is infeasible, $p^* = +\infty$ and the inequality is trivial.</Step>
+<Step>(2) False. Slater implies strong duality only for convex problems; the statement assumes no convexity.</Step>
+<Step>(3) True (reading "the functions" as $f_0, f_1, \dots, f_n$; with $Ax = b$ affine the problem is convex). Sufficiency needs no Slater: $x$ minimises the convex $L(\alpha, \lambda, \cdot)$, and for any feasible $x'$, $f_0(x') \ge L(\alpha, \lambda, x') \ge L(\alpha, \lambda, x) = f_0(x)$. If $f_0$ were not convex, the statement would be false.</Step>
+<Step>(4) False. Without a constraint qualification such as Slater an optimum need not satisfy KKT: $\min x$ s.t. $x^2 \le 0$ is convex, $x^* = 0$ is optimal, but $1 + 2\alpha\cdot0 = 0$ has no solution.</Step>
+<Step>(5) False. Slater is sufficient, not necessary: the same example has $d^* = \sup_\alpha(-1/(4\alpha)) = 0 = p^*$ although no point is strictly feasible.</Step>
+<Step>(6) False. For non-convex problems KKT gives candidates only. Example <Supplementary />: $\min -x^2$ s.t. $-1 \le x \le 1$: $x = 0$ with both multipliers zero satisfies all KKT conditions, but it is the global *maximum*; the minima are $x = \pm1$ with value $-1$.</Step>
+</Derivation>
+<Fragment slot="takeaway">weak duality is free; strong duality and the usefulness of KKT need convexity, and KKT necessity additionally needs a constraint qualification such as Slater.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="a second dual by hand, with Slater and a case split">
+<Fragment slot="statement">
+
+$\min x^2 + y^2$ s.t. $x + y \ge 1$: compute the dual, check Slater, and solve the KKT conditions by cases.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Standard form $h(x, y) = 1 - x - y \le 0$; $L = x^2 + y^2 + \alpha(1 - x - y)$. Stationarity: $2x = \alpha$, $2y = \alpha$, so $x = y = \alpha/2$.</Step>
+<Step>$\theta(\alpha) = \alpha^2/4 + \alpha^2/4 + \alpha(1 - \alpha) = \alpha - \alpha^2/2$, a concave parabola; its maximum over $\alpha \ge 0$ is at $\alpha^* = 1$ with $d^* = \tfrac12$.</Step>
+<Step>Slater: $x^2 + y^2$ is convex, the constraint affine, and $(1, 1)$ is strictly feasible ($h = -1 < 0$), so $d^* = p^*$.</Step>
+<Step>KKT by cases: $\alpha = 0$ gives $x = y = 0$, but then $h = 1 > 0$ – infeasible, drop. $h = 0$ gives $x + y = 1$ with $x = y$, so $x = y = \tfrac12$ and $\alpha = 1 \ge 0$. All four conditions hold: $p^* = \tfrac12$, and $\alpha^* = 1$ matches the dual solution.</Step>
+</Derivation>
+<Fragment slot="takeaway">under Slater the peak of the dual function equals $p^*$, and its maximiser is the KKT multiplier.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="optimal allocation of a budget">
+<Fragment slot="statement">
+
+$a_1, \dots, a_d > 0$; split a unit budget over $d$ tasks by solving $\min\sum_ia_i^2/x_i$ s.t. $\sum_ix_i \le 1$, $x_i > 0$. Throughout $S := \sum_ja_j$.
+
+1. Show that the problem is convex and satisfies Slater's condition.
+2. Use the KKT conditions to find $x^*$, the multiplier $\alpha^*$ of the budget constraint and $p^*$.
+3. Compute the dual function $\theta(\alpha)$, solve the dual and verify that there is no duality gap.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Convexity: on $x_i > 0$ each term $a_i^2/x_i$ has second derivative $2a_i^2/x_i^3 > 0$; the budget constraint is affine and the domain convex. Slater: $x_i = 1/(2d)$ gives $\sum x_i = \tfrac12 < 1$.</Step>
+<Step>
+
+$L(x, \alpha) = \sum_ia_i^2/x_i + \alpha(\sum_ix_i - 1)$ ($x_i > 0$ is the domain, not a constraint with a multiplier). Stationarity: $-a_i^2/x_i^2 + \alpha = 0$, so $\alpha = a_i^2/x_i^2 > 0$ and $x_i = a_i/\sqrt\alpha$. Since $\alpha > 0$, complementary slackness forces the full budget: $\sum x_i = S/\sqrt\alpha = 1$. Hence
+
+$$
+\alpha^* = S^2,\qquad x_i^* = \frac{a_i}{S},\qquad p^* = \sum_i\frac{a_i^2}{a_i/S} = S\sum_i a_i = S^2
+$$
+
+</Step>
+<Step>The budget is split in proportion to $a_i$, not $a_i^2$. Check: $a = (1, 2, 3)$ gives $S = 6$, $x^* = (1/6, 1/3, 1/2)$, $p^* = 6 + 12 + 18 = 36 = S^2$, while the uniform split only achieves $3(1 + 4 + 9) = 42$. Price check <Supplementary />: with budget $B$, $p^*(B) = S^2/B$, whose slope at $B = 1$ is $-S^2 = -\alpha^*$.</Step>
+<Step>
+
+Dual: $\theta(\alpha) = \inf_{x>0}L$ separates over $i$:
+
+$$
+\theta(\alpha) = \sum_i\inf_{x_i>0}\Big(\frac{a_i^2}{x_i}+\alpha x_i\Big) - \alpha
+$$
+
+For $\alpha > 0$ each term has minimiser $a_i/\sqrt\alpha$ and value $2a_i\sqrt\alpha$; for $\alpha = 0$ the infimum is 0 (not attained), which fits the same formula. So $\theta(\alpha) = 2S\sqrt\alpha - \alpha$.
+
+</Step>
+<Step>$\theta'(\alpha) = S/\sqrt\alpha - 1 = 0$ gives $\alpha^* = S^2$ – the multiplier of part 2 – and $d^* = 2S^2 - S^2 = S^2 = p^*$: no duality gap, as Slater guarantees.</Step>
+</Derivation>
+<Fragment slot="takeaway">KKT and the dual give the same answer and the same multiplier; the multiplier $S^2$ is the marginal value of the budget.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="strong duality although the primal infimum is not attained">
+<Fragment slot="statement">
+
+$\min_{x\in\mathbb R^2} x_2 - x_1$ s.t. $\sqrt{x_1^2 + 1} - x_2 \le 0$.
+
+1. Prove that the problem is convex and satisfies Slater's condition.
+2. Compute the dual function, the dual optimum $d^*$ and a dual-feasible point attaining it.
+3. Show that the primal never attains its infimum $p^* = d^*$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>The objective is linear. $\sqrt{x_1^2 + 1} = \|(x_1, 1)\|_2$ is a norm of an affine function of $x$, hence convex, and subtracting $x_2$ keeps the constraint convex. Slater: at $(0, 2)$, $1 - 2 = -1 < 0$.</Step>
+<Step>
+
+$L(x, \alpha) = x_2 - x_1 + \alpha(\sqrt{x_1^2 + 1} - x_2) = (1 - \alpha)x_2 + (\alpha\sqrt{x_1^2 + 1} - x_1)$. $L$ is linear in $x_2$: unless $\alpha = 1$ the infimum is $-\infty$. For $\alpha = 1$: $\inf_{x_1}(\sqrt{x_1^2 + 1} - x_1) = \inf 1/(\sqrt{x_1^2 + 1} + x_1) = 0$, approached as $x_1 \to \infty$ but not attained.
+
+$$
+\theta(\alpha) = \begin{cases}0 & \alpha = 1\\ -\infty & \text{otherwise}\end{cases}\qquad\Rightarrow\qquad d^* = 0,\ \ \alpha^* = 1
+$$
+
+</Step>
+<Step>Every feasible point has $x_2 \ge \sqrt{x_1^2 + 1} > |x_1| \ge x_1$, so $x_2 - x_1 > 0$. Along the boundary $x_2 = \sqrt{x_1^2 + 1}$ with $x_1 \to \infty$, $x_2 - x_1 \to 0$. Hence $p^* = 0 = d^*$, but no feasible point attains it, and the KKT system has no solution.</Step>
+</Derivation>
+<Fragment slot="takeaway">Slater guarantees $d^* = p^*$ and an optimal multiplier, not a primal minimiser – the mirror image of the Slater-fails toy, where the primal is attained but the dual is not.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Complementary slackness is what makes the SVM solution sparse: only points on the margin get $\alpha_i^* > 0$ (<UnitLink id="M5.6" />).
+- Slater for the SVM: scale a feasible separator by $c > 1$ (<UnitLink id="M5.5" />).
+- Maximum entropy derived by verifying a guessed candidate: <UnitLink id="M6.4" />.
+
+</Layer>

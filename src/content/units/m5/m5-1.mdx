@@ -2,10 +2,35 @@
 id: "M5.1"
 title: "Why maximum margin: perceptron instability"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.6"]
 stage:
   primary: "3"
-contribution: "Why maximise the margin"
-summary: "Many lines separate the data; the one with the widest gap is the most stable."
+contribution: "The maximum-margin objective"
+summary: "Many lines separate the data; the one with the widest gap is unique and the most stable."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import PerceptronLines from '~/components/widgets/m5/PerceptronLines.svelte';
+
+<Layer kind="L1">
+
+A doctor separates sick from healthy patients by body temperature and how long they have been coughing. If the two groups can be separated by a line at all, then infinitely many lines do it. Which one should we pick?
+
+The **perceptron** returns whichever separating line it happens to stumble upon, and which one that is depends on the order in which it sees the patients. Some of its lines pass right next to a patient: a slightly different thermometer reading and the diagnosis flips.
+
+The **maximum-margin** line is different: of all separating lines, take the one with the widest empty street between the classes. It is unique, and robust – a new point can move by up to the margin without being misclassified. And it depends only on the points closest to the boundary.
+
+<PerceptronLines client:visible />
+
+</Layer>
+
+<Layer kind="L4">
+
+- The widest street is as wide as the gap between the convex hulls of the two classes (worked example in <UnitLink id="M5.6" />).
+- No line separates XOR-labelled points, so the perceptron – a single-layer network – fails there; a hidden layer of two step units fixes it (<UnitLink id="M10.1" />). Kernels are the other fix (<UnitLink id="M5.8" />).
+- AdaBoost's $yF(x)$ is a margin too (<UnitLink id="M3.11" />) <Supplementary />.
+- Computing the widest street is a constrained optimisation problem; the tools come first (<UnitLink id="M5.2" />), the SVM in <UnitLink id="M5.5" />.
+
+</Layer>

@@ -2,10 +2,214 @@
 id: "M5.6"
 title: "Hard-margin SVM dual and support vectors"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M5.4", "M5.5"]
 stage:
   primary: "4"
-contribution: "Solving the SVM via its dual; support vectors"
+contribution: "The SVM dual: one variable per point, sparse, inner products only"
 summary: "The dual has one variable per data point, only inner products of data appear, and most variables are zero: the solution is a combination of support vectors."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import DualityFlow from '~/components/content/DualityFlow.astro';
+import SVMStreet from '~/components/widgets/m5/SVMStreet.svelte';
+
+<Symbols items={[
+  { tex: '\\alpha_i \\ge 0', meaning: 'dual variable of point i: how hard it pushes', concept: 'lik' },
+  { tex: 'w = \\omega(\\alpha) = \\sum_i \\alpha_i y_i x_i', meaning: 'weights from the dual', concept: 'est' },
+  { tex: 'x_i^\\top x_j', meaning: 'inner products: the only way data enter', concept: 'data' },
+  { tex: 'C_+, C_-', meaning: 'convex hulls of the two classes', concept: 'constraint' },
+]} />
+
+<DualityFlow at={5} />
+
+<Layer kind="L1">
+
+**Why the dual.** Primal SVMs become intractable in high dimension or after feature transformations. The dual's size depends on $n$, not on $d$, and the data enter only through inner products.
+
+$w^*$ is a weighted sum of training points, and only the points on the edge of the street get weight; $\alpha_i$ is how hard point $i$ pushes on the boundary. Move or delete any other point, without letting it cross the margin, and the classifier does not change.
+
+<SVMStreet client:visible mode="dual" />
+
+| | Primal | Dual |
+| --- | --- | --- |
+| Variables | $w \in \mathbb R^d$, $w_0$ | $\alpha \in \mathbb R^n$, one per point |
+| Data enter via | $x_i$ directly | only inner products $x_i^\top x_j$ → kernels |
+| With a feature map $\varphi$ | $D$ (even $\infty$) variables | still $n$ variables |
+| Solution | dense $w$ | sparse $\alpha$: support vectors |
+
+The second row is decisive: it is what lets <UnitLink id="M5.8" /> replace $x_i^\top x_j$ by $K(x_i, x_j)$.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Dual QP.**
+
+$$
+\max_\alpha\ \sum_i\alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_j y_iy_j\,x_i^\top x_j\quad\text{s.t.}\ \alpha_i\ge 0,\ \ \sum_i\alpha_i y_i = 0
+$$
+
+**Intercept.** With $x_+ \in \arg\min_{i:y_i=+1}w^{*\top}x_i$ and $x_- \in \arg\max_{i:y_i=-1}w^{*\top}x_i$, from $w^{*\top}x_+ + w_0^* = 1$ and $w^{*\top}x_- + w_0^* = -1$:
+
+$$
+w_0^* = -\tfrac12\big(w^{*\top}x_+ + w^{*\top}x_-\big)
+$$
+
+From any support vector: $y_s(w^{*\top}x_s + w_0^*) = 1$ and $y_s^2 = 1$ give $w_0^* = y_s - w^{*\top}x_s$ for any $s$ with $\alpha_s^* > 0$; numerically, average over all support vectors. The first formula is the average of this over one support vector of each class <Supplementary />.
+
+**Geometric dual.** The optimal street width equals the distance $d$ between the convex hulls $C_+, C_-$ of the two classes, $\|w^*\| = 2/d$, and the separator is the perpendicular bisector of their closest points $p^*, q^*$. In dual terms <Supplementary />: with $A = \sum_{y_i=+1}\alpha_i^* = \sum_{y_i=-1}\alpha_i^*$ (equal because $\sum\alpha_iy_i = 0$), $\sum_{y_i=+1}\alpha_i^*x_i/A$ and $\sum_{y_i=-1}\alpha_i^*x_i/A$ are closest points of the hulls, $w^* = A(p^* - q^*)$ and $A = 2/d^2$: solving the SVM dual is a nearest-points problem between two convex hulls.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**From $\alpha^*$ to the classifier.**
+
+1. Support vectors: $SV = \{i : \alpha_i^* > 0\}$.
+2. $w^* = \sum_{i\in SV}\alpha_i^*y_ix_i$.
+3. $w_0^* = y_s - w^{*\top}x_s$ for any $s \in SV$ (average over $SV$ numerically).
+4. Predict $\hat y(x) = \operatorname{sign}(w^{*\top}x + w_0^*)$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Derivation of the dual.** The constraints are $h_i(w, w_0) = 1 - y_i(w^\top x_i + w_0) \le 0$; there are no equality constraints, so no $\lambda$.
+
+<Derivation>
+<Step>
+
+$$
+L(\alpha,w,w_0) = \tfrac12 w^\top w + \sum_i\alpha_i - \sum_i\alpha_i y_i w^\top x_i - w_0\sum_i\alpha_i y_i,\quad \alpha_i\ge 0
+$$
+
+</Step>
+<Step>
+
+$$
+\frac{\partial L}{\partial w} = w - \sum_i\alpha_i y_i x_i = 0\ \Rightarrow\ w = \sum_i\alpha_i y_i x_i =: \omega(\alpha);\qquad \frac{\partial L}{\partial w_0} = -\sum_i\alpha_i y_i
+$$
+
+</Step>
+<Step>$L$ is linear in $w_0$, so its infimum is $-\infty$ unless $\sum_i\alpha_iy_i = 0$ – an extra constraint of the dual.</Step>
+<Step>Insert $w = \omega(\alpha)$: the terms $\tfrac12\|\omega\|^2 - \|\omega\|^2$ combine, and $\theta(\alpha) = \sum_i\alpha_i - \tfrac12\|\omega(\alpha)\|^2$, which written out is the dual QP above.</Step>
+</Derivation>
+
+**Complementary slackness** (<UnitLink id="M5.4" />): $\alpha_i^*(1 - y_i(w^{*\top}x_i + w_0^*)) = 0$, so either $\alpha_i^* = 0$ (most points) or $y_i(w^{*\top}x_i + w_0^*) = 1$ – the point lies on an edge of the street. Hence $\alpha^*$ is sparse, and $w^* = \sum\alpha_i^*y_ix_i$ is a sparse combination of the **support vectors**.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="hard-margin SVM on two points">
+<Fragment slot="statement">
+
+$x_1 = (1, 1)$ with $y_1 = +1$ and $x_2 = (-1, -1)$ with $y_2 = -1$. Solve the hard-margin SVM through its dual and read off $w^*$, $w_0^*$ and the street width.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>The dual constraint $\sum\alpha_iy_i = \alpha_1 - \alpha_2 = 0$ forces $\alpha_1 = \alpha_2 =: a$.</Step>
+<Step>$w = \sum\alpha_iy_ix_i = a(x_1 - x_2) = (2a, 2a)$, and $\theta(a) = \sum\alpha_i - \tfrac12\|w\|^2 = 2a - 4a^2$.</Step>
+<Step>$\theta'(a) = 2 - 8a = 0 \Rightarrow a^* = \tfrac14$, so $w^* = (\tfrac12, \tfrac12)$; both points are support vectors.</Step>
+<Step>Intercept from a support vector: $w_0^* = y_1 - w^{*\top}x_1 = 1 - 1 = 0$.</Step>
+<Step>Width $2/\|w^*\| = 2/(1/\sqrt2) = 2\sqrt2 = \|x_1 - x_2\|$: the street fills the whole gap between the two points.</Step>
+<Step>Primal check <Supplementary />: the constraints $w_1 + w_2 + w_0 \ge 1$ and $w_1 + w_2 - w_0 \ge 1$ add to $w_1 + w_2 \ge 1$, and $\tfrac12(w_1^2 + w_2^2)$ under $w_1 + w_2 \ge 1$ is smallest at $w_1 = w_2 = \tfrac12$, then $w_0 = 0$.</Step>
+</Derivation>
+<Fragment slot="takeaway">the dual turns the SVM into a one-variable concave maximisation here; the margin equals the distance between the classes' convex hulls (two single points), with $A = \tfrac14 = 2/d^2$ for $d^2 = 8$.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="a geometric interpretation of SVMs">
+<Fragment slot="statement">
+
+A linearly separable dataset in $\mathbb R^d$; $C_+$ and $C_-$ are the convex hulls of the positive and negative examples, and $d = \min_{p\in C_+, q\in C_-}\|p - q\|_2$. The hard-margin SVM solves $\min\tfrac12\|w\|^2$ s.t. $y_i(w^\top x_i + b) \ge 1$ ($b = w_0$).
+
+1. Show that every feasible $(w, b)$ satisfies $d \ge 2/\|w\|$ (hint: Cauchy–Schwarz).
+2. Let $p^* \in C_+$ and $q^* \in C_-$ attain $d$. Show that the hyperplane perpendicular to $p^* - q^*$ through their midpoint separates the classes, and conclude $\|w^*\| = 2/d$.
+3. Why can the optimal hyperplane be determined by a subset of the training samples only?
+
+(Bennett and Bredensteiner, *ICML*, 2000.)
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Feasibility means $w^\top x_i + b \ge 1$ for $y_i = +1$ and $w^\top x_j + b \le -1$ for $y_j = -1$. These inequalities are linear, so they survive convex combinations: $w^\top p + b \ge 1$ for every $p \in C_+$ and $w^\top q + b \le -1$ for every $q \in C_-$.</Step>
+<Step>
+
+Subtract and apply Cauchy–Schwarz: for all $p \in C_+$, $q \in C_-$,
+
+$$
+2\ \le\ w^\top(p-q)\ \le\ \|w\|_2\,\|p-q\|_2\qquad\Rightarrow\qquad d\ \ge\ \frac{2}{\|w\|}
+$$
+
+The street width of any feasible separator is at most the gap between the hulls.
+
+</Step>
+<Step>
+
+Existence <Supplementary />: hulls of finitely many points are closed and bounded, so the minimum is attained; separability makes them disjoint, so $d > 0$. $p^*$ minimises $\|p - q^*\|^2$ over the convex $C_+$; differentiating along the segment from $p^*$ to any $p \in C_+$ <Supplementary />, and likewise for $q^*$:
+
+$$
+(p^*-q^*)^\top(p-p^*)\ge 0\ \ \forall p\in C_+,\qquad (p^*-q^*)^\top(q-q^*)\le 0\ \ \forall q\in C_-
+$$
+
+</Step>
+<Step>
+
+Let $m = (p^* + q^*)/2$ and $H = \{x : (p^* - q^*)^\top(x - m) = 0\}$. Since $p^* - m = (p^* - q^*)/2$, for $p \in C_+$ and $q \in C_-$:
+
+$$
+(p^*-q^*)^\top(p-m) = \underbrace{(p^*-q^*)^\top(p-p^*)}_{\ge0} + \tfrac12\|p^*-q^*\|^2\ \ge\ \frac{d^2}{2} > 0,\qquad (p^*-q^*)^\top(q-m)\ \le\ -\frac{d^2}{2} < 0
+$$
+
+$H$ separates the classes.
+
+</Step>
+<Step>
+
+Scale it to the SVM normalisation: $w = (2/d^2)(p^* - q^*)$ and $b = -w^\top m = -(\|p^*\|^2 - \|q^*\|^2)/d^2$. Then $w^\top x + b \ge 1$ on $C_+$ and $\le -1$ on $C_-$, with equality at $p^*$ and $q^*$: feasible, and
+
+$$
+\|w\|_2 = \frac{2}{d^2}\,\|p^*-q^*\|_2 = \frac{2}{d}
+$$
+
+By part 1 no feasible $w$ has $\|w\| < 2/d$, so this is optimal: the street is exactly as wide as the gap between the hulls.
+
+<Correction>The official solution writes the midpoint as $(p^* - q^*)/2$ and the offset as $b = -w$; both are typos – the midpoint is $(p^* + q^*)/2$ and $b = -w^\top m$, as used here.</Correction>
+
+</Step>
+<Step>The margin lines are fixed by one point of each hull: $p^* = \sum_{y_i=+1}\lambda_ix_i$ with $w^{*\top}p^* + b^* = 1$ (convex weights $\lambda_i$). Every positive example has $w^{*\top}x_i + b^* \ge 1$, and the $\lambda$-weighted average of these numbers is exactly 1, so every $x_i$ with $\lambda_i > 0$ lies on the margin. The same holds on the negative side. Hence the optimal hyperplane is determined by the points spanning $p^*$ and $q^*$ – the support vectors; all other points can move inside their hull without changing the solution.</Step>
+</Derivation>
+<Fragment slot="takeaway">the maximum-margin separator is the perpendicular bisector of the closest points of the two convex hulls; its width is the distance between the hulls – the line of Tordesillas (<UnitLink id="M5.0" />) made exact.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What happens to the hard-margin solution if a point far from the street is removed?">
+
+Nothing: its $\alpha_i = 0$, so it does not appear in $w^* = \sum\alpha_i^*y_ix_i$ or in the intercept. Only support vectors carry the solution.
+
+</InsightCard>
+
+<InsightCard question="Which training points determine the hard-margin separator geometrically?">
+
+Those spanning the closest points of the two convex hulls. They lie on the margin and are exactly the support vectors.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Classes that overlap: box constraints $0 \le \alpha_i \le C$ (<UnitLink id="M5.7" />). Inner products replaced by kernels: <UnitLink id="M5.8" />.
+- SMO, the solver behind the figure, updates two $\alpha_i$ at a time so that $\sum\alpha_iy_i = 0$ stays satisfied <Supplementary /> (Platt, 1998).
+
+</Layer>

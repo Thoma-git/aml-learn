@@ -2,10 +2,212 @@
 id: "M5.3"
 title: "The dual problem and weak duality"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M5.2"]
 stage:
   primary: "4"
-contribution: "Dual problem and weak duality"
+contribution: "The dual problem: best lower bound from the Lagrangian"
 summary: "The Lagrangian lower-bounds the objective; the best lower bound is a concave maximisation with simple constraints α ≥ 0."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import DualityFlow from '~/components/content/DualityFlow.astro';
+
+<Symbols items={[
+  { tex: '\\theta(\\lambda, \\alpha) = \\inf_w L', meaning: 'dual function', concept: 'lik' },
+  { tex: 'p^*', meaning: 'primal optimal value', concept: 'est' },
+  { tex: 'd^*', meaning: 'dual optimal value', concept: 'lik' },
+  { tex: 'p^* - d^*', meaning: 'duality gap' },
+]} />
+
+<DualityFlow at={2} />
+
+<Layer kind="L1">
+
+**Multipliers are prices for violating constraints.** In the primal problem the prices are set *after* you choose $w$ – and they can be made as large as needed – so you must stay feasible. In the dual the prices are fixed *first*. Each choice of prices gives a lower bound $\theta$ on the best achievable value $p^*$, and the dual looks for the best such bound.
+
+Charging for violations instead of forbidding them can only make the problem cheaper: feasible points are never charged extra ($\alpha_jh_j \le 0$ is a discount). So every $\theta \le p^*$ – **weak duality** – with no assumptions at all.
+
+The dual trades simpler constraints (only $\alpha \ge 0$) for a more complex objective. For SVMs that trade is exactly what we want (<UnitLink id="M5.6" />).
+
+</Layer>
+
+<Layer kind="L2">
+
+**Dual problem (Definition 4).** With the **dual function** $\theta(\lambda, \alpha) := \inf_w L(\lambda, \alpha, w)$,
+
+$$
+\max_{\lambda\in\mathbb R^m,\ \alpha\in\mathbb R^n}\ \theta(\lambda,\alpha)\quad\text{s.t. } \alpha\ge 0 .
+$$
+
+**The primal as a min–max game.** For fixed $w$, the supremum of $L$ over $\lambda$ and $\alpha \ge 0$ is $+\infty$ if $w$ violates any constraint (send $\lambda_i \to \pm\infty$ or $\alpha_j \to \infty$) and $f(w)$ if $w$ is feasible (attained at $\alpha = 0$). Swapping the order gives the dual, and weak duality is the max–min inequality:
+
+$$
+p^* = \min_w\ \sup_{\lambda,\ \alpha\ge0}L(\lambda,\alpha,w),\qquad d^* = \max_{\lambda,\ \alpha\ge0}\ \inf_wL(\lambda,\alpha,w)\ \le\ p^*,\qquad p^*-d^*\ge0\ \text{(duality gap)}
+$$
+
+Weak duality is useful even with a positive gap: any dual-feasible $(\lambda, \alpha)$ certifies a lower bound on the best achievable objective. Read backwards: if the primal is unbounded below ($p^* = -\infty$), no dual-feasible point can exist. $p^*$ and $d^*$ live in $\mathbb R \cup \{\pm\infty\}$.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Computing the dual.**
+
+1. Bring the problem into standard form: min, $g_i(w) = 0$, $h_j(w) \le 0$ ($\max f = -\min(-f)$; $a \ge b$ becomes $b - a \le 0$).
+2. One multiplier per constraint: $\lambda_i \in \mathbb R$, $\alpha_j \ge 0$.
+3. Minimise $L$ over $w$: solve $\nabla_wL = 0$.
+4. If $L$ is linear in some variable, its infimum is $-\infty$ unless that coefficient is 0; the condition becomes a dual constraint (SVM: the coefficient $-\sum\alpha_iy_i$ of $w_0$ gives $\sum\alpha_iy_i = 0$).
+5. Plug $w(\lambda, \alpha)$ back in to get $\theta(\lambda, \alpha)$.
+6. Maximise $\theta$ over $\lambda$ and $\alpha \ge 0$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Weak duality.**
+
+<Derivation>
+<Step>If $w$ is feasible and $\alpha \ge 0$, then $g_i(w) = 0$ and $\alpha_jh_j(w) \le 0$, so $L(\lambda, \alpha, w) = f(w) + \sum_j\alpha_jh_j(w) \le f(w)$.</Step>
+<Step>
+
+The infimum over *all* $w'$ – not only feasible ones – is at most the value at this $w$:
+
+$$
+\inf_{w'}L(\lambda, \alpha, w') \le L(\lambda, \alpha, w) \le f(w).
+$$
+
+</Step>
+<Step>
+
+Take $w = w^*$ and the best multipliers:
+
+$$
+\theta(\lambda,\alpha) := \inf_w L(\lambda,\alpha,w),\qquad \max_{\lambda,\ \alpha\ge 0}\theta(\lambda,\alpha)\ \le\ f(w^*)
+$$
+
+</Step>
+<Step>For fixed $w$, $L$ is affine in $(\lambda, \alpha)$, so $\theta$ is a pointwise infimum of affine functions and hence **concave**: maximising it is a convex problem, whatever the primal looks like.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="dual functions by hand">
+<Fragment slot="statement">
+
+Compute the dual function, the dual optimum $d^*$ and compare with $p^*$ for $\min x^2$ s.t. $x \ge 1$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Standard form: $h(x) = 1 - x \le 0$; $L(x, \alpha) = x^2 + \alpha(1 - x)$, $\alpha \ge 0$.</Step>
+<Step>$\partial L/\partial x = 2x - \alpha = 0 \Rightarrow x = \alpha/2$.</Step>
+<Step>$\theta(\alpha) = (\alpha/2)^2 + \alpha - \alpha^2/2 = \alpha - \alpha^2/4$.</Step>
+<Step>Maximise over $\alpha \ge 0$: $\theta'(\alpha) = 1 - \alpha/2 = 0 \Rightarrow \alpha^* = 2$, $d^* = \theta(2) = 1$.</Step>
+<Step>The primal optimum is $x^* = 1$ with $p^* = 1$, so $p^* = d^*$: strong duality. KKT check <Supplementary />: $2x - \alpha = 0$ at $x = 1$ gives $\alpha = 2 \ge 0$, and $\alpha(1 - x) = 0$. A second example – with Slater and a case split – is in <UnitLink id="M5.4" />.</Step>
+</Derivation>
+<Fragment slot="takeaway">the dual function is a concave curve below $p^*$; here its peak equals $p^*$. The duality-gap figure in <UnitLink id="M5.4" /> plots it.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="the dual of a linear program">
+<Fragment slot="statement">
+
+1. True or false, for $\min f_0(x)$ s.t. $f_i(x) \le 0$ ($f_i$ convex) and $h_j(x) = 0$ ($h_j$ affine): (a) the Lagrangian dual problem is always a convex optimisation problem; (b) strong duality always holds for convex optimisation problems.
+2. For $A \in \mathbb R^{m\times n}$, $b \in \mathbb R^m$, $c \in \mathbb R^n$ consider the linear program $\min_x c^\top x$ s.t. $Ax \ge b$, $x \ge 0$. Write the Lagrangian and derive the dual.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>(a) True: $\theta = \inf_x[f_0 + \sum\alpha_if_i + \sum\lambda_jh_j]$ is, for each fixed $x$, affine in the multipliers; a pointwise infimum of affine functions is concave, so maximising $\theta$ is a convex problem. (b) False: convexity alone does not guarantee strong duality; a regularity condition such as Slater's is sufficient, but not necessary (<UnitLink id="M5.4" />).</Step>
+<Step>
+
+Lagrangian: rewrite every inequality as "≤ 0": $b - Ax \le 0$ with $\alpha \ge 0$ in $\mathbb R^m$, and $-x \le 0$ with $\mu \ge 0$ in $\mathbb R^n$. Then
+
+$$
+L(x,\alpha,\mu) = c^\top x + \alpha^\top(b-Ax) - \mu^\top x = (c-A^\top\alpha-\mu)^\top x + b^\top\alpha
+$$
+
+using $\alpha^\top Ax = (A^\top\alpha)^\top x$.
+
+</Step>
+<Step>
+
+$L$ is linear in the unrestricted $x$. If the coefficient $d = c - A^\top\alpha - \mu$ is non-zero, take $x = -td$ with $t > 0$: $L = -t\|d\|^2 + b^\top\alpha \to -\infty$. Hence
+
+$$
+\theta(\alpha,\mu) = \begin{cases}b^\top\alpha, & c-A^\top\alpha-\mu = 0\\ -\infty, & \text{otherwise}\end{cases}
+$$
+
+</Step>
+<Step>
+
+Eliminate $\mu$: $\mu = c - A^\top\alpha \ge 0$ is $A^\top\alpha \le c$. The dual is again a linear program:
+
+$$
+\max_{\alpha\in\mathbb R^m}\ b^\top\alpha\quad\text{s.t.}\ \ A^\top\alpha\le c,\ \ \alpha\ge 0
+$$
+
+</Step>
+<Step>Using only the multiplier for $Ax \ge b$ <Supplementary />: keep $x \ge 0$ as the domain; $\theta(\alpha) = \inf_{x\ge0}[(c - A^\top\alpha)^\top x + b^\top\alpha]$ is $b^\top\alpha$ if $c - A^\top\alpha \ge 0$ and $-\infty$ otherwise – the same dual. Since all constraints are affine, strong duality holds whenever the LP is feasible with finite value <Supplementary />.</Step>
+</Derivation>
+<Fragment slot="takeaway">a variable that enters the Lagrangian linearly produces a dual feasibility constraint; the dual of an LP is an LP.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="dual of a projection onto ellipsoids">
+<Fragment slot="statement">
+
+$c \in \mathbb R^d$ and symmetric positive-definite $A_i \in \mathbb R^{d\times d}$, $i = 1, \dots, n$. Consider $\min_x \tfrac12\|x - c\|_2^2$ s.t. $\tfrac12x^\top A_ix \le 1$.
+
+1. Write down Slater's condition for this problem.
+2. Derive the dual; it must not contain $x$. (Hint: $I + \sum_i\alpha_iA_i$ is invertible whenever every $\alpha_i \ge 0$.)
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Convexity: $\nabla^2f = I \succ 0$ and $\nabla^2(\tfrac12x^\top A_ix - 1) = A_i \succ 0$. Slater needs some $\tilde x$ with $\tfrac12\tilde x^\top A_i\tilde x < 1$ for every $i$: $\tilde x = 0$ gives $0 < 1$. Strong duality holds.</Step>
+<Step>
+
+Lagrangian with $\alpha_i \ge 0$, expanded with $M(\alpha) = I + \sum_i\alpha_iA_i \succ 0$:
+
+$$
+L(x,\alpha) = \tfrac12\|x-c\|^2 + \sum_i\alpha_i\Big(\tfrac12x^\top A_ix-1\Big) = \tfrac12x^\top M(\alpha)x - c^\top x + \tfrac12c^\top c - \sum_i\alpha_i
+$$
+
+</Step>
+<Step>
+
+$\nabla_xL = M(\alpha)x - c = 0 \Rightarrow x(\alpha) = M(\alpha)^{-1}c$, the unique minimiser. Completing the square,
+
+$$
+L(x,\alpha) = \tfrac12\big(x-M^{-1}c\big)^\top M\big(x-M^{-1}c\big) + \tfrac12c^\top c - \tfrac12c^\top M^{-1}c - \sum_i\alpha_i
+$$
+
+</Step>
+<Step>
+
+The first term has minimum 0, so
+
+$$
+\theta(\alpha) = \tfrac12c^\top c - \tfrac12c^\top\Big(I+\sum_i\alpha_iA_i\Big)^{-1}c - \sum_i\alpha_i,\qquad \max_{\alpha\ge0}\ \theta(\alpha)
+$$
+
+After solving the dual, $x^* = (I + \sum_i\alpha_i^*A_i)^{-1}c$.
+
+</Step>
+<Step>Checks: if $c$ is feasible, $\alpha^* = 0$ gives $x^* = c$ and $\theta(0) = 0 = p^*$. With one ball <Supplementary /> ($A_1 = (2/r^2)I$, i.e. $\|x\| \le r$, and $\|c\| > r$): $\theta'(\alpha) = 0$ gives $\alpha^* = r(\|c\| - r)/2$, $x^* = rc/\|c\|$ – the projection onto the ball – and $\theta(\alpha^*) = \tfrac12(\|c\| - r)^2 = p^*$.</Step>
+</Derivation>
+<Fragment slot="takeaway">for a quadratic Lagrangian, complete the square: the minimiser is a linear solve, and the dual contains a matrix inverse but no $x$.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- When does the best lower bound equal $p^*$? Strong duality and Slater's condition: <UnitLink id="M5.4" />.
+- The SVM dual derived with this recipe: <UnitLink id="M5.6" />. The ν-SVM: <UnitLink id="M5.10" />, where an unbounded primal forces an infeasible dual.
+
+</Layer>

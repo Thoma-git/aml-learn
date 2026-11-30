@@ -2,10 +2,32 @@
 id: "M5.0"
 title: "Story hook: the line of Tordesillas"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "O"
-contribution: "Story: the maximum-margin line of Tordesillas"
-summary: "Story: the maximum-margin line of Tordesillas"
+contribution: "Story hook: a maximum-margin line from 1494"
+summary: "In 1494 Castile and Portugal split the ocean along a meridian roughly halfway between their nearest islands – a maximum-margin separator."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Tordesillas from '~/components/widgets/m5/Tordesillas.svelte';
+
+<Layer kind="L1">
+
+In 1493 Pope Alexander VI split the ocean between Castile and Portugal. His bull *Inter caetera* (4 May 1493) drew a line from pole to pole 100 leagues west of the Azores and Cape Verde – about 38° W. King John II of Portugal found it far too close to his ships' routes. At Tordesillas, on 7 June 1494, the two crowns moved the line to 370 leagues west of Cape Verde – about 46.6° W.
+
+The new line ran roughly halfway between Portugal's westernmost islands and the nearest islands Columbus had reached. Neither side could claim the other's islands, and both kept as much room as possible: a **maximum-margin separator**, five centuries before support vector machines.
+
+<Tordesillas client:visible />
+
+This module builds the tools to compute such a line for any data: constrained optimisation and Lagrange multipliers (<UnitLink id="M5.2" />), duality (<UnitLink id="M5.3" />, <UnitLink id="M5.4" />), and then the support vector machine itself (<UnitLink id="M5.5" /> onwards).
+
+</Layer>
+
+<Layer kind="L4">
+
+- The picture is exact for SVMs: the maximum-margin line is the perpendicular bisector of the two closest points of the convex hulls of the two classes – the line "halfway between" the nearest islands (worked example in <UnitLink id="M5.6" />).
+- Why the widest gap is the right choice among many separating lines: <UnitLink id="M5.1" />.
+
+</Layer>

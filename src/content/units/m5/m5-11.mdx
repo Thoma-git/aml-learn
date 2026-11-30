@@ -2,11 +2,83 @@
 id: "M5.11"
 title: "The convex-optimisation toolkit: summary and exam checklist"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M5.2", "M5.8"]
 stage:
   primary: "O"
   secondary: "4"
-contribution: "Recap: the convex-optimisation toolkit as one chain of recipes, with the exam checklist"
-summary: "One page that chains the tools – Lagrange multipliers → primal and dual → weak and strong duality → KKT → hard-margin SVM → SVM dual → soft margin → kernels (→ maximum entropy, M6.4) – and lists the checks to run on every exam problem."
+contribution: "Recap: the chain of tools and the checks to run"
+summary: "One page that chains the tools – Lagrange multipliers to kernels – and lists the checks to run on every problem."
 ---
+import Layer from '~/components/content/Layer.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import DualityFlow from '~/components/content/DualityFlow.astro';
+import ToolChain from '~/components/widgets/m5/ToolChain.svelte';
+
+<DualityFlow />
+
+<Layer kind="L1">
+
+Each tool builds on the previous one, so learn them as a chain, not in isolation. Two links matter most. **KKT → support vectors:** complementary slackness $\alpha_i^*(1 - y_if(x_i)) = 0$ is why only points on the margin get $\alpha_i^* > 0$, and so why the SVM solution is sparse (<UnitLink id="M5.4" />, <UnitLink id="M5.6" />). **SVM dual → kernel trick:** in the dual the data enter only through inner products $x_i^\top x_j$, which can be replaced by $K(x_i, x_j)$ (<UnitLink id="M5.6" />, <UnitLink id="M5.8" />).
+
+<ToolChain client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Formula reference.**
+
+| Concept | Formula | Remember |
+| --- | --- | --- |
+| Lagrangian | $L = f + \sum_i\lambda_ig_i + \sum_j\alpha_jh_j$ | $\lambda_i \in \mathbb R$, $\alpha_j \ge 0$; multipliers = prices |
+| Primal | $p^* = \min_w\sup_{\lambda,\alpha\ge0}L$ | prices set after $w$ → must be feasible |
+| Dual | $\theta = \inf_wL$, $d^* = \max_{\lambda,\alpha\ge0}\theta$ | $\theta$ always concave |
+| Weak duality | $d^* \le p^*$ | always, no convexity needed |
+| Strong duality | $d^* = p^*$ | convex + Slater (strictly feasible point) |
+| KKT | $\nabla_wL = 0$; feasibility; $\alpha_j \ge 0$; $\alpha_jh_j = 0$ | convex + Slater: necessary and sufficient |
+| Hard-margin SVM | $\min\tfrac12\|w\|^2$ s.t. $y_i(w^\top x_i + w_0) \ge 1$ | width $2/\|w\|$ |
+| SVM dual | $\max\sum\alpha_i - \tfrac12\sum\alpha_i\alpha_jy_iy_jx_i^\top x_j$ | $\alpha_i \ge 0$ (soft: $\le C$), $\sum\alpha_iy_i = 0$ |
+| Weights, intercept | $w^* = \sum_{SV}\alpha_i^*y_ix_i$, $w_0^* = y_s - w^{*\top}x_s$ | soft margin: use $0 < \alpha_s < C$ |
+| Hinge loss | $\xi_i^* = \max(0, 1 - y_if(x_i))$ | $\sum\xi_i \ge$ number of training errors |
+| Kernel | $K(x, x') = \varphi(x)^\top\varphi(x')$ | valid ⟺ symmetric, every Gram matrix PSD |
+| RBF | $\exp(-\gamma\|x - x'\|^2)$ | large $\gamma$ → overfit |
+| Maximum entropy | $p_i^* = 1/n$, $H = \log n$, $\lambda^* = \log n - 1$ | $\theta(\lambda) = -ne^{-1-\lambda} - \lambda$ |
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Checklist for every problem.**
+
+1. Standard form first: min, constraints as $g_i = 0$ and $h_j \le 0$ ($\max f = -\min(-f)$; $a \ge b$ becomes $b - a \le 0$). Most sign errors come from skipping this.
+2. Convexity and Slater before claiming $d^* = p^*$ or that KKT is necessary; affine constraints only need plain feasibility.
+3. A variable that enters $L$ linearly: its coefficient must vanish, which gives a dual constraint ($\sum\alpha_iy_i = 0$ from $w_0$).
+4. Case splits: look for an argument that kills whole families of cases ($\log p_i$ forces $p_i > 0$; infeasibility).
+5. Sanity check: evaluate $\theta$ at your multipliers and compare with $f(w^*)$; under strong duality they coincide.
+6. Kernels: to disprove validity, find a small Gram matrix with a negative eigenvalue; to prove it, find $\varphi$ or use closure rules.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="When are the KKT conditions necessary and sufficient?">
+
+For a convex problem satisfying Slater's condition. Sufficiency alone needs only convexity; necessity needs a constraint qualification such as Slater.
+
+</InsightCard>
+
+<InsightCard question="Where does the dual constraint Σ αᵢyᵢ = 0 come from?">
+
+$L$ is linear in the intercept $w_0$, with coefficient $-\sum\alpha_iy_i$. Unless that coefficient vanishes, sending $w_0 \to \pm\infty$ drives the infimum to $-\infty$.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Worked examples by tool: Lagrange multipliers in <UnitLink id="M5.2" />; dual functions in <UnitLink id="M5.3" />; Slater and its limits, KKT and budget allocation in <UnitLink id="M5.4" />; SVMs in <UnitLink id="M5.6" /> and <UnitLink id="M5.10" />; kernels in <UnitLink id="M5.8" />; maximum entropy in <UnitLink id="M6.4" />.
+
+</Layer>

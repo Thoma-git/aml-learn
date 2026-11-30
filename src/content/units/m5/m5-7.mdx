@@ -2,11 +2,124 @@
 id: "M5.7"
 title: "Soft-margin SVM"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M5.6"]
 stage:
   primary: "3"
   secondary: "5"
-contribution: "Soft margin; C trades fit against margin"
-summary: "Allow violations via slack variables ξ_i ≥ 0, paid for with weight C."
+contribution: "Slack variables and the hinge loss: SVMs for overlapping classes"
+summary: "Allow violations via slack variables ξᵢ ≥ 0, paid for with weight C; equivalently, regularisation plus the hinge loss."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import SoftMargin from '~/components/widgets/m5/SoftMargin.svelte';
+
+<Symbols items={[
+  { tex: '\\xi_i \\ge 0', meaning: 'slack: how far point i may cross its margin line', concept: 'post' },
+  { tex: 'C', meaning: 'price per unit of slack' },
+  { tex: 'f(x) = w^\\top x + w_0', meaning: 'decision function', concept: 'est' },
+  { tex: '\\max(0, 1 - y_if(x_i))', meaning: 'hinge loss' },
+]} />
+
+<Layer kind="L1">
+
+When the classes overlap, no street is empty and the hard-margin problem has no feasible point. The **soft margin** lets each point cross its own margin line by $\xi_i$, at price $C$ per unit. $C$ is the exchange rate between a wide street and few violations.
+
+Small $C$: violations are cheap → a wide margin held by many support vectors → more bias. Large $C$: violations are expensive → a narrow margin with few violations → more variance. $C \to \infty$ recovers the hard margin; choose $C$ by cross-validation.
+
+<SoftMargin client:visible />
+
+In the push picture of <UnitLink id="M5.6" />, the only change in the dual is a cap: no point may push harder than $C$ – which is why outliers cannot dominate the solution.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Primal.**
+
+$$
+\min_{w,w_0,\xi}\ \tfrac12\|w\|^2 + C\sum_{i\le n}\xi_i\quad\text{s.t.}\ y_i(w^\top x_i + w_0)\ge 1-\xi_i,\ \ \xi_i\ge 0
+$$
+
+$\xi_i$ lowers the bar for each neglected example; $C$ is a trade-off hyperparameter.
+
+**Dual.** The objective of <UnitLink id="M5.6" /> with **box constraints**: $\max_\alpha\sum_i\alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_jy_iy_jx_i^\top x_j$ s.t. $0 \le \alpha_i \le C$ and $\sum_i\alpha_iy_i = 0$.
+
+**Hinge-loss form.** Equivalently, the unconstrained problem $\min\tfrac12\|w\|^2 + C\sum_i\max(0, 1 - y_i(w^\top x_i + w_0))$: regularisation plus the hinge loss (derived below).
+
+**Reading off the point type from $\alpha_i$.**
+
+| Dual variable | Margin | Point |
+| --- | --- | --- |
+| $\alpha_i = 0$ | $y_if(x_i) \ge 1$ | outside the margin, $\xi_i = 0$ |
+| $0 < \alpha_i < C$ | $y_if(x_i) = 1$ | exactly on the margin: use these for $w_0$ |
+| $\alpha_i = C$ | $y_if(x_i) \le 1$ | inside the margin; wrong side if $\xi_i > 1$ |
+
+Why: $0 < \alpha_i < C$ means $\mu_i = C - \alpha_i > 0$, so $\xi_i = 0$ by complementary slackness for $\xi_i \ge 0$, and $\alpha_i > 0$ makes the margin constraint tight: $y_if(x_i) = 1$ exactly. Only these points give a clean equation for $w_0$.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**From $\alpha^*$ to the soft-margin classifier.**
+
+1. $w^* = \sum_i\alpha_i^*y_ix_i$ over all $i$ with $\alpha_i^* > 0$ (margin points and violators).
+2. Pick the free support vectors $0 < \alpha_s^* < C$ and set $w_0^* = y_s - w^{*\top}x_s$ (average over them).
+3. Label the points: $\alpha_i^* = 0$ outside, $0 < \alpha_i^* < C$ on the margin, $\alpha_i^* = C$ margin violators (misclassified if $y_if(x_i) < 0$).
+4. Predict $\hat y(x) = \operatorname{sign}(w^{*\top}x + w_0^*)$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**The optimal slack is the hinge loss.**
+
+<Derivation>
+<Step>
+
+For fixed $(w, w_0)$, each $\xi_i$ wants to be as small as possible subject to $\xi_i \ge 0$ and $\xi_i \ge 1 - y_if(x_i)$, so
+
+$$
+\xi_i^* = \max\big(0,\ 1-y_i(w^\top x_i+w_0)\big)
+$$
+
+</Step>
+<Step>$\xi_i = 0$: correct and outside the margin; $0 < \xi_i \le 1$: inside the margin but on the correct side; $\xi_i > 1$: misclassified. Hence $\sum\xi_i \ge$ the number of training errors, and the soft-margin SVM is regularisation plus hinge loss.</Step>
+</Derivation>
+
+**The dual.**
+
+<Derivation>
+<Step>
+
+With $\alpha_i \ge 0$ for the margin constraints and $\mu_i \ge 0$ for $\xi_i \ge 0$:
+
+$$
+L = \tfrac12\|w\|^2 + C\sum_i\xi_i + \sum_i\alpha_i\big(1-\xi_i-y_i(w^\top x_i+w_0)\big) - \sum_i\mu_i\xi_i
+$$
+
+</Step>
+<Step>
+
+$L$ is linear in $\xi_i$; its coefficient must vanish:
+
+$$
+\frac{\partial L}{\partial\xi_i} = C-\alpha_i-\mu_i = 0\ \Rightarrow\ \alpha_i = C-\mu_i\le C
+$$
+
+</Step>
+<Step>The $\xi$-terms then cancel, so $\theta(\alpha)$ is the hard-margin dual function of <UnitLink id="M5.6" />; the only change is the box constraint $0 \le \alpha_i \le C$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="L4">
+
+- $C$ has no direct meaning; the ν-SVM replaces it by an interpretable $\nu$ (<UnitLink id="M5.10" />, with its worked example).
+- The hinge loss next to other losses: logistic regression's cross-entropy (<UnitLink id="M2.10" />) and boosting's exponential loss (<UnitLink id="M3.11" />).
+- The $\frac12\|w\|^2$ term is the ridge penalty of <UnitLink id="M3.6" />.
+
+</Layer>
