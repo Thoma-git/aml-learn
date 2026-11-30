@@ -2,11 +2,152 @@
 id: "M5.8"
 title: "Kernel SVM"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M5.6", "M4.4", "M4.7"]
 stage:
   primary: "1"
   secondary: "4"
-contribution: "Kernel SVM: new representation, same solver"
-summary: "Replace x_iᵀx_j by k(x_i, x_j) in the dual and in prediction; the feature map is never needed."
+contribution: "Kernels in the SVM dual: non-linear boundaries without a feature map"
+summary: "Replace xᵢᵀxⱼ by K(xᵢ, xⱼ) in the dual and in prediction; the feature map is never needed."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import KernelSVM from '~/components/widgets/m5/KernelSVM.svelte';
+
+<Symbols items={[
+  { tex: '\\varphi : \\mathbb R^d \\to \\mathbb R^D', meaning: 'feature map (D > d, possibly ∞)' },
+  { tex: 'K(x, x\') = \\varphi(x)^\\top\\varphi(x\')', meaning: 'kernel' },
+  { tex: '\\gamma', meaning: 'RBF bandwidth: how fast similarity decays' },
+  { tex: '\\sum_i \\alpha_i^* y_i K(x_i, x) + w_0^*', meaning: 'decision function', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+In the dual, data appear only as inner products $x_i^\top x_j$ – in training and in prediction. Replace each by a kernel $K(x_i, x_j)$, and the SVM works with a feature space it never constructs (<UnitLink id="M4.4" />).
+
+A kernel measures similarity. The prediction $\sum_{i\in SV}\alpha_i^*y_iK(x_i, x) + w_0^*$ is a **weighted vote of the support vectors**: each votes for its label with weight $\alpha_i^*$ times its similarity to $x$, so points that look like positive support vectors are classified positive. A straight separator $w^\top\varphi(x) + w_0 = 0$ in a richer space bends into a curve in input space – and $\varphi$ is never computed.
+
+<KernelSVM client:visible />
+
+**The RBF bandwidth γ** sets how fast similarity decays with distance. Small $\gamma$: every point resembles many others, the boundary is very smooth (risk of underfitting). Large $\gamma$: each point resembles only itself, and the SVM memorises the training set (overfitting).
+
+</Layer>
+
+<Layer kind="L2">
+
+**Transformations.** Linear $w^\top x$; polynomial $w^\top\tilde\varphi(x)$ with $w, \tilde\varphi(x) \in \mathbb R^\infty$, $\tilde\varphi(x) = (1, x_1, \dots, x_d, x_1^2, \dots, x_ix_j, \dots, x_ix_jx_k, \dots)$; with rescaling, $\varphi(x)^\top\varphi(x') = K_{RBF}(x, x') = \exp(-\gamma\|x - x'\|^2)$, $\gamma > 0$.
+
+**Training and classification.**
+
+$$
+\max_\alpha\ \sum_i\alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_j y_iy_j\,K(x_i,x_j)\ \ \text{s.t.}\ \alpha_i\ge 0,\ \sum_i\alpha_i y_i = 0;\qquad w^{*\top}\varphi(x_*) + w_0^* = \sum_i\alpha_i^* y_i K(x_i,x_*) + w_0^*
+$$
+
+(With a soft margin, $0 \le \alpha_i \le C$.)
+
+**Kernels.**
+
+| Kernel | $K(x, x')$ | Parameters |
+| --- | --- | --- |
+| Radial basis | $\exp(-\gamma\|x - x'\|^2)$ | $\gamma > 0$ |
+| Sigmoid | $\tanh(\gamma x^\top x' + r)$ | $\gamma, r \in \mathbb R$ (not a kernel for every $\gamma, r$) |
+| Polynomial | $(\gamma x^\top x' + r)^d$ | $\gamma > 0$, $r \ge 0$, $d \in \mathbb N$ |
+| Linear | $x^\top x'$ | – |
+
+**Example in $\mathbb R^2$.**
+
+$$
+(x^\top x')^2 = x_1^2x_1'^2 + 2x_1x_2x_1'x_2' + x_2^2x_2'^2 = \varphi(x)^\top\varphi(x'),\qquad \varphi(x) = \big(x_1^2,\ \sqrt2\,x_1x_2,\ x_2^2\big)
+$$
+
+Evaluating the kernel costs one inner product in $\mathbb R^2$; for degree $d$ in $\mathbb R^p$ the explicit feature space of $(x^\top x')^d$ has $\binom{p + d - 1}{d}$ dimensions.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Is $K$ a valid kernel?**
+
+1. Valid ⟺ $K$ is symmetric and every Gram matrix $[K(x_i, x_j)]_{ij}$ is PSD, i.e. $c^\top Gc \ge 0$ for all $c \in \mathbb R^n$ (Mercer).
+2. Prove it by finding $\varphi$ explicitly (expand, match terms), or
+3. build it from known kernels: $K_1 + K_2$, $cK_1$ ($c > 0$), $K_1K_2$, $\exp(K_1)$, $f(x)K_1(x, x')f(x')$ are valid.
+4. Disprove it: exhibit a Gram matrix with a negative eigenvalue (or a negative diagonal entry $K(x, x) < 0$).
+
+Typical non-kernels: $K_1 - K_2$ in general; $K(x, x') = \|x - x'\|^2$ – for two distinct points with $a = \|x_1 - x_2\|^2 > 0$ the Gram matrix $((0, a), (a, 0))$ has eigenvalue $-a < 0$; the sigmoid kernel for some $\gamma, r$. More in <UnitLink id="M4.7" />.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the all-subsets kernel and a kernel nearest-centroid classifier">
+<Fragment slot="statement">
+
+Data $(x_i, y_i)$, $i \le N$, $x_i \in \mathbb R^p$, $y_i \in \{-1, 1\}$. For each subset $A \subseteq \{1, \dots, p\}$ let $\varphi_A(x) = \prod_{k\in A}x_k$, with $\varphi_\emptyset(x) = 1$; the all-subsets embedding is $\varphi(x) = (\varphi_A(x))_A$ and $K_C(x, z) = \langle\varphi(x), \varphi(z)\rangle$.
+
+1. For $p = 2$ give $\varphi(x)$ and $K_C(x, z)$.
+2. Show $K_C(x, z) = \prod_k(1 + x_kz_k)$ (for $p = 2$, then in general).
+3. With $S^\pm$ the indices of each class, $m^\pm = |S^\pm|$ and feature-space centroids $\mu_\pm = (1/m^\pm)\sum_{i\in S^\pm}\varphi(x_i)$, the classifier assigns $z$ to the nearest centroid, $h(z) = \operatorname{sgn}(\|\varphi(z) - \mu_-\|^2 - \|\varphi(z) - \mu_+\|^2)$. Use the kernel trick to write $h(z)$ with kernel values only.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>For $p = 2$ the four subsets are $\emptyset, \{1\}, \{2\}, \{1, 2\}$ – include the empty set: its feature is the constant 1. So $\varphi(x) = (1, x_1, x_2, x_1x_2)$ and $K_C(x, z) = 1 + x_1z_1 + x_2z_2 + x_1x_2z_1z_2$.</Step>
+<Step>
+
+$(1 + x_1z_1)(1 + x_2z_2) = 1 + x_1z_1 + x_2z_2 + x_1z_1x_2z_2 = K_C(x, z)$. In general, choose in each factor either 1 or $x_kz_k$; each choice corresponds to exactly one subset $A$:
+
+$$
+\prod_{k=1}^p(1+x_kz_k) = \sum_{A\subseteq\{1,\dots,p\}}\ \prod_{k\in A}x_kz_k = \sum_A\varphi_A(x)\,\varphi_A(z)
+$$
+
+$2^p$ implicit features for a product of $p$ factors. It is also valid by closure <Supplementary />: each factor is a constant plus a linear kernel, and products of kernels are kernels.
+
+</Step>
+<Step>
+
+Expand both squared distances, $\|\varphi(z) - \mu_\pm\|^2 = \|\varphi(z)\|^2 - 2\langle\varphi(z), \mu_\pm\rangle + \|\mu_\pm\|^2$; the self-similarity $K_C(z, z)$ cancels in the difference:
+
+$$
+\|\varphi(z)-\mu_-\|^2-\|\varphi(z)-\mu_+\|^2 = 2\langle\varphi(z),\mu_+\rangle - 2\langle\varphi(z),\mu_-\rangle + \|\mu_-\|^2-\|\mu_+\|^2
+$$
+
+</Step>
+<Step>
+
+Each inner product with a centroid is an average of kernel values: $\langle\varphi(z), \mu_+\rangle = (1/m^+)\sum_{i\in S^+}K_C(z, x_i)$. Divide by 2:
+
+$$
+h(z) = \operatorname{sgn}\Big(\frac1{m^+}\sum_{i\in S^+}K_C(z,x_i) - \frac1{m^-}\sum_{i\in S^-}K_C(z,x_i) + b\Big),\qquad b = \tfrac12\big(\|\mu_-\|^2-\|\mu_+\|^2\big)
+$$
+
+with $K_C(z, x_i) = \prod_k(1 + z_kx_{ik})$. $b$ depends on the training data only, and is computable with kernels too <Supplementary />: $\|\mu_+\|^2 = (1/(m^+)^2)\sum_{i,j\in S^+}K_C(x_i, x_j)$.
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">cancel the common self-similarity, write centroid inner products as kernel averages, absorb centroid-only terms into $b$; the score is a similarity vote like the kernel SVM's, with equal weights $1/m^\pm$ instead of $\alpha_i$.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="In kernel SVM prediction, which training points contribute?">
+
+Only those with $\alpha_i > 0$ – the support vectors. All other terms of $\sum_i\alpha_i^*y_iK(x_i, x)$ vanish, so prediction costs one kernel evaluation per support vector.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The nearest-centroid score above is the witness function of the maximum mean discrepancy (<UnitLink id="M7.7" />) evaluated at $z$ <Supplementary />.
+- Kernels, their validity and their cost: <UnitLink id="M4.4" />, <UnitLink id="M4.7" />; random features make large kernel problems cheap (<UnitLink id="M4.5" />).
+- The ν-SVM is kernelised in exactly the same way (<UnitLink id="M5.10" />).
+
+</Layer>

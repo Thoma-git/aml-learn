@@ -96,7 +96,31 @@ test('the sequential GP lab moves the next input with the arrow keys', async ({ 
   await expect(handle).toHaveAttribute('aria-valuetext', 'x_t = 1.70');
 });
 
-for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/']) {
+test('SVM points move with the arrow keys and the street updates', async ({ page }) => {
+  await page.goto('m5/m5-5/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  const caption = widget.locator('figcaption');
+  const before = await caption.textContent();
+  const handle = widget.getByRole('slider', { name: 'point 1, class +1' });
+  await handle.focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Shift+ArrowDown');
+  await expect(caption).not.toHaveText(before ?? '');
+});
+
+test('the toolkit strip switches tools with the arrow keys', async ({ page }) => {
+  await page.goto('m5/m5-11/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  await widget.getByRole('tab', { name: /KKT conditions/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(widget.getByRole('tab', { name: /Hard-margin SVM/ })).toHaveAttribute('aria-selected', 'true');
+});
+
+for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/', 'm5/m5-0/', 'm5/m5-2/', 'm5/m5-4/', 'm5/m5-6/', 'm5/m5-7/', 'm5/m5-8/', 'm5/m5-10/', 'm5/m5-11/']) {
   test(`no serious accessibility violations on a widget page /${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('radio', { name: 'Everything' }).click();
@@ -112,6 +136,7 @@ const WRITTEN = [
   ...Array.from({ length: 11 }, (_, k) => `m2/m2-${k + 1}/`),
   ...Array.from({ length: 8 }, (_, k) => `m3/m3-${k + 1}/`),
   ...Array.from({ length: 13 }, (_, k) => `m4/m4-${k}/`),
+  ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11].map((k) => `m5/m5-${k}/`),
 ];
 
 test('no written unit is wider than the screen (no sideways scrolling on phones)', async ({ page }) => {

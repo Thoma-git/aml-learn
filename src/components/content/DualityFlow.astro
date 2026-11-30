@@ -1,0 +1,26 @@
+---
+/**
+ * The convex-optimisation progress tracker: primal → dual → weak duality → (Slater) strong duality →
+ * w* minimises L(λ*, α*, ·) and complementary slackness. `at` highlights the current step.
+ */
+interface Props {
+  at?: number;
+}
+const { at } = Astro.props;
+const STEPS = ['Primal p* = min f', 'Dual θ = inf L', 'Weak duality d* ≤ p*', 'Slater ⇒ strong duality d* = p*', 'w* minimises L(λ*, α*, ·)', 'Complementary slackness αⱼ*hⱼ(w*) = 0'];
+---
+
+<nav aria-label="From the primal to complementary slackness" class="not-prose my-4 font-sans">
+  <ol class="flex flex-wrap items-center gap-1 text-xs">
+    {
+      STEPS.map((s, i) => (
+        <li class="flex items-center gap-1">
+          <span class={`rounded-md border px-2 py-1 ${i === at ? 'border-link bg-surface-2 font-semibold' : 'border-border text-muted'}`} aria-current={i === at ? 'step' : undefined}>
+            {s}
+          </span>
+          {i < STEPS.length - 1 && <span aria-hidden="true" class="text-muted">→</span>}
+        </li>
+      ))
+    }
+  </ol>
+</nav>

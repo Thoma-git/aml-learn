@@ -2,11 +2,158 @@
 id: "M5.10"
 title: "ν-SVM: a soft margin with an interpretable parameter"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M5.7", "M5.4", "M5.3"]
 stage:
   primary: "3"
   secondary: "4"
-contribution: "Recap: ν-SVM, a soft-margin objective whose parameter bounds the fractions of margin errors and support vectors"
-summary: "Replace the soft-margin constant C by ν > 0 and let the margin level ρ be a variable; then ν bounds the fraction of margin errors from above and the fraction of support vectors from below."
+contribution: "Recap: the ν-SVM and what ν controls"
+summary: "Replace the soft-margin constant C by ν > 0 and make the margin level ρ a variable; then ν bounds the fraction of margin errors from above and the fraction of support vectors from below."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import NuSVM from '~/components/widgets/m5/NuSVM.svelte';
+
+<Symbols items={[
+  { tex: '\\nu > 0', meaning: 'target fraction of the training set' },
+  { tex: '\\rho \\ge 0', meaning: 'margin level, now a variable' },
+  { tex: '\\xi_i^* > 0', meaning: 'margin error', concept: 'post' },
+  { tex: '\\alpha_i^* > 0', meaning: 'support vector', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+In the C-SVM (<UnitLink id="M5.7" />), $C$ is an exchange rate without a direct meaning, so it can only be tuned on a grid. The ν-SVM rewards a large margin level $\rho$ (the term $-\nu\rho$) and charges $1/n$ per unit of slack.
+
+In the dual every point may push with at most $1/n$, and the pushes must add up to at least $\nu$ (exactly $\nu$ when $\rho^* > 0$). A margin error always pushes with the full $1/n$, so there can be at most $\nu n$ of them; reaching a total of $\nu$ needs at least $\nu n$ pushing points, so there are at least $\nu n$ support vectors. With $n = 1000$ and $\nu = 0.1$: at most 100 margin errors and at least 100 support vectors.
+
+Because both classes must push equally hard ($\sum\alpha_iy_i = 0$), $\nu$ cannot exceed $2\min(n_+, n_-)/n$: beyond that the dual is infeasible and the primal is unbounded below.
+
+<NuSVM client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Primal** (margin error: $\xi_i^* > 0$, i.e. $y_i(w^{*\top}x_i + b^*) < \rho^*$; support vector: $\alpha_i^* > 0$):
+
+$$
+\min_{w,b,\rho,\xi}\ \tfrac12\|w\|^2 - \nu\rho + \frac1n\sum_{i\le n}\xi_i\quad\text{s.t.}\ \ y_i(w^\top x_i + b)\ge\rho-\xi_i,\ \ \xi_i\ge 0,\ \ \rho\ge 0
+$$
+
+**Dual** (multipliers $\alpha_i$ for the margin constraints, $\mu_i$ for $\xi_i \ge 0$, $\beta$ for $\rho \ge 0$):
+
+$$
+\max_\alpha\ -\tfrac12\sum_{i,j}\alpha_i\alpha_j y_iy_j\,x_i^\top x_j\quad\text{s.t.}\ \ 0\le\alpha_i\le\frac1n,\ \ \sum_i\alpha_i y_i = 0,\ \ \sum_i\alpha_i\ge\nu;\qquad w^* = \sum_i\alpha_i^*y_ix_i
+$$
+
+**ν-property** ($\rho^* > 0$):
+
+$$
+\sum_i\alpha_i^* = \nu,\qquad \frac{\#\{\text{margin errors}\}}{n}\ \le\ \nu\ \le\ \frac{\#\{\text{support vectors}\}}{n};\qquad \text{dual infeasible if } \nu > \frac{2\min(n_+,n_-)}{n}
+$$
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the ν-SVM: duality and what ν controls">
+<Fragment slot="statement">
+
+Data $\{(x_i, y_i)\}_{i\le n} \subset \mathbb R^d \times \{-1, +1\}$ with $n_+ \ge 1$ positive and $n_- \ge 1$ negative examples, and the ν-SVM primal above.
+
+1. Write the Lagrangian with $\alpha_i \ge 0$ for the margin constraints, $\mu_i \ge 0$ for $\xi_i \ge 0$, $\beta \ge 0$ for $\rho \ge 0$, and show Slater's condition.
+2. Derive the dual; it should contain only the $\alpha_i$, with the data entering only through $x_i^\top x_j$.
+3. Assuming $\rho^* > 0$ and strong duality, show $\sum_i\alpha_i^* = \nu$ and $\#\{\text{margin errors}\}/n \le \nu \le \#\{\text{support vectors}\}/n$.
+4. Show that the dual is infeasible if $\nu > 2\min(n_+, n_-)/n$, and show directly that the primal is then unbounded below.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+In standard form the constraints are $\rho - \xi_i - y_i(w^\top x_i + b) \le 0$, $-\xi_i \le 0$, $-\rho \le 0$:
+
+$$
+L = \tfrac12\|w\|^2 - \nu\rho + \frac1n\sum_i\xi_i - \sum_i\alpha_i\big(y_i(w^\top x_i+b)-\rho+\xi_i\big) - \sum_i\mu_i\xi_i - \beta\rho
+$$
+
+A convex quadratic objective with affine constraints. Slater: $w = 0$, $b = 0$, $\rho = 1$, $\xi_i = 2$ make every inequality strict, whatever the data.
+
+</Step>
+<Step>
+
+Collect terms by primal variable:
+
+$$
+L = \tfrac12\|w\|^2 - w^\top\sum_i\alpha_iy_ix_i - b\sum_i\alpha_iy_i + \rho\Big(\sum_i\alpha_i-\nu-\beta\Big) + \sum_i\xi_i\Big(\frac1n-\alpha_i-\mu_i\Big)
+$$
+
+</Step>
+<Step>
+
+$L$ is convex in $w$ and linear in $b$, $\rho$ and $\xi$; the infimum is $-\infty$ unless the linear coefficients vanish:
+
+$$
+w = \sum_i\alpha_iy_ix_i,\qquad \sum_i\alpha_iy_i = 0,\qquad \alpha_i+\mu_i = \frac1n,\qquad \sum_i\alpha_i = \nu+\beta
+$$
+
+Eliminating $\mu_i \ge 0$ and $\beta \ge 0$ leaves $0 \le \alpha_i \le 1/n$ and $\sum\alpha_i \ge \nu$; the $w$-terms give $\tfrac12\|w\|^2 - \|w\|^2 = -\tfrac12\|w\|^2$ – the dual above. Compared with the C-SVM, the linear term $\sum\alpha_i$ has moved from the objective into a constraint, and this constraint gives $\nu$ its meaning.
+
+</Step>
+<Step>
+
+Complementary slackness for $\rho \ge 0$: $\beta^*\rho^* = 0$; with $\rho^* > 0$, $\beta^* = 0$ and so $\sum_i\alpha_i^* = \nu$. A margin error has $\xi_i^* > 0$, so $\mu_i^* = 0$ and $\alpha_i^* = 1/n$:
+
+$$
+\frac{\#\{\text{margin errors}\}}{n} = \sum_{i:\,\xi_i^*>0}\alpha_i^*\ \le\ \sum_i\alpha_i^* = \nu = \sum_{i:\,\alpha_i^*>0}\alpha_i^*\ \le\ \frac{\#\{\text{support vectors}\}}{n}
+$$
+
+</Step>
+<Step>The assumption $\rho^* > 0$ only excludes a trivial case: if $\rho^* = 0$ the objective reduces to $\tfrac12\|w\|^2 + (1/n)\sum\xi_i \ge 0$, the all-zero point attains 0, and $w^* = 0$. This can happen when $\nu$ is small and the classes overlap.</Step>
+<Step>Dual infeasibility: $\sum\alpha_iy_i = 0$ says $\sum_{y_i=+1}\alpha_i = \sum_{y_i=-1}\alpha_i$. By the box constraint these equal sums are at most $n_+/n$ and $n_-/n$, so each is at most $\min(n_+, n_-)/n$ and $\sum\alpha_i \le 2\min(n_+, n_-)/n$. If $\nu$ exceeds this, $\sum\alpha_i \ge \nu$ cannot hold.</Step>
+<Step>
+
+Primal unboundedness: assume $n_+ \le n_-$. For $t \ge 0$ take $w = 0$, $b = -t$, $\rho = t$, $\xi_i = 0$ for $y_i = -1$ and $\xi_i = 2t$ for $y_i = +1$ – feasible – with objective
+
+$$
+-\nu t + \frac1n\,n_+\cdot 2t = t\Big(\frac{2n_+}{n}-\nu\Big)\ \longrightarrow\ -\infty\quad (t\to\infty)
+$$
+
+This agrees with weak duality (<UnitLink id="M5.3" />): a primal unbounded below must have an infeasible dual.
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">ν is an upper bound on the fraction of margin errors and a lower bound on the fraction of support vectors, and it is only meaningful up to $2\min(n_+, n_-)/n$.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="n = 200 and ν = 0.05: what do you know about the ν-SVM solution before training?">
+
+At most 10 margin errors and at least 10 support vectors ($\nu n = 10$), provided $\rho^* > 0$.
+
+</InsightCard>
+
+<InsightCard question="Why can ν not exceed 2 min(n₊, n₋)/n?">
+
+$\sum\alpha_iy_i = 0$ forces both classes to push equally hard, and with at most $1/n$ per point each class supplies at most $\min(n_+, n_-)/n$. The total $\sum\alpha_i$ therefore cannot reach a larger $\nu$: the dual is infeasible.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Compared with the C-SVM dual, the linear term $\sum\alpha_i$ becomes the constraint $\sum\alpha_i \ge \nu$ and the box bound $C$ becomes $1/n$. Data enter only through $x_i^\top x_j$, so the ν-SVM is kernelised exactly as in <UnitLink id="M5.8" />.
+- If $\rho^* > 0$, dividing $(w^*, b^*, \xi^*)$ by $\rho^*$ gives a solution of the C-SVM with $C = 1/(n\rho^*)$, so both families trace the same classifiers <Supplementary />.
+- The ν-SVM was introduced by Schölkopf, Smola, Williamson and Bartlett, "New support vector algorithms", *Neural Computation*, 2000.
+
+</Layer>

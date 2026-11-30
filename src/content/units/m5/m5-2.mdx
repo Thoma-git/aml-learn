@@ -2,10 +2,240 @@
 id: "M5.2"
 title: "Constrained optimisation and Lagrange multipliers"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M0.5"]
 stage:
   primary: "4"
-contribution: "Lagrange multipliers and KKT conditions"
+contribution: "Lagrange multipliers and the KKT conditions"
 summary: "At a constrained optimum, the gradient of the objective is balanced by gradients of the active constraints."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import DroneKKT from '~/components/widgets/m5/DroneKKT.svelte';
+import LevelLine from '~/components/widgets/m5/LevelLine.svelte';
+
+<Symbols items={[
+  { tex: 'f(w)', meaning: 'objective', concept: 'est' },
+  { tex: 'g_i(w) = 0', meaning: 'equality constraints', concept: 'constraint' },
+  { tex: 'h_j(w) \\le 0', meaning: 'inequality constraints', concept: 'constraint' },
+  { tex: '\\lambda_i \\in \\mathbb R,\\ \\alpha_j \\ge 0', meaning: 'Lagrange multipliers' },
+  { tex: 'L(\\lambda, \\alpha, w)', meaning: 'Lagrangian' },
+]} />
+
+<Layer kind="L1">
+
+A drone hovers above a flat disk, and a person standing on the disk wants to get as close to it as possible without falling off. Wherever the drone is, the closest point of the disk is where the pull towards the drone is exactly balanced by the "walls" of the problem: the floor (stay at height 0) and, if the drone is outside the disk, the edge.
+
+That balance is the whole idea of **Lagrange multipliers**: at a constrained optimum, the gradient of the objective is a combination of the gradients of the active constraints. The multipliers are the sizes of the forces.
+
+<DroneKKT client:visible />
+
+**Walk along the constraint.** While a level curve of $f$ still crosses the constraint, you can go further downhill along it. You stop where a level curve only touches it. There the two curves are tangent, their normals $\nabla f$ and $\nabla g$ are parallel, and $\nabla f(w^*) = -\sum_i\lambda_i\nabla g_i(w^*)$: $\nabla f$ has no component along the constraint set.
+
+<LevelLine client:visible />
+
+**The multiplier is a price.** A large $|\lambda|$ means the constraint is expensive: loosening it a little would improve the objective a lot. With inequalities, $\alpha_j$ is the force a wall exerts on you – and a wall you do not touch exerts no force.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Constrained optimisation problem.**
+
+$$
+\min_{w\in\mathbb R^d} f(w)\quad \text{s.t.}\ g_i(w) = 0\ (i\le m),\quad h_j(w)\le 0\ (j\le n)
+$$
+
+$w$ is **feasible** if it satisfies all constraints, and **optimal** if it is feasible with $f(w) \le f(w')$ for all feasible $w'$. It is a **convex optimisation problem** if $f, h_1, \dots, h_n$ are convex and $g_1, \dots, g_m$ are affine ($g_i(w) = a_i^\top w - b_i$); the feasible set is then convex.
+
+**The drone.** The drone hovers at $(x_0, y_0, z_0)$; the disk has radius $r$ and is centred at the origin:
+
+$$
+\min_{(x,y,z)\in\mathbb R^3}\|(x,y,z)-(x_0,y_0,z_0)\|^2\ \ \text{s.t.}\ z = 0,\ \ x^2+y^2\le r^2
+$$
+
+$f = \|\cdot\|^2$, $g = z$, $h = x^2 + y^2 - r^2$; $\nabla f = 2(x - x_0, y - y_0, z - z_0)$, $\nabla g = (0, 0, 1)$ (perpendicular to the disk), $\nabla h = (2x, 2y, 0)$ (perpendicular to the edge, on the edge). Necessary conditions: (1) drone on the disk: $\nabla f = 0$; (2) drone above or below the disk, inside the cylinder: $\nabla f + \lambda\nabla g = 0$; (3) drone outside the cylinder: $\nabla f + \lambda\nabla g + \alpha\nabla h = 0$ with $\alpha > 0$ ($\lambda = 0$ exactly when the drone is at height 0). Unified: $\nabla_{x,y,z}(f + \lambda g + \alpha h) = 0$ with $\alpha \ge 0$ and $\alpha h = 0$.
+
+**Lagrangian.**
+
+$$
+L(\lambda,\alpha,w) = f(w) + \sum_{i\le m}\lambda_i g_i(w) + \sum_{j\le n}\alpha_j h_j(w)
+$$
+
+**Lemma 1 (KKT conditions).** For a convex problem with differentiable functions satisfying Slater's condition (<UnitLink id="M5.4" />), every optimal $w^*$ has $\lambda \in \mathbb R^m$, $\alpha \in \mathbb R^n$ with
+
+$$
+\nabla_w L(\lambda,\alpha,w^*) = 0,\quad g_i(w^*) = 0,\quad h_j(w^*)\le 0,\quad \alpha_j\ge 0,\quad \alpha_j h_j(w^*) = 0
+$$
+
+$\alpha_j > 0$ only if constraint $j$ is active (the person on the edge).
+
+**Both directions.** For a convex problem satisfying Slater's condition, $w^*$ is optimal if and only if there are $(\lambda, \alpha)$ with stationarity, primal feasibility, dual feasibility and complementary slackness. Lemma 1 is the direction ⇒; the direction ⇐ (sufficiency) needs only convexity and differentiability, no Slater <Supplementary />.
+
+**Stationary points of the Lagrangian.** $\nabla_wL = 0$ (tangency) and $\partial L/\partial\lambda_i = g_i(w) = 0$ (feasibility): $d + m$ equations for the $d + m$ unknowns $(w, \lambda)$. They give candidates only – minima, maxima or saddle points of $f$ on the constraint set – which is why the recipe ends by comparing candidates. The condition holds at a regular local optimum, where the constraint gradients $\nabla g_i(w^*)$ are linearly independent; feasible points where they are not must be checked separately.
+
+**The multiplier is a price (envelope theorem).** Relaxing $g(w) = 0$ to $g(w) = \varepsilon$ changes the optimal value at rate
+
+$$
+\frac{df^*}{d\varepsilon}\Big|_{\varepsilon=0} = -\lambda^*\qquad(\text{differentiate the relaxed Lagrangian } f+\lambda(g-\varepsilon)\text{ in }\varepsilon)
+$$
+
+For an inequality $h_j \le 0$ relaxed to $h_j \le \varepsilon$ the rate is $-\alpha_j^* \le 0$: loosening never hurts <Supplementary />.
+
+**Geometry with inequalities.** At $w^*$ the objective's gradient is balanced by the forces of the active constraints, $\nabla f = -\sum_i\lambda_i\nabla g_i - \sum_{j\ \text{active}}\alpha_j\nabla h_j$.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Lagrange multipliers** (equality constraints):
+
+1. Write the problem as min or max $f$ s.t. $g_i(w) = 0$.
+2. Form $L = f + \sum_i\lambda_ig_i$.
+3. Solve $\nabla_wL = 0$ for $w$ in terms of $\lambda$.
+4. Plug $w(\lambda)$ into $g_i(w) = 0$ to fix $\lambda$.
+5. Evaluate $f$ at every candidate and keep the best (also check feasible points where the constraint gradients are linearly dependent).
+
+**Solving with KKT** (inequality constraints):
+
+1. Check convexity and Slater.
+2. Write $L$ and the four conditions.
+3. Case split: for each $j$, either $\alpha_j = 0$ or $h_j(w) = 0$.
+4. Solve each case; drop it if $h_j \le 0$ or $\alpha_j \ge 0$ fails.
+5. A surviving solution is optimal (by convexity).
+
+With $k$ inequality constraints there are up to $2^k$ cases, but most die quickly; look for structural arguments that kill whole families at once – in maximum entropy, $\log p_i$ forces $p_i > 0$, so every $\alpha_i = 0$ (<UnitLink id="M6.4" />).
+
+</Layer>
+
+<Layer kind="L3">
+
+**Why KKT is sufficient for convex problems** <Supplementary />. Let $(w, \lambda, \alpha)$ satisfy the KKT conditions.
+
+<Derivation>
+<Step>For $\alpha \ge 0$, $L(\lambda, \alpha, \cdot)$ is convex (a sum of convex functions and affine ones) and has zero gradient at $w$, so $w$ minimises it.</Step>
+<Step>
+
+For any feasible $w'$, the multiplier terms are $\lambda_ig_i(w') = 0$ and $\alpha_jh_j(w') \le 0$, so
+
+$$
+f(w') \ge L(\lambda, \alpha, w') \ge L(\lambda, \alpha, w) = f(w),
+$$
+
+the last step by $g_i(w) = 0$ and $\alpha_jh_j(w) = 0$. No feasible point does better than $w$.
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="one equality constraint">
+<Fragment slot="statement">
+
+Minimise $f(x, y) = x^2 + y^2$ subject to $g(x, y) = x + y - 1 = 0$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Lagrangian: $L(x, y, \lambda) = x^2 + y^2 + \lambda(x + y - 1)$.</Step>
+<Step>Stationarity and feasibility: $\partial L/\partial x = 2x + \lambda = 0$, $\partial L/\partial y = 2y + \lambda = 0$, $\partial L/\partial\lambda = x + y - 1 = 0$.</Step>
+<Step>The first two give $x = y = -\lambda/2$; the constraint gives $x^* = y^* = \tfrac12$ and $\lambda^* = -1$.</Step>
+<Step>$f(x^*, y^*) = \tfrac14 + \tfrac14 = \tfrac12$. $f$ is convex and the constraint affine, so this single candidate is the minimum.</Step>
+<Step>Price check <Supplementary />: relaxing to $x + y = 1 + \varepsilon$ moves the optimum to $x = y = (1 + \varepsilon)/2$ with value $(1 + \varepsilon)^2/2$, whose slope at $\varepsilon = 0$ is $1 = -\lambda^*$.</Step>
+</Derivation>
+<Fragment slot="takeaway">three equations for three unknowns; the multiplier's value is the price of the constraint.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="maximise 3x + 4y on a circle">
+<Fragment slot="statement">
+
+Find the largest value of $3x + 4y$ for real $x, y$ with $x^2 + y^2 = 14x + 6y + 6$ (a competition problem, AHSME 1996). Completing the squares turns the constraint into the circle $g(x, y) = (x - 7)^2 + (y - 3)^2 - 64 = 0$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>$L = 3x + 4y + \lambda((x - 7)^2 + (y - 3)^2 - 64)$.</Step>
+<Step>Stationarity: $3 + 2\lambda(x - 7) = 0$ and $4 + 2\lambda(y - 3) = 0$, so $x = 7 - 3/(2\lambda)$ and $y = 3 - 2/\lambda$.</Step>
+<Step>
+
+Plug into the constraint:
+
+$$
+\frac{9}{4\lambda^2}+\frac{4}{\lambda^2} = 64\ \Rightarrow\ \lambda^2 = \frac{25}{256},\quad \lambda = \pm\frac{5}{16}
+$$
+
+</Step>
+<Step>Compare the candidates: $\lambda = -5/16$ gives $(59/5, 47/5)$ with $f = (177 + 188)/5 = 73$, the maximum; $\lambda = +5/16$ gives $(11/5, -17/5)$ with $f = (33 - 68)/5 = -7$, the minimum.</Step>
+</Derivation>
+<Fragment slot="takeaway">the optimum is where a level line of $f$ just touches the circle ($\nabla f \parallel \nabla g$); stationarity yields both the maximum and the minimum, and comparing candidates decides. The second figure above sweeps the level line.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="the largest of five numbers with fixed sum and sum of squares">
+<Fragment slot="statement">
+
+Real numbers satisfy $a + b + c + d + e = 8$ and $a^2 + b^2 + c^2 + d^2 + e^2 = 16$ (a competition problem, USAMO 1978). How large and how small can $e$ be? (Solution supplementary.)
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Maximise $e$ with $L = e + \lambda_1(a + b + c + d + e - 8) + \lambda_2(a^2 + \dots + e^2 - 16)$. Stationarity in $a$: $\lambda_1 + 2\lambda_2a = 0$, and the same for $b, c, d$ – so $a = b = c = d =: t$ (if $\lambda_2 \ne 0$; $\lambda_2 = 0$ would force $\lambda_1 = 0$ and then $1 = 0$ from the $e$-equation).</Step>
+<Step>The constraints become $4t + e = 8$ and $4t^2 + e^2 = 16$. Insert $t = (8 - e)/4$: $(8 - e)^2/4 + e^2 = 16$, i.e. $5e^2 - 16e = 0$.</Step>
+<Step>The candidates are $e = 16/5$ (with $a = b = c = d = 6/5$) and $e = 0$ (with $a = b = c = d = 2$): the largest value is $16/5$, the smallest 0.</Step>
+</Derivation>
+<Fragment slot="takeaway">symmetry in the stationarity equations often settles most of the unknowns at once.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="KKT case split">
+<Fragment slot="statement">
+
+Minimise $(x - 3)^2$ subject to $x \le 1$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Standard form $h(x) = x - 1 \le 0$; $L(x, \alpha) = (x - 3)^2 + \alpha(x - 1)$.</Step>
+<Step>Stationarity: $2(x - 3) + \alpha = 0$, i.e. $\alpha = 6 - 2x$. Primal feasibility $x - 1 \le 0$; dual feasibility $\alpha \ge 0$; complementary slackness $\alpha(x - 1) = 0$.</Step>
+<Step>Case $\alpha = 0$: stationarity gives $x = 3$, which violates $x \le 1$. Drop.</Step>
+<Step>Case $\alpha > 0$: then $x - 1 = 0$, so $x = 1$ and $\alpha = 6 - 2 = 4 \ge 0$. All conditions hold; by convexity $x^* = 1$ with $p^* = 4$.</Step>
+<Step>Checks <Supplementary />: $\theta(\alpha) = \inf_x[(x - 3)^2 + \alpha(x - 1)] = 2\alpha - \alpha^2/4$ peaks at $\alpha^* = 4$ with $\theta(4) = 4 = p^*$; and relaxing $x \le 1$ to $x \le 1 + \varepsilon$ gives $p^*(\varepsilon) = (2 - \varepsilon)^2$, slope $-4 = -\alpha^*$.</Step>
+</Derivation>
+<Fragment slot="takeaway">the unconstrained minimiser $x = 3$ is infeasible, so the constraint must be active; the multiplier says how hard the wall $x = 1$ pushes back.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="the person on a segment">
+<Fragment slot="statement">
+
+Restrict the person of the drone example to the segment $y = 0$, $z = 0$, $0 \le x \le 1$. Write the problem as a convex optimisation problem and solve its KKT conditions. (Solution supplementary.)
+
+</Fragment>
+<Derivation label="Solution">
+<Step>$\min \|(x, y, z) - (x_0, y_0, z_0)\|^2$ s.t. $g_1 = y = 0$, $g_2 = z = 0$, $h_1 = -x \le 0$, $h_2 = x - 1 \le 0$: a convex objective with affine constraints.</Step>
+<Step>$L = f + \lambda_1y + \lambda_2z + \alpha_1(-x) + \alpha_2(x - 1)$. Stationarity: $2(x - x_0) - \alpha_1 + \alpha_2 = 0$, $2(y - y_0) + \lambda_1 = 0$, $2(z - z_0) + \lambda_2 = 0$; with $y = z = 0$ this gives $\lambda_1 = 2y_0$, $\lambda_2 = 2z_0$.</Step>
+<Step>Cases: $0 \le x_0 \le 1$: both walls inactive, $\alpha_1 = \alpha_2 = 0$, $x^* = x_0$. $x_0 < 0$: the wall $x \ge 0$ pushes, $x^* = 0$, $\alpha_1 = -2x_0 > 0$. $x_0 > 1$: $x^* = 1$, $\alpha_2 = 2(x_0 - 1) > 0$. In every case $x^*$ is $x_0$ clipped to $[0, 1]$.</Step>
+</Derivation>
+<Fragment slot="takeaway">each wall pushes only when it is touched, with a force proportional to how far the drone is beyond it.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="In the first worked example (λ* = −1), the constraint x + y = 1 is relaxed to x + y = 1.01. How does the optimal value change?">
+
+By about $-\lambda^*\cdot0.01 = +0.01$; exactly $(1.01)^2/2 - \tfrac12 = 0.01005$. The multiplier is the rate at which the optimal value responds to loosening the constraint.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The Lagrangian also builds lower bounds on the optimal value – the dual problem (<UnitLink id="M5.3" />).
+- Budget allocation by KKT, with the multiplier as the marginal value of the budget: worked example in <UnitLink id="M5.4" />.
+- The same machinery derives the maximum-entropy distributions (<UnitLink id="M6.4" />).
+
+</Layer>

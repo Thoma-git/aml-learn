@@ -2,10 +2,93 @@
 id: "M5.5"
 title: "Hard-margin SVM primal"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M5.1", "M0.4"]
 stage:
   primary: "3"
-contribution: "Hard-margin SVM objective"
+contribution: "The maximum-margin objective as a convex quadratic program"
 summary: "Maximise the street width 2/‖w‖ subject to every point being on the correct side with margin at least 1."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import SVMStreet from '~/components/widgets/m5/SVMStreet.svelte';
+
+<Symbols items={[
+  { tex: 'D = \\{(x_i, y_i)\\}_{i\\le n},\\ y_i \\in \\{\\pm1\\}', meaning: 'labelled data', concept: 'data' },
+  { tex: '\\{x : w^\\top x + w_0 = 0\\}', meaning: 'separating hyperplane', concept: 'est' },
+  { tex: 'm(w, w_0)', meaning: 'margin: half the street width' },
+  { tex: 'x_+, x_-', meaning: 'closest points of each class', concept: 'data' },
+]} />
+
+<Layer kind="L1">
+
+$(w, w_0)$ and $(cw, cw_0)$ describe the same line for every $c > 0$, so $\|w\|$ means nothing until the scale is fixed. Fix it on the closest points – the line takes the values $+1$ and $-1$ there – and then **the widest street is the smallest $\|w\|$**.
+
+Minimising $\tfrac12\|w\|^2$ instead of $\|w\|$ is smooth and gives nicer derivatives. The result is a convex quadratic program: Hessian $I \succ 0$ and $n$ affine constraints.
+
+<SVMStreet client:visible mode="primal" />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Set-up.** $D = \{(x_i, y_i)\}_{i\le n}$, $y_i \in \{+1, -1\}$, hyperplane $\{x : w^\top x + w_0 = 0\}$ with offset $w_0 \in \mathbb R$. Separability gives $n$ constraints $y_i(w^\top x_i + w_0) > 0$. Goal: $\max_{w,w_0}2m(w, w_0)$.
+
+**Distance of a point to a hyperplane.** For $H = \{x : w^\top x + w_0 = 0\}$,
+
+$$
+\operatorname{dist}(x,H) = \frac{|w^\top x + w_0|}{\|w\|}
+$$
+
+With the scale fixed so that $y_i(w^\top x_i + w_0) \ge 1$, with equality at the closest points, those points lie at distance $1/\|w\|$ on either side: width $2/\|w\|$.
+
+**Primal.**
+
+$$
+\max_{w,w_0}\frac{2}{\|w\|}\ \Longleftrightarrow\ \min_{w,w_0}\ \tfrac12\|w\|^2\quad \text{s.t.}\ y_i(w^\top x_i + w_0)\ge 1,\ i\le n
+$$
+
+A convex objective with affine constraints: a convex problem.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**From geometry to the QP.**
+
+1. Width via the closest points: $2m = |w^\top x_+ - w^\top x_-|/\|w\|$.
+2. Rescale $(cw, cw_0)$ so that $w^\top x_\pm + w_0 = \pm1$.
+3. $\max 2/\|w\| \iff \min\tfrac12\|w\|^2$.
+4. Slater: scale a feasible $(w, w_0)$ by $c > 1$ (the constraints are affine, so feasibility alone would suffice).
+
+</Layer>
+
+<Layer kind="L3">
+
+**The margin via projections.** With $x_+, x_-$ the closest points of each class and $\xi_\pm = \operatorname{proj}_w x_\pm$ their projections onto the direction of $w$:
+
+<Derivation>
+<Step>
+
+$$
+2m(w,w_0) = \|\xi_+ - \xi_-\| = \Big\|\frac{w^\top x_+}{\|w\|^2}w - \frac{w^\top x_-}{\|w\|^2}w\Big\| = \frac{|w^\top x_+ - w^\top x_-|}{\|w\|}
+$$
+
+</Step>
+<Step>**Normalisation.** $m(w, w_0)$ does not depend on $\|w\|$ or on the scale of $w_0$: if $(w', w_0')$ is optimal, so is $(\varepsilon w', \varepsilon w_0')$ for every $\varepsilon > 0$. So choose the optimum with $w^\top x_+ + w_0 = 1$ (and $\ge 1$ for all $y_i = +1$) and $w^\top x_- + w_0 = -1$ (and $\le -1$ for all $y_i = -1$): the constraints strengthen from $> 0$ to $y_i(w^\top x_i + w_0) \ge 1$.</Step>
+<Step>Then $w^\top x_+ - w^\top x_- = 2$, and $2m = 2/\|w\|$.</Step>
+</Derivation>
+
+**Slater holds.** By separability some $(w, w_0)$ has $y_i(w^\top x_i + w_0) \ge 1$. Take $\varepsilon > 1$ and $(\varepsilon w, \varepsilon w_0)$: $y_i(\varepsilon w^\top x_i + \varepsilon w_0) \ge \varepsilon > 1$. Every constraint holds strictly ⇒ strong duality (<UnitLink id="M5.4" />).
+
+</Layer>
+
+<Layer kind="L4">
+
+- Any feasible $(w, w_0)$ has $2/\|w\|$ at most the distance between the convex hulls of the two classes, with equality at the optimum (worked example in <UnitLink id="M5.6" />).
+- Solving through the dual: <UnitLink id="M5.6" />. Classes that overlap make this problem infeasible: <UnitLink id="M5.7" />.
+
+</Layer>
