@@ -256,3 +256,103 @@ describe('M2 estimation helpers', async () => {
     close(Math.min(p.mu1, p.mu2), -1.5, 0.35);
   });
 });
+
+describe('M4 kernels and Gaussian processes', async () => {
+  const G = await import('../../src/lib/math/gp');
+  const { Matrix, solve } = await import('ml-matrix');
+  it('Cholesky solve agrees with ml-matrix', () => {
+    const A = G.gram(G.rbf(0.7), [-1, -0.3, 0.2, 0.9, 1.5]).map((r, i) => r.map((v, j) => v + (i === j ? 0.1 : 0)));
+    const b = [1, -2, 0.5, 3, -1];
+    const x = G.cholSolve(G.cholesky(A)!, b);
+    const ref = solve(new Matrix(A), Matrix.columnVector(b)).to1DArray();
+    x.forEach((v, i) => close(v, ref[i]!, 1e-9));
+  });
+  it('exp(−(x − z)⁴) is not a kernel: cᵀKc ≈ −0.78, smallest eigenvalue ≈ −0.16', () => {
+    const k4 = (x: number, z: number) => Math.exp(-((x - z) ** 4));
+    const K = G.gram(k4, [-0.5, 0, 0.5]);
+    const c = [1, -2, 1];
+    close(c.reduce((s, ci, i) => s + ci * K[i]!.reduce((t, v, j) => t + v * c[j]!, 0), 0), 6 - 8 * Math.exp(-1 / 16) + 2 * Math.exp(-1), 1e-12);
+    close(G.symEigenvalues(K)[0]!, -0.157, 0.002);
+    expect(Math.min(...G.symEigenvalues(G.gram(G.rbf(0.5), Array.from({ length: 15 }, (_, i) => i / 5))))).toBeGreaterThan(-1e-10);
+  });
+  it('GP mean = kernel ridge with λ = σ_n²; latent variance between 0 and the prior', () => {
+    const k = G.rbf(0.8, 1.5);
+    const xs = [-2, -1, 0.5, 2];
+    const ys = [-0.6, 0.7, 0.4, -0.5];
+    const grid = [-3, -1.5, 0, 1, 4];
+    const post = G.gpPosterior(k, xs, ys, 0.01, grid);
+    G.kernelRidge(k, xs, ys, 0.01, grid).forEach((m, i) => close(m, post.mean[i]!, 1e-9));
+    post.varF.forEach((v, i) => expect(v).toBeLessThanOrEqual(k(grid[i]!, grid[i]!) + 1e-12));
+    close(post.varF[4]!, 1.5, 0.01);
+  });
+  it('rank-one update equals batch conditioning; precisions add (QG.19)', () => {
+    const k = G.rbf(1, 1);
+    const xs = [-1, 0.4];
+    const ys = [0.3, -0.2];
+    const xt = 1.1;
+    const yt = 0.9;
+    const sn2 = 0.1;
+    const before = G.gpPosterior(k, xs, ys, sn2, [-0.5, xt]);
+    const cov = G.gpPosteriorCov(k, xs, sn2, [-0.5, xt]);
+    const s = before.varF[1]! + sn2;
+    const after = G.gpPosterior(k, [...xs, xt], [...ys, yt], sn2, [-0.5]);
+    close(after.mean[0]!, before.mean[0]! + (cov[0]![1]! / s) * (yt - before.mean[1]!), 1e-9);
+    close(after.varF[0]!, before.varF[0]! - cov[0]![1]! ** 2 / s, 1e-9);
+    // QG.19: prior variance 0.04, noise 0.01, y = 1 → mean 0.8, variance 0.008
+    const q = G.gpPosterior(G.rbf(1, 0.04), [0], [1], 0.01, [0]);
+    close(q.mean[0]!, 0.8, 1e-7);
+    close(q.varF[0]!, 0.008, 1e-7);
+  });
+  it('information gain: chain rule = set formula; QG.29 and QG.31 numbers', () => {
+    const k = G.rbf(1, 1);
+    const A = [0, 0.7, 2.5];
+    let chain = 0;
+    A.forEach((x, t) => {
+      const v = G.gpPosterior(k, A.slice(0, t), A.slice(0, t).map(() => 0), 1, [x]).varF[0]!;
+      chain += 0.5 * Math.log(1 + v / 1);
+    });
+    close(chain, G.infoGain(k, A, 1), 1e-9);
+    close(G.infoGain(k, [0, 0], 1), 0.5 * Math.log(3), 1e-9);
+    close(G.infoGain(k, [0, 100], 1), Math.log(2), 1e-9);
+    close(G.infoGain(k, Array.from({ length: 10 }, (_, i) => i * 0.5), 1), 2.41, 0.01);
+    close(G.infoGain(k, Array.from({ length: 10 }, () => 0), 1), 0.5 * Math.log(11), 1e-9);
+  });
+  it('posterior covariance turns negative (QG.25) and greedy gains after one step (QG.28)', () => {
+    const k = G.rbf(0.8, 1);
+    const pc = (x: number) => G.gpPosteriorCov(k, [-3, -2, 0.5], 0.2, [x, 2.2])[0]![1]!;
+    close(pc(-0.1), -0.05, 0.005);
+    close(pc(0.5), 0.017, 0.001);
+    const k1 = G.rbf(1, 1);
+    const O = [-3.6, -2.6, 0, 0.6, 3.6];
+    const v = (x: number) => G.gpPosterior(k1, O, O.map(() => 0), 0.05, [x]).varF[0]!;
+    close(v(3.2), 0.19, 0.01);
+    close(0.5 * Math.log(1 + v(-1.3) / 0.05), 1.24, 0.01);
+  });
+  it('random Fourier features: kernel error shrinks like 1/√(2Q); feature ridge approaches kernel ridge', () => {
+    const errAt = (Q: number) => {
+      const om = G.normals(1, Q, 5)[0]!;
+      const psi = G.rffMap(om);
+      const pts = [-1.5, -0.4, 0.3, 1.2];
+      let e = 0;
+      const F = pts.map(psi);
+      pts.forEach((x, a) => pts.forEach((z, b) => (e += (F[a]!.reduce((s, v, i) => s + v * F[b]![i]!, 0) - Math.exp(-((x - z) ** 2) / 2)) ** 2)));
+      return Math.sqrt(e / 16);
+    };
+    expect(errAt(2000)).toBeLessThan(0.05);
+    expect(errAt(2000)).toBeLessThan(errAt(8));
+    const xs = [-2, -1.2, -0.3, 0.5, 1.4, 2.1];
+    const ys = xs.map((x) => Math.sin(2 * x));
+    const exact = G.kernelRidge(G.rbf(1), xs, ys, 0.1, [0, 1]);
+    const approx = G.rffRidge(G.rffMap(G.normals(1, 300, 2)[0]!), xs, ys, 0.1, [0, 1]);
+    approx.forEach((a, i) => close(a, exact[i]!, 0.1));
+  });
+  it('log evidence matches the Gaussian density of y', () => {
+    const k = G.rbf(1, 1);
+    const xs = [0, 1];
+    const ys = [0.3, -0.4];
+    const C = [[1.1, Math.exp(-0.5)], [Math.exp(-0.5), 1.1]];
+    const det = C[0]![0]! * C[1]![1]! - C[0]![1]! ** 2;
+    const q = (C[1]![1]! * ys[0]! ** 2 - 2 * C[0]![1]! * ys[0]! * ys[1]! + C[0]![0]! * ys[1]! ** 2) / det;
+    close(G.logEvidence(k, xs, ys, 0.1), -0.5 * q - 0.5 * Math.log(det) - Math.log(2 * Math.PI), 1e-9);
+  });
+});

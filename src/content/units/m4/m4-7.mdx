@@ -2,11 +2,167 @@
 id: "M4.7"
 title: "What makes a valid kernel: properties, examples, engineering"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M4.4"]
 stage:
   primary: "2"
   secondary: "1"
-contribution: "Valid kernels as similarity assumptions"
+contribution: "Valid kernels: symmetric, positive semi-definite; built by composition"
 summary: "A kernel is a symmetric positive semi-definite similarity; it is an inner product in some (possibly infinite) feature space."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import KernelLab from '~/components/widgets/m4/KernelLab.svelte';
+
+<Symbols items={[
+  { tex: 'k(x, x\')', meaning: 'kernel: similarity of two inputs' },
+  { tex: 'K = [k(x_i, x_j)]', meaning: 'Gram matrix of n inputs' },
+  { tex: 'v^\\top K v \\ge 0', meaning: 'positive semi-definiteness (PSD)' },
+  { tex: '\\varphi_a, \\varphi_b', meaning: 'feature maps of the kernels kₐ, k_b' },
+]} />
+
+<Layer kind="L1">
+
+Which functions $k(x, x')$ may we plug into kernel ridge regression? Exactly those that are **inner products of features** in some space – finite or infinite. We never need to see the features; we only need to know they exist. Two conditions characterise such functions: symmetry, and a Gram matrix that is positive semi-definite for every set of inputs.
+
+Kernels are also *engineered*: sums, products, positive multiples and some functions of valid kernels are again valid. That lets us build similarity measures to taste – and, since only inner products are needed, for objects that are not vectors at all: strings, graphs, trees, lists. Sequence kernels and graph kernels compare such objects; a diffusion kernel runs a Markov process on a graph, with normalised edge weights as transition probabilities; kernels on probability distributions include $k(x, x') = \sum_{c\in C} p(c \mid x)\,p(c \mid x') \in [0, 1]$.
+
+<KernelLab client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Conditions.** (1) Symmetry: $k(x, x') = k(x', x)$. (2) Positive semi-definiteness – continuous form: $\int\int_\Omega k(x, x')f(x)f(x')\,dx\,dx' \ge 0$ for all $f \in L_2$, $\Omega \subset \mathbb R^d$; discrete form: for any $n$ and any $x_1, \dots, x_n$ the Gram matrix $K = [k(x_i, x_j)]$ is PSD, $v^\top Kv \ge 0$ for all $v$. Kernels evaluate inner products in (possibly infinite) Euclidean spaces without building the vectors.
+
+**Classical kernels on $\mathbb R^d$.**
+
+| Kernel | $k(x, x')$ |
+| --- | --- |
+| linear | $x^\top x'$ |
+| polynomial | $(x^\top x' + 1)^p$, $p \in \mathbb N$ |
+| Gaussian / RBF | $\exp(-\|x - x'\|_2^2/h^2)$ |
+| sigmoid | $\tanh(\kappa\,x^\top x' - b)$ |
+
+Different kernels have different invariances – the RBF kernel is invariant to rotations and translations of the inputs, the linear kernel only to rotations.
+
+**Engineering by composition.** For kernels $k_1, k_2$ on the same space, these are kernels: the sum $k_1 + k_2$; the product $k_1 \cdot k_2$; the scaling $c \cdot k_1$ for $c > 0$; the composition $f(k_1)$ with $f$ a polynomial with positive coefficients, or $\exp$.
+
+**Features of sums and products.** $k_a + k_b$ has the stacked features $(\varphi_a(x); \varphi_b(x)) \in \mathbb R^{d_a+d_b}$; $k_ak_b$ has all pairwise products $(\varphi_{a,i}(x)\varphi_{b,j}(x))_{i,j} \in \mathbb R^{d_ad_b}$; $ck_a$ ($c > 0$) has $\sqrt c\,\varphi_a$. A difference $k_a - k_b$ is not a kernel in general: $k_a = xz$, $k_b = 2xz$ give $k(x, x) = -x^2$.
+
+**The family $\exp(-|x - z|^p)$ on $\mathbb R$** is valid if and only if $0 < p \le 2$ (Schoenberg, 1937): $p = 1$ is the exponential kernel, $p = 2$ the RBF kernel, $p = 4$ fails. The test: the points $0, h, 2h$ and $c = (1, -2, 1)^\top$ give $c^\top Kc = 6 - 8k(h) + 2k(2h) \approx 2h^p(4 - 2^p)$, negative for $p > 2$. A stationary valid kernel cannot be flatter than a parabola at $\tau = 0$ unless it is constant.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Is $k$ a valid kernel?**
+
+1. To prove it, exhibit a feature map with $k(x, z) = \varphi(x)^\top\varphi(z)$ – for $1 + xz$, $\varphi(x) = (1, x)^\top$; for $\cos(x - z)$, $\varphi(x) = (\cos x, \sin x)^\top$ – or build $k$ from valid kernels with the composition rules.
+2. To disprove it, look for a negative diagonal value $k(x, x) < 0$, an asymmetry, or a few points and a vector $c$ with $c^\top Kc < 0$.
+3. Negative off-diagonal values are allowed ($k(1, -2) = -1$ for $1 + xz$), and a symmetric function bounded by 1 can still fail.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="which functions are kernels; sums and products">
+<Fragment slot="statement">
+
+1. Which of these are valid kernels on $\mathbb R$: $k_1(x, z) = 1 + xz$; $k_2(x, z) = \cos(x - z)$; $k_3(x, z) = \exp(-(x - z)^2/(2\ell^2))$ with $\ell > 0$; $k_4(x, z) = \exp(-(x - z)^4)$?
+2. $k_a, k_b$ are valid kernels on the same input space with feature maps $\varphi_a, \varphi_b$. Prove that $k_+ = k_a + k_b$ and $k_\times = k_ak_b$ are valid.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>$k_1$ is valid: $\varphi_1(x) = (1, x)^\top$ gives $\varphi_1(x)^\top\varphi_1(z) = 1 + xz$, the polynomial kernel with $p = 1$. It takes negative values ($k_1(1, -2) = -1$): validity is about positive semi-definite Gram matrices, not about the sign of entries.</Step>
+<Step>$k_2$ is valid: $\varphi_2(x) = (\cos x, \sin x)^\top$ and the subtraction formula give $\varphi_2(x)^\top\varphi_2(z) = \cos x\cos z + \sin x\sin z = \cos(x - z)$. Since $\varphi_2(x + 2\pi) = \varphi_2(x)$, it treats inputs $2\pi$ apart as identical – a periodic kernel.</Step>
+<Step>$k_3$ is valid: it is the RBF kernel, the inner product of the infinite normalised monomial features of <UnitLink id="M4.3" /> evaluated at $x/\ell$ <Supplementary />.</Step>
+<Step>
+
+$k_4$ is not valid. Take the points $-\tfrac12, 0, \tfrac12$ and $c = (1, -2, 1)^\top$. Neighbouring points are $\tfrac12$ apart ($(\tfrac12)^4 = \tfrac1{16}$), the outer pair 1 apart, so with $a = e^{-1/16}$ and $b = e^{-1}$:
+
+$$
+K = \begin{pmatrix}1&a&b\\ a&1&a\\ b&a&1\end{pmatrix},\qquad c^\top Kc = 6 - 8e^{-1/16} + 2e^{-1} \approx -0.78 < 0
+$$
+
+Without a calculator: $e^{-1/16} \ge 1 - \tfrac1{16} = \tfrac{15}{16}$ and $e^{-1} < \tfrac12$, so $c^\top Kc < 6 - 8\cdot\tfrac{15}{16} + 1 = -\tfrac12$. (The smallest eigenvalue of this $K$ is about $-0.16$ <Supplementary />.)
+
+</Step>
+<Step>Sum: stack the features, $\varphi_+(x) = (\varphi_a(x); \varphi_b(x))$. The inner product of stacked vectors is the sum of the blocks' inner products, $\varphi_+(x)^\top\varphi_+(z) = k_a(x, z) + k_b(x, z)$.</Step>
+<Step>
+
+Product: take all pairwise products, $\varphi_\times(x) = (\varphi_{a,i}(x)\varphi_{b,j}(x))_{i,j}$. The double sum factorises:
+
+$$
+\varphi_\times(x)^\top\varphi_\times(z) = \sum_{i,j}\varphi_{a,i}(x)\varphi_{a,i}(z)\,\varphi_{b,j}(x)\varphi_{b,j}(z) = \Big(\sum_i\varphi_{a,i}(x)\varphi_{a,i}(z)\Big)\Big(\sum_j\varphi_{b,j}(x)\varphi_{b,j}(z)\Big) = k_a(x,z)\,k_b(x,z)
+$$
+
+In Gram-matrix terms <Supplementary />: $K_+ = K_a + K_b$ is PSD as a sum of PSD matrices; $K_\times$ is the entrywise product of $K_a$ and $K_b$, PSD by the Schur product theorem.
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">a function is a kernel exactly when it is an inner product of features – exhibit the features to prove it, a Gram matrix with $c^\top Kc < 0$ to refute it.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which feature map shows that k(x, z) = 1 + xz is a valid kernel on ℝ?">
+
+$\varphi(x) = (1, x)^\top$, since $\varphi(x)^\top\varphi(z) = 1 + xz$: the polynomial kernel with $p = 1$. Note $k(1, -2) = -1$: a valid kernel can take negative values.
+
+<Fragment slot="trap">$\varphi(x) = (1, \sqrt2x, x^2)^\top$ – it gives $1 + 2xz + x^2z^2 = (1 + xz)^2$, the polynomial kernel with $p = 2$.</Fragment>
+</InsightCard>
+
+<InsightCard question="cos(x − z) takes negative values, for example cos(0 − π) = −1. Is it a valid kernel on ℝ?">
+
+Yes: $\cos(x - z) = \varphi(x)^\top\varphi(z)$ with $\varphi(x) = (\cos x, \sin x)^\top$, so every Gram matrix has the form $\Phi\Phi^\top \succeq 0$. Positive semi-definiteness asks $c^\top Kc \ge 0$ for all $c$, not non-negative entries; and periodic kernels are perfectly valid.
+
+<Fragment slot="trap">"no, a kernel must be non-negative" – confuses positive semi-definite with positive entries.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why is exp(−(x − z)⁴) not a valid kernel, although it is symmetric and lies between 0 and 1?">
+
+Its Gram matrix on $-\tfrac12, 0, \tfrac12$ gives $c^\top Kc = 6 - 8e^{-1/16} + 2e^{-1} \approx -0.78 < 0$ for $c = (1, -2, 1)^\top$. It passes the simple checks and still fails; only a counterexample decides.
+
+<Fragment slot="trap">"the exponential of a valid kernel is never valid" – false, $\exp(k)$ of a valid $k$ is valid. The rule simply does not apply, because $-(x - z)^4$ is not a kernel; but that proves nothing either – $-(x - z)^2$ is not a kernel, yet the RBF kernel is valid.</Fragment>
+</InsightCard>
+
+<InsightCard question="For k(τ) = exp(−|τ|ᵖ), the points 0, h, 2h and c = (1, −2, 1)ᵀ give cᵀKc ≈ 2hᵖ(4 − 2ᵖ) for small h. For which p does this prove that k is not a kernel?">
+
+For every $p > 2$ ($p = 4$ is the previous card). $k(h) \approx 1 - h^p$ and $k(2h) \approx 1 - 2^ph^p$ give $2h^p(4 - 2^p)$, negative exactly when $2^p > 4$. For $p = 2$ the leading term vanishes and for $p < 2$ it is positive: the test proves nothing there – and in fact the family is valid for $0 < p \le 2$. Such a test can prove invalidity, never validity.
+
+<Fragment slot="trap">"$p < 2$" – there the expression is positive, which shows nothing (and those kernels are valid).</Fragment>
+</InsightCard>
+
+<InsightCard question="If kₐ and k_b have feature maps φₐ(x) ∈ ℝ^dₐ and φ_b(x) ∈ ℝ^d_b, what is a feature map of kₐ + k_b?">
+
+The stacked vector $(\varphi_a(x); \varphi_b(x)) \in \mathbb R^{d_a+d_b}$: the inner product of stacked vectors is the sum of the blocks' inner products. The vector of all products $\varphi_{a,i}(x)\varphi_{b,j}(x)$, of dimension $d_ad_b$, belongs to the product $k_ak_b$ instead.
+
+<Fragment slot="trap">$\varphi_a(x) + \varphi_b(x)$ – it needs $d_a = d_b$, and even then its inner product carries the cross terms $\varphi_a(x)^\top\varphi_b(z) + \varphi_b(x)^\top\varphi_a(z)$.</Fragment>
+</InsightCard>
+
+<InsightCard question="Of sum, product, positive multiple and difference of two valid kernels, which is not guaranteed to be a kernel?">
+
+The difference $k_a - k_b$. For $k_a = xz$ and $k_b = 2xz$ it is $-xz$, so $k(x, x) = -x^2 < 0$, while every diagonal entry of a PSD Gram matrix is non-negative. Sum and product are valid (worked example above); $3k_a$ has the features $\sqrt3\,\varphi_a$.
+
+<Fragment slot="trap">the product $k_ak_b$ – less obvious than the sum, but valid through the product features <Supplementary />.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The sigmoid kernel is not positive semi-definite for all parameters $\kappa, b$ <Supplementary />.
+- Kernels reappear in support vector machines (<UnitLink id="M5.8" />) and in the maximum mean discrepancy (<UnitLink id="M7.7" />).
+- $\exp(qk^\top/\sqrt{d_k})$ is a valid kernel on $\mathbb R^{d_k}$, as $\exp$ of a scaled linear kernel; softmax attention is the normalised kernel-weighted average $\sum_j\kappa(q, k_j)v_j / \sum_l\kappa(q, k_l)$ (<UnitLink id="M11.1" />) <Supplementary />. Pitfall: as a similarity between the rows themselves, $e_iW_QW_K^\top e_j^\top$ is in general neither symmetric nor PSD, so it is not a kernel on the rows.
+- With a kernel as covariance, prior samples show what the kernel assumes (<UnitLink id="M4.8" />).
+
+</Layer>

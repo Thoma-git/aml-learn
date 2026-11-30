@@ -73,7 +73,30 @@ test('EM alternates E- and M-steps from the keyboard', async ({ page }) => {
   await expect(widget.getByRole('button', { name: /M-step/ })).toBeVisible();
 });
 
-for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/']) {
+test('the GP widget adds observations from the keyboard', async ({ page }) => {
+  await page.goto('m4/m4-9/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  await expect(widget.locator('figcaption')).toContainText('5 observations');
+  await widget.getByRole('button', { name: 'Add an observation' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(widget.locator('figcaption')).toContainText('6 observations');
+});
+
+test('the sequential GP lab moves the next input with the arrow keys', async ({ page }) => {
+  await page.goto('m4/m4-12/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  const handle = widget.getByRole('slider', { name: 'next input x_t' });
+  await expect(handle).toHaveAttribute('aria-valuetext', 'x_t = 2.20');
+  await handle.focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(handle).toHaveAttribute('aria-valuetext', 'x_t = 1.70');
+});
+
+for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/']) {
   test(`no serious accessibility violations on a widget page /${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('radio', { name: 'Everything' }).click();
@@ -88,6 +111,7 @@ const WRITTEN = [
   ...Array.from({ length: 14 }, (_, k) => `m1/m1-${k + 1}/`),
   ...Array.from({ length: 11 }, (_, k) => `m2/m2-${k + 1}/`),
   ...Array.from({ length: 8 }, (_, k) => `m3/m3-${k + 1}/`),
+  ...Array.from({ length: 13 }, (_, k) => `m4/m4-${k}/`),
 ];
 
 test('no written unit is wider than the screen (no sideways scrolling on phones)', async ({ page }) => {

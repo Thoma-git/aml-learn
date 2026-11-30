@@ -2,10 +2,44 @@
 id: "M4.11"
 title: "GP applications"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "O"
 contribution: "Applications: safe control, fMRI decoding"
-summary: "Applications: safe control, fMRI decoding"
+summary: "GPs tune controllers safely – exploring only where performance is likely above a threshold – and decode decisions from brain scans."
 ---
+import Layer from '~/components/content/Layer.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import SafeExplore from '~/components/widgets/m4/SafeExplore.svelte';
+
+<Layer kind="L1">
+
+**Safe controller tuning.** Controller parameters are classically tuned by hand from a model of the system. Bayesian optimisation can optimise the real performance directly – but it may try parameters that are unsafe, for a quadrotor a crash. **Safe optimisation** models the performance as a GP and only explores parameters whose performance exceeds a safety threshold with high probability. On a quadrotor it found a local maximum after 5 evaluations and the global one after 13; the step response of the best controller is visibly faster and better damped than the initial one.
+
+<SafeExplore client:visible />
+
+**Learning $f$ versus optimising $f$.** Uncertainty sampling – evaluate where the variance is largest (<UnitLink id="M4.12" />) – maximises information about $f$ but ignores the predicted values, so it keeps exploring regions that are clearly bad. Bayesian optimisation balances the mean (exploitation) against the uncertainty (exploration); safe optimisation in addition only evaluates inputs that are safe with high probability. Each panel of such a run is one rank-one update of the GP (<UnitLink id="M4.12" />).
+
+**Decoding decisions from fMRI.** Participants make left or right button presses in a scanner that records one volume of about 50 000 voxels every 3 seconds, for at most 160 trials per person. GP classification, evaluated by leave-one-out cross-validation, reaches 61 % accuracy – significantly above chance ($p < 0.01$). The coefficients $\hat\beta = X^\top C^{-1}y$ that differ significantly from zero form a brain map: voxels for right presses in the left hemisphere, and vice versa.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Uncertainty sampling evaluates where the posterior variance is largest and so maximises the information per evaluation. Why is it a poor strategy for finding the maximum of f?">
+
+It ignores the predicted values $\mu_{t-1}$, so it keeps exploring regions that are clearly bad – where even an optimistic estimate, the mean plus a few standard deviations, lies below the best value found so far. Bayesian optimisation therefore balances the mean (exploitation) against the uncertainty (exploration), and safe optimisation also restricts evaluations to inputs that are safe with high probability. Switch the figure to uncertainty sampling to see it.
+
+<Fragment slot="trap">"it always evaluates the same input" – after an evaluation the variance there is small, so the next one goes elsewhere. (Nor is it expensive: the variance is cheap and does not even depend on the observed values.)</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Safe Bayesian optimisation for controller tuning: Berkenkamp, Schoellig and Krause, "Safe controller optimization for quadrotors with Gaussian processes", *IEEE ICRA*, 2016; the underlying algorithm is SafeOpt (Sui, Gotovos, Burdick and Krause, *ICML*, 2015).
+- The widget above is a simplified one-dimensional version: the safe set is where the lower confidence bound $\mu - 2.5\sigma$ clears the threshold; among the safe inputs that could still be the maximum, or that lie on the edge of the safe set and could expand it, the next evaluation goes to the most uncertain one. On this curve it reaches the global maximum after 16 evaluations without a single unsafe one; uncertainty sampling evaluates four unsafe inputs in the same time.
+
+</Layer>

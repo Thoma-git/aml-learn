@@ -2,10 +2,84 @@
 id: "M4.8"
 title: "From Bayesian linear regression to Gaussian processes"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.3", "M4.7"]
 stage:
   primary: "2"
-contribution: "GP prior over functions"
-summary: "Under a Gaussian prior on weights the outputs are jointly Gaussian with covariance given by a kernel; replacing that kernel by any valid kernel gives GP regression (\"kernelised linear regression\")."
+contribution: "A kernel as prior covariance over functions"
+summary: "Under a Gaussian prior on weights the outputs are jointly Gaussian with covariance given by a kernel; replacing that kernel by any valid kernel gives GP regression."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import TwoOutputs from '~/components/widgets/m4/TwoOutputs.svelte';
+
+<Symbols items={[
+  { tex: '\\beta \\sim \\mathcal N(0, \\Lambda^{-1})', meaning: 'prior on the weights', concept: 'prior' },
+  { tex: '\\varepsilon \\sim \\mathcal N(0, \\sigma^2 I_n)', meaning: 'observation noise' },
+  { tex: 'y = X\\beta + \\varepsilon', meaning: 'outputs, linear in Gaussian quantities', concept: 'data' },
+  { tex: 'K_{ij} = k(x_i, x_j)', meaning: 'kernel = prior covariance of outputs' },
+]} />
+
+<Layer kind="L1">
+
+In Bayesian linear regression (<UnitLink id="M2.3" />) the weights are random. The outputs $y = X\beta + \varepsilon$ are then linear functions of Gaussian quantities, so they are **jointly Gaussian** – and their covariance is a kernel, $x_i^\top\Lambda^{-1}x_j$, plus noise.
+
+Now swap that kernel for any valid one. The result is a **Gaussian process (GP)**: a distribution over functions, in which any finite set of function values is jointly Gaussian with covariance given by the kernel. It is "kernelised linear regression".
+
+Similar inputs get highly correlated outputs – a tilted ellipse in the joint density of two outputs; dissimilar inputs get almost independent ones – an axis-aligned ellipse. The kernel encodes assumptions such as smoothness. Unlike conventional regression, which fixes a model class and varies its coefficients, a GP is a **non-parametric** model.
+
+<TwoOutputs client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Model.** $Y = X^\top\beta + \varepsilon$, $\varepsilon \sim \mathcal N(0, \sigma^2)$, i.e. $p(Y \mid X, \beta, \sigma) = \mathcal N(Y \mid X^\top\beta, \sigma^2) \propto \exp(-(Y - X^\top\beta)^2/(2\sigma^2))$; prior $\htmlClass{c-prior}{p(\beta \mid \Lambda) = \mathcal N_d(\beta \mid 0, \Lambda^{-1})} \propto \exp(-\beta^\top\Lambda\beta/2)$; posterior moments $\mu_\beta, \Sigma_\beta$ as in <UnitLink id="M2.3" />. In matrix form $y = X\beta + \varepsilon$, $\varepsilon \sim \mathcal N_n(0, \sigma^2I_n)$.
+
+**Gaussian process.**
+
+$$
+y \sim \mathcal N(0, K + \sigma^2I),\qquad K_{ij} = k(x_i, x_j) = x_i^\top\Lambda^{-1}x_j
+$$
+
+Replace this $k$ by any kernel – kernels have to be validated (<UnitLink id="M4.7" />).
+
+</Layer>
+
+<Layer kind="L3">
+
+**The moments of the outputs.**
+
+<Derivation>
+<Step>
+
+The mean: both $\beta$ and $\varepsilon$ have mean zero,
+
+$$
+\mathbb E_{\beta,\varepsilon}[y] = X\,\mathbb E[\beta] + \mathbb E[\varepsilon] = 0 .
+$$
+
+</Step>
+<Step>
+
+The covariance: expand $yy^\top$; the cross terms vanish because $\mathbb E[\beta] = \mathbb E[\varepsilon] = 0$ and $\beta$, $\varepsilon$ are independent,
+
+$$
+\mathrm{Cov}[y] = X\,\mathbb E[\beta\beta^\top]X^\top + \mathbb E[\varepsilon\varepsilon^\top] = X\Lambda^{-1}X^\top + \sigma^2I_n .
+$$
+
+</Step>
+<Step>For $\Lambda = \lambda I_d$: $\mathrm{Cov}[y] = \lambda^{-1}(XX^\top + \lambda\sigma^2I_n)$ – the ridge matrix of <UnitLink id="M4.4" />, up to a factor.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Prediction is conditioning this joint Gaussian on the observed outputs (<UnitLink id="M4.9" />); the worked example there derives the joint distribution of training and test outputs, and why $\sigma_n^2$ sits only on the diagonal.
+- The linear kernels $xz$ and $1 + xz$ give random straight lines: Bayesian linear regression in function space.
+
+</Layer>

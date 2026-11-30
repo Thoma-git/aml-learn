@@ -2,11 +2,183 @@
 id: "M4.9"
 title: "Conditioning Gaussians and GP prediction"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M4.8", "M0.3"]
 stage:
   primary: "4"
   secondary: "3"
-contribution: "Computing the GP posterior prediction"
+contribution: "Prediction = conditioning a joint Gaussian"
 summary: "Prediction = condition the joint Gaussian of (training outputs, new output) on the observed outputs."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Correction from '~/components/content/Correction.astro';
+import GPRegression from '~/components/widgets/m4/GPRegression.svelte';
+
+<Symbols items={[
+  { tex: 'C_n = K + \\sigma^2 I', meaning: 'covariance of the observed outputs', concept: 'data' },
+  { tex: 'k = k(x_{n+1}, X)', meaning: 'kernel between the new input and the training inputs' },
+  { tex: 'c = k(x_{n+1}, x_{n+1}) + \\sigma^2', meaning: 'prior variance of a new measurement' },
+  { tex: '\\mu_{y_{n+1}}, \\sigma^2_{y_{n+1}}', meaning: 'predictive mean and variance', concept: 'post' },
+]} />
+
+<Layer kind="L1">
+
+A GP prediction is one step of conditioning. Stack the training outputs and the new output into one jointly Gaussian vector; observe the training part; the rest is the conditional distribution of a Gaussian given some of its coordinates – again Gaussian, with a closed-form mean and variance. Prediction returns a whole distribution, and functions can be sampled from it.
+
+<GPRegression client:visible />
+
+**What the prediction depends on.** The mean is $\sum_i w_iy_i$ with $w = C_n^{-1}k$: the weights depend on the inputs, the kernel and $\sigma_n^2$, never on the outputs. $C_n^{-1}$ makes near-duplicate inputs share their weight, and weights can be negative. The variance $c - k^\top C_n^{-1}k$ does not depend on $y$ – it depends on *where* we measured, not *what* – lies between $\sigma_n^2$ and the prior variance $c$, and returns to $c$ far from the data, where $k \approx 0$.
+
+**The hyperparameters in the mean.** Writing $k = \sigma_f^2\tilde k$, the mean is $\tilde k^\top(\tilde K + (\sigma_n^2/\sigma_f^2)I)^{-1}y$: $\sigma_f^2$ acts only through the effective ridge $\sigma_n^2/\sigma_f^2$, while the variance scales with $\sigma_f^2$. When $\sigma_n^2$ approaches $\sigma_f^2$, the mean stops passing through the observations and the band stops pinching there.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Conditional Gaussian theorem.** If $(a_1, a_2) \sim \mathcal N((u_1, u_2), [[\Sigma_{11}, \Sigma_{12}], [\Sigma_{21}, \Sigma_{22}]])$, then
+
+$$
+p(a_2\mid a_1 = z) = \mathcal N\big(a_2\,\big|\,u_2 + \Sigma_{21}\Sigma_{11}^{-1}(z-u_1),\ \Sigma_{22} - \Sigma_{21}\Sigma_{11}^{-1}\Sigma_{12}\big)
+$$
+
+**Joint and predictive density.**
+
+$$
+p\Big(\begin{bmatrix}y\\ y_{n+1}\end{bmatrix}\Big|\,x_{n+1},X,\sigma\Big) = \mathcal N\Big(0,\begin{bmatrix}C_n & k\\ k^\top & c\end{bmatrix}\Big),\quad C_n = K + \sigma^2I,\ c = k(x_{n+1},x_{n+1}) + \sigma^2,\ k = k(x_{n+1},X)
+$$
+
+$$
+p(y_{n+1}\mid x_{n+1},X,y) = \mathcal N\big(\htmlClass{c-post}{\mu_{y_{n+1}}},\htmlClass{c-post}{\sigma^2_{y_{n+1}}}\big),\quad \mu_{y_{n+1}} = k^\top(K+\sigma^2I)^{-1}y,\quad \sigma^2_{y_{n+1}} = c - k^\top C_n^{-1}k
+$$
+
+The mean is zero a priori because $\mathbb E[\beta] = 0$: no preference for non-zero outputs.
+
+**Latent versus noisy prediction.** $p(f(x_{n+1}) \mid y) = \mathcal N(k^\top C_n^{-1}y, \kappa - k^\top C_n^{-1}k)$ with $\kappa = k(x_{n+1}, x_{n+1})$: the same mean, a variance smaller by exactly $\sigma_n^2$. Bands in GP plots usually show the latent variance.
+
+</Layer>
+
+<Layer kind="recipe">
+
+1. $K \leftarrow (k(x_i, x_j))$ and $k \leftarrow (k(x_{n+1}, x_i))$.
+2. $\mu \leftarrow k^\top(K + \sigma^2I)^{-1}y$.
+3. $\sigma^2 \leftarrow k(x_{n+1}, x_{n+1}) - k^\top(K + \sigma^2I)^{-1}k$ for the latent $f(x_{n+1})$; add $\sigma^2$ for a new measurement $y_{n+1}$.
+4. Return $\mathcal N(\mu, \sigma^2)$.
+
+<Correction>The course's pseudo-code returns the variance of step 3 without the added noise term but labels it as the variance of $y_{n+1}$. It is the variance of the latent value $f(x_{n+1})$ – the right quantity for a band around the regression function; a new measurement has $\sigma^2$ more.</Correction>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the joint and the predictive distribution of a GP">
+<Fragment slot="statement">
+
+$y_i = f(x_i) + \varepsilon_i$, $i \le n$, with $f \sim \mathrm{GP}(0, k)$ and $\varepsilon_i \sim \mathcal N(0, \sigma_n^2)$ i.i.d. and independent of $f$; $y_{n+1} = f(x_{n+1}) + \varepsilon_{n+1}$ is a new noisy measurement at a test input.
+
+1. Show that $(y, y_{n+1})$ is jointly Gaussian with mean 0 and covariance $[[C_n, k], [k^\top, c]]$. Why does $\sigma_n^2$ appear on the diagonal but not in $k$?
+2. Derive $p(y_{n+1} \mid y)$ and compare its mean with kernel ridge regression: what plays the role of $\lambda$? What changes for the noise-free $f(x_{n+1})$?
+3. For $n = 1$, with $s_1^2, s_2^2$ the variances of $y_1, y_2$ and $\rho$ their correlation, show that the predictive mean is $\rho(s_2/s_1)y_1$ and the variance $s_2^2(1 - \rho^2)$.
+4. For general $n$, write the mean as $\sum_i w_iy_i$ with $w = C_n^{-1}k$. What do the weights depend on? Show that the variance does not depend on $y$ and never exceeds $c$. What happens far from the training inputs?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>By the definition of a GP, $f_+ = (f(x_1), \dots, f(x_{n+1}))^\top \sim \mathcal N(0, K_+)$ with $K_+ = [[K, k], [k^\top, \kappa]]$, $\kappa = k(x_{n+1}, x_{n+1})$. The noise $\varepsilon_+ \sim \mathcal N(0, \sigma_n^2I_{n+1})$ is independent of $f_+$, so $(f_+, \varepsilon_+)$ is jointly Gaussian, and $(y, y_{n+1}) = f_+ + \varepsilon_+$ is a linear function of it, hence Gaussian with mean 0.</Step>
+<Step>
+
+The cross terms vanish by independence ($\mathbb E[f_+\varepsilon_+^\top] = \mathbb E[f_+]\mathbb E[\varepsilon_+]^\top = 0$):
+
+$$
+\operatorname{Cov}(f_++\varepsilon_+) = \mathbb E[f_+f_+^\top] + \mathbb E[f_+\varepsilon_+^\top] + \mathbb E[\varepsilon_+f_+^\top] + \mathbb E[\varepsilon_+\varepsilon_+^\top] = K_+ + \sigma_n^2I_{n+1} = \begin{pmatrix}C_n & k\\ k^\top & c\end{pmatrix}
+$$
+
+Entrywise $\operatorname{Cov}(y_i, y_j) = k(x_i, x_j) + \sigma_n^2\delta_{ij}$: different measurements co-vary only through the shared function $f$, because their noise terms are independent – so $k$ has no $\sigma_n^2$. On the diagonal each measurement has the signal variance plus its own noise.
+
+</Step>
+<Step>
+
+Condition with $a_1 = y$, $a_2 = y_{n+1}$, $u_1 = u_2 = 0$, $\Sigma_{11} = C_n$, $\Sigma_{12} = k$, $\Sigma_{22} = c$. $C_n$ is invertible: $K \succeq 0$ and $\sigma_n^2 > 0$, so all its eigenvalues are at least $\sigma_n^2$.
+
+$$
+p(y_{n+1}\mid y) = \mathcal N\big(y_{n+1}\,\big|\,k^\top C_n^{-1}y,\ c - k^\top C_n^{-1}k\big)
+$$
+
+The kernel ridge prediction $k_*^\top(K + \lambda I_n)^{-1}y$ of <UnitLink id="M4.4" /> is exactly this mean for $\lambda = \sigma_n^2$: the GP posterior mean is kernel ridge regression, the noise variance is the regularisation weight (noisier data are trusted less), and the GP adds a variance.
+
+</Step>
+<Step>
+
+For the noise-free value the cross-covariances are unchanged, $\operatorname{Cov}(y_i, f(x_{n+1})) = k(x_i, x_{n+1})$, but its variance is $\kappa = c - \sigma_n^2$:
+
+$$
+p\big(f(x_{n+1})\mid y\big) = \mathcal N\big(k^\top C_n^{-1}y,\ \kappa - k^\top C_n^{-1}k\big)
+$$
+
+Same mean, variance smaller by exactly $\sigma_n^2$: a new measurement carries its own noise, which no amount of data removes.
+
+</Step>
+<Step>
+
+One training point: all blocks are scalars, $s_1^2 = k(x_1, x_1) + \sigma_n^2$, $s_2^2 = k(x_2, x_2) + \sigma_n^2$, $\operatorname{Cov}(y_1, y_2) = k(x_1, x_2) = \rho s_1s_2$:
+
+$$
+\mathbb E[y_2\mid y_1] = \frac{\rho s_1s_2}{s_1^2}\,y_1 = \rho\,\frac{s_2}{s_1}\,y_1,\qquad \operatorname{Var}(y_2\mid y_1) = s_2^2 - \frac{\rho^2s_1^2s_2^2}{s_1^2} = s_2^2\,(1-\rho^2)
+$$
+
+The mean lies on the regression line through the ellipse of <UnitLink id="M4.8" />. The variance contains no $y_1$, and a fraction $\rho^2$ of the prior variance is explained. $\rho = 0$ (axis-aligned ellipse) returns the prior; $|\rho| \to 1$ (thin tilted ellipse) pins $y_2$ down.
+
+</Step>
+<Step>
+
+With noise $|\rho| \to 1$ is never reached: by Cauchy–Schwarz for kernels, $|k(x_1, x_2)| \le \sqrt{k(x_1, x_1)k(x_2, x_2)}$, so
+
+$$
+|\rho| = \frac{|k(x_1,x_2)|}{s_1s_2} \le \sqrt{\frac{k(x_1,x_1)}{k(x_1,x_1)+\sigma_n^2}}\cdot\sqrt{\frac{k(x_2,x_2)}{k(x_2,x_2)+\sigma_n^2}} < 1
+$$
+
+One noisy measurement never pins down another exactly.
+
+</Step>
+<Step>General $n$: $C_n^{-1}$ is symmetric, so $k^\top C_n^{-1}y = (C_n^{-1}k)^\top y = \sum_i w_iy_i$. The weights depend on the inputs, the kernel and $\sigma_n^2$, not on the outputs. Inputs similar to $x_{n+1}$ tend to get large weights; $C_n^{-1}$ corrects for redundancy, so two nearly identical inputs share their weight; weights may be negative and need not sum to one.</Step>
+<Step>The variance $c - k^\top C_n^{-1}k$ contains no $y$. $C_n \succ 0$ implies $C_n^{-1} \succ 0$, so $k^\top C_n^{-1}k \ge 0$ and $\operatorname{Var}(y_{n+1} \mid y) \le c$: data never increase uncertainty. Since the latent variance is non-negative, $\operatorname{Var}(y_{n+1} \mid y) \ge \sigma_n^2$. Far from the data ($|x_{n+1} - x_i| \gg \ell$ for the RBF kernel) $k \approx 0$: mean $\approx 0$, variance $\approx c$ – the prediction reverts to the prior.</Step>
+</Derivation>
+<Fragment slot="takeaway">GP prediction is Gaussian conditioning: its mean is kernel ridge regression with $\lambda = \sigma_n^2$, its variance depends only on where the data are, lies between $\sigma_n^2$ and the prior variance, and returns to the prior far from the data. The figure in <UnitLink id="M4.8" /> shows the one-point case: slide the observed $y_1$ and the conditional bar moves along the line, without changing its width.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Where is the predictive variance of a GP largest?">
+
+Far from the training inputs, where $k \approx 0$: there $k^\top C_n^{-1}k \approx 0$ and the variance returns to the prior variance $c$. Near the data it shrinks towards $\sigma_n^2$ (for a new measurement) or towards 0 (for $f$, with little noise).
+
+</InsightCard>
+
+<InsightCard question="With the RBF kernel σ_f² exp(−(x − z)²/(2ℓ²)) and σ_n² = 0.01, why do the posterior means for σ_f² = 2.25 and σ_f² = 0.25 (same ℓ) almost coincide?">
+
+$\sigma_f^2$ enters the mean only through the ratio $\sigma_n^2/\sigma_f^2$, which is small in both cases (about 0.004 and 0.04): with $k = \sigma_f^2\tilde k$, the mean is $\tilde k^\top(\tilde K + (\sigma_n^2/\sigma_f^2)I)^{-1}y$. The variance, in contrast, scales with $\sigma_f^2$, which is why the bands differ. Compare panels A and C in <UnitLink id="M4.10" />.
+
+<Fragment slot="trap">"the posterior mean does not depend on any hyperparameter" – it depends strongly on $\ell$.</Fragment>
+</InsightCard>
+
+<InsightCard question="What changes in a GP posterior plot when the noise variance σ_n² grows from far below σ_f² to σ_f²?">
+
+The mean stops passing through the observations (it is pulled towards 0) and the band stops pinching at them. At an isolated observation the posterior variance of $f$ is $\sigma_f^2\sigma_n^2/(\sigma_f^2 + \sigma_n^2)$: about 0.01 for $\sigma_f^2 = 0.25$, $\sigma_n^2 = 0.01$, but 0.125 when $\sigma_n^2 = \sigma_f^2 = 0.25$. Ordered by increasing noise, the posteriors go from interpolating with pinches, to passing close to the points, to flat and missing them. Try the noise slider in the figure above.
+
+<Fragment slot="trap">reading the flat, smooth mean at $\sigma_n^2 = \sigma_f^2$ as a good fit with a longer lengthscale – it is smooth because the GP distrusts the data. (Also tempting: "nothing changes, because the band excludes observation noise".)</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The GP mean equals kernel ridge regression with $\lambda = \sigma^2$ (<UnitLink id="M4.4" />); the GP adds calibrated uncertainty.
+- Choosing the kernel and its hyperparameters: <UnitLink id="M4.10" />. Updating the posterior one observation at a time: <UnitLink id="M4.12" />.
+
+</Layer>

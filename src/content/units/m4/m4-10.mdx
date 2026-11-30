@@ -2,10 +2,153 @@
 id: "M4.10"
 title: "Kernel and hyperparameter selection for GPs"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M4.9", "M1.5"]
 stage:
   primary: "5"
-contribution: "Choosing kernel and hyperparameters"
+contribution: "Choose kernels and hyperparameters by evidence, cross-validation or posterior agreement"
 summary: "Choose the kernel and its hyperparameters by validation: maximum evidence, leave-one-out CV, or posterior agreement on random splits."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import EvidenceCurve from '~/components/widgets/m4/EvidenceCurve.svelte';
+import SampleReading from '~/components/widgets/m4/SampleReading.svelte';
+import MatchPanels from '~/components/widgets/m4/MatchPanels.svelte';
+
+<Symbols items={[
+  { tex: '\\ell', meaning: 'lengthscale: distance over which f-values decorrelate' },
+  { tex: '\\sigma_f^2', meaning: 'signal variance k(x, x): the far-field band width' },
+  { tex: '\\sigma_n^2', meaning: 'noise variance', concept: 'data' },
+  { tex: '\\log p(y \\mid X, \\theta)', meaning: 'log evidence (marginal likelihood)', concept: 'lik' },
+]} />
+
+<Layer kind="L1">
+
+A GP is only as good as its kernel. Which family, and which lengthscale, signal and noise level? Three validation criteria answer it: the **evidence** (the probability of the observed outputs under the GP), **leave-one-out cross-validation**, and **posterior agreement** (<UnitLink id="M1.5" />): split the data at random into $D_1$ and $D_2$, compare the posteriors $p_\theta(\cdot \mid D_1)$ and $p_\theta(\cdot \mid D_2)$ for each hyperparameter value $\theta$, and prefer the $\theta$ whose posteriors agree best.
+
+In a teacher–student experiment on synthetic data – a teacher kernel generates the data, student kernels (squared exponential, rational quadratic, exponential, periodic) are ranked – the criteria mostly recover the teacher. On power-plant data (net hourly electrical output against ambient temperature and exhaust vacuum) posterior agreement preferred the squared exponential kernel, while maximum evidence selected the periodic one.
+
+The evidence balances data fit against complexity – it implements Occam's razor:
+
+<EvidenceCurve client:visible />
+
+**Reading prior samples.** An RBF sample crosses its mean on average once every $\pi\ell$. Smoothness comes from the kernel near $x = z$: exponential-kernel samples are continuous but nowhere differentiable, RBF samples infinitely differentiable. The posterior mean does not follow this rule – it averages over functions and crosses zero only where the data change sign.
+
+<SampleReading client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Kernel families.**
+
+| Kernel | $k(x, x')$ | Hyperparameters |
+| --- | --- | --- |
+| Squared exponential | $\sigma_f^2\exp(-\|x - x'\|^2/(2\ell^2))$ | $\ell, \sigma_f$ |
+| Rational quadratic | $\sigma_f^2(1 + \|x - x'\|^2/(2\alpha\ell^2))^{-\alpha}$ | $\ell, \sigma_f, \alpha$ |
+| Exponential | $\sigma_f^2\exp(-\|x - x'\|/\ell)$ | $\ell, \sigma_f$ |
+| Periodic | $\sigma_f^2\exp(-(2/\ell^2)\sin^2(\pi\|x - x'\|/T))$ | $\ell, T, \sigma_f$ |
+
+<Correction>The course material writes the exponential kernel without the minus sign in the exponent. Without it, the "kernel" grows with the distance; with it, it is the $p = 1$ member of the valid family $\exp(-|x - z|^p)$ of <UnitLink id="M4.7" />.</Correction>
+
+**Evidence (log marginal likelihood).** With $C = K_\theta + \sigma_n^2I$,
+
+$$
+\log p(y\mid X,\theta) = -\tfrac12\,y^\top C^{-1}y - \tfrac12\log\det C - \tfrac n2\log 2\pi
+$$
+
+The first term rewards data fit, the second penalises complexity: too short an $\ell$ spreads probability over almost any data set, too long an $\ell$ cannot fit.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Reading RBF hyperparameters off a posterior plot.**
+
+1. The band half-width far from all data is $\sigma_f$: there the posterior returns to the prior.
+2. $\ell$ is the reach of an observation. The correlation $\exp(-d^2/(2\ell^2))$ is 0.61 at $d = \ell$, 0.32 at $1.5\ell$ and 0.14 at $2\ell$ <Supplementary />, so midway between observations about $3\ell$ or more apart the band reopens towards $\pm\sigma_f$ and the mean sags towards 0.
+3. The noise $\sigma_n^2$ shows at the observations: a pinched band and an interpolating mean for small $\sigma_n^2$, neither for $\sigma_n^2$ near $\sigma_f^2$.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="reading hyperparameters off four posterior plots">
+<Fragment slot="statement">
+
+The four plots A–D show GP regression on the same four observations with the RBF kernel $k(x, z) = \sigma_f^2\exp(-(x - z)^2/(2\ell^2))$, zero prior mean and noise variance $\sigma_n^2 = 0.01$. The line is the posterior mean, the band the mean ± one posterior standard deviation of $f$ (without observation noise); all plots share the axes. Match the plots to the combinations 1: $(\sigma_f^2, \ell) = (0.25, 0.35)$; 2: $(0.25, 1.2)$; 3: $(2.25, 0.35)$; 4: $(2.25, 1.2)$.
+
+<MatchPanels />
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Far from every observation $k \approx 0$, so the posterior returns to the prior: mean 0, standard deviation $\sigma_f$. The band ends at about $\pm1.5$ in A and D ($\sigma_f^2 = 2.25$) and at about $\pm0.5$ in B and C ($\sigma_f^2 = 0.25$).</Step>
+<Step>$\ell$ sets how far an observation's influence reaches. In A and C the mean varies gradually and the band stays narrow between the observations: the long lengthscale $\ell = 1.2$. In B and D the mean returns towards 0 between neighbouring observations and the band reopens: $\ell = 0.35$. Midway between $-1$ and $0.5$ (0.75 from both) the correlation of $f$-values is about 0.10 for $\ell = 0.35$ and 0.82 for $\ell = 1.2$.</Step>
+<Step>Hence A–4 $(2.25, 1.2)$, B–1 $(0.25, 0.35)$, C–2 $(0.25, 1.2)$, D–3 $(2.25, 0.35)$.</Step>
+<Step>The means of A and C (and of B and D) almost coincide although $\sigma_f^2$ differs ninefold: $\sigma_f^2$ enters the mean only through $\sigma_n^2/\sigma_f^2$ (<UnitLink id="M4.9" />).</Step>
+</Derivation>
+<Fragment slot="takeaway">the far-field band width reads off $\sigma_f$, the behaviour between observations reads off $\ell$. To see both effects live, use the sliders of the GP widget in <UnitLink id="M4.9" />.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="In plot A above, the band spans about ±1.5 far from the observations. What does this tell you?">
+
+$\sigma_f \approx 1.5$, i.e. $\sigma_f^2 = 2.25$. Far from the data $k \approx 0$, so the posterior reverts to the prior: mean 0, variance $k(x, x) = \sigma_f^2$. $\ell$ decides how quickly the band widens away from the data, not its final width.
+
+<Fragment slot="trap">$\ell \approx 1.5$ – confuses the two hyperparameters. (Nor is $\sigma_f$ the standard deviation of the data: the prior variance is a modelling choice.)</Fragment>
+</InsightCard>
+
+<InsightCard question="Which two of the plots A–D share the short lengthscale, and which features give the lengthscale away?">
+
+B and D: their means return towards 0 between neighbouring observations and their bands reopen there. With a short lengthscale $f$ decorrelates over short distances, so each observation informs only a narrow neighbourhood. The same two cues settle any such matching: the far-field band gives $\sigma_f$; whether the band reopens and the mean sags between observations about $3\ell$ apart gives $\ell$.
+
+<Fragment slot="trap">A and D – they share $\sigma_f^2 = 2.25$ (wide far-field bands), not $\ell$.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why does plot B reopen almost to its prior width midway between the observations at −1 and 0.5, while plot C stays narrow there?">
+
+The midpoint is 0.75 from both observations. At that distance the correlation between $f$-values is about 0.10 for $\ell = 0.35$ but about 0.82 for $\ell = 1.2$. One observation at correlation $\rho$ removes roughly the fraction $\rho^2$ of the prior variance when the noise is small: about 1 % for $\ell = 0.35$, about two thirds for $\ell = 1.2$. Rule of thumb: an observation informs $f$ only within about one lengthscale.
+
+<Fragment slot="trap">"plot B has more noise, so it trusts the observations less" – $\sigma_n^2 = 0.01$ in every plot, and B and C share $\sigma_f^2 = 0.25$.</Fragment>
+</InsightCard>
+
+<InsightCard question="Two samples from a zero-mean RBF GP prior on [0, 20] each cross zero 5 or 6 times. Roughly what lengthscale produced them?">
+
+$\ell \approx 1$. A sample crosses its mean on average once every $\pi\ell$, so $\ell = 1$ predicts $20/\pi \approx 6.4$ crossings; $\ell = 0.1$ would give about 64, $\ell = 4$ about 1.6. The rule is about samples: a posterior mean crosses zero only where the data force it.
+
+<Fragment slot="trap">reading "a bump every 3–4 units" as $\ell \approx 4$ – the spacing of zero crossings is $\pi\ell$, not $\ell$ <Supplementary />.</Fragment>
+</InsightCard>
+
+<InsightCard question="Of two GP priors with lengthscale 1, one RBF and one exponential exp(−|x − z|), which produces continuous but jagged samples?">
+
+The exponential kernel. Smoothness is set by the kernel near $x = z$: the exponential kernel decays like $1 - |x - z|$, with a kink at 0, so neighbouring values decorrelate quickly – samples are continuous but nowhere differentiable. The RBF kernel is flat at 0 and its samples are infinitely differentiable. They are $p = 1$ and $p = 2$ of the family $\exp(-|x - z|^p)$.
+
+<Fragment slot="trap">blaming the roughness on a shorter lengthscale – both use $\ell = 1$; the kink of the kernel at 0 does it <Supplementary />.</Fragment>
+</InsightCard>
+
+<InsightCard question="Of three GP fits to the same 14 observations (σ_f² = 1, σ_n² = 0.04) with ℓ = 0.15, 1 and 6, which has the highest evidence?">
+
+$\ell = 1$. On the data of the evidence figure above, the log evidence is about $-7.1$ for $\ell = 1$, against $-16.6$ for $\ell = 0.15$ and $-53.3$ for $\ell = 6$. A tiny lengthscale could have explained almost any data set, so it gives low probability to this one; a long lengthscale cannot follow the data. The evidence rewards simplicity only as long as the model still explains the data.
+
+<Fragment slot="trap">$\ell = 0.15$ "because its mean comes closest to the observations" – the overfitting trap: a close fit alone does not maximise the evidence.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Posterior agreement first appeared as a general validation principle in <UnitLink id="M1.5" />.
+- The evidence is the GP version of the marginal likelihood $P(\text{data})$ in Bayes' rule (<UnitLink id="M2.2" />) – there the quantity we could ignore, here the one we maximise.
+- What the GP is then used for: <UnitLink id="M4.11" />.
+
+</Layer>
