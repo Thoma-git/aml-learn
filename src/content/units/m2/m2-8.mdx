@@ -2,10 +2,144 @@
 id: "M2.8"
 title: "Asymptotic normality of the MLE (realizable and misspecified)"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.7", "M0.5", "M0.3"]
 stage:
   primary: "5"
 contribution: "Large-sample behaviour of the MLE, also for wrong models"
 summary: "For large n the MLE is Gaussian around the best model in the family, with \"sandwich\" covariance J⁻¹IJ⁻¹; if the model is correct this reduces to 1/I."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Correction from '~/components/content/Correction.astro';
+import SandwichMLE from '~/components/widgets/m2/SandwichMLE.svelte';
+
+<Symbols items={[
+  { tex: 'P(x \\mid \\theta^*)', meaning: 'the true distribution', concept: 'truth' },
+  { tex: '\\theta_0', meaning: 'best parameter in the family (minimal KL divergence)' },
+  { tex: '\\hat\\theta^{ML}_n', meaning: 'maximum likelihood estimate', concept: 'est' },
+  { tex: 'J(\\theta)', meaning: 'expected negative Hessian of the log-likelihood' },
+  { tex: 'I(\\theta)', meaning: 'covariance of the score' },
+]} />
+
+<Layer kind="L1">
+
+What does the MLE look like for large $n$? Two things happen. First, it settles on the **best model in the family** – the one closest to the truth in Kullback–Leibler divergence. If the truth is in the family, that is the truth itself. Second, its fluctuations around that point become **Gaussian**, shrinking like $1/\sqrt n$.
+
+The covariance of those fluctuations is the **sandwich** $J^{-1}IJ^{-1}$: the curvature $J$ of the expected log-likelihood on the outside, the variance $I$ of the score in the middle. When the model is correct, $J = I$ and the sandwich collapses to $1/I$ – the Rao–Cramér bound. When the model is wrong, the model's own Fisher information gives the wrong error bars.
+
+<SandwichMLE client:visible />
+
+**Summary of the MLE's properties:** consistency ($\hat\theta \to_p \theta_0$), equivariance (<UnitLink id="M2.5" />), asymptotic normality, and asymptotic efficiency – the smallest variance for large $n$ among well-behaved estimators (<UnitLink id="M2.7" />).
+
+</Layer>
+
+<Layer kind="L2">
+
+**Convergence in distribution.** $\xi_n \to_d \xi$ if $\mathbb E f(\xi_n) \to \mathbb E f(\xi)$ for every bounded continuous $f$.
+
+**Theorem.**
+
+$$
+\sqrt n\,(\htmlClass{c-est}{\hat\theta^{ML}_n} - \theta_0) \xrightarrow{d} \mathcal N\big(0,\ J^{-1}(\theta_0)\,I(\theta_0)\,J^{-1}(\theta_0)\big)
+$$
+
+with
+
+$$
+J(\theta) = -\mathbb E_{x\mid\theta^*}\Big[\frac{\partial^2\log P(x\mid\theta)}{\partial\theta\,\partial\theta^\top}\Big],\qquad I(\theta) = \mathbb V_{x\mid\theta^*}\Big[\frac{\partial\log P(x\mid\theta)}{\partial\theta}\Big]
+$$
+
+and
+
+$$
+\theta_0 \in \arg\min_\theta \mathbb E_{x\mid\theta^*}\Big[\log\frac{\htmlClass{c-truth}{P(x\mid\theta^*)}}{P(x\mid\theta)}\Big]\quad (\text{minimal KL divergence to the truth})
+$$
+
+All expectations are under the true distribution $\htmlClass{c-truth}{P(x \mid \theta^*)}$. In the **realizable** case the truth is in the family, $\theta_0 = \theta^*$, and $I = J$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Proof sketch.**
+
+<Derivation>
+<Step>The score of the sample is $\Lambda_n(\theta) = \sum_i \partial_\theta \log p(x_i \mid \theta)$. The MLE solves $\Lambda_n(\hat\theta) = 0$.</Step>
+<Step>
+
+Taylor-expand around $\theta_0$, with $\tilde\theta$ between $\hat\theta$ and $\theta_0$:
+
+$$
+0 = \Lambda_n(\hat\theta) = \Lambda_n(\theta_0) + \Big[\frac{\partial^2}{\partial\theta\,\partial\theta^\top}\sum_i \log p(x_i \mid \theta)\Big]_{\tilde\theta}(\hat\theta - \theta_0).
+$$
+
+</Step>
+<Step>
+
+Rearrange and scale by $\sqrt n$:
+
+$$
+\sqrt n(\hat\theta - \theta_0) = \Big(-\frac1n\sum_i \partial^2 \log p\,\Big|_{\tilde\theta}\Big)^{-1}\frac{1}{\sqrt n}\Lambda_n(\theta_0).
+$$
+
+The bracket is an average and tends to $J$ by the law of large numbers (since $\tilde\theta \to \theta_0$).
+
+</Step>
+<Step>$\frac{1}{\sqrt n}\Lambda_n(\theta_0)$ is a normalised sum of i.i.d. terms with mean zero ($\theta_0$ maximises the expected log-likelihood, so the expected score vanishes there) and covariance $I$. By the central limit theorem it tends in distribution to $\mathcal N(0, I)$.</Step>
+<Step>
+
+Therefore
+
+$$
+\sqrt n(\hat\theta - \theta_0) \xrightarrow{d} J^{-1}\,\mathcal N(0, I) = \mathcal N(0, J^{-1}IJ^{-1}),
+$$
+
+using $\mathbb E[J^{-1}\Lambda_n/\sqrt n] = 0$ and $\mathbb V[J^{-1}\Lambda_n/\sqrt n] = J^{-1}IJ^{-1}$ ($J$ is symmetric).
+
+</Step>
+</Derivation>
+
+**A correct model gives $J = I$.** In the realizable case $\theta_0 = \theta^*$. Define
+
+$$
+\tilde K = \partial_\theta \int \partial_\theta^\top \log p(x \mid \theta)\,p(x \mid \theta)\,dx \quad \text{at } \theta = \theta^* .
+$$
+
+<Correction>The course material writes the second factor as $p(x \mid \theta^*)$. With the truth held fixed, differentiating gives only $-J$; the argument needs the density to move with $\theta$ and be evaluated at $\theta^*$ afterwards, as written here.</Correction>
+
+<Derivation>
+<Step>
+
+Since $\partial_\theta^\top \log p \cdot p = \partial_\theta^\top p$ and $\int p(x \mid \theta)\,dx = 1$ for all $\theta$, the integral is the derivative of a constant:
+
+$$
+\tilde K = \frac{\partial^2}{\partial\theta\,\partial\theta^\top}\int p(x \mid \theta)\,dx = 0 .
+$$
+
+</Step>
+<Step>
+
+Differentiating the product instead, with $p = p(x \mid \theta)$ and $\partial_\theta p = \partial_\theta \log p \cdot p$, and then setting $\theta = \theta^*$ so that the expectations are under the truth:
+
+$$
+\tilde K = \int \partial^2 \log p \cdot p\,dx + \int \partial \log p\ \partial^\top \log p \cdot p\,dx = -J + I .
+$$
+
+</Step>
+<Step>Both expressions are the same quantity, so $-J + I = 0$: $J = I$. The sandwich becomes $I^{-1}II^{-1} = I^{-1}$, the Rao–Cramér bound.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="L4">
+
+- In the figure, the misspecified variance of $\hat\sigma^2$ is $\mu_4 - v^2$ (the fourth central moment of the truth minus its squared variance) instead of the model's $2v^2$: a skewed or heavy-tailed truth makes the Gaussian model overconfident about its own variance estimate.
+- The KL projection $\theta_0$ is the "best in class" of statistical learning: the approximation error of the family, as opposed to the estimation error $\hat\theta - \theta_0$ (<UnitLink id="M8.8" />).
+- For finite samples the MLE is not optimal in squared error – in three or more dimensions it is beaten everywhere (<UnitLink id="M2.9" />).
+- The KL divergence, the central limit theorem and the Taylor expansion used above are recapped in <UnitLink id="M0.3" /> and <UnitLink id="M0.5" />.
+
+</Layer>

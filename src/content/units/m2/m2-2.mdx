@@ -2,7 +2,7 @@
 id: "M2.2"
 title: "Bayes' rule and Bayesian estimation"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.1"]
 stage:
   primary: "3"
@@ -10,3 +10,178 @@ stage:
 contribution: "Posterior as objective; prior as assumption"
 summary: "The model is a random variable; data update the prior to a posterior."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import AlanUpdate from '~/components/widgets/m2/AlanUpdate.svelte';
+
+<Symbols items={[
+  { tex: 'P(\\text{model})', meaning: 'prior', concept: 'prior' },
+  { tex: 'P(\\text{data} \\mid \\text{model})', meaning: 'likelihood', concept: 'lik' },
+  { tex: 'P(\\text{model} \\mid \\text{data})', meaning: 'posterior', concept: 'post' },
+  { tex: 'P(\\text{data})', meaning: 'evidence' },
+  { tex: '\\bar Y', meaning: 'sample mean of the n shoe sizes', concept: 'data' },
+]} />
+
+<Layer kind="L1">
+
+In the Bayesian view the model is a random variable. Before seeing data we hold a **prior** belief about it; the data then update the prior into a **posterior**. Alan's prior says the mean shoe size is around 42, give or take 1.
+
+After $n$ answers, Alan's best guess – the posterior mean – is a **weighted average of the sample mean and the prior mean**. With few answers the prior still counts; with many, the data take over.
+
+<AlanUpdate client:visible />
+
+The prior gives robustness: if the first few neighbours happen to have unusual feet, the estimate is not dragged all the way along. It also acts as a regulariser against overfitting – the same role a penalty plays in regression (<UnitLink id="M3.5" />).
+
+**Why not just collect more data?** For simple models with lots of data, priors are indeed unnecessary. But sophisticated models need them; big data can be biased (recidivism prediction is a well-known case); and machine learning often works in the small-sample regime of about ten samples per effective parameter.
+
+**The difficulty.** The evidence $P(\text{data})$ requires summing or integrating over *all* models. Inference in large function spaces is hard, and in practice the number of models we can afford to consider is often much smaller than the number of possible datasets.
+
+**A little history.** Bayes' theorem was published in 1763, after Bayes' death. In 1854 Boole criticised the subjective choice of priors, and classical statisticians have objected to the lack of objectivity ever since. Bayesians reply that classical methods hide their subjectivity – in the sampling plan, for example – while Bayesian methods make it explicit. Bayesian decision theory combines prior probabilities over the states of nature with the information in the sample.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Bayes' rule.**
+
+$$
+\htmlClass{c-post}{P(\text{model} \mid \text{data})} = \frac{\htmlClass{c-lik}{P(\text{data}\mid\text{model})}\,\htmlClass{c-prior}{P(\text{model})}}{P(\text{data})} = \frac{\htmlClass{c-lik}{P(\text{data}\mid\text{model})}\,\htmlClass{c-prior}{P(\text{model})}}{\sum_{\text{model}} P(\text{data}\mid\text{model})\,P(\text{model})}
+$$
+
+**Alan.** Prior $\htmlClass{c-prior}{P(\theta) = \mathcal N(\theta \mid 42, 1)}$, likelihood $\htmlClass{c-lik}{\prod_i \mathcal N(y_i \mid \theta, 1)}$, posterior
+
+$$
+\htmlClass{c-post}{P(\theta \mid y_1,\dots,y_n)} \propto \prod_{i\le n}\mathcal N(y_i\mid\theta,1)\,\mathcal N(\theta\mid 42,1) \propto \mathcal N\Big(\theta \,\Big|\, \tfrac{n}{n+1}\bar Y + \tfrac{1}{n+1}\,42,\ \tfrac{1}{n+1}\Big),\quad \bar Y = \tfrac1n\sum_{i\le n} y_i
+$$
+
+The sample mean gets weight $\tfrac{n}{n+1}$ and the prior mean $\tfrac{1}{n+1}$; the posterior variance $\tfrac{1}{n+1}$ shrinks with every answer.
+
+</Layer>
+
+<Layer kind="L3">
+
+Where the posterior comes from: multiply the Gaussians and complete the square in $\theta$ <Supplementary />.
+
+<Derivation>
+<Step>
+
+Keep only factors that depend on $\theta$:
+
+$$
+P(\theta \mid y_1, \dots, y_n) \propto \exp\Big(-\tfrac12 \sum_{i\le n}(y_i - \theta)^2\Big)\exp\Big(-\tfrac12(\theta - 42)^2\Big).
+$$
+
+</Step>
+<Step>
+
+Expand the exponent; terms without $\theta$ go into the constant:
+
+$$
+-\tfrac12\Big[(n + 1)\,\theta^2 - 2\theta\Big(\sum_{i\le n} y_i + 42\Big)\Big] + \text{const}.
+$$
+
+</Step>
+<Step>
+
+Complete the square:
+
+$$
+-\frac{n+1}{2}\Big(\theta - \frac{\sum_i y_i + 42}{n+1}\Big)^2 + \text{const}.
+$$
+
+</Step>
+<Step>This is the exponent of a Gaussian. The **precisions add**: $n \cdot 1$ from the data plus $1$ from the prior gives $n + 1$, so the variance is $\tfrac{1}{n+1}$. The mean is $\tfrac{\sum_i y_i + 42}{n+1} = \tfrac{n}{n+1}\bar Y + \tfrac{1}{n+1}\,42$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="Poisson counts with a Gamma prior">
+<Fragment slot="statement">
+
+Let $x_1, \dots, x_n$ be i.i.d. $\text{Poisson}(\lambda)$, $\lambda > 0$, with $p(x \mid \lambda) = \lambda^x e^{-\lambda}/x!$ for $x = 0, 1, 2, \dots$
+
+1. Write down the likelihood and derive $\hat\lambda_{ML}$.
+2. With the prior $\text{Gamma}(\alpha, \beta)$, $\alpha, \beta > 0$, $p(\lambda) = \beta^\alpha \lambda^{\alpha-1} e^{-\beta\lambda}/\Gamma(\alpha)$, derive the posterior.
+3. Compute the posterior mean and the MAP estimator (the mean of $\text{Gamma}(\alpha, \beta)$ is $\alpha/\beta$).
+4. Write the posterior mean as a weighted average of $\hat\lambda_{ML}$ and the prior mean $\alpha/\beta$. What happens to the weights as $n \to \infty$? How can $\alpha$ and $\beta$ be interpreted?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+$p(X \mid \lambda) = \prod_i \lambda^{x_i}e^{-\lambda}/x_i! = \lambda^{\sum_i x_i}e^{-n\lambda}/\prod_i x_i!$, so
+
+$$
+\ell(\lambda) = \sum_i x_i \log\lambda - n\lambda - \sum_i \log(x_i!),\qquad \ell'(\lambda) = \frac{\sum_i x_i}{\lambda} - n = 0\ \Rightarrow\ \hat\lambda_{ML} = \bar x .
+$$
+
+Since $\ell''(\lambda) = -\sum_i x_i/\lambda^2 < 0$ (unless all $x_i$ are zero), $\ell$ is concave and this is the maximiser.
+
+</Step>
+<Step>
+
+Posterior ∝ likelihood × prior, dropping every factor free of $\lambda$:
+
+$$
+p(\lambda\mid X) \propto \lambda^{\sum_i x_i}e^{-n\lambda}\cdot\lambda^{\alpha-1}e^{-\beta\lambda} = \lambda^{\alpha+\sum_i x_i-1}e^{-(\beta+n)\lambda}\ \Rightarrow\ p(\lambda\mid X) = \mathrm{Gamma}\Big(\alpha+\sum_{i\le n}x_i,\ \beta+n\Big)
+$$
+
+Prior and posterior belong to the same family: the Gamma prior is **conjugate** to the Poisson likelihood.
+
+</Step>
+<Step>
+
+Posterior mean $\hat\lambda_{post} = (\alpha + \sum_i x_i)/(\beta + n)$. The log-posterior $(\alpha + \sum_i x_i - 1)\log\lambda - (\beta + n)\lambda + c$ has derivative zero at
+
+$$
+\hat\lambda_{MAP} = \frac{\alpha + \sum_i x_i - 1}{\beta + n},
+$$
+
+provided $\alpha + \sum_i x_i > 1$; otherwise the posterior density is decreasing in $\lambda$ and has no interior maximum.
+
+</Step>
+<Step>
+
+With $\sum_i x_i = n\hat\lambda_{ML}$:
+
+$$
+\hat\lambda_{post} = \frac{n}{\beta+n}\,\hat\lambda_{ML} + \frac{\beta}{\beta+n}\cdot\frac\alpha\beta
+$$
+
+A convex combination of the MLE and the prior mean, exactly like Alan's posterior mean. As $n \to \infty$ the weight $n/(\beta + n)$ of the MLE tends to 1: the data outweigh the prior, and both $\hat\lambda_{post}$ and $\hat\lambda_{MAP}$ approach $\hat\lambda_{ML}$. For small $n$ the prior pulls the estimate towards $\alpha/\beta$ and protects it against an unusual sample.
+
+</Step>
+<Step>Comparing with the posterior parameters of step 2, the prior acts like $\beta$ earlier observations whose counts sum to $\alpha$. Unlike the MLE, the Bayesian answer is a whole distribution; its variance $(\alpha + \sum_i x_i)/(\beta + n)^2$ shrinks like $1/n$.</Step>
+</Derivation>
+<Fragment slot="takeaway">a conjugate prior is pseudo-data – here $\beta$ imaginary observations with total count $\alpha$.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="With n = 10, how much weight does the prior mean get in Alan's posterior mean?">
+
+$\tfrac{1}{11}$. The posterior mean is $\tfrac{10}{11}\bar Y + \tfrac{1}{11}\,42$: the prior counts like one extra neighbour, because its variance (1) equals the variance of a single answer.
+
+<Fragment slot="trap">one half, because prior and likelihood are both Gaussians with variance 1 – but the likelihood combines ten answers, so its precision is 10, not 1.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Prior = pseudo-data: Alan's prior is one imaginary neighbour, the Gamma prior $\beta$ imaginary counts, and in Bayesian linear regression the prior width sets the ridge penalty (<UnitLink id="M2.3" />).
+- Precisions add in the same way when a Gaussian process absorbs one evaluation after another (<UnitLink id="M4.12" />).
+- The frequentist alternative – no prior, just the maximum of the likelihood – is <UnitLink id="M2.4" />; it is the limit of the posterior mean as $n \to \infty$ or as the prior variance grows.
+- A posterior over hypotheses built from a risk instead of a likelihood: the Gibbs posterior of <UnitLink id="M1.4" />.
+
+</Layer>

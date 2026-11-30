@@ -181,3 +181,78 @@ describe('M1 inference helpers', async () => {
     close(values[0] + values[1], S[0][0] + S[1][1], 1e-12); // trace = total variance
   });
 });
+
+describe('M2 estimation helpers', async () => {
+  const E = await import('../../src/lib/math/estimation');
+  it('Alan’s posterior: mean n/(n+1)·Ȳ + 1/(n+1)·42, variance 1/(n+1)', () => {
+    const ys = [44, 45, 43.5, 46, 44.2, 43.9, 45.1, 44.8, 44.4, 45.6];
+    const post = E.gaussianPosterior(ys, 42, 1);
+    const ybar = E.mean(ys);
+    close(post.mean, (10 / 11) * ybar + 42 / 11, 1e-12);
+    close(post.var, 1 / 11, 1e-12);
+  });
+  it('estimator race: mean ≈ 1/n variance, median ≈ π/(2n), first observation ≈ 1', () => {
+    const r = E.estimatorRace(50, 4000, 3);
+    close(E.variance(r.mean) * 50, 1, 0.08);
+    close(E.variance(r.median) * 50, Math.PI / 2, 0.15);
+    close(E.variance(r.first), 1, 0.08);
+  });
+  it('Stein: James–Stein beats the MLE for d ≥ 3, most near 0', () => {
+    const near = E.steinMSE(5, 0, 4000, 1);
+    const far = E.steinMSE(5, 6, 4000, 1);
+    expect(near.js).toBeLessThan(near.mle - 1);
+    expect(far.js).toBeLessThan(far.mle);
+    close(near.mle, 5, 0.25);
+  });
+  it('Bayesian linear regression: MAP equals ridge with λ = σ²α', () => {
+    const xs = [-1, -0.3, 0.4, 1.2];
+    const ys = [-0.8, 0.1, 0.5, 1.4];
+    const { m } = E.blrPosterior(xs, ys, 2, 0.25);
+    // ridge on [1, x] with λ = σ²α = 0.5: (XᵀX + λI)w = Xᵀy
+    const a = 4 + 0.5, b = xs.reduce((s, x) => s + x, 0), d = xs.reduce((s, x) => s + x * x, 0) + 0.5;
+    const r0 = ys.reduce((s, y) => s + y, 0), r1 = xs.reduce((s, x, i) => s + x * ys[i]!, 0);
+    const det = a * d - b * b;
+    close(m[0], (d * r0 - b * r1) / det, 1e-12);
+    close(m[1], (-b * r0 + a * r1) / det, 1e-12);
+  });
+  it('logistic regression: Newton converges on overlapping data (zero gradient) and diverges on separable data', () => {
+    const xs = [-2, -1, -0.5, 0.2, 0.4, 1, 1.5, -0.1];
+    const ys = [0, 0, 1, 0, 1, 1, 1, 0];
+    const fit = E.logisticFit(xs, ys);
+    expect(fit.converged).toBe(true);
+    const grad = xs.reduce((s, x, i) => s + (E.sigmoid(fit.w * x + fit.b) - ys[i]!) * x, 0);
+    close(grad, 0, 1e-8);
+    const sep = E.logisticFit([-2, -1, 1, 2], [0, 0, 1, 1]);
+    expect(sep.converged).toBe(false);
+    expect(E.logisticFit([-2, -1, 1, 2], [0, 0, 1, 1], 0.5).converged).toBe(true);
+  });
+  it('misspecified Gaussian MLE on exponential data: sandwich covariance [[1, 2], [2, 8]], not the model\'s diag(1, 2)', () => {
+    const q = E.seeded(3);
+    const n = 200;
+    const a: number[] = [];
+    const b: number[] = [];
+    for (let r = 0; r < 3000; r++) {
+      const x = Array.from({ length: n }, () => -Math.log(1 - q.uniform()));
+      a.push(Math.sqrt(n) * (E.mean(x) - 1));
+      b.push(Math.sqrt(n) * (E.variance(x) - 1));
+    }
+    const ma = E.mean(a);
+    const mb = E.mean(b);
+    close(E.variance(a), 1, 0.1);
+    close(E.variance(b), 8, 0.8);
+    close(a.reduce((s, v, i) => s + (v - ma) * (b[i]! - mb), 0) / a.length, 2, 0.25);
+  });
+  it('EM never decreases the mixture log-likelihood', () => {
+    const g = E.seeded(8);
+    const xs = [...Array.from({ length: 40 }, () => -1.5 + 0.6 * g.normal()), ...Array.from({ length: 60 }, () => 1.2 + 0.8 * g.normal())];
+    let p = { pi: 0.5, mu1: -0.2, s1: 1, mu2: 0.3, s2: 1 };
+    let ll = E.mixLogLik(xs, p);
+    for (let k = 0; k < 30; k++) {
+      p = E.emStep(xs, p);
+      const next = E.mixLogLik(xs, p);
+      expect(next).toBeGreaterThanOrEqual(ll - 1e-9);
+      ll = next;
+    }
+    close(Math.min(p.mu1, p.mu2), -1.5, 0.35);
+  });
+});

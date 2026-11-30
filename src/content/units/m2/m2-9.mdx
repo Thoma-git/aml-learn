@@ -2,7 +2,7 @@
 id: "M2.9"
 title: "Stein's paradox (James–Stein estimator)"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.7"]
 stage:
   primary: "5"
@@ -10,3 +10,60 @@ stage:
 contribution: "Shrinkage beats MLE (Stein)"
 summary: "In 3 or more dimensions, shrinking the MLE toward 0 is always better in squared error – MLE is not efficient for finite samples."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import SteinParadox from '~/components/widgets/m2/SteinParadox.svelte';
+
+<Symbols items={[
+  { tex: 'y \\sim \\mathcal N(\\theta_0, \\sigma^2 I)', meaning: 'one observation in ℝᵈ', concept: 'data' },
+  { tex: '\\theta_0', meaning: 'true mean vector', concept: 'truth' },
+  { tex: '\\hat\\theta_{ML} = y', meaning: 'maximum likelihood estimate', concept: 'est' },
+  { tex: '\\hat\\theta_{JS}', meaning: 'James–Stein estimate', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+Suppose we observe one noisy measurement $y$ of a vector $\theta_0$ with $d$ unrelated coordinates – say, the mean shoe size in one town, the price of tea in another and the speed of light. The obvious estimate is $y$ itself: it is the MLE, it is unbiased, and each coordinate on its own cannot be improved.
+
+And yet, in **three or more dimensions**, shrinking the whole vector towards zero – by an amount that depends on the length of $y$ – has a lower total squared error **for every possible $\theta_0$**. This is Stein's paradox. It shows that the MLE is not efficient for finite samples: the asymptotic optimality of <UnitLink id="M2.8" /> says nothing about one observation.
+
+<SteinParadox client:visible />
+
+The trick is a trade: the shrinkage adds a little bias but removes more variance. It helps most when $\theta_0$ is near the point we shrink towards, but – this is the surprise – it never hurts. Nothing is special about zero: shrinking towards any fixed point works.
+
+</Layer>
+
+<Layer kind="L2">
+
+Let $y \sim \mathcal N(\theta_0, \sigma^2 I)$ in $\mathbb R^d$, $d \ge 3$, be a single sample, and $\htmlClass{c-est}{\hat\theta_{ML}} = y$. The James–Stein estimator
+
+$$
+\htmlClass{c-est}{\hat\theta_{JS}} := \Big(1 - \frac{(d-2)\,\sigma^2}{\|y\|^2}\Big)\,y,\qquad \mathbb E\big[\|\hat\theta_{JS}-\theta_0\|^2\big] \le \mathbb E\big[\|\hat\theta_{ML}-\theta_0\|^2\big]\ \ \forall\theta_0
+$$
+
+with strict inequality for some $\theta_0$. The MLE's error is $d\sigma^2$, whatever $\theta_0$; at $\theta_0 = 0$ the James–Stein error is only $2\sigma^2$, whatever $d$ <Supplementary />.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why does d ≥ 3 matter for Stein's paradox?">
+
+For $d = 2$ the shrinkage factor $(d - 2)\sigma^2/\|y\|^2$ is zero and James–Stein is the MLE; for $d = 1$ the factor would *expand* $y$. In one and two dimensions the benefit vanishes, and the MLE is admissible there: no estimator beats it everywhere.
+
+<Fragment slot="trap">because the coordinates share information – they do not: the covariance is $\sigma^2 I$, the coordinates are independent, and the gain comes only from judging all of them by one total squared error.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The first appearance of **shrinkage**; it continues as ridge and LASSO (<UnitLink id="M3.6" /> to <UnitLink id="M3.8" />), where the penalty plays the role of the pull towards zero.
+- Empirical Bayes reading <Supplementary />: with a prior $\theta_0 \sim \mathcal N(0, \tau^2 I)$ the posterior mean is $(1 - \sigma^2/(\sigma^2 + \tau^2))\,y$; estimating the unknown factor $\sigma^2/(\sigma^2 + \tau^2)$ from $\|y\|^2$ gives James–Stein (Efron and Morris, *Journal of the American Statistical Association*, 1973). Shrinkage is a prior learned from the data – compare Alan's posterior mean (<UnitLink id="M2.2" />).
+- Positive-part James–Stein <Supplementary />: replacing a negative factor by 0 never increases the error, so the plain estimator is itself not admissible.
+- The result goes back to Stein (1956) and James and Stein (1961), *Proceedings of the Berkeley Symposium on Mathematical Statistics and Probability*.
+
+</Layer>

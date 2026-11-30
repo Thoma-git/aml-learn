@@ -49,7 +49,31 @@ test('the bias–variance bars change the degree with the arrow keys', async ({ 
   await expect(widget.locator('figcaption')).toContainText('Degree 4:');
 });
 
-for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/']) {
+test('the log-likelihood handle moves with the arrow keys and snaps to the sample mean', async ({ page }) => {
+  await page.goto('m2/m2-4/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  const handle = widget.getByRole('slider', { name: 'μ' });
+  await handle.focus();
+  // from μ = 42 towards Ȳ = 43.35: steps of 0.5 (Shift) and 0.05; the handle snaps within 0.08
+  for (let k = 0; k < 2; k++) await page.keyboard.press('Shift+ArrowRight');
+  for (let k = 0; k < 6; k++) await page.keyboard.press('ArrowRight');
+  await expect(widget.locator('figcaption')).toContainText('At the maximum');
+});
+
+test('EM alternates E- and M-steps from the keyboard', async ({ page }) => {
+  await page.goto('m2/m2-11/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  const step = widget.getByRole('button', { name: /E-step/ });
+  await step.focus();
+  await page.keyboard.press('Enter');
+  await expect(widget.getByRole('button', { name: /M-step/ })).toBeVisible();
+});
+
+for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/']) {
   test(`no serious accessibility violations on a widget page /${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('radio', { name: 'Everything' }).click();
@@ -60,7 +84,11 @@ for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 
   });
 }
 
-const WRITTEN = [...Array.from({ length: 14 }, (_, k) => `m1/m1-${k + 1}/`), ...Array.from({ length: 8 }, (_, k) => `m3/m3-${k + 1}/`)];
+const WRITTEN = [
+  ...Array.from({ length: 14 }, (_, k) => `m1/m1-${k + 1}/`),
+  ...Array.from({ length: 11 }, (_, k) => `m2/m2-${k + 1}/`),
+  ...Array.from({ length: 8 }, (_, k) => `m3/m3-${k + 1}/`),
+];
 
 test('no written unit is wider than the screen (no sideways scrolling on phones)', async ({ page }) => {
   for (const path of WRITTEN) {

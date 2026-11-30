@@ -2,10 +2,125 @@
 id: "M2.3"
 title: "Bayesian linear regression = ridge regression"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.2"]
 stage:
   primary: "3"
 contribution: "Gaussian prior gives the ridge objective"
 summary: "A Gaussian prior on the weights turns least squares into ridge regression."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import BayesLines from '~/components/widgets/m2/BayesLines.svelte';
+
+<Symbols items={[
+  { tex: 'w', meaning: 'weights of the linear model' },
+  { tex: '\\mathcal N(w \\mid 0, \\alpha^{-1} I)', meaning: 'prior: precision α', concept: 'prior' },
+  { tex: '\\sigma^2', meaning: 'noise variance' },
+  { tex: '\\mathcal N(w \\mid m, S)', meaning: 'posterior: mean m, covariance S', concept: 'post' },
+  { tex: '\\lambda', meaning: 'ridge penalty', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+Bob predicts his grade $y$ from a feature vector $x$ with a linear model $y \approx w^\top x$. As a Bayesian he first states what he believes about the weights before seeing any colleague: probably small, centred at zero – a Gaussian prior.
+
+Each colleague's grade then reshapes that belief. The posterior over $w$ is again Gaussian, and its most probable value is exactly the **ridge regression** solution: least squares plus a penalty on $\|w\|^2$. The prior's width sets the strength of the penalty – a narrow prior means strong regularisation.
+
+<BayesLines client:visible />
+
+Unlike ridge, the Bayesian answer comes with uncertainty: the spread of the sampled lines shows which predictions the data pin down (near the colleagues) and which they do not (far from them).
+
+</Layer>
+
+<Layer kind="L2">
+
+**Bob's model.** Prior $\htmlClass{c-prior}{P(w) = \mathcal N(w \mid 0, \alpha^{-1}I)}$; likelihood $\htmlClass{c-lik}{\prod_i \mathcal N(y_i \mid w^\top x_i, \sigma^2)}\,P(x_i)$, where $P(x_i)$ does not depend on $w$. The posterior is Gaussian, $\htmlClass{c-post}{P(w \mid \text{data}) = \mathcal N(w \mid m, S)}$, with
+
+$$
+\log \htmlClass{c-post}{P(w \mid (x_1,y_1),\dots,(x_n,y_n))} = -\frac{1}{2\sigma^2}\sum_{i\le n}(y_i - w^\top x_i)^2 - \frac{\alpha}{2}w^\top w + \text{const}
+$$
+
+Multiplied by $-2\sigma^2$, maximising this is minimising $\sum_i (y_i - w^\top x_i)^2 + \sigma^2\alpha\,\|w\|^2$: ridge regression with $\htmlClass{c-est}{\lambda} = \sigma^2\alpha$.
+
+**Posterior moments.** With a general prior $\mathcal N(\beta \mid 0, \Lambda^{-1})$ on the coefficients $\beta$,
+
+$$
+\mu_\beta = (X^\top X + \sigma^2\Lambda)^{-1}X^\top y,\qquad \Sigma_\beta = \sigma^2 (X^\top X + \sigma^2\Lambda)^{-1}
+$$
+
+This is ridge regression for $\Lambda = \lambda I_d$ and $\sigma = 1$.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the posterior of Bayesian linear regression is centred on ridge">
+<Fragment slot="statement">
+
+Fix a design matrix $X \in \mathbb R^{n\times d}$ (row $i$ is $x_i^\top$) and outputs $y \in \mathbb R^n$, with $y = Xw + \varepsilon$, $\varepsilon \sim \mathcal N(0, \sigma^2 I_n)$ independent of $w$, and the prior $w \sim \mathcal N(0, \tau^2 I_d)$ for some $\tau > 0$.
+
+1. Write down the likelihood $p(y \mid X, w)$.
+2. Compute the posterior of $w$ and its mean $\mu_{post}$.
+3. Show that $\mu_{post}$ equals the ridge solution $\hat w_{ridge} = \arg\min_w \|y - Xw\|^2 + \lambda\|w\|^2$ for a suitable $\lambda > 0$, and compute $\lambda$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+The $\varepsilon_i$ are independent, so given $w$ the $y_i$ are independent with $y_i \sim \mathcal N(x_i^\top w, \sigma^2)$. The product of the $n$ univariate densities is the vector form
+
+$$
+p(y\mid X,w) = \prod_{i\le n}\frac{1}{\sqrt{2\pi\sigma^2}}\,e^{-\frac{(y_i-x_i^\top w)^2}{2\sigma^2}} = \mathcal N(y\mid Xw,\sigma^2I_n) = (2\pi\sigma^2)^{-n/2}\exp\Big(-\frac{1}{2\sigma^2}\|y-Xw\|^2\Big)
+$$
+
+</Step>
+<Step>
+
+The prior density is $p(w) \propto \exp(-w^\top w/(2\tau^2))$. Bayes' rule, dropping every factor free of $w$:
+
+$$
+p(w\mid X,y) \propto \exp\Big(-\frac12\Big[w^\top\Big(\frac{X^\top X}{\sigma^2}+\frac{I_d}{\tau^2}\Big)w - \frac{2}{\sigma^2}\,w^\top X^\top y\Big]\Big)
+$$
+
+The exponent is quadratic in $w$, so the posterior is Gaussian.
+
+</Step>
+<Step>
+
+The exponent of $\mathcal N(\mu, \Sigma)$ is $-\tfrac12(w - \mu)^\top\Sigma^{-1}(w - \mu) = -\tfrac12(w^\top\Sigma^{-1}w - 2w^\top\Sigma^{-1}\mu) + \text{const}$. Matching the quadratic and the linear term (completing the square):
+
+$$
+\Sigma_{post} = \Big(\frac{X^\top X}{\sigma^2}+\frac{I_d}{\tau^2}\Big)^{-1},\qquad \mu_{post} = \frac{1}{\sigma^2}\,\Sigma_{post}X^\top y = \Big(X^\top X+\frac{\sigma^2}{\tau^2}I_d\Big)^{-1}X^\top y
+$$
+
+The inverse exists because $X^\top X$ is positive semi-definite and $\sigma^2/\tau^2 > 0$.
+
+</Step>
+<Step>
+
+The ridge objective is strictly convex with gradient $2(X^\top Xw - X^\top y + \lambda w)$; setting it to zero gives the unique minimiser $\hat w_{ridge} = (X^\top X + \lambda I_d)^{-1}X^\top y$. This equals $\mu_{post}$ for
+
+$$
+\lambda = \frac{\sigma^2}{\tau^2}.
+$$
+
+</Step>
+<Step>The same conclusion without computing the posterior: $-\log p(w \mid X, y) = \|y - Xw\|^2/(2\sigma^2) + \|w\|^2/(2\tau^2) + \text{const}$, which multiplied by $2\sigma^2$ is the ridge objective with $\lambda = \sigma^2/\tau^2$. Its minimiser is the posterior mode (MAP), and for a Gaussian posterior mode and mean coincide.</Step>
+</Derivation>
+<Fragment slot="takeaway">Bayesian linear regression with a Gaussian prior is least squares with a regularisation term. A narrower prior (smaller $\tau$) means stronger regularisation; as $\tau \to \infty$ the prior becomes flat, $\lambda \to 0$ and $\mu_{post}$ tends to the least-squares solution $(X^\top X)^{-1}X^\top y$, the MLE (if $X^\top X$ is invertible). In the notation above, $\Lambda = \tau^{-2}I$ gives $\mu_\beta = (X^\top X + \sigma^2\Lambda)^{-1}X^\top y$.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- MAP estimation = regularised empirical risk minimisation, for any prior and any likelihood: <UnitLink id="M3.5" />. Ridge regression in its own right, with the SVD view of the shrinkage: <UnitLink id="M3.6" />.
+- The joint distribution of the outputs under this prior is the starting point of Gaussian processes (<UnitLink id="M4.8" />).
+- Without the prior we are back at maximum likelihood, which for Gaussian noise is least squares (<UnitLink id="M2.4" />, <UnitLink id="M3.2" />).
+
+</Layer>
