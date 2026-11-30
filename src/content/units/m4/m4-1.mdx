@@ -2,10 +2,52 @@
 id: "M4.1"
 title: "Linear models are limited: universal approximators"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M3.2"]
 stage:
   primary: "2"
-contribution: "Why a richer hypothesis class is needed"
+contribution: "Why go beyond linear models: universal approximation"
 summary: "Polynomials can approximate any continuous function on a bounded domain; lines cannot."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import PolyApprox from '~/components/widgets/m4/PolyApprox.svelte';
+
+<Symbols items={[
+  { tex: '\\mathcal H', meaning: 'a class of functions (hypotheses)', concept: 'est' },
+  { tex: 'g', meaning: 'a continuous target function', concept: 'truth' },
+  { tex: 'B \\subset \\mathbb R^d', meaning: 'a closed, bounded region of inputs' },
+  { tex: '\\delta', meaning: 'tolerated error' },
+]} />
+
+<Layer kind="L1">
+
+A linear model $f(x) = w^\top x$ can only draw straight lines, planes and hyperplanes. However much data we collect, it cannot follow a curved relationship. What we would like is a class of functions rich enough to get as close as we like to *any* reasonable target – a **universal approximator**.
+
+Polynomials are such a class. Raise the degree and the best polynomial fit closes in on any continuous function on a bounded interval:
+
+<PolyApprox client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+$\mathcal H$ is a **universal approximator** if for every closed, bounded $B \subset \mathbb R^d$, every continuous $g : B \to \mathbb R$ and every $\delta > 0$ there is an $f \in \mathcal H$ with
+
+$$
+|f(x) - g(x)| < \delta \quad \text{for all } x \in B .
+$$
+
+Weierstrass (1885), generalised by Stone (1948): the class $\mathcal H_p$ of polynomials is a universal approximator.
+
+The theorem says nothing about how many terms are needed, nor how to find them from noisy data – that is what the rest of the module is about: polynomials as linear regression on features (<UnitLink id="M4.2" />), and how to handle infinitely many of them (<UnitLink id="M4.3" />, <UnitLink id="M4.4" />).
+
+</Layer>
+
+<Layer kind="L4">
+
+- Neural networks with one hidden layer are universal approximators too, but they may need exponentially many hidden units; depth composes features with far fewer parameters (<UnitLink id="M10.1" />).
+- A richer class lowers the approximation error but raises the variance: the bias–variance trade-off of <UnitLink id="M3.4" /> still applies.
+
+</Layer>

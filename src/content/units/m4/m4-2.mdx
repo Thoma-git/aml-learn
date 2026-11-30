@@ -2,11 +2,59 @@
 id: "M4.2"
 title: "Polynomial regression is linear regression on features"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M4.1"]
 stage:
   primary: "1"
   secondary: "2"
-contribution: "Polynomial features re-represent x"
+contribution: "Feature maps: polynomials as linear models in new coordinates"
 summary: "A curve in x is a line in (x, x², …): same data, new coordinates."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import FeatureLift from '~/components/widgets/m4/FeatureLift.svelte';
+
+<Symbols items={[
+  { tex: '\\tilde\\varphi(x)', meaning: 'feature vector of all monomials of x' },
+  { tex: 'w_f', meaning: 'weights that represent f', concept: 'est' },
+  { tex: '\\alpha \\in \\mathbb N^d', meaning: 'multi-index: one exponent per variable' },
+  { tex: 'x^\\alpha = \\prod_i x_i^{\\alpha_i}', meaning: 'monomial' },
+]} />
+
+<Layer kind="L1">
+
+A polynomial is not linear in $x$, but it **is** linear in its coefficients. Write each power of $x$ as a new coordinate and the polynomial becomes an inner product of a weight vector with a feature vector:
+
+- $f(x) = x - 3x^3 + 6x^9 = (x, x^3, x^9)^\top(1, -3, 6)$,
+- $f(x) = 1 - 2x + 5x^2 - 3x^3 + 6x^4 = (1, x, x^2, x^3, x^4)^\top(1, -2, 5, -3, 6)$,
+- with two variables, $f(x_1, x_2) = -2 + 4x_1x_2 + 5x_2^2 = (1, x_1x_2, x_2^2)^\top(-2, 4, 5)$.
+
+So polynomial regression is ordinary linear regression – least squares, ridge, everything from M3 – on the features $(1, x, x^2, \dots)$. The data stay the same; only the coordinates change. Points on a parabola become points on a plane:
+
+<FeatureLift client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+There is a feature map $\tilde\varphi : \mathbb R^d \to \mathbb R^\infty$ such that every $f \in \mathcal H_p$ has weights $w_f \in \mathbb R^\infty$ with $f(x) = w_f^\top\tilde\varphi(x)$ – infinitely many weights, of which a polynomial uses finitely many.
+
+**One variable:** $f(x) = \sum_{k\in\mathbb N} w_k x^k = \langle w, \tilde\varphi(x)\rangle$ with $\tilde\varphi(x) = (1, x, x^2, x^3, \dots)$.
+
+**Several variables:** one exponent per variable, collected in a multi-index $\alpha \in \mathbb N^d$, with $x^\alpha = \prod_i x_i^{\alpha_i}$:
+
+$$
+f(x_1,\dots,x_d) = \sum_{\alpha\in\mathbb N^d} w_\alpha x^\alpha = \langle w, \tilde\varphi(x)\rangle
+$$
+
+For two variables, picture an infinite table: cell $(\alpha_1, \alpha_2)$ holds $w_{\alpha_1\alpha_2}x_1^{\alpha_1}x_2^{\alpha_2}$, and $f$ is the sum of all cells.
+
+</Layer>
+
+<Layer kind="L4">
+
+- A hidden layer of a neural network is a feature map whose weights are learned instead of fixed (<UnitLink id="M10.1" />); mapping XOR to a feature space makes it linearly separable.
+- The infinite feature vector cannot be used as it is – its inner products blow up. Fixing that is <UnitLink id="M4.3" />.
+
+</Layer>

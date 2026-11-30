@@ -2,10 +2,49 @@
 id: "M4.3"
 title: "Taming the infinite feature vector"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M4.2"]
 stage:
   primary: "1"
-contribution: "Normalised infinite feature vector"
-summary: "Rescale monomials by 1/√(k!) and a Gaussian bump so that the feature vector has unit length."
+contribution: "Normalised monomial features with unit length"
+summary: "Rescale monomials by 1/√(k!) and a Gaussian bump so that every feature vector has unit length."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import FeatureScaling from '~/components/widgets/m4/FeatureScaling.svelte';
+
+<Symbols items={[
+  { tex: '\\varphi(x)', meaning: 'normalised feature vector' },
+  { tex: 'k!', meaning: 'factorial 1·2·…·k' },
+  { tex: '\\alpha! = \\prod_i \\alpha_i!', meaning: 'multi-index factorial' },
+  { tex: '\\theta', meaning: 'angle between two feature vectors' },
+]} />
+
+<Layer kind="L1">
+
+The raw feature vector $(1, x, x^2, \dots)$ is unusable: for $x = 1$ and $w = (1, 1, 1, \dots)$ the inner product is $1 + 1 + 1 + \dots = \infty$. High powers are far too large, and linear regression is built entirely from inner products.
+
+Two rescalings fix it. **Factorials beat powers:** dividing $x^k$ by $\sqrt{k!}$ makes the entries eventually fall for every $x$. A **Gaussian bump** $e^{-x^2/2}$ in front then tames the rest: every feature vector gets length exactly 1. Feature vectors live on the unit sphere, and the inner product of two of them is the cosine of the angle between them – an angle set by the distance between $x$ and $x'$.
+
+<FeatureScaling client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+$$
+\varphi(x) = e^{-x^2/2}\Big[\frac{x^k}{\sqrt{k!}}\Big]_{k\in\mathbb N}\ (d=1),\qquad \varphi(x) = e^{-\|x\|^2/2}\Big[\frac{x^\alpha}{\sqrt{\alpha!}}\Big]_{\alpha\in\mathbb N^d},\quad \alpha! = \prod_{i\le d}\alpha_i!
+$$
+
+The rescaled family spans the same polynomials, so it is still a universal approximator (<UnitLink id="M4.1" />).
+
+**Scale.** With $d = 100$ inputs and degree at most 5 there are already almost $10^8$ monomials; with no maximal degree there are infinitely many. Writing the features down is out of the question – <UnitLink id="M4.4" /> shows we never have to.
+
+</Layer>
+
+<Layer kind="L4">
+
+- The inner product of two of these feature vectors has a closed form, the Gaussian kernel $e^{-\|x - x'\|^2/2}$ – derived in <UnitLink id="M4.4" />, and it is what the right-hand panel above plots as $\cos\theta$.
+
+</Layer>

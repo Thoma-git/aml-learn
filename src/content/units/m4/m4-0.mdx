@@ -1,11 +1,37 @@
 ---
 id: "M4.0"
-title: "Story spine: Poincaré's four ideas (narrative frame for the module)"
+title: "Story spine: Poincaré's four ideas"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "O"
 contribution: "Story spine for the kernel module"
-summary: "Story spine for the kernel module"
+summary: "Four ideas from Poincaré's Science and Hypothesis (1902) frame the path from linear models to kernels and random features."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+
+<Layer kind="L1">
+
+In *La Science et l'Hypothèse* (1902) the mathematician Henri Poincaré reflected on how science generalises from facts. Four of his ideas, in our paraphrase, open the sections of the regression and kernel story – each one maps onto a machine-learning concept:
+
+| Poincaré's idea (paraphrased) | Machine-learning concept | Where |
+| --- | --- | --- |
+| A heap of facts is not science; above all, the scientist must foresee. | Models $f(x) = w^\top x$ that predict future data | <UnitLink id="M3.1" />, <UnitLink id="M3.2" /> |
+| There is no experiment without preconceived ideas; simplicity chooses among the infinitely many generalisations of the same facts. | Regularisation and the bias–variance trade-off | <UnitLink id="M3.4" /> to <UnitLink id="M3.6" /> |
+| Mathematicians study relations between objects, not the objects themselves. | Kernels: only inner products matter | <UnitLink id="M4.3" />, <UnitLink id="M4.4" /> |
+| Individuals are complicated, averages are simple: the law of large numbers is enough (the kinetic theory of gases, Galton's quincunx). | Random features | <UnitLink id="M4.5" />, <UnitLink id="M4.6" /> |
+
+The third idea is the heart of this module. Linear regression only ever needs inner products between data points. If we can compute those inner products directly, we can work with feature vectors that are far too long – even infinitely long – to write down. The fourth idea then makes this cheap again: an average of many random, simple features behaves almost exactly like the exact kernel.
+
+The second half of the module reads the same algebra as Bayesian prediction: Gaussian processes (<UnitLink id="M4.8" /> onwards).
+
+</Layer>
+
+<Layer kind="L4">
+
+- Start with why linear models are not enough: <UnitLink id="M4.1" />.
+- The whole module in one table: <UnitLink id="M4.6" />.
+
+</Layer>

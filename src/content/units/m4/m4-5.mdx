@@ -2,10 +2,129 @@
 id: "M4.5"
 title: "Random Fourier features"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M4.4", "M0.6", "M0.3"]
 stage:
   primary: "4"
-contribution: "Random features: make it cheap again"
+contribution: "Approximate the kernel with 2Q explicit features: cost linear in n"
 summary: "Approximate the kernel by an average of Q random cosines; this gives 2Q explicit features and a cost linear in n."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import RandomFeatures from '~/components/widgets/m4/RandomFeatures.svelte';
+
+<Symbols items={[
+  { tex: '\\omega_q \\sim p', meaning: 'random frequency, drawn once before any data' },
+  { tex: 'Q', meaning: 'number of frequencies' },
+  { tex: '\\psi(x) \\in \\mathbb R^{2Q}', meaning: 'random feature vector' },
+  { tex: '\\Psi \\in \\mathbb R^{n\\times 2Q}', meaning: 'random feature matrix, rows ψ(xᵢ)ᵀ', concept: 'data' },
+]} />
+
+<Layer kind="L1">
+
+The kernel trick buys infinitely many features at a cubic price in $n$. Random features buy them back. The idea follows the law of large numbers: complicated individuals, simple averages. The Gaussian kernel is an **average of cosines** with random frequencies; take $Q$ of them and the average is already close.
+
+Because a cosine of a difference splits into a product of per-point terms, that average is an inner product of explicit feature vectors $\psi(x)$ of length $2Q$. Ridge regression on those features then costs time **linear in $n$**.
+
+<RandomFeatures client:visible />
+
+How close is close? The error falls like $1/\sqrt{2Q}$: $Q = 5000$ gives about 0.01. Fits with $Q = 2$, 8 and 256 approach the exact kernel fit, and the random-feature Gram matrix gets its band structure back by $Q \approx 50$.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Goal.** Replace the $n \times n$ solve by a $2Q \times 2Q$ one:
+
+$$
+\varphi(x_*)^\top\hat w_\infty = k_*^\top(K+\lambda I)^{-1}y \approx \psi(x_*)^\top(\Psi^\top\Psi + \lambda I)^{-1}\Psi^\top y,\qquad \Psi = \begin{pmatrix}\psi(x_1)^\top\\ \vdots\\ \psi(x_n)^\top\end{pmatrix}\in\mathbb R^{n\times 2Q},\ 2Q < n
+$$
+
+**Bochner's theorem** (1933; Rudin 1962; used for features by Rahimi and Recht 2007). A continuous kernel that depends only on $x - x'$ with $k(x, x) = 1$ is the Fourier transform of a probability distribution $p$:
+
+$$
+k(x,x') = \kappa(x-x') = \mathbb E_{\omega\sim p}\big[e^{i\omega^\top(x-x')}\big];\quad \text{Gaussian kernel} \Rightarrow p = \mathcal N(0,I_d):\ \ k(x,x') = \mathbb E_{\omega\sim\mathcal N(0,I_d)}\big[\cos(\omega^\top(x-x'))\big]
+$$
+
+Gaussian goes to Gaussian; the imaginary part averages out.
+
+**Law of large numbers.** Draw $\omega_1, \dots, \omega_Q$ once, before any data:
+
+$$
+k(x,x') \approx \frac1Q\sum_{q\le Q}\cos\big(\omega_q^\top(x-x')\big)
+$$
+
+Right on average, with an error of about $1/\sqrt{2Q}$.
+
+**Cost.** Computing $\psi(x_i)$ for all $i$: $O(nQd)$; $\psi(x_*)$: $O(Qd)$; $\Psi^\top\Psi + \lambda I$: $O(nQ^2)$; its inverse: $O(Q^3)$; the output $\psi(x_*)^\top(\Psi^\top\Psi + \lambda I)^{-1}\Psi^\top y$: $O(nQ + Q^2)$. In total $O(nQd + nQ^2 + Q^3)$ – linear in $n$.
+
+</Layer>
+
+<Layer kind="recipe">
+
+1. Draw $\omega_1, \dots, \omega_Q \sim \mathcal N(0, I_d)$ once.
+2. Compute $\psi(x_i)$ for all training inputs and $\psi(x_*)$ for the new one.
+3. Form $\Psi^\top\Psi + \lambda I$ ($2Q \times 2Q$) and invert it.
+4. Output $\psi(x_*)^\top(\Psi^\top\Psi + \lambda I)^{-1}\Psi^\top y$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**It suffices that $k(x, x') \approx \psi(x)^\top\psi(x')$.**
+
+<Derivation>
+<Step>Then $K \approx \Psi\Psi^\top$ and $k_* \approx \Psi\psi(x_*)$.</Step>
+<Step>
+
+Use the push-through identity $\Psi^\top(\Psi\Psi^\top + \lambda I) = (\Psi^\top\Psi + \lambda I)\Psi^\top$:
+
+$$
+\varphi(x_*)^\top\Phi^\top(\Phi\Phi^\top+\lambda I)^{-1}y \approx \psi(x_*)^\top\Psi^\top(\Psi\Psi^\top+\lambda I)^{-1}y = \psi(x_*)^\top(\Psi^\top\Psi+\lambda I)^{-1}\Psi^\top y
+$$
+
+The $n \times n$ inverse has become a $2Q \times 2Q$ one.
+
+</Step>
+</Derivation>
+
+**Split the cosine to separate the points.**
+
+<Derivation>
+<Step>$\cos(a - b) = \cos a\cos b + \sin a\sin b$, with $a = \omega_q^\top x$ and $b = \omega_q^\top x'$.</Step>
+<Step>
+
+Collect the per-point terms into one vector:
+
+$$
+\frac1Q\sum_{q\le Q}\cos\big(\omega_q^\top(x-x')\big) = \psi(x)^\top\psi(x'),\qquad \psi(x) = \frac{1}{\sqrt Q}\big(\cos(\omega_1^\top x), \sin(\omega_1^\top x), \dots, \cos(\omega_Q^\top x), \sin(\omega_Q^\top x)\big)\in\mathbb R^{2Q}
+$$
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why do the random features need both a sine and a cosine per frequency?">
+
+So that the cosine of a *difference* factorises into an inner product of per-point features: $\cos(a - b) = \cos a\cos b + \sin a\sin b$. With cosines alone, $\cos a\cos b$ is not a function of $a - b$, and the kernel would not be shift-invariant.
+
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The three estimators side by side: <UnitLink id="M4.6" />.
+- Sinusoidal positional encodings use the same $(\cos, \sin)$ pairs with fixed, geometrically spaced frequencies $\omega_j = 10000^{-2j/d}$ instead of random ones <Supplementary />; $p_ip_{i+k}^\top = \sum_j\cos(k\omega_j)$ is a shift-invariant kernel in the position (<UnitLink id="M11.4" />).
+- Random-feature approximations of the softmax kernel $\exp(qk^\top/\sqrt{d_k})$ give attention with cost linear in the length (for example the Performer; Choromanski et al., *ICLR*, 2021) <Supplementary />.
+- The original paper: Rahimi and Recht, "Random features for large-scale kernel machines", *NeurIPS*, 2007.
+
+</Layer>

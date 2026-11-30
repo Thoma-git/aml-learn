@@ -2,10 +2,32 @@
 id: "M4.6"
 title: "Summary: three estimators, one loss"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "4"
 contribution: "Cost comparison of the three estimators"
-summary: "Cost comparison of the three estimators"
+summary: "Linear, kernel and random-feature regression minimise the same loss; they differ in representation and cost."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+
+<Layer kind="L1">
+
+All three estimators minimise the same squared loss with a ridge penalty. They differ only in the representation of the input – and therefore in what they cost for $n$ training points:
+
+| Estimator | Representation | Cost |
+| --- | --- | --- |
+| Linear (least squares / ridge, <UnitLink id="M3.6" />) | $x \in \mathbb R^d$ | $O(nd^2 + d^3)$ |
+| Kernel (<UnitLink id="M4.4" />) | $\varphi(x) \in \mathbb R^\infty$ | $O(n^2d + n^3)$ |
+| Random features (<UnitLink id="M4.5" />) | $\psi(x) \in \mathbb R^{2Q}$ | $O(nQd + nQ^2 + Q^3)$ |
+
+The kernel buys infinitely many features at a cubic price; random features buy them back at a linear one.
+
+</Layer>
+
+<Layer kind="L4">
+
+- The same kernel algebra, read as Bayesian prediction with uncertainty, is the Gaussian process (<UnitLink id="M4.8" />, <UnitLink id="M4.9" />).
+
+</Layer>

@@ -2,10 +2,212 @@
 id: "M4.4"
 title: "The kernel trick"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M4.3", "M0.4"]
 stage:
   primary: "4"
-contribution: "Kernel trick: compute with infinitely many features"
-summary: "Never build φ; only inner products k(x, x') = ⟨φ(x), φ(x')⟩ are needed, and for this φ they equal the Gaussian kernel, computable in O(d)."
+contribution: "Compute with infinitely many features through an n × n Gram matrix"
+summary: "Never build φ; only inner products k(x, x′) = ⟨φ(x), φ(x′)⟩ are needed, and for this φ they equal the Gaussian kernel, computable in O(d)."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import KernelRidge from '~/components/widgets/m4/KernelRidge.svelte';
+
+<Symbols items={[
+  { tex: '\\Phi \\in \\mathbb R^{n\\times\\infty}', meaning: 'feature matrix, row i is φ(xᵢ)ᵀ', concept: 'data' },
+  { tex: 'K = \\Phi\\Phi^\\top', meaning: 'Gram matrix, Kᵢⱼ = k(xᵢ, xⱼ)' },
+  { tex: 'k_*', meaning: 'kernel values k(x*, xᵢ) of a new input' },
+  { tex: '\\alpha = (K + \\lambda I)^{-1}y', meaning: 'dual coefficients' },
+  { tex: '\\hat f(x_*)', meaning: 'prediction', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+Least squares on infinitely many features seems hopeless: the normal equations need the $\infty \times \infty$ matrix $\Phi^\top\Phi$. The trick is to rewrite everything so that only the $n \times n$ matrix $\Phi\Phi^\top$ appears – the matrix of inner products between training points. And for the features of <UnitLink id="M4.3" />, each inner product has a closed form, the **Gaussian kernel**, computable in $O(d)$.
+
+So we never build $\varphi$. The old strategy went data → features → least squares; the new one goes data → Gram matrix $K$ → least squares.
+
+<KernelRidge client:visible />
+
+**Primal or dual?** The primal route inverts an $m \times m$ matrix ($m$ features), the dual route an $n \times n$ one ($n$ data points). With $m \ll n$ the primal is cheaper; with infinitely many features (the Gaussian kernel) only the dual exists – the features are never formed.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Polynomial least squares on infinite features.** $\hat w_\infty = \arg\min_{w\in\mathbb R^\infty}\|\Phi w - y\|^2$ with $\Phi = (\varphi(x_1)^\top; \dots; \varphi(x_n)^\top) \in \mathbb R^{n\times\infty}$. Formally $\hat w_\infty = (\Phi^\top\Phi)^{-1}\Phi^\top y$, but $\Phi^\top\Phi \in \mathbb R^{\infty\times\infty}$ is out of reach.
+
+**Prediction through kernels.** With $\hat w_\infty = \Phi^\top(\Phi\Phi^\top)^{-1}y$ (derived below):
+
+$$
+\hat f(x_*) = \varphi(x_*)^\top\hat w_\infty = \underbrace{\varphi(x_*)^\top\Phi^\top}_{k_*^\top}\big(\underbrace{\Phi\Phi^\top}_{K}\big)^{-1}y,\quad K_{ij} = k(x_i,x_j),\ \ k_{*i} = k(x_*,x_i)
+$$
+
+**Kernel (polynomial) ridge regression.** Adding $\lambda\|w\|^2$ puts $+\lambda$ on every diagonal entry:
+
+$$
+\hat w_\infty = \arg\min_{w\in\mathbb R^\infty}\|\Phi w - y\|^2 + \lambda\|w\|^2 = \Phi^\top(\Phi\Phi^\top + \lambda I)^{-1}y,\qquad \hat f(x_*) = k_*^\top(K + \lambda I)^{-1}y
+$$
+
+**Dual coefficients.** $\hat w = \Phi^\top\alpha$ with $\alpha = (K + \lambda I_n)^{-1}y$, so $\hat f(x_*) = \sum_i \alpha_i\,k(x_*, x_i)$: the solution lies in the span of the training features. $K + \lambda I_n$ is always invertible (eigenvalues $\ge \lambda > 0$); $K^{-1}y$, the limit $\lambda \to 0$, need not exist (repeated inputs, or fewer features than data points) and interpolates the data.
+
+**Cost.** Building $K$ costs $O(n^2d)$, solving $(K + \lambda I)\beta = y$ costs $O(n^3)$, building $k_*$ costs $O(nd)$ and predicting $k_*^\top\beta$ costs $O(n)$: in total $O(n^2d + n^3)$. For $n = 10^6$ that is 8 TB of memory for $K$ and $10^{18}$ operations.
+
+</Layer>
+
+<Layer kind="recipe">
+
+1. Compute $K$ from the inputs $x_1, \dots, x_n$.
+2. Solve $(K + \lambda I)\alpha = y$ (for least squares, $\lambda = 0$ if $K$ is invertible).
+3. For a new $x_*$, compute $k_*$ from $x_*$ and the training inputs.
+4. Output $k_*^\top\alpha$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Rewriting with the $n \times n$ matrix.** Insert $(\Phi\Phi^\top)(\Phi\Phi^\top)^{-1} = I_n$:
+
+<Derivation>
+<Step>
+
+$$
+\hat w_\infty = (\Phi^\top\Phi)^{-1}\Phi^\top\underbrace{(\Phi\Phi^\top)(\Phi\Phi^\top)^{-1}}_{I_n}y
+$$
+
+</Step>
+<Step>
+
+Regroup $\Phi^\top\Phi\Phi^\top = (\Phi^\top\Phi)\Phi^\top$:
+
+$$
+\hat w_\infty = \underbrace{(\Phi^\top\Phi)^{-1}(\Phi^\top\Phi)}_{I}\Phi^\top(\Phi\Phi^\top)^{-1}y = \Phi^\top(\Phi\Phi^\top)^{-1}y
+$$
+
+</Step>
+<Step>Formally $\Phi^\top\Phi$ has no inverse, so the first two lines are shorthand. The last line is exact: it is the least-squares solution of smallest norm.</Step>
+</Derivation>
+
+**The sum over all monomials collapses to the Gaussian kernel.**
+
+<Derivation>
+<Step>
+
+Multiply the two feature vectors of <UnitLink id="M4.3" /> entry by entry:
+
+$$
+\langle\varphi(x),\varphi(x')\rangle = e^{-\frac{\|x\|^2+\|x'\|^2}{2}}\sum_{\alpha\in\mathbb N^d}\prod_{i\le d}\frac{(x_ix_i')^{\alpha_i}}{\alpha_i!}
+$$
+
+</Step>
+<Step>
+
+The sum over all multi-indices factorises into one exponential series per coordinate, $\sum_{a}(x_ix_i')^{a}/a! = e^{x_ix_i'}$:
+
+$$
+= e^{-\frac{\|x\|^2+\|x'\|^2}{2}}\prod_{i\le d}e^{x_ix_i'}
+$$
+
+</Step>
+<Step>
+
+Complete the square, $\|x\|^2 + \|x'\|^2 - 2x^\top x' = \|x - x'\|^2$:
+
+$$
+= e^{-\|x-x'\|^2/2} = k(x,x')
+$$
+
+The same point gives 1, distant points give almost 0.
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="kernel ridge regression needs only kernel values">
+<Fragment slot="statement">
+
+Training data $(x_i, y_i)$, $i \le n$, a feature map $\varphi : \mathcal X \to \mathbb R^m$, $\Phi \in \mathbb R^{n\times m}$ with rows $\varphi(x_i)^\top$, $k(x, z) = \varphi(x)^\top\varphi(z)$, and $\hat w = \arg\min_{w\in\mathbb R^m}\|y - \Phi w\|^2 + \lambda\|w\|^2$, $\lambda > 0$.
+
+1. Write the normal equation and solve for $\hat w$.
+2. Write $\hat w = \Phi^\top\alpha$ and express $\alpha$ through $K = \Phi\Phi^\top$.
+3. Write the prediction at a new point $x_*$ using only $k$ and $\alpha$. Can the feature vectors be infinite-dimensional?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Setting the gradient $2\Phi^\top(\Phi w - y) + 2\lambda w$ to zero gives the normal equation and its solution:
+
+$$
+(\Phi^\top\Phi + \lambda I_m)\,\hat w = \Phi^\top y,\qquad \hat w = (\Phi^\top\Phi+\lambda I_m)^{-1}\Phi^\top y
+$$
+
+</Step>
+<Step>
+
+The **push-through identity** $(\Phi^\top\Phi + \lambda I_m)\Phi^\top = \Phi^\top\Phi\Phi^\top + \lambda\Phi^\top = \Phi^\top(\Phi\Phi^\top + \lambda I_n)$ can be multiplied by $(\Phi^\top\Phi + \lambda I_m)^{-1}$ on the left and $(\Phi\Phi^\top + \lambda I_n)^{-1}$ on the right; both inverses exist because $\lambda > 0$ (all eigenvalues $\ge \lambda$):
+
+$$
+(\Phi^\top\Phi+\lambda I_m)^{-1}\Phi^\top = \Phi^\top(\Phi\Phi^\top+\lambda I_n)^{-1}\ \Rightarrow\ \hat w = \Phi^\top\alpha,\qquad \alpha = (K+\lambda I_n)^{-1}y
+$$
+
+</Step>
+<Step>A second route: the normal equation gives $\lambda\hat w = \Phi^\top(y - \Phi\hat w)$, so $\hat w = \Phi^\top\alpha$ with $\lambda\alpha = y - \Phi\hat w = y - K\alpha$, i.e. $(K + \lambda I_n)\alpha = y$.</Step>
+<Step>
+
+The prediction needs only kernel values:
+
+$$
+\hat f(x_*) = \varphi(x_*)^\top\hat w = \sum_{i\le n}\alpha_i\,\varphi(x_*)^\top\varphi(x_i) = \sum_{i\le n}\alpha_i\,k(x_*,x_i) = k_*^\top(K+\lambda I_n)^{-1}y
+$$
+
+with $k_* = (k(x_*, x_1), \dots, k(x_*, x_n))^\top$.
+
+</Step>
+<Step>$\alpha$ is computed once; each new point then costs $n$ kernel evaluations. The feature vector is never formed, so infinite-dimensional features such as those of the Gaussian kernel can be used. The primal form needs an $m \times m$ inverse: impossible for $m = \infty$, but cheaper than the dual when $m \ll n$.</Step>
+</Derivation>
+<Fragment slot="takeaway">ridge regression needs only kernel values, through $\alpha = (K + \lambda I)^{-1}y$.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why can the infinite-dimensional least-squares problem be solved at all?">
+
+The solution lies in the span of the training features, $\hat w = \Phi^\top\alpha$, so only the $n$ coefficients $\alpha$ are unknown – and computing them needs only the $n \times n$ Gram matrix of inner products, which the kernel delivers without ever forming a feature vector.
+
+</InsightCard>
+
+<InsightCard question="In kernel ridge regression with ŵ = Φᵀα and K = ΦΦᵀ, what is the coefficient vector α?">
+
+$\alpha = (K + \lambda I_n)^{-1}y$. The normal equation rearranges to $\hat w = \Phi^\top(y - \Phi\hat w)/\lambda = \Phi^\top\alpha$ with $\lambda\alpha = y - K\alpha$. The matrix is always invertible: $K \succeq 0$, so all eigenvalues of $K + \lambda I_n$ are at least $\lambda > 0$.
+
+<Fragment slot="trap">$K^{-1}y$ – the limit $\lambda \to 0$, which needs an invertible $K$ (it fails for repeated inputs or when there are fewer features than data points) and interpolates the training data.</Fragment>
+</InsightCard>
+
+<InsightCard question="With the Gaussian kernel (infinite-dimensional features) and n = 1000 training points, which form of kernel ridge regression can be computed?">
+
+The dual: solve the $1000 \times 1000$ system $(K + \lambda I)\alpha = y$, then predict with $\sum_i \alpha_i k(x_*, x_i)$ – $O(n^2)$ kernel evaluations for $K$, $O(n^3)$ operations for $\alpha$, $n$ evaluations per prediction. The primal $(\Phi^\top\Phi + \lambda I_m)^{-1}\Phi^\top y$ would invert an $m \times m$ matrix with $m = \infty$. When $m \ll n$, the primal is the cheaper one.
+
+<Fragment slot="trap">"neither: infinite-dimensional features cannot be used" – exactly what the kernel trick avoids; the features are never formed.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The cubic cost in $n$ is the price of infinitely many features; random features buy it back (<UnitLink id="M4.5" />, summary in <UnitLink id="M4.6" />).
+- Which functions are allowed as kernels: <UnitLink id="M4.7" />. Read as Bayesian prediction, $k_*^\top(K + \lambda I)^{-1}y$ is the mean of a Gaussian process with $\lambda = \sigma_n^2$ (<UnitLink id="M4.9" />).
+- Kernels return in support vector machines (<UnitLink id="M5.8" />) and in the maximum mean discrepancy (<UnitLink id="M7.7" />).
+- Self-attention also builds an $n \times n$ block of pairwise similarities (<UnitLink id="M11.2" />); its cost $n^2d$ per layer is quadratic in the length. Unlike $K^{-1}$ here, it is only normalised row by row, never inverted.
+
+</Layer>
