@@ -2,10 +2,131 @@
 id: "M2.5"
 title: "Properties of estimators: bias, consistency, equivariance"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.4"]
 stage:
   primary: "5"
 contribution: "Bias, consistency, equivariance of an estimator"
 summary: "Being unbiased is not enough; we also want consistency and small variance."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import EstimatorRace from '~/components/widgets/m2/EstimatorRace.svelte';
+
+<Symbols items={[
+  { tex: '\\hat\\theta_n', meaning: 'estimator from n observations (a random variable)', concept: 'est' },
+  { tex: '\\theta', meaning: 'true parameter', concept: 'truth' },
+  { tex: '\\operatorname{bias}(\\hat\\theta_n)', meaning: 'systematic error 𝔼[θ̂ₙ] − θ' },
+  { tex: 'g(\\theta)', meaning: 'a reparametrisation' },
+]} />
+
+<Layer kind="L1">
+
+Alan's sample mean has rivals. **Eve** proposes the median of the ten answers; **Melchor** proposes simply the first answer, $y_1$. Both rivals are unbiased – on average they hit $\theta_0$ – and both are cheap. So why prefer maximum likelihood?
+
+An estimator is a random variable: ask ten other neighbours and you get another value. Judging it means judging its whole **sampling distribution**. Imagine repeating Alan's survey 2000 times:
+
+<EstimatorRace client:visible />
+
+All three histograms are centred on the truth, but only the sample mean and the median **narrow** as $n$ grows. Melchor's $y_1$ stays $\mathcal N(\theta_0, 1)$ for every $n$: it is unbiased but not **consistent**. The MLE is consistent, asymptotically normal and asymptotically efficient – it narrows as fast as any estimator can (<UnitLink id="M2.7" />, <UnitLink id="M2.8" />).
+
+</Layer>
+
+<Layer kind="L2">
+
+- **Bias:** $\operatorname{bias}(\hat\theta_n) = \mathbb E[\hat\theta_n] - \theta$. Unbiasedness is not sacred: Stein showed that a biased estimator can beat every unbiased one in squared error (<UnitLink id="M2.9" />).
+- **Consistency:** $\hat\theta_n \to \theta$ in probability, i.e. for all $\epsilon > 0$, $P\{|\hat\theta_n - \theta| > \epsilon\} \to 0$ as $n \to \infty$.
+- **Equivariance:** if $\hat\theta_n$ is the MLE of $\theta$, then $g(\hat\theta_n)$ is the MLE of $g(\theta)$.
+
+Equivariance means the MLE does not care how we parametrise the model: the MLE of the standard deviation is the square root of the MLE of the variance.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Proof of equivariance.** Let $\tau = g(\theta)$ and $h = g^{-1}$, so that $\hat\theta_n = h(\hat\tau_n)$.
+
+<Derivation>
+<Step>Write the likelihood in the new parameter: for any $\tau$, $L(\tau) = \prod_i f(x_i \mid h(\tau)) = \prod_i f(x_i \mid \theta) = L(\theta)$ with $\theta = h(\tau)$.</Step>
+<Step>
+
+$\hat\theta_n$ maximises the likelihood in $\theta$, so
+
+$$
+L(\tau) = L(\theta) \le L_n(\hat\theta) = L_n(\hat\tau) .
+$$
+
+</Step>
+<Step>No $\tau$ does better than $\hat\tau_n = g(\hat\theta_n)$: it is the MLE of $\tau = g(\theta)$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="first observation against sample mean; the biased variance estimator">
+<Fragment slot="statement">
+
+Let $x_1, \dots, x_n$ be i.i.d. $\mathcal N(\mu, \sigma^2)$ with $\mu$ unknown. Compare $\hat\mu_1 = x_1$ and $\hat\mu_n = \frac1n\sum_i x_i$, using $\text{MSE} = \text{bias}^2 + \text{variance}$, $\mathbb E[(\hat\mu - \mu)^2] = (\mathbb E[\hat\mu] - \mu)^2 + \mathbb E[(\hat\mu - \mathbb E[\hat\mu])^2]$.
+
+1. Compute both biases.
+2. Compute both variances; which has the lower MSE?
+3. Prove that $\hat\mu_n$ is consistent (hint: Chebyshev). Is $\hat\mu_1$?
+4. If $\sigma^2$ is also unknown, explain intuitively why $\hat\sigma_n^2 = \frac1n\sum_i(x_i - \hat\mu_n)^2$ is biased, and compute the bias.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>$\mathbb E[\hat\mu_1] - \mu = \mathbb E[x_1] - \mu = 0$ and $\mathbb E[\hat\mu_n] - \mu = \frac1n\sum_i\mathbb E[x_i] - \mu = 0$: both are unbiased.</Step>
+<Step>For independent variables $\operatorname{Var}(X + Y) = \operatorname{Var}X + \operatorname{Var}Y$ and $\operatorname{Var}(aX) = a^2\operatorname{Var}X$, so $\operatorname{Var}(\hat\mu_1) = \sigma^2$ and $\operatorname{Var}(\hat\mu_n) = \frac{1}{n^2}\sum_i\operatorname{Var}(x_i) = \sigma^2/n$. Both are unbiased, so MSE = variance, and $\hat\mu_n$ has the lower MSE for $n \ge 2$: it improves with every sample, while $\hat\mu_1$ ignores all samples but the first.</Step>
+<Step>
+
+Consistency means $P(|\hat\mu_n - \mu| > \epsilon) \to 0$ for every $\epsilon > 0$. Chebyshev's inequality $P(|Z - \mathbb E Z| \ge \epsilon) \le \operatorname{Var}(Z)/\epsilon^2$ with $Z = \hat\mu_n$ gives
+
+$$
+P\big(|\hat\mu_n-\mu|\ge\epsilon\big) \le \frac{\operatorname{Var}(\hat\mu_n)}{\epsilon^2} = \frac{\sigma^2}{n\epsilon^2}\xrightarrow{\ n\to\infty\ }0
+$$
+
+so $\hat\mu_n$ is consistent.
+
+</Step>
+<Step>$\hat\mu_1 = x_1$ is not: it has the distribution $\mathcal N(\mu, \sigma^2)$ whatever $n$ is, so $P(|\hat\mu_1 - \mu| > \epsilon) = 2(1 - \Phi(\epsilon/\sigma)) > 0$ ($\Phi$ the standard normal CDF) does not depend on $n$ and does not tend to zero. Unbiasedness alone does not make an estimator consistent.</Step>
+<Step>Intuition for part 4: $\hat\mu_n$ is computed from the same samples, and it is the value $c$ that minimises $\sum_i(x_i - c)^2$. So the squared deviations from $\hat\mu_n$ are never larger in total than those from the true mean $\mu$ – $\hat\sigma_n^2$ systematically underestimates $\sigma^2$.</Step>
+<Step>
+
+Computation: write $x_i - \mu = (x_i - \hat\mu_n) + (\hat\mu_n - \mu)$ and use $\sum_i(x_i - \hat\mu_n) = 0$ to drop the cross term; take expectations with $\mathbb E[(x_i - \mu)^2] = \sigma^2$ and $\mathbb E[(\hat\mu_n - \mu)^2] = \sigma^2/n$:
+
+$$
+\sum_{i\le n}(x_i-\mu)^2 = \sum_{i\le n}(x_i-\hat\mu_n)^2 + n(\hat\mu_n-\mu)^2\ \Rightarrow\ n\sigma^2 = \mathbb E\Big[\sum_{i\le n}(x_i-\hat\mu_n)^2\Big] + \sigma^2\ \Rightarrow\ \mathbb E[\hat\sigma_n^2] = \frac{n-1}{n}\,\sigma^2
+$$
+
+</Step>
+<Step>The bias $\mathbb E[\hat\sigma_n^2] - \sigma^2 = -\sigma^2/n$ vanishes as $n \to \infty$, and dividing by $n - 1$ instead of $n$ gives the unbiased $s^2 = \frac{1}{n-1}\sum_i(x_i - \bar x)^2$. $\hat\sigma_n^2$ is the maximum likelihood estimator of $\sigma^2$ (<UnitLink id="M2.4" />): MLEs need not be unbiased; what is guaranteed for them is consistency, asymptotic normality and asymptotic efficiency (<UnitLink id="M2.8" />). The "variance" mode of the estimator race shows both estimators.</Step>
+</Derivation>
+<Fragment slot="takeaway">unbiasedness, small variance and consistency are three different properties; the MLE of the variance is biased yet consistent.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Melchor's estimator y₁ – is it unbiased? Is it consistent?">
+
+Unbiased: yes, $\mathbb E[y_1] = \theta_0$. Consistent: no – its distribution is $\mathcal N(\theta_0, 1)$ for every $n$, so the probability of missing by more than $\epsilon$ never shrinks.
+
+<Fragment slot="trap">"unbiased, so it converges to the truth" – unbiasedness is about the average over repetitions, consistency about the spread shrinking with $n$; $y_1$ has the first and not the second.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- MSE = bias² + variance is the same split as the bias–variance decomposition of the prediction error (<UnitLink id="M3.4" />).
+- How small can the variance of an unbiased estimator get? The Rao–Cramér bound (<UnitLink id="M2.7" />), which the sample mean attains and the median does not.
+- Accepting a little bias for much less variance: James–Stein (<UnitLink id="M2.9" />), ridge and LASSO (<UnitLink id="M3.6" />, <UnitLink id="M3.7" />).
+
+</Layer>

@@ -2,7 +2,7 @@
 id: "M2.10"
 title: "Logistic regression: maximum likelihood without a closed form"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M2.4", "M2.3", "M0.5"]
 stage:
   primary: "3"
@@ -10,3 +10,133 @@ stage:
 contribution: "Recap: cross-entropy objective with no closed-form minimiser (logistic regression)"
 summary: "Model P(y = 1 | x) = σ(wᵀx); the negative log-likelihood (cross-entropy) is convex but has no closed-form minimiser, and on linearly separable data it has no minimiser at all."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import LogisticFit from '~/components/widgets/m2/LogisticFit.svelte';
+import GaussianBoundary from '~/components/widgets/m2/GaussianBoundary.svelte';
+
+<Symbols items={[
+  { tex: '\\sigma(t) = \\frac{1}{1+e^{-t}}', meaning: 'sigmoid' },
+  { tex: '\\mu_i = \\sigma(w^\\top x_i)', meaning: 'predicted probability of label 1', concept: 'est' },
+  { tex: 'L(w)', meaning: 'negative log-likelihood (cross-entropy)', concept: 'lik' },
+  { tex: 'R = \\operatorname{diag}(\\mu_i(1-\\mu_i))', meaning: 'weights of the Hessian' },
+  { tex: '\\lambda', meaning: 'L2 penalty = Gaussian prior precision', concept: 'prior' },
+]} />
+
+<Layer kind="L1">
+
+Each label $y \in \{0, 1\}$ is a coin flip whose bias depends on $x$ through the sigmoid: $P(y = 1 \mid x) = \sigma(w^\top x)$. The loss charges $-\log$ of the probability the model gave to the observed label – close to zero when the model is confident and right, large when it is confident and wrong.
+
+The gradient has the same form as for least squares – prediction minus label, weighted by the features – but $w$ sits *inside* $\sigma$, so no single matrix inverse solves the stationarity equation. We iterate instead: gradient descent, or Newton's method, which here is **iteratively reweighted least squares**. Convexity guarantees there are no bad local minima.
+
+<LogisticFit client:visible />
+
+If a hyperplane separates the classes perfectly, scaling $w$ up always lowers the loss: the weights run off to infinity and the predicted probabilities become 0 or 1 – overconfident. An L2 penalty, i.e. a Gaussian prior and the MAP estimate, restores a unique, finite solution.
+
+Seen generatively, Gaussian classes with a shared covariance give exactly this model, with a linear boundary.
+
+</Layer>
+
+<Layer kind="L2">
+
+$$
+P(y=1\mid x) = \sigma(w^\top x),\quad \sigma(t) = \frac{1}{1+e^{-t}},\quad \sigma'(t) = \sigma(t)\big(1-\sigma(t)\big),\quad 1-\sigma(t) = \sigma(-t)
+$$
+
+$$
+\htmlClass{c-lik}{L(w)} = -\sum_{i\le n}\Big[y_i\log\mu_i + (1-y_i)\log(1-\mu_i)\Big],\ \ \mu_i = \sigma(w^\top x_i),\qquad \nabla L = X^\top(\mu-y),\quad \nabla^2L = X^\top RX,\ \ R = \operatorname{diag}\big(\mu_i(1-\mu_i)\big)
+$$
+
+$$
+L_\lambda(w) = L(w) + \tfrac\lambda2\|w\|^2:\quad \nabla^2L_\lambda \succeq \lambda I\ \Rightarrow\ \text{unique minimiser};\quad \text{prior } w\sim\mathcal N(0,\lambda^{-1}I)
+$$
+
+**Generative view (LDA / QDA).** With class prior $\pi$ and $x \mid y = k \sim \mathcal N(\mu_k, \Sigma)$, Bayes' rule gives $P(y = 1 \mid x) = \sigma(w^\top x + b)$ with $w = \Sigma^{-1}(\mu_1 - \mu_0)$ and $b = -\tfrac12\mu_1^\top\Sigma^{-1}\mu_1 + \tfrac12\mu_0^\top\Sigma^{-1}\mu_0 + \log(\pi/(1 - \pi))$: a linear boundary. With $\Sigma_0 \ne \Sigma_1$ the quadratic terms survive and the boundary is a quadric.
+
+<GaussianBoundary client:visible />
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="logistic regression from start to finish">
+<Fragment slot="statement">
+
+Data $(x_i, y_i)$, $x_i \in \mathbb R^d$ (a constant feature 1 is appended for the bias), $y_i \in \{0, 1\}$; model $P(y = 1 \mid x) = \sigma(w^\top x)$, $\sigma(t) = 1/(1 + e^{-t})$; $X$ has rows $x_i^\top$, $\mu_i = \sigma(w^\top x_i)$, $\mu = (\mu_1, \dots, \mu_n)^\top$.
+
+1. Show $\sigma'(t) = \sigma(t)(1 - \sigma(t))$ and $1 - \sigma(t) = \sigma(-t)$.
+2. (a) Show that the negative log-likelihood is $L(w) = -\sum_i[y_i\log\sigma(w^\top x_i) + (1 - y_i)\log(1 - \sigma(w^\top x_i))]$. (b) Show $\nabla L(w) = X^\top(\mu - y)$ and $\nabla^2 L(w) = X^\top RX$ with $R = \operatorname{diag}(\mu_1(1 - \mu_1), \dots, \mu_n(1 - \mu_n))$. (c) Show that $L$ is convex; why does $\nabla L(w) = 0$ have no closed-form solution, unlike least squares?
+3. Assume linearly separable data: some $\bar w$ has $\bar w^\top x_i > 0$ for all $y_i = 1$ and $\bar w^\top x_i < 0$ for all $y_i = 0$. (a) Show $L(w) > 0$ for all $w$ and $L(t\bar w) \to 0$ as $t \to \infty$; conclude that $L$ has no minimiser and say what this means for gradient descent. (b) What do the fitted probabilities $\sigma(t\bar w^\top x_i)$ converge to? (c) For $L_\lambda(w) = L(w) + (\lambda/2)\|w\|^2$, $\lambda > 0$, show $\nabla^2 L_\lambda \succeq \lambda I$ and that $L_\lambda$ has a unique minimiser; which prior does the penalty correspond to?
+4. (⋆) Let $P(y = 1) = \pi$ and $x \mid y = k \sim \mathcal N(\mu_k, \Sigma)$, $\Sigma \succ 0$ shared. Show $P(y = 1 \mid x) = \sigma(w^\top x + b)$ with $w = \Sigma^{-1}(\mu_1 - \mu_0)$, determine $b$, and describe what changes for $\Sigma_0 \ne \Sigma_1$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+**The sigmoid.**
+
+$$
+\sigma'(t) = \frac{e^{-t}}{(1 + e^{-t})^2} = \frac{1}{1 + e^{-t}}\cdot\frac{e^{-t}}{1 + e^{-t}} = \sigma(t)\big(1 - \sigma(t)\big),\qquad 1 - \sigma(t) = \frac{e^{-t}}{1 + e^{-t}} = \frac{1}{e^t + 1} = \sigma(-t).
+$$
+
+The first identity means every derivative below contains only predicted probabilities; the second says $P(y = 0 \mid x) = \sigma(-w^\top x)$: the two classes are treated symmetrically.
+
+</Step>
+<Step>**The likelihood.** Given $x_i$, $y_i$ is Bernoulli with parameter $\mu_i$: $P(y_i \mid x_i) = \mu_i^{y_i}(1 - \mu_i)^{1-y_i}$ – the coin of <UnitLink id="M2.4" /> with a success probability that depends on $x_i$. Independence gives the product $\prod_i \mu_i^{y_i}(1 - \mu_i)^{1-y_i}$; the negative logarithm turns it into the sum $L$ and the maximisation into a minimisation. Each term is $-\log$ of the probability assigned to the observed label: near 0 when that probability is near 1, large when the model is confident and wrong. $L$ is the cross-entropy loss.</Step>
+<Step>
+
+**Gradient and Hessian.** With $t_i = w^\top x_i$, $\frac{d}{dt}\log\sigma(t) = 1 - \sigma(t)$ and $\frac{d}{dt}\log\sigma(-t) = -\sigma(t)$, so the $i$-th term $\ell_i = -y_i\log\sigma(t_i) - (1 - y_i)\log\sigma(-t_i)$ has $d\ell_i/dt_i = -y_i(1 - \sigma(t_i)) + (1 - y_i)\sigma(t_i) = \mu_i - y_i$. With $\nabla_w t_i = x_i$ and $\nabla_w \mu_i = \sigma'(t_i)x_i = \mu_i(1 - \mu_i)x_i$:
+
+$$
+\nabla L(w) = \sum_{i\le n}(\mu_i-y_i)\,x_i = X^\top(\mu-y),\qquad \nabla^2L(w) = \sum_{i\le n}\mu_i(1-\mu_i)\,x_ix_i^\top = X^\top RX
+$$
+
+The gradient has the form of the least-squares gradient $2X^\top(X\beta - y)$: prediction minus label, weighted by the features.
+
+</Step>
+<Step>**Convex, but no closed form.** Since $0 < \sigma(t) < 1$, the diagonal entries $\mu_i(1 - \mu_i)$ of $R$ are positive, $R^{1/2} = \operatorname{diag}(\sqrt{\mu_i(1 - \mu_i)})$ is real, and $X^\top RX = (R^{1/2}X)^\top(R^{1/2}X) \succeq 0$. A twice continuously differentiable function with positive semi-definite Hessian is convex, so every stationary point is a global minimum. But the stationarity condition $X^\top(\sigma(Xw) - y) = 0$ ($\sigma$ componentwise) has $w$ inside the non-linear $\sigma$: it cannot be written as "matrix times $w$ equals vector" and has no closed-form solution. Minimise numerically – gradient descent, or Newton's method, whose steps are weighted least-squares problems with weights $R$ that change from step to step (iteratively reweighted least squares). Convexity means these methods cannot get stuck in a non-global local minimum.</Step>
+<Step>**Separable data, part (a).** Every term has the form $-\log\sigma(s)$ with $0 < \sigma(s) < 1$, so it is strictly positive and $L(w) > 0$. Along the ray $t\bar w$, $t > 0$: if $y_i = 1$ the term $-\log\sigma(t\bar w^\top x_i) \to 0$ because $\bar w^\top x_i > 0$; if $y_i = 0$ the term $-\log\sigma(-t\bar w^\top x_i) \to 0$ because $-\bar w^\top x_i > 0$. Hence $\inf_w L(w) = 0$, a greatest lower bound that is not attained: $L$ has no minimiser and the MLE does not exist. Scaling $w$ up always lowers the loss, so gradient descent does not converge: $L(w_t) \to 0$ while $\|w_t\| \to \infty$.</Step>
+<Step>**Part (b).** $\sigma(t\bar w^\top x_i) \to 1$ for $y_i = 1$ and $\to 0$ for $y_i = 0$: the fitted probabilities converge to the labels. The model becomes arbitrarily confident on the training data, and its probabilities are no longer meaningful as uncertainty.</Step>
+<Step>**Part (c).** $\nabla^2 L_\lambda(w) = X^\top RX + \lambda I \succeq \lambda I \succ 0$, so $L_\lambda$ is strictly convex. Moreover $L_\lambda(w) \ge (\lambda/2)\|w\|^2 \to \infty$ as $\|w\| \to \infty$, so the minimum can only lie in the set of $w$ with $L_\lambda(w) \le L_\lambda(0)$, which is closed and bounded; a continuous function attains its minimum there, and strict convexity makes it unique. The penalty makes large weights expensive, so the run-off of part (a) no longer pays. Since $-\log p(w) = (\lambda/2)\|w\|^2 + \text{const}$ is the Gaussian prior $w \sim \mathcal N(0, \lambda^{-1}I)$, the regularised estimator is the MAP estimator (<UnitLink id="M3.5" />).</Step>
+<Step>
+
+**Gaussian class-conditionals (⋆).** Instead of modelling $P(y \mid x)$ directly, describe each class by $p(x \mid y)$ and combine with Bayes' rule:
+
+$$
+P(y=1\mid x) = \frac{\pi\,p(x\mid y=1)}{\pi\,p(x\mid y=1)+(1-\pi)\,p(x\mid y=0)} = \frac{1}{1+e^{-a(x)}} = \sigma\big(a(x)\big),\qquad a(x) = \log\frac{\pi\,p(x\mid y=1)}{(1-\pi)\,p(x\mid y=0)}
+$$
+
+</Step>
+<Step>
+
+With a shared $\Sigma$ the normalisation constants cancel, and so does the quadratic term $x^\top\Sigma^{-1}x$ (cross terms combined using the symmetry of $\Sigma^{-1}$):
+
+$$
+a(x) = -\tfrac12(x-\mu_1)^\top\Sigma^{-1}(x-\mu_1) + \tfrac12(x-\mu_0)^\top\Sigma^{-1}(x-\mu_0) + \log\tfrac{\pi}{1-\pi} = \big(\Sigma^{-1}(\mu_1-\mu_0)\big)^\top x\ \underbrace{-\ \tfrac12\mu_1^\top\Sigma^{-1}\mu_1 + \tfrac12\mu_0^\top\Sigma^{-1}\mu_0 + \log\tfrac{\pi}{1-\pi}}_{=\,b}
+$$
+
+So $P(y = 1 \mid x) = \sigma(w^\top x + b)$ with $w = \Sigma^{-1}(\mu_1 - \mu_0)$, and the decision boundary $a(x) = 0$ is a hyperplane: for Gaussian classes with a common covariance the logistic model is exact, and the class proportions only enter through $b$.
+
+</Step>
+<Step>For $\Sigma_0 \ne \Sigma_1$ the quadratic terms no longer cancel: $a(x) = -\tfrac12 x^\top(\Sigma_1^{-1} - \Sigma_0^{-1})x + (\Sigma_1^{-1}\mu_1 - \Sigma_0^{-1}\mu_0)^\top x + \text{const}$, with the constant containing $\tfrac12\log(\det\Sigma_0/\det\Sigma_1)$. The posterior is then the sigmoid of a quadratic function and the boundary is a quadric (an ellipse or a hyperbola in 2-D, for example): linear versus quadratic discriminant analysis.</Step>
+</Derivation>
+<Fragment slot="takeaway">logistic regression is Bernoulli maximum likelihood with an $x$-dependent bias – convex, but solved iteratively, and without regularisation it has no solution on separable data.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The Bernoulli MLE of <UnitLink id="M2.4" /> with an $x$-dependent bias. Penalty = negative log-prior (<UnitLink id="M3.5" />).
+- Separable data have infinitely many separators and no MLE; the maximum-margin SVM picks one (<UnitLink id="M5.1" />, <UnitLink id="M5.5" />).
+- Discriminative versus generative modelling: <UnitLink id="M1.13" />. A thread "where maximum likelihood breaks" runs through <UnitLink id="M2.9" />, this unit and <UnitLink id="M2.11" />.
+- A network with linear hidden layers, a sigmoid output and cross-entropy is logistic regression – a worked example in <UnitLink id="M10.1" />; the per-example output error signal $z - y$ of <UnitLink id="M10.2" /> is the summand of $\nabla L = X^\top(\mu - y)$.
+- Boosting minimises the exponential loss $e^{-yF(x)}$ instead; the logistic loss is its noise-robust alternative (<UnitLink id="M3.11" />).
+- The softmax of two scores is the sigmoid: $e^{a_1}/(e^{a_1} + e^{a_2}) = \sigma(a_1 - a_2)$ (<UnitLink id="M11.1" />).
+- An attention model with the readout $\hat y = \sigma(o\,w^\top)$ is a logistic regression on the attention output; its analysis uses the slope bound $\sigma'(t) = \sigma(t)(1 - \sigma(t)) \le \tfrac14$, i.e. $|\sigma(z) - \tfrac12| \le |z|/4$ (<UnitLink id="M11.7" />).
+
+</Layer>

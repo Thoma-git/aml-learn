@@ -2,7 +2,7 @@
 id: "M2.4"
 title: "Frequentism and the maximum likelihood method"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.1"]
 stage:
   primary: "3"
@@ -10,3 +10,158 @@ stage:
 contribution: "Likelihood as objective, solved by differentiation"
 summary: "Choose the parameter under which the observed data are most probable."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import LogLikelihood from '~/components/widgets/m2/LogLikelihood.svelte';
+
+<Symbols items={[
+  { tex: 'P(y_i \\mid \\theta)', meaning: 'likelihood of one observation', concept: 'lik' },
+  { tex: '\\log P(y_1, \\dots, y_n \\mid \\theta)', meaning: 'log-likelihood ℓ(θ)', concept: 'lik' },
+  { tex: '\\hat\\theta_{ML}', meaning: 'maximum likelihood estimate', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+The frequentist answer to "which parameter?" is: the one under which the data we actually observed are **most probable**. The parameter is a fixed unknown, no prior is allowed, and the likelihood – read as a function of the parameter – is the objective.
+
+R. A. Fisher (1890–1962) founded frequentist statistics together with Neyman and Pearson: maximum likelihood, Fisher information (the information content of densities), sampling theory and hypothesis testing.
+
+<LogLikelihood client:visible />
+
+For Alan the answer is the obvious one: the maximum likelihood estimate of the mean is the sample mean. For Bob, maximum likelihood under Gaussian noise turns out to be least squares – the squared error is not an arbitrary choice but a noise assumption.
+
+</Layer>
+
+<Layer kind="L2">
+
+The maximum likelihood estimator maximises the log-likelihood; for independent observations it becomes a sum:
+
+$$
+\htmlClass{c-est}{\hat\theta_{ML}}(y_1,\dots,y_n) \in \arg\max_\theta \htmlClass{c-lik}{\log P(y_1,\dots,y_n \mid \theta)} = \arg\max_\theta \sum_{i\le n}\log \htmlClass{c-lik}{P(y_i\mid\theta)}
+$$
+
+The logarithm is increasing, so it does not move the maximiser; it turns the product of densities into a sum, which is easier to differentiate.
+
+</Layer>
+
+<Layer kind="recipe">
+
+1. Define a parametric model $P(y \mid \theta)$.
+2. Write the likelihood as a function of the parameters – for i.i.d. data, $\sum_i \log P(y_i \mid \theta)$.
+3. Maximise it: set the derivative to zero and check that it is a maximum (or iterate, when there is no closed form – <UnitLink id="M2.10" />, <UnitLink id="M2.11" />).
+
+</Layer>
+
+<Layer kind="L3">
+
+**Gaussian mean, known variance.** Alan's model $y_i \sim \mathcal N(\mu, \sigma^2)$:
+
+<Derivation>
+<Step>
+
+The log-likelihood is a sum of squared deviations:
+
+$$
+\log \prod_{i\le n}\mathcal N(y_i \mid \mu, \sigma^2) = -\frac{1}{2\sigma^2}\sum_{i\le n}(y_i - \mu)^2 + \text{const}.
+$$
+
+</Step>
+<Step>
+
+Set its derivative to zero:
+
+$$
+\frac{\partial}{\partial\mu} = \frac{1}{\sigma^2}\sum_{i\le n}(y_i - \mu) = 0 \ \Rightarrow\ \hat\mu = \frac1n\sum_{i\le n} y_i .
+$$
+
+</Step>
+<Step>For Alan, $\hat\theta_{ML}$ is the sample mean $\bar Y$.</Step>
+</Derivation>
+
+**Bob, Gaussian noise.** With $P(y \mid x, w) = \mathcal N(y \mid w^\top x, \sigma^2)$:
+
+<Derivation>
+<Step>
+
+The log-likelihood is, up to constants, minus the squared error:
+
+$$
+\log \prod_{i\le n} \mathcal N(y_i \mid w^\top x_i, \sigma^2) = -\text{const}\cdot\sum_{i\le n}(y_i - w^\top x_i)^2 + \text{const}.
+$$
+
+</Step>
+<Step>
+
+Maximising it is minimising the squared error:
+
+$$
+\hat w_{ML} = \arg\min_w \sum_{i\le n}(y_i - w^\top x_i)^2 .
+$$
+
+Maximum likelihood under Gaussian noise **is** least squares.
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="maximum likelihood for a coin and for a Gaussian">
+<Fragment slot="statement">
+
+1. Let $x_1, \dots, x_n \in \{0, 1\}$ be i.i.d. $\text{Bern}(p)$ and $k = \sum_i x_i$. Write the log-likelihood $\ell(p)$, derive $\hat p$ and check that it is a maximum. What is $\hat p$ for $k = n$, and what does that show about maximum likelihood for small $n$?
+2. Let $x_1, \dots, x_n$ be i.i.d. $\mathcal N(\mu, \sigma^2)$ with both parameters unknown. Derive $\hat\mu$ and $\hat\sigma^2$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+$p^{x_i}(1 - p)^{1-x_i}$ is $p$ for $x_i = 1$ and $1 - p$ for $x_i = 0$, so by independence $P(x_1, \dots, x_n \mid p) = p^k(1 - p)^{n-k}$. The logarithm is increasing, so maximise
+
+$$
+\ell(p) = k\log p + (n-k)\log(1-p),\qquad \ell'(p) = \frac kp - \frac{n-k}{1-p} = 0\ \Rightarrow\ \hat p = \frac kn,\qquad \ell''(p) = -\frac{k}{p^2} - \frac{n-k}{(1-p)^2} < 0\ \ (0<k<n)
+$$
+
+$\ell$ is strictly concave on $(0, 1)$, so $\hat p$ is the unique maximum.
+
+</Step>
+<Step>For $k = n$ the maximum sits on the boundary, $\hat p = 1$: after only $n$ tosses the model declares the outcome 0 impossible. For $n = 3$, three ones are not unusual even for a fair coin (probability $1/8$ <Supplementary />), so maximum likelihood, which reproduces the observed frequencies exactly, **overfits small samples**. Try $k = n$ in the Bernoulli mode of the figure above.</Step>
+<Step>
+
+For the Gaussian,
+
+$$
+\ell(\mu,\sigma^2) = -\frac n2\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_{i\le n}(x_i-\mu)^2,\qquad \frac{\partial\ell}{\partial\mu} = \frac{1}{\sigma^2}\sum_{i\le n}(x_i-\mu) = 0\ \Rightarrow\ \hat\mu = \bar x
+$$
+
+</Step>
+<Step>
+
+$\hat\mu$ does not depend on $\sigma^2$, so insert it and differentiate in $s = \sigma^2$:
+
+$$
+\frac{\partial\ell}{\partial s} = -\frac{n}{2s} + \frac{1}{2s^2}\sum_{i\le n}(x_i - \hat\mu)^2 = 0 \ \Rightarrow\ \hat\sigma^2 = \frac1n\sum_{i\le n}(x_i - \bar x)^2 .
+$$
+
+</Step>
+<Step>Both are maxima: $\ell$ is concave in $\mu$, and as a function of $s > 0$ it tends to $-\infty$ at both ends with a single stationary point. Whether these estimators are unbiased is the subject of <UnitLink id="M2.5" />: $\hat\mu$ is, $\hat\sigma^2$ is not.</Step>
+</Derivation>
+<Fragment slot="takeaway">the recipe likelihood → log → derivative = 0 gives closed forms for the Bernoulli and the Gaussian, but it can land on the boundary ($\hat p = 1$ at $k = n$) when data are few.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+- How good is $\hat\theta_{ML}$? Bias, consistency and equivariance in <UnitLink id="M2.5" />; its variance against the best possible in <UnitLink id="M2.7" />; its large-sample distribution in <UnitLink id="M2.8" />.
+- Least squares as Gaussian maximum likelihood, with the matrix form: <UnitLink id="M3.2" />. Adding a prior turns the MLE into the MAP estimate (<UnitLink id="M2.3" />, <UnitLink id="M3.5" />).
+- When the recipe has no closed form: logistic regression (<UnitLink id="M2.10" />). When the maximum does not even exist: Gaussian mixtures (<UnitLink id="M2.11" />).
+- Output units of neural networks are chosen by the same principle (<UnitLink id="M10.2" />).
+
+</Layer>

@@ -2,10 +2,156 @@
 id: "M2.7"
 title: "Rao–Cramér bound"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.6"]
 stage:
   primary: "5"
 contribution: "Best achievable variance (Rao–Cramér)"
 summary: "No unbiased estimator can have variance below 1 / Fisher information."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import VarianceBound from '~/components/widgets/m2/VarianceBound.svelte';
+
+<Symbols items={[
+  { tex: '\\hat\\theta', meaning: 'an estimator', concept: 'est' },
+  { tex: 'I_n(\\theta_0)', meaning: 'Fisher information of n observations' },
+  { tex: '1/I_n', meaning: 'the Rao–Cramér bound', concept: 'constraint' },
+  { tex: 'b(\\theta)', meaning: 'bias 𝔼[θ̂] − θ' },
+  { tex: '\\Lambda', meaning: 'score', concept: 'lik' },
+]} />
+
+<Layer kind="L1">
+
+The Fisher information measures how much the data tell us about $\theta$. The Rao–Cramér bound turns that into a hard limit: **no unbiased estimator can have a variance below $1/I_n$**. More information means a lower floor; nothing we compute from the data can beat it.
+
+An unbiased estimator that sits on the floor is called **efficient**. For Alan the sample mean is efficient; the median is not; and maximum likelihood is efficient in general, at least for large $n$.
+
+<VarianceBound client:visible />
+
+The proof is short and its heart is one inequality – Cauchy–Schwarz: the score and the estimator are correlated, and a correlation cannot exceed the product of the two standard deviations.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Unbiased case.**
+
+$$
+\mathbb E\big[(\htmlClass{c-est}{\hat\theta} - \theta_0)^2\big] \ \ge\ \htmlClass{c-constraint}{\frac{1}{I_n(\theta_0)}}\quad \text{for every unbiased } \hat\theta
+$$
+
+**General (biased) case.** With bias $b(\theta) = \mathbb E[\hat\theta] - \theta$,
+
+$$
+\mathbb E\big[(\hat\theta - \theta)^2\big] \ \ge\ \frac{\big(1 + \partial_\theta b(\theta)\big)^2}{I^{(n)}(\theta)} + b(\theta)^2
+$$
+
+For unbiased estimators, $b = 0$ recovers $\mathbb V[\hat\theta] \ge 1/I$. For biased estimators there is a bias–variance trade-off: a bias that decreases with $\theta$ ($\partial_\theta b < 0$) lowers the first term, so unbiased estimators need not be the best ones.
+
+**Efficiency.** An unbiased estimator is efficient if it attains the bound. The MLE is **asymptotically efficient**:
+
+$$
+\lim_{n\to\infty}\mathbb E\big[(\hat\theta_{ML}-\theta_0)^2\big] = \frac{1}{I_n(\theta_0)},\qquad \lim_{n\to\infty}\Big(\mathbb V[\hat\theta_{ML}(x_1,\dots,x_n)]\,I(\theta)\Big)^{-1} = 1
+$$
+
+</Layer>
+
+<Layer kind="L3">
+
+**Proof**, one step at a time. Write $p = p(x; \theta)$ for the density of the whole sample.
+
+<Derivation>
+<Step>The expected score is zero: $\mathbb E[\Lambda] = 0$ (<UnitLink id="M2.6" />).</Step>
+<Step>
+
+Expected score times estimator: since $\Lambda\,p = \partial_\theta p$,
+
+$$
+\mathbb E[\Lambda\,\hat\theta] = \int \hat\theta\,\partial_\theta p\,dx = \partial_\theta \int \hat\theta\,p\,dx = \partial_\theta\,\mathbb E[\hat\theta] = \partial_\theta(\theta + b) = 1 + b'(\theta).
+$$
+
+</Step>
+<Step>
+
+The cross-correlation of score and estimator: because $\mathbb E[\Lambda] = 0$, subtracting the means changes nothing,
+
+$$
+\mathbb E\big[(\Lambda - \mathbb E\Lambda)(\hat\theta - \mathbb E\hat\theta)\big] = \mathbb E[\Lambda\,\hat\theta] = 1 + b' \qquad (\text{unbiased: } = 1).
+$$
+
+</Step>
+<Step>
+
+Cauchy–Schwarz bounds a covariance by the product of the variances:
+
+$$
+\Big(\mathbb E\big[(\Lambda - \mathbb E\Lambda)(\hat\theta - \mathbb E\hat\theta)\big]\Big)^2 \le \mathbb E\big[(\Lambda - \mathbb E\Lambda)^2\big]\,\mathbb E\big[(\hat\theta - \mathbb E\hat\theta)^2\big] = \mathbb E[\Lambda^2]\,\mathbb V[\hat\theta].
+$$
+
+</Step>
+<Step>
+
+$\mathbb E[\Lambda^2] = I$, so
+
+$$
+\mathbb V[\hat\theta] \ge \frac{(1 + b')^2}{I} ,
+$$
+
+and adding the squared bias gives the bound on the mean squared error, $\mathbb E[(\hat\theta - \theta)^2] = \mathbb V[\hat\theta] + b^2$.
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the same mean, two noise levels">
+<Fragment slot="statement">
+
+Two normal distributions share the same unknown mean $\mu$: $\mathcal N(\mu, 1)$ and $\mathcal N(\mu, 4)$ (standard deviation 2). From each, draw $n$ i.i.d. samples and compute the unbiased estimator of $\mu$ with minimum variance. Which of the two estimators has the lower MSE? Justify with the Cramér–Rao bound (the same bound, with the names in the other order).
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Every unbiased estimator $\hat\mu$ from $n$ samples satisfies $\text{MSE}(\hat\mu) = \operatorname{Var}(\hat\mu) \ge 1/I_n(\mu)$ (MSE = variance because $\hat\mu$ is unbiased), where $I_n(\mu)$, the variance of the score of the sample, is $n\cdot\operatorname{Var}\big(\partial_\mu \log p(x \mid \mu)\big)$ for i.i.d. data.</Step>
+<Step>For $x \sim \mathcal N(\mu, \sigma^2)$, $\log p(x \mid \mu) = -(x - \mu)^2/(2\sigma^2) - \tfrac12\log(2\pi\sigma^2)$, so the score is $(x - \mu)/\sigma^2$ and $I_n(\mu) = n\operatorname{Var}(x)/\sigma^4 = n/\sigma^2$. Under regularity conditions the second-derivative form gives the same: $I_n(\mu) = -\mathbb E[\partial^2_\mu \log p(x_1, \dots, x_n \mid \mu)] = \sum_i 1/\sigma^2 = n/\sigma^2$.</Step>
+<Step>
+
+The distribution with the smaller variance carries more information about $\mu$, so its bound is lower: $\text{MSE} \ge 1/n$ for $\mathcal N(\mu, 1)$ and $\ge 4/n$ for $\mathcal N(\mu, 4)$. Both bounds are attained by the sample mean, which is unbiased with variance $\sigma^2/n = 1/I_n(\mu)$ (<UnitLink id="M2.5" />): it is efficient and therefore the minimum-variance unbiased estimator.
+
+$$
+I_n(\mu) = \frac{n}{\sigma^2}:\qquad \operatorname{MSE}\big(\hat\mu_{\,\sigma=1}\big) = \frac1n\ <\ \frac4n = \operatorname{MSE}\big(\hat\mu_{\,\sigma=2}\big)\quad\text{for every } n
+$$
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">less noise means more Fisher information and a lower floor on the error – here a factor of four, whatever the sample size. Switch the figure to $\sigma = 2$ to see it.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which inequality is the heart of the Rao–Cramér proof?">
+
+Cauchy–Schwarz: the covariance of the score and the estimator equals $1 + b'$, and a squared covariance is at most the product of the variances, $I \cdot \mathbb V[\hat\theta]$.
+
+<Fragment slot="trap">Jensen's inequality – it also bounds expectations, but the proof needs a bound on a covariance by two variances, which is exactly Cauchy–Schwarz.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The bound also limits variance reduction by averaging: no free lunch (<UnitLink id="M3.4" />). Averaging $B$ models built from the same data cannot push the variance of an unbiased estimator below $1/I_n$; in bagging this limit shows up as the correlation floor $\rho\sigma^2$ (<UnitLink id="M3.9" />, <UnitLink id="M3.10" />) <Supplementary />.
+- A biased estimator is not bound by $1/I_n$ – and in three or more dimensions one beats the MLE everywhere (<UnitLink id="M2.9" />).
+- For large $n$ the MLE reaches the bound with a Gaussian distribution around $\theta_0$; under a wrong model the relevant variance becomes the sandwich (<UnitLink id="M2.8" />).
+
+</Layer>

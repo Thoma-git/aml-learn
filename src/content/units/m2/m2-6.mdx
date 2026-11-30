@@ -2,10 +2,114 @@
 id: "M2.6"
 title: "Score and Fisher information"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M2.4"]
 stage:
   primary: "5"
 contribution: "Fisher information: how much the data tell"
 summary: "Fisher information measures how sharply the likelihood reacts to the parameter, i.e. how much the data tell us about it."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import FisherScore from '~/components/widgets/m2/FisherScore.svelte';
+
+<Symbols items={[
+  { tex: '\\log p(x; \\theta)', meaning: 'log-likelihood of one observation', concept: 'lik' },
+  { tex: '\\Lambda', meaning: 'score: slope of the log-likelihood in θ', concept: 'lik' },
+  { tex: 'I(\\theta)', meaning: 'Fisher information of one observation' },
+  { tex: 'I^{(n)}(\\theta)', meaning: 'Fisher information of n observations' },
+]} />
+
+<Layer kind="L1">
+
+How much does a sample tell us about $\theta$? Look at the log-likelihood as a function of $\theta$. If it is **sharply curved**, moving $\theta$ a little makes the data much less probable – the data pin $\theta$ down. If it is flat, many values explain the data almost equally well.
+
+The **score** is the slope of the log-likelihood. At the true parameter it is zero on average – the data do not push $\theta$ in any direction systematically – but in any one sample it fluctuates. The **Fisher information** is the size of these fluctuations, its variance. For well-behaved models it is also the expected curvature: steep slopes and sharp curvature are two views of the same quantity.
+
+<FisherScore client:visible />
+
+For a Gaussian mean with known variance the information of one observation is $I(\mu) = 1/\sigma^2$ <Supplementary /> – less noise, more information – and $n$ independent observations carry $n$ times as much.
+
+</Layer>
+
+<Layer kind="L2">
+
+The score and its mean:
+
+$$
+\htmlClass{c-lik}{\Lambda} := \frac{\partial}{\partial\theta}\log p(x;\theta)\ \ (\text{score}),\qquad \mathbb E_\theta[\Lambda] = 0
+$$
+
+The Fisher information of $n$ observations is the variance of the score of the whole sample:
+
+$$
+I^{(n)}(\theta) = \int \Big[\frac{\partial}{\partial\theta}\ln P(x_1,\dots,x_n;\theta)\Big]^2 P(x_1,\dots,x_n;\theta)\,dx_1\cdots dx_n = \mathbb V_\theta\Big[\frac{\partial}{\partial\theta}\log P(Y_1,\dots,Y_n\mid\theta)\Big] = n\,I(\theta)
+$$
+
+The first equality is the second moment of the score; it equals the variance because the mean is zero. The last equality holds for i.i.d. samples: the Fisher information of $n$ i.i.d. variables is $n$ times that of one.
+
+**Gaussian mean** <Supplementary />: $\log p(x; \mu) = -(x - \mu)^2/(2\sigma^2) + \text{const}$, so $\Lambda = (x - \mu)/\sigma^2$ and $I(\mu) = \operatorname{Var}(x)/\sigma^4 = 1/\sigma^2$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**The expected score is zero.**
+
+<Derivation>
+<Step>
+
+The score is $\partial_\theta p / p$, so its expectation cancels the density:
+
+$$
+\mathbb E[\Lambda] = \int \frac{\partial_\theta p(x;\theta)}{p(x;\theta)}\,p(x;\theta)\,dx = \int \partial_\theta p(x;\theta)\,dx .
+$$
+
+</Step>
+<Step>
+
+Swap derivative and integral (regularity conditions), and use that every density integrates to one:
+
+$$
+\int \partial_\theta p\,dx = \partial_\theta \int p\,dx = \partial_\theta 1 = 0 .
+$$
+
+</Step>
+</Derivation>
+
+**Information adds up.**
+
+<Derivation>
+<Step>
+
+For i.i.d. samples the joint log-likelihood is a sum, so the joint score is the sum of the single scores:
+
+$$
+\Lambda^{(n)} = \sum_{i\le n}\Lambda_i,\qquad \Lambda_i = \frac{\partial}{\partial\theta}\log p(x_i;\theta).
+$$
+
+</Step>
+<Step>
+
+Square and take expectations. The cross terms vanish: for $i \ne j$ the scores are independent with mean zero, so $\mathbb E[\Lambda_i\Lambda_j] = \mathbb E[\Lambda_i]\,\mathbb E[\Lambda_j] = 0$:
+
+$$
+I^{(n)} = \mathbb E\Big[\Big(\sum_i \Lambda_i\Big)^2\Big] = \sum_i \mathbb E[\Lambda_i^2] = n \cdot I^{(1)} .
+$$
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The Fisher information sets the floor for the variance of every unbiased estimator: the Rao–Cramér bound $1/I^{(n)}$ (<UnitLink id="M2.7" />).
+- Under a wrong model the variance of the score ($I$) and the expected curvature ($J$) part ways, and the MLE's spread becomes $J^{-1}IJ^{-1}$ (<UnitLink id="M2.8" />).
+- For a Gaussian, information is precision: this is why precisions add in Alan's posterior (<UnitLink id="M2.2" />).
+
+</Layer>

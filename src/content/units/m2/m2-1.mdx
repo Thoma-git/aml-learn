@@ -2,10 +2,76 @@
 id: "M2.1"
 title: "Three paradigms of inference"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.10", "M0.3"]
 stage:
   primary: "2"
 contribution: "Choosing an inference paradigm"
 summary: "Parameters as fixed unknowns (frequentist), as random variables (Bayesian), or skip the likelihood and minimise empirical risk directly (statistical learning)."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import ThreeParadigms from '~/components/widgets/m2/ThreeParadigms.svelte';
+
+<Symbols items={[
+  { tex: '\\theta', meaning: 'parameter of the model' },
+  { tex: 'Z = \\{(x_i, y_i)\\}', meaning: 'the data', concept: 'data' },
+  { tex: 'P(X, Y \\mid \\theta)', meaning: 'likelihood', concept: 'lik' },
+  { tex: 'P(\\theta)', meaning: 'prior', concept: 'prior' },
+  { tex: '\\hat R(f, Z^{\\text{train}})', meaning: 'empirical risk', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+Module M2 follows two characters. **Alan** wants the mean shoe size $\theta_0$ of his neighbourhood; he asks ten neighbours and models each answer as $Y \sim \mathcal N(\theta_0, 1)$. **Bob** wants to predict his grade from how he spends his week – hours of study, sport, sleep, social media – using ten colleagues as data.
+
+Why such elementary examples in an advanced course? Because they show the difference between the two great schools of statistics without any distraction, and the same ideas drive Bayesian deep learning.
+
+There are three ways to learn from the same data:
+
+- **Frequentist:** the parameter is a fixed unknown. Write down how probable the data are for each parameter value and pick one value – a *point estimate*.
+- **Bayesian:** the parameter is itself a random variable. Start from a prior belief and update it with the data into a *distribution* over parameters.
+- **Statistical learning:** skip the likelihood altogether. Pick, from a class of functions, the one with the smallest error on the training data.
+
+<ThreeParadigms client:visible />
+
+| | Bayesian | Frequentist |
+| --- | --- | --- |
+| Priors | allowed | not allowed |
+| Output | a distribution over parameters | a single point estimate |
+| Computation | needs efficient integration (posteriors) | needs only differentiation |
+| Regularisation | the prior often induces a regularisation term | – |
+| Guarantees | – | the MLE is consistent, equivariant, asymptotically normal and efficient |
+
+</Layer>
+
+<Layer kind="L2">
+
+**The regression set-up.** Objects live in an object space $\mathcal O$, their measurements in the feature space $\mathcal F = \mathbb R^d \times \mathbb R$. The data are $Z = \{(x_i, y_i)\}$, and the model is
+
+$$
+Y = f(X, \theta) + \varepsilon,\qquad X = (X_0, X_1, \dots, X_d),\ X_0 = 1,\qquad \mathbb E[\varepsilon] = 0 .
+$$
+
+The constant feature $X_0 = 1$ carries the intercept. The paradigms differ in what they treat as random and what they estimate:
+
+- **Bayesian view:** the observations $(X, Y)$ *and* the parameters $\theta$ are random variables.
+- **Parametric statistics:** the functional form of the likelihood $\htmlClass{c-lik}{P(X, Y \mid \theta)}$ is known a priori; only $\theta$ is estimated.
+- **Non-parametric statistics:** sample $X, Y$ to estimate the structure of the likelihood (or of the posterior) itself.
+- **Statistical learning theory:** minimise the empirical risk directly, without estimating a likelihood:
+
+$$
+\min_{f \in \mathcal C}\ \htmlClass{c-est}{\hat R(f, Z^{\text{train}})} .
+$$
+
+</Layer>
+
+<Layer kind="L4">
+
+- The Bayesian route is worked out in <UnitLink id="M2.2" /> (Alan) and <UnitLink id="M2.3" /> (Bob); the frequentist route starts with maximum likelihood in <UnitLink id="M2.4" />, and its guarantees fill <UnitLink id="M2.5" /> to <UnitLink id="M2.8" />.
+- Where the frequentist default fails in finite samples: <UnitLink id="M2.9" />.
+- M8 develops the third paradigm: guarantees for empirical risk minimisation without a likelihood and without a prior, valid for every data distribution (<UnitLink id="M8.2" />, <UnitLink id="M8.3" />).
+- Empirical risk and its expected counterpart were introduced in <UnitLink id="M1.10" />.
+
+</Layer>
