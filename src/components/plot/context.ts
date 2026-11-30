@@ -1,5 +1,5 @@
 import { getContext, setContext } from 'svelte';
-import type { ScaleLinear } from 'd3-scale';
+import type { ScaleContinuousNumeric } from 'd3-scale';
 
 /** Concept colours (CLAUDE.md design rule 1). `muted` is for context lines that carry no concept. */
 export type Concept = 'data' | 'truth' | 'est' | 'prior' | 'lik' | 'post' | 'constraint' | 'muted';
@@ -9,8 +9,8 @@ export const conceptColor = (c: Concept) => (c === 'muted' ? 'var(--text-muted)'
 export const conceptInk = (c: Concept) => (c === 'muted' ? 'var(--text-muted)' : `var(--c-${c}-ink)`);
 
 export interface PlotContext {
-  x: ScaleLinear<number, number>;
-  y: ScaleLinear<number, number>;
+  x: ScaleContinuousNumeric<number, number>;
+  y: ScaleContinuousNumeric<number, number>;
   innerWidth: number;
   innerHeight: number;
   clipId: string;

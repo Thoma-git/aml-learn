@@ -40,9 +40,12 @@
   const last = $derived(pts.at(-1));
 </script>
 
-<g data-concept={concept === 'muted' ? undefined : concept} clip-path={clip ? `url(#${ctx.clipId})` : undefined}>
-  <path {d} fill="none" stroke={conceptColor(concept)} stroke-width={width} stroke-dasharray={dash} stroke-linejoin="round" stroke-linecap="round" {opacity} />
-</g>
+<!-- a single point draws only its label (a direct label placed next to a curve) -->
+{#if pts.length > 1}
+  <g data-concept={concept === 'muted' ? undefined : concept} clip-path={clip ? `url(#${ctx.clipId})` : undefined}>
+    <path {d} fill="none" stroke={conceptColor(concept)} stroke-width={width} stroke-dasharray={dash} stroke-linejoin="round" stroke-linecap="round" {opacity} />
+  </g>
+{/if}
 {#if label && last}
   <text
     x={ctx.x(last[0]) + labelDx}

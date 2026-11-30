@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { scaleLinear } from 'd3-scale';
+  import { scaleLinear, scaleLog } from 'd3-scale';
   import { providePlot, uid } from './context';
 
   interface Props {
@@ -13,6 +13,12 @@
     yLabel?: string;
     xTicks?: number;
     yTicks?: number;
+    /** logarithmic axes (domains must be positive) */
+    xLog?: boolean;
+    yLog?: boolean;
+    /** explicit tick values, e.g. powers of ten on a log axis */
+    xTickValues?: number[];
+    yTickValues?: number[];
     /** draw no axes (e.g. parameter planes that draw their own) */
     bare?: boolean;
     /** accessible description of what the figure shows */
@@ -29,6 +35,10 @@
     yLabel,
     xTicks = 6,
     yTicks = 5,
+    xLog = false,
+    yLog = false,
+    xTickValues,
+    yTickValues,
     bare = false,
     label,
     children,
@@ -38,8 +48,10 @@
   let svgEl = $state<SVGSVGElement>();
   const innerWidth = $derived(width - margin.left - margin.right);
   const innerHeight = $derived(height - margin.top - margin.bottom);
-  const xs = $derived(scaleLinear().domain(x).range([0, innerWidth]));
-  const ys = $derived(scaleLinear().domain(y).range([innerHeight, 0]));
+  const xs = $derived((xLog ? scaleLog() : scaleLinear()).domain(x).range([0, innerWidth]));
+  const ys = $derived((yLog ? scaleLog() : scaleLinear()).domain(y).range([innerHeight, 0]));
+  const xt = $derived(xTickValues ?? xs.ticks(xTicks));
+  const yt = $derived(yTickValues ?? ys.ticks(yTicks));
 
   providePlot(() => ({ x: xs, y: ys, innerWidth, innerHeight, clipId, svg: () => svgEl }));
   const fmt = (v: number) => (Math.abs(v) >= 1000 ? v.toExponential(0) : Number(v.toPrecision(3)).toString());
@@ -52,11 +64,11 @@
   <g transform={`translate(${margin.left},${margin.top})`}>
     {#if !bare}
       <g class="plot-axes" aria-hidden="true">
-        {#each ys.ticks(yTicks) as t (t)}
+        {#each yt as t (t)}
           <line x1="0" x2={innerWidth} y1={ys(t)} y2={ys(t)} class="plot-grid" />
           <text x="-8" y={ys(t)} dy="0.32em" text-anchor="end" class="plot-tick">{fmt(t)}</text>
         {/each}
-        {#each xs.ticks(xTicks) as t (t)}
+        {#each xt as t (t)}
           <text x={xs(t)} y={innerHeight + 18} text-anchor="middle" class="plot-tick">{fmt(t)}</text>
         {/each}
         <line x1="0" x2={innerWidth} y1={innerHeight} y2={innerHeight} class="plot-axis" />
