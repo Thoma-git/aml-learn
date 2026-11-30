@@ -356,3 +356,77 @@ describe('M4 kernels and Gaussian processes', async () => {
     close(G.logEvidence(k, xs, ys, 0.1), -0.5 * q - 0.5 * Math.log(det) - Math.log(2 * Math.PI), 1e-9);
   });
 });
+
+describe('M5 SVMs', async () => {
+  const S = await import('../../src/lib/math/svm');
+  const D = await import('../../src/lib/data/m5');
+  it('two points by hand: α = 1/4, w = (1/2, 1/2), w₀ = 0', () => {
+    const fit = S.smo([[1, 1], [-1, -1]], [1, -1], S.linearKernel, 1e6, 1e-12);
+    close(fit.alpha[0]!, 0.25, 1e-6);
+    close(fit.alpha[1]!, 0.25, 1e-6);
+    close(fit.w[0], 0.5, 1e-6);
+    close(fit.w[1], 0.5, 1e-6);
+    close(fit.b, 0, 1e-6);
+  });
+  it('hard margin: KKT holds, width 2/‖w‖ equals the distance between the convex hulls', () => {
+    const { x, y } = D.twoClouds(24, 4, 5, 0.5);
+    const fit = S.smo(x, y, S.linearKernel, 1e6, 1e-10);
+    x.forEach((p, i) => {
+      const m = y[i]! * fit.f(p);
+      expect(m).toBeGreaterThan(1 - 1e-5);
+      if (fit.alpha[i]! > 1e-6) close(m, 1, 1e-5);
+    });
+    close(fit.alpha.reduce((s, a, i) => s + a * y[i]!, 0), 0, 1e-9);
+    const pos = S.convexHull(x.filter((_, i) => y[i] === 1));
+    const neg = S.convexHull(x.filter((_, i) => y[i] === -1));
+    close(2 / Math.hypot(...fit.w), S.hullDistance(pos, neg), 1e-4);
+  });
+  it('soft margin: point types follow α (0, free, C)', () => {
+    const { x, y } = D.twoClouds(40, 1.6, 6);
+    const C = 1;
+    const fit = S.smo(x, y, S.linearKernel, C, 1e-8);
+    x.forEach((p, i) => {
+      const m = y[i]! * fit.f(p);
+      const a = fit.alpha[i]!;
+      if (a < 1e-7) expect(m).toBeGreaterThan(1 - 1e-4);
+      else if (a > C - 1e-7) expect(m).toBeLessThan(1 + 1e-4);
+      else close(m, 1, 1e-4);
+    });
+  });
+  it('kernel SVM separates concentric circles', () => {
+    const { x, y } = D.circles();
+    const fit = S.smo(x, y, S.rbfKernel(1), 10);
+    expect(x.filter((p, i) => Math.sign(fit.f(p)) === y[i]).length).toBe(x.length);
+  });
+  it('ν-SVM: Σα = ν, margin errors ≤ νn ≤ support vectors; infeasible above 2 min(n₊, n₋)/n', () => {
+    const { x, y } = D.twoClouds(40, 1.6, 6);
+    const n = x.length;
+    for (const nu of [0.2, 0.5]) {
+      const fit = S.nuSvm(x, y, S.linearKernel, nu)!;
+      close(fit.alpha.reduce((s, a) => s + a, 0), nu, 1e-9);
+      const errors = x.filter((p, i) => y[i]! * fit.f(p) < fit.rho - 1e-6).length;
+      const svs = fit.alpha.filter((a) => a > 1e-9).length;
+      expect(errors).toBeLessThanOrEqual(nu * n + 1e-9);
+      expect(svs).toBeGreaterThanOrEqual(nu * n - 1e-9);
+    }
+    expect(S.nuSvm(x, y, S.linearKernel, 1.01)).toBeNull();
+  });
+  it('perceptron finds a separator; marching squares traces a circle', () => {
+    const { x, y } = D.patients();
+    const p = S.perceptron(x, y, x.map((_, i) => i));
+    x.forEach((q, i) => expect(y[i]! * (p.w[0] * q[0] + p.w[1] * q[1] + p.b)).toBeGreaterThan(0));
+    const g = Array.from({ length: 41 }, (_, i) => -2 + i / 10);
+    const segs = S.contour(g.map((b) => g.map((a) => a * a + b * b)), g, g, 1);
+    segs.forEach(([a]) => close(Math.hypot(...a), 1, 0.01));
+    expect(segs.length).toBeGreaterThan(20);
+  });
+  it('budget allocation: x = a/S, α = S², p* = S² = θ(S²)', () => {
+    const a = [1, 2, 3];
+    const Ssum = 6;
+    const x = a.map((v) => v / Ssum);
+    close(a.reduce((s, v, i) => s + (v * v) / x[i]!, 0), 36, 1e-12);
+    const theta = (al: number) => 2 * Ssum * Math.sqrt(al) - al;
+    close(theta(36), 36, 1e-12);
+    expect(theta(30)).toBeLessThan(36);
+  });
+});

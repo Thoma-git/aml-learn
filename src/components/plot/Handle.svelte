@@ -18,9 +18,11 @@
     step?: [number, number];
     bounds?: { x?: [number, number]; y?: [number, number] };
     r?: number;
+    /** square handles tell a second class apart without relying on colour */
+    shape?: 'circle' | 'square';
     onchange?: (x: number, y: number) => void;
   }
-  let { x = $bindable(), y = $bindable(), axis = 'both', concept = 'est', label, valuetext, step, bounds, r = 7, onchange }: Props = $props();
+  let { x = $bindable(), y = $bindable(), axis = 'both', concept = 'est', label, valuetext, step, bounds, r = 7, shape = 'circle', onchange }: Props = $props();
 
   const plot = usePlot();
   const ctx = $derived(plot());
@@ -87,8 +89,13 @@
   onkeydown={key}
 >
   <circle r={r + 9} fill="transparent" />
-  <circle {r} fill="var(--surface)" stroke={conceptColor(concept)} stroke-width="2.5" />
-  <circle r={r - 4} fill={conceptColor(concept)} />
+  {#if shape === 'square'}
+    <rect x={-r} y={-r} width={2 * r} height={2 * r} fill="var(--surface)" stroke={conceptColor(concept)} stroke-width="2.5" />
+    <rect x={-(r - 4)} y={-(r - 4)} width={2 * (r - 4)} height={2 * (r - 4)} fill={conceptColor(concept)} />
+  {:else}
+    <circle {r} fill="var(--surface)" stroke={conceptColor(concept)} stroke-width="2.5" />
+    <circle r={r - 4} fill={conceptColor(concept)} />
+  {/if}
 </g>
 
 <style>
@@ -100,7 +107,7 @@
   .plot-handle.is-dragging {
     cursor: grabbing;
   }
-  .plot-handle:focus-visible circle:nth-child(2) {
+  .plot-handle:focus-visible :nth-child(2) {
     stroke-width: 4;
     stroke: var(--focus);
   }
