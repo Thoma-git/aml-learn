@@ -31,6 +31,8 @@ import { allPaths, dSeparated, descendants, pathStatus } from '../../src/lib/mat
 import { bernstein, gaussK1, linearK1, mmd2Biased, mmd2Discrete, mmd2Unbiased, mostCorrelated, permutationTest, quadFeatK1, randomWalks, smoothIndicator } from '../../src/lib/math/mmd';
 import { logisticFit2 } from '../../src/lib/math/estimation';
 import { GRAPHS, MMD_PRESETS, PHOTOS, cowsCamels } from '../../src/lib/data/m7';
+import { Phi, agnosticSampleSize, binomTail, enclosingCircle, finiteSampleSize, majorityError, mass, rectSampleSize, sample2, shattered, strips, thresholdErrors, tightestRect, rectError, vcSampleSize } from '../../src/lib/math/pac';
+import { DISTS, TARGET } from '../../src/lib/data/m8';
 
 const close = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(tol);
 
@@ -648,5 +650,79 @@ describe('M7: causality and MMD', () => {
     close(s(0.45), 1, 1e-12);
     close(s(0.2), 0, 1e-12);
     close(s(0.275), 0.25, 1e-12);
+  });
+});
+
+describe('M8: PAC learning', () => {
+  it('sample sizes match the worked numbers', () => {
+    expect(rectSampleSize(0.1, 0.05)).toBe(176);
+    expect(rectSampleSize(0.01, 0.01)).toBe(2397);
+    expect(4 * (1 - 0.025) ** 176).toBeLessThan(0.05);
+    expect(Math.ceil(finiteSampleSize(20 * Math.LN2, 0.05, 0.01))).toBe(370);
+    expect(Math.ceil(finiteSampleSize(40 * Math.LN2, 0.05, 0.01))).toBe(647);
+    expect(Math.ceil(agnosticSampleSize(Math.log(1000), 0.1, 0.05))).toBe(2120);
+    expect(Math.ceil((1 / (2 * 0.01)) * Math.log(40000))).toBe(530);
+    const n = vcSampleSize(4, 0.1, 0.05);
+    expect(n).toBeGreaterThan(165000);
+    expect(n).toBeLessThan(175000);
+  });
+
+  it('strips have mass ε/4 and the tightest rectangle errs inside R', () => {
+    close(Phi(0), 0.5, 1e-7);
+    close(Phi(1.96), 0.975, 1e-4);
+    for (const k of Object.keys(DISTS)) {
+      const d = DISTS[k]!.d;
+      const s = strips(d, TARGET, 0.1)!;
+      for (const t of [s.upper, s.lower, s.left, s.right]) close(mass(d, t), 0.025, 1e-6);
+      const pts = sample2(d, 200, rng(4));
+      const hat = tightestRect(pts, TARGET)!;
+      expect(hat.x0).toBeGreaterThanOrEqual(TARGET.x0);
+      expect(hat.y1).toBeLessThanOrEqual(TARGET.y1);
+      expect(rectError(d, TARGET, hat)).toBeGreaterThanOrEqual(0);
+    }
+    expect(strips(DISTS.uniform!.d, TARGET, 0.5)).toBeNull();
+  });
+
+  it('the counterexample to the course exponent in the finite ERM bound', () => {
+    const p = binomTail(1000, 0.44975, 501);
+    expect(p).toBeGreaterThan(5e-4);
+    expect(p).toBeLessThan(8e-4);
+    expect(p).toBeGreaterThan(4 * Math.exp(-20));
+    expect(p).toBeLessThan(4 * Math.exp(-5));
+  });
+
+  it('majority votes of weak learners', () => {
+    close(majorityError(5, 0.4), 0.317, 1e-3);
+    close(majorityError(25, 0.4), 0.154, 1e-3);
+    close(majorityError(101, 0.4), 0.021, 1e-3);
+    close(majorityError(101, 0.4, 1), 0.4, 1e-12);
+  });
+
+  it('threshold errors agree with brute force', () => {
+    const r = rng(12);
+    const xs = Array.from({ length: 300 }, () => r.uniform());
+    const ys = xs.map((x) => (r.uniform() < (x > 0.4 ? 0.8 : 0.2) ? 1 : 0));
+    const grid = Array.from({ length: 41 }, (_, k) => k / 40);
+    const fast = thresholdErrors(xs, ys, grid);
+    grid.forEach((t, k) => close(fast[k]!, xs.reduce((s, x, i) => s + ((x >= t ? 1 : 0) !== ys[i] ? 1 : 0), 0) / xs.length, 1e-12));
+  });
+
+  it('VC dimensions of the four classes', () => {
+    expect(shattered('threshold', [[0.5, 0]])).toBe(true);
+    expect(shattered('threshold', [[0.3, 0], [0.7, 0]])).toBe(false);
+    expect(shattered('interval', [[0.3, 0], [0.7, 0]])).toBe(true);
+    expect(shattered('interval', [[0.2, 0], [0.5, 0], [0.8, 0]])).toBe(false);
+    expect(shattered('rectangle', [[0.2, 0.5], [0.8, 0.5], [0.5, 0.82], [0.5, 0.18]])).toBe(true);
+    expect(shattered('rectangle', [[0.2, 0.5], [0.8, 0.5], [0.5, 0.82], [0.5, 0.18], [0.55, 0.45]])).toBe(false);
+    expect(shattered('rectangle', [[0.2, 0.5], [0.5, 0.5], [0.8, 0.5]])).toBe(false);
+    expect(shattered('halfplane', [[0.2, 0.25], [0.8, 0.25], [0.5, 0.8]])).toBe(true);
+    expect(shattered('halfplane', [[0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]])).toBe(false);
+  });
+
+  it('smallest enclosing circle', () => {
+    const c = enclosingCircle([[0, 0], [2, 0], [1, 1], [1, 0.2]])!;
+    close(c.r, 1, 1e-9);
+    const d = enclosingCircle([[0, 0], [1, 0], [0.5, 0.8]])!;
+    for (const p of [[0, 0], [1, 0], [0.5, 0.8]] as [number, number][]) expect(Math.hypot(p[0] - d.c[0], p[1] - d.c[1])).toBeLessThanOrEqual(d.r + 1e-9);
   });
 });
