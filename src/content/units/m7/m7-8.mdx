@@ -2,10 +2,95 @@
 id: "M7.8"
 title: "Appendix: two approximation results"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M7.7"]
 stage:
   primary: "F"
 contribution: "Approximation results used by MMD"
-summary: "Approximation results used by MMD"
+summary: "An indicator can be replaced by a continuous function, and a continuous function by polynomials – the two steps behind 'p ≠ q iff some test function has different means'."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Approximation from '~/components/widgets/m7/Approximation.svelte';
+
+<Symbols items={[
+  { tex: '\\mathbf 1_A', meaning: 'indicator of the set A', concept: 'truth' },
+  { tex: 'd(x, A)', meaning: 'distance from x to A' },
+  { tex: 'A^i_\\varepsilon,\\ A^o_\\varepsilon', meaning: 'inner and outer set at distance ε' },
+  { tex: 'B_n(x)', meaning: 'Bernstein polynomial of degree n', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+<UnitLink id="M7.7" /> used two facts. If $p \ne q$, then some *continuous* function has different averages under $p$ and $q$. And the kernel's test functions can approximate every continuous function. This appendix shows why both hold, each with an explicit construction.
+
+<Approximation client:visible />
+
+</Layer>
+
+<Layer kind="L3">
+
+**From an indicator to a continuous function.** Suppose $p(A) \ne q(A)$ for some set $A$. The indicator $\mathbf 1_A$ separates $p$ and $q$ but is not continuous. We replace it by a continuous function that equals it except in a thin band around the boundary.
+
+<Derivation>
+<Step>
+
+For $\varepsilon > 0$ define the inner and the outer set:
+
+$$
+A^i_\varepsilon = \{x \in A : d(x, A^c) \ge \varepsilon\},\qquad A^o_\varepsilon = \{x \in A^c : d(x, A) \ge \varepsilon\}.
+$$
+
+</Step>
+<Step>
+
+Let $f = 0$ on $A^o_\varepsilon$ and $f = 1$ on $A^i_\varepsilon$, and interpolate linearly in between:
+
+$$
+f(x) = \tfrac12 + \frac{d(x, A^c)}{2\varepsilon}\ \text{on } A \setminus A^i_\varepsilon,\qquad f(x) = \tfrac12 - \frac{d(x, A)}{2\varepsilon}\ \text{on } A^c \setminus A^o_\varepsilon .
+$$
+
+On the boundary $f = \tfrac12$, and $f$ is continuous.
+
+</Step>
+<Step>$f = \mathbf 1_A$ outside a band of width $2\varepsilon$ around $\partial A$. As $\varepsilon \to 0$ the band shrinks, so $\mathbb E_pf \to p(A)$ and $\mathbb E_qf \to q(A)$, provided the boundary itself carries no mass: $p(\partial A) = q(\partial A) = 0$.</Step>
+<Step>Since $p(A) \ne q(A)$, for small enough $\varepsilon$ the means $\mathbb E_pf$ and $\mathbb E_qf$ differ as well: a continuous test function separates $p$ and $q$.</Step>
+</Derivation>
+
+**Weierstrass via Bernstein polynomials** (on $[0, 1]$). Every continuous function is a uniform limit of polynomials. Bernstein's proof builds the polynomials explicitly.
+
+<Derivation>
+<Step>
+
+The binomial theorem splits the constant 1 into polynomial bumps:
+
+$$
+1 = (x + 1 - x)^n = \sum_{k\le n}\binom nk x^k(1 - x)^{n-k} .
+$$
+
+The $k$-th bump is the probability of $k$ successes in $n$ trials with success probability $x$; it peaks at $x = k/n$.
+
+</Step>
+<Step>
+
+Weight each bump by the value of $f$ at its peak:
+
+$$
+B_n(x) = \sum_{k\le n} f\Big(\frac kn\Big)\binom nk x^k(1-x)^{n-k}
+$$
+
+</Step>
+<Step>The bumps narrow as $n$ grows: the number of successes concentrates around $nx$, with spread of order $\sqrt n$. So $B_n(x)$ averages $f$ over a shrinking neighbourhood of $x$, and by uniform continuity $B_n \to f$ uniformly. In the figure, compare $n = 4$ with $n = 40$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Together: an indicator separating $p$ and $q$ gives a continuous separating function, and polynomials – or the functions of a universal RKHS – approximate it. This is the chain behind the characterisation in <UnitLink id="M7.7" />.
+- Polynomial approximation appeared earlier as the motivation for feature maps (<UnitLink id="M4.1" />).
+
+</Layer>

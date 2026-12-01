@@ -27,6 +27,10 @@ import {
   solveLambda,
 } from '../../src/lib/math/maxent';
 import { DICE, GRAPH_K, GRAPH_W } from '../../src/lib/data/m6';
+import { allPaths, dSeparated, descendants, pathStatus } from '../../src/lib/math/causal';
+import { bernstein, gaussK1, linearK1, mmd2Biased, mmd2Discrete, mmd2Unbiased, mostCorrelated, permutationTest, quadFeatK1, randomWalks, smoothIndicator } from '../../src/lib/math/mmd';
+import { logisticFit2 } from '../../src/lib/math/estimation';
+import { GRAPHS, MMD_PRESETS, PHOTOS, cowsCamels } from '../../src/lib/data/m7';
 
 const close = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(tol);
 
@@ -536,5 +540,113 @@ describe('M6: maximum entropy', () => {
       close(X[i]![i]!, 0, 1e-12);
       for (let j = 0; j < 12; j++) expect(X[i]![j]).toBe(X[j]![i]);
     }
+  });
+});
+
+describe('M7: causality and MMD', () => {
+  const ds = (id: string, a: string, b: string, z: string[]) => dSeparated(GRAPHS[id]!.g, a, b, z);
+
+  it('d-separation reproduces the warm-up answers', () => {
+    for (const id of ['chain', 'fork']) {
+      expect(ds(id, 'A', 'C', [])).toBe(false);
+      expect(ds(id, 'A', 'C', ['B'])).toBe(true);
+    }
+    expect(ds('collider', 'A', 'C', [])).toBe(true);
+    expect(ds('collider', 'A', 'C', ['B'])).toBe(false);
+    expect(ds('colliderChild', 'A', 'C', [])).toBe(true);
+    expect(ds('colliderChild', 'A', 'C', ['B'])).toBe(false);
+    expect(ds('colliderChild', 'A', 'C', ['D'])).toBe(false);
+    expect(allPaths(GRAPHS.colliderChild!.g, 'A', 'C')).toEqual([['A', 'B', 'C']]);
+    expect(ds('diamond', 'B', 'C', [])).toBe(false);
+    expect(ds('diamond', 'B', 'C', ['A'])).toBe(true);
+    expect(ds('diamond', 'B', 'C', ['A', 'D'])).toBe(false);
+    expect(allPaths(GRAPHS.threePaths!.g, 'A', 'B')).toHaveLength(3);
+    expect(ds('threePaths', 'A', 'B', [])).toBe(false);
+    expect(ds('threePaths', 'A', 'B', ['U'])).toBe(true);
+    expect(ds('threePaths', 'A', 'B', ['U', 'D'])).toBe(false);
+    expect(ds('threePaths', 'A', 'B', ['U', 'E'])).toBe(false);
+    expect(ds('descendant', 'A', 'D', [])).toBe(true);
+    expect(ds('descendant', 'A', 'D', ['E'])).toBe(false);
+  });
+
+  it('pathStatus names the blocking triple and the descendant that opens a collider', () => {
+    const g = GRAPHS.colliderChild!.g;
+    const st = pathStatus(g, ['A', 'B', 'C'], new Set(['D']));
+    expect(st.open).toBe(true);
+    expect(st.triples[0]).toMatchObject({ node: 'B', kind: 'collider', openedBy: 'D' });
+    expect(pathStatus(GRAPHS.fork!.g, ['A', 'B', 'C'], new Set(['B'])).triples[0]).toMatchObject({ kind: 'fork', blocked: true });
+    expect([...descendants(GRAPHS.cancer!.g, 'City')].sort()).toEqual(['CO2', 'Cancer', 'Location']);
+  });
+
+  it('the invariance conditions: condition on Y when anti-causal, not when causal', () => {
+    expect(ds('antiCausalUS', 'Xw', 'W', ['S'])).toBe(false);
+    expect(ds('antiCausalUS', 'Xw', 'W', ['S', 'Y'])).toBe(true);
+    expect(ds('causalU', 'Xw', 'W', [])).toBe(true);
+    expect(ds('causalU', 'Xw', 'W', ['Y'])).toBe(false);
+    expect(ds('sessionA', 'Xw', 'W', [])).toBe(true);
+    expect(ds('sessionA', 'Xw', 'W', ['Y'])).toBe(true);
+    expect(ds('recruitB', 'Xw', 'W', [])).toBe(true);
+    expect(ds('recruitB', 'Xw', 'W', ['Y'])).toBe(false);
+    expect(ds('e53', 'Y', 'W', [])).toBe(false);
+    expect(ds('e53', 'Xw', 'W', [])).toBe(true);
+    const noB = { ...GRAPHS.e53!.g, edges: GRAPHS.e53!.g.edges.filter(([a, b]) => !(a === 'Xwy' && b === 'Y')) };
+    expect(dSeparated(noB, 'Y', 'W', [])).toBe(true);
+  });
+
+  it('MMD estimates: the linear-kernel example and identical samples', () => {
+    close(mmd2Unbiased([0, 1], [2, 3], linearK1), 3.5, 1e-12);
+    close(mmd2Biased([0, 1], [2, 3], linearK1), 4, 1e-12);
+    close(mmd2Unbiased([0, 1], [0, 1], linearK1), -0.5, 1e-12);
+  });
+
+  it('what the kernel sees: weak kernels miss the preset differences, the Gaussian does not', () => {
+    const [coin, moments] = MMD_PRESETS;
+    close(mmd2Discrete(coin!.p, coin!.q, linearK1), 0, 1e-12);
+    close(mmd2Discrete(moments!.p, moments!.q, quadFeatK1), 0, 1e-12);
+    close(mmd2Discrete(coin!.p, coin!.q, gaussK1(1)), 0.3546, 1e-4);
+    const m2 = mmd2Discrete(moments!.p, moments!.q, gaussK1(1));
+    expect(m2).toBeGreaterThan(0.004);
+    expect(m2).toBeLessThan(0.006);
+  });
+
+  it('permutation test: small p-value for shifted samples, uniform-ish for equal ones', () => {
+    const r = rng(5);
+    const xs = Array.from({ length: 30 }, () => r.normal());
+    const ys = Array.from({ length: 30 }, () => 1 + r.normal());
+    expect(permutationTest(xs, ys, gaussK1(1), 200, rng(6)).pValue).toBeLessThan(0.02);
+    const zs = Array.from({ length: 30 }, () => r.normal());
+    expect(permutationTest(xs, zs, gaussK1(1), 200, rng(7)).pValue).toBeGreaterThan(0.05);
+  });
+
+  it('the MMD penalty example: split vs naive penalties with the linear kernel', () => {
+    const meanOf = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    const yawn = (y: number) => y;
+    const phoneWed = (y: number) => y;
+    const naive = (fw: number[], ff: number[]) => (meanOf(fw) - meanOf(ff)) ** 2;
+    close(naive(PHOTOS.wed.map(yawn), PHOTOS.fri.map(yawn)), 0.36, 1e-12);
+    close(naive(PHOTOS.wed.map(phoneWed), PHOTOS.fri.map(() => 1)), 0.64, 1e-12);
+    close(0.5 / 0.36, 1.3889, 1e-4);
+  });
+
+  it('cows and camels: the shortcut boundary tilts, counterexamples straighten it', () => {
+    const d0 = cowsCamels(40, 0, 3);
+    const f0 = logisticFit2(d0.pts, d0.y, 0.1);
+    expect(Math.abs(f0.w[1])).toBeGreaterThan(0.5 * Math.abs(f0.w[0]));
+    const d1 = cowsCamels(40, 0.5, 3);
+    const f1 = logisticFit2(d1.pts, d1.y, 0.1);
+    expect(Math.abs(f1.w[1])).toBeLessThan(0.2 * Math.abs(f1.w[0]));
+  });
+
+  it('random walks correlate by chance; Bernstein and the smoothed indicator converge', () => {
+    const w = randomWalks(60, 12, rng(11));
+    expect(Math.abs(mostCorrelated(w).r)).toBeGreaterThan(0.9);
+    const f = (t: number) => Math.abs(t - 0.4);
+    expect(Math.abs(bernstein(f, 400, 0.4) - f(0.4))).toBeLessThan(Math.abs(bernstein(f, 4, 0.4) - f(0.4)));
+    close(bernstein(f, 40, 0), f(0), 1e-12);
+    const s = smoothIndicator(0.3, 0.6, 0.05);
+    close(s(0.3), 0.5, 1e-12);
+    close(s(0.45), 1, 1e-12);
+    close(s(0.2), 0, 1e-12);
+    close(s(0.275), 0.25, 1e-12);
   });
 });

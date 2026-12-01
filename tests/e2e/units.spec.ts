@@ -148,7 +148,34 @@ test('the point on the probability simplex moves with the arrow keys', async ({ 
   await expect(handle).toHaveAttribute('aria-valuetext', /p = \(0\.\d\d, 0\.\d\d, 0\.\d\d\)/);
 });
 
-for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/', 'm5/m5-0/', 'm5/m5-2/', 'm5/m5-4/', 'm5/m5-6/', 'm5/m5-7/', 'm5/m5-8/', 'm5/m5-10/', 'm5/m5-11/', 'm6/m6-1/', 'm6/m6-2/', 'm6/m6-3/', 'm6/m6-4/', 'm6/m6-5/', 'm6/m6-6/']) {
+test('observing a node in the d-separation explorer blocks the chain', async ({ page }) => {
+  await page.goto('m7/m7-5/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  await expect(widget).toContainText('A and C are dependent given ∅');
+  const b = widget.getByRole('button', { name: 'B', exact: true });
+  await b.focus();
+  await page.keyboard.press('Enter');
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
+  await expect(widget).toContainText('A ⊥⊥ C | B');
+});
+
+test('moving a mean in the MMD explorer by keyboard changes the MMD', async ({ page }) => {
+  await page.goto('m7/m7-7/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  const caption = widget.locator('figcaption');
+  const before = await caption.textContent();
+  const handle = widget.getByRole('slider', { name: 'mean of q' });
+  await handle.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(handle).toHaveAttribute('aria-valuetext', 'mean of q 1.00');
+  await expect(caption).not.toHaveText(before ?? '');
+});
+
+for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/', 'm5/m5-0/', 'm5/m5-2/', 'm5/m5-4/', 'm5/m5-6/', 'm5/m5-7/', 'm5/m5-8/', 'm5/m5-10/', 'm5/m5-11/', 'm6/m6-1/', 'm6/m6-2/', 'm6/m6-3/', 'm6/m6-4/', 'm6/m6-5/', 'm6/m6-6/', ...Array.from({ length: 9 }, (_, k) => `m7/m7-${k}/`)]) {
   test(`no serious accessibility violations on a widget page /${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('radio', { name: 'Everything' }).click();
@@ -166,6 +193,7 @@ const WRITTEN = [
   ...Array.from({ length: 13 }, (_, k) => `m4/m4-${k}/`),
   ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11].map((k) => `m5/m5-${k}/`),
   ...Array.from({ length: 6 }, (_, k) => `m6/m6-${k + 1}/`),
+  ...Array.from({ length: 9 }, (_, k) => `m7/m7-${k}/`),
 ];
 
 test('no written unit is wider than the screen (no sideways scrolling on phones)', async ({ page }) => {

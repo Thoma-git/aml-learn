@@ -2,10 +2,67 @@
 id: "M7.1"
 title: "Correlation is not causation: four traps"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "2"
 contribution: "Correlation vs causation"
 summary: "A real correlation can come from reversed arrows, a hidden common cause, mutual causation or pure chance."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import SpuriousWalks from '~/components/widgets/m7/SpuriousWalks.svelte';
+
+<Symbols items={[
+  { tex: 'X \\to Y', meaning: 'X is a direct cause of Y' },
+  { tex: 'U', meaning: 'hidden (unobserved) cause' },
+  { tex: 'r', meaning: 'correlation coefficient' },
+]} />
+
+<Layer kind="L1">
+
+You observe that $X$ and $Y$ go together. Does $X$ cause $Y$? Four explanations produce the same correlation, and only one of them is "$X$ causes $Y$".
+
+| trap | what we believe | what is true | example |
+|---|---|---|---|
+| reverse causality | $X \to Y$ | $Y \to X$ | "Windmills create wind": windmills are built where the wind blows. "Lice keep you healthy": lice leave a body with fever. |
+| a third cause | $X \to Y$ | $X \leftarrow U \to Y$ | Children who sleep with a night light are more often short-sighted. The hidden cause: short-sighted parents, who both pass on the trait and prefer a light on. |
+| bidirectional causation | $X \to Y$ | $X \rightleftarrows Y$ | Poverty limits education, and lack of education keeps people poor. |
+| spurious relation | $X \to Y$ | no link at all | Cheese eaten per person and deaths by tangled bedsheets ($r = 0.95$); films with a well-known actor and drownings in pools ($r = 0.67$). |
+
+The last trap needs no mechanism at all. Compare enough series over a short time and some pairs will move together by chance. Tyler Vigen's collection of spurious correlations is built that way. So is the figure below, from series that are independent by construction.
+
+<SpuriousWalks client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Why trending series fool us.** A random walk, $S_t = S_{t-1} + \varepsilon_t$, drifts. Two independent walks over ten years each have a trend, and two trends always look either alike or opposite. The correlation of the *levels* is therefore spread widely around 0, even though the walks are independent. Among $\binom{n}{2}$ pairs, the strongest one gets close to $\pm 1$.
+
+Their year-to-year *changes* $\varepsilon_t$ do not trend, so their correlations cluster around 0. Looking at changes instead of levels is a quick check against the trend effect. It does not protect against the search effect: the best of thousands of pairs is extreme even for the changes, so a correlation found by searching must be confirmed on fresh data.
+
+A correlation, however strong, is a property of the data we happened to collect. It does not tell us what would happen if we changed $X$. For that we need assumptions about how the data arose, written as a causal graph (<UnitLink id="M7.4" />).
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Among 100 unrelated series of ten yearly values, the best-matching pair has r = 0.97. What does this show?">
+
+Nothing about the two series. With $\binom{100}{2} = 4950$ pairs of drifting series, a near-perfect match is expected by chance; the figure above produces one every time. A correlation found by searching many pairs has to be confirmed on fresh data, or explained by a mechanism.
+
+<Fragment slot="trap">"$r = 0.97$ is far too high to be chance." It would be for one pre-chosen pair of independent, non-trending values. It is not for the best of thousands of pairs of trending series.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- A classifier has the same problem: it uses whatever goes with the label in its training data, cause or not (<UnitLink id="M7.2" />).
+- Causal graphs make the four traps precise: reversed arrows, a common cause (a fork), and arrows in both directions over time (<UnitLink id="M7.4" />).
+- Thread "algorithms output random variables": a correlation estimated on a small sample is itself random (<UnitLink id="M1.2" />).
+
+</Layer>

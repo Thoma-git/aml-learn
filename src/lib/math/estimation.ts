@@ -132,6 +132,50 @@ export function logisticFit(xs: number[], ys: number[], lambda = 0, iters = 50):
   return { w, b, converged: false };
 }
 
+/**
+ * Two-feature logistic regression P(y = 1 | x) = σ(w₁x₁ + w₂x₂ + b) with ridge penalty (λ/2)‖w‖², by Newton's
+ * method. The penalty keeps the weights finite when the classes are separable.
+ */
+export function logisticFit2(pts: [number, number][], ys: number[], lambda = 0.1, iters = 60): { w: [number, number]; b: number } {
+  let th = [0, 0, 0];
+  for (let it = 0; it < iters; it++) {
+    const g = [lambda * th[0]!, lambda * th[1]!, 0];
+    const H = [
+      [lambda, 0, 0],
+      [0, lambda, 0],
+      [0, 0, 1e-9],
+    ];
+    pts.forEach((p, i) => {
+      const f = [p[0], p[1], 1];
+      const mu = sigmoid(th[0]! * p[0] + th[1]! * p[1] + th[2]!);
+      const s = mu * (1 - mu);
+      for (let a = 0; a < 3; a++) {
+        g[a]! += (mu - ys[i]!) * f[a]!;
+        for (let c = 0; c < 3; c++) H[a]![c]! += s * f[a]! * f[c]!;
+      }
+    });
+    const step = solve3(H, g);
+    th = th.map((v, a) => v - step[a]!);
+    if (Math.abs(step[0]!) + Math.abs(step[1]!) + Math.abs(step[2]!) < 1e-10) break;
+  }
+  return { w: [th[0]!, th[1]!], b: th[2]! };
+}
+
+function solve3(A: number[][], b: number[]): number[] {
+  const M = A.map((row, i) => [...row, b[i]!]);
+  for (let c = 0; c < 3; c++) {
+    let piv = c;
+    for (let r = c + 1; r < 3; r++) if (Math.abs(M[r]![c]!) > Math.abs(M[piv]![c]!)) piv = r;
+    [M[c], M[piv]] = [M[piv]!, M[c]!];
+    for (let r = 0; r < 3; r++) {
+      if (r === c) continue;
+      const f = M[r]![c]! / M[c]![c]!;
+      for (let k = c; k < 4; k++) M[r]![k]! -= f * M[c]![k]!;
+    }
+  }
+  return [0, 1, 2].map((i) => M[i]![3]! / M[i]![i]!);
+}
+
 export interface Mix2 {
   pi: number;
   mu1: number;

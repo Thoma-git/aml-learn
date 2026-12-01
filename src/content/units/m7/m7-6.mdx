@@ -2,7 +2,7 @@
 id: "M7.6"
 title: "Necessary conditions for invariance (Veitch et al. 2021)"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M7.4", "M7.5"]
 stage:
   primary: "6"
@@ -10,3 +10,155 @@ stage:
 contribution: "Testable conditions for invariance"
 summary: "Counterfactual invariance implies independences we can check on observed data; the graph tells which."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import CausalGraph from '~/components/plot/CausalGraph.svelte';
+import DSepExplorer from '~/components/widgets/m7/DSepExplorer.svelte';
+import { GRAPHS, INVARIANCE_PRESETS } from '~/lib/data/m7';
+
+<Symbols items={[
+  { tex: 'f(X)', meaning: 'prediction of an invariant f', concept: 'est' },
+  { tex: 'X^{\\perp}_W', meaning: 'the only part of X an invariant f reads' },
+  { tex: 'f(X) \\indep W \\mid Y', meaning: 'anti-causal condition' },
+  { tex: 'f(X) \\indep W', meaning: 'causal condition (no selection)' },
+  { tex: '\\Delta(p, q)', meaning: 'distance between distributions' },
+]} />
+
+<Layer kind="L1">
+
+Counterfactual invariance is about pairs we never observe. But it has consequences we *can* observe: if $f$ ignores the environment, then the distribution of its predictions cannot depend on the environment either – in the right sense. Which sense depends on the scenario:
+
+- *Cancer* (causal): the predicted risk must be distributed the same way in every city.
+- *Celiac disease* (anti-causal): among the sick, and separately among the healthy, the predictions must be distributed the same way for every job.
+
+The explorer below holds the general graphs. Check that $X^{\perp}_W$ and $W$ are d-separated given $Y$ in the anti-causal graph, and given nothing in the causal one – and that the other choice fails.
+
+<DSepExplorer client:visible presets={INVARIANCE_PRESETS} title="Which independence does an invariant predictor satisfy?" />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Theorem** (Veitch, D'Amour, Yadlowsky and Eisenstein, 2021). If $f$ is counterfactually invariant, then
+
+- anti-causal: $f(X) \indep W \mid Y$;
+- causal, no selection: $f(X) \indep W$;
+- causal with selection, no confounding: $f(X) \indep W \mid Y$, provided $Y \indep X \mid X^{\perp}_W, W$.
+
+**Why conditioning on $Y$ helps in one case and hurts in the other.** The decisive path runs through $Y$:
+
+| scenario | path through $Y$ | $Y$ not observed | $Y$ observed | so |
+|---|---|---|---|---|
+| anti-causal | $X^{\perp}_W \leftarrow Y \leftarrow U \to W$ ($Y$ in a chain) | open | blocked | condition on $Y$ |
+| causal | $X^{\perp}_W \to Y \leftarrow U \to W$ ($Y$ a collider) | blocked | open | leave $Y$ out |
+| causal with selection | $X^{\perp}_W \to Y \to S \leftarrow W$ | open via $S$ | blocked | condition on $Y$ |
+
+In the causal graph with selection, the explorer also shows an open path $X^{\perp}_W \to Y \leftarrow X_{W\&Y} \leftarrow W$ once $Y$ is observed. The theorem's proviso $Y \indep X \mid X^{\perp}_W, W$ – no information about $Y$ in $X_{W\&Y}$ beyond $X^{\perp}_W$ and $W$ – is what rules that path out.
+
+**What to enforce** (anti-causal, $W$ and $Y$ binary):
+
+$$
+P\big(f(X) \mid W = w, Y = y\big) = P\big(f(X) \mid W = w', Y = y\big)\quad\text{for all } w, w', y .
+$$
+
+Choose a distance $\Delta$ between distributions that is zero exactly when they are equal, and train $\min_f \Delta(p, q)$, where $p$ and $q$ are the two conditional distributions of the prediction. <UnitLink id="M7.7" /> supplies $\Delta$.
+
+**What an invariant $f$ gives up.** It ignores the information about $Y$ carried by $X_{W\&Y}$ – the real effect of $W$ on $Y$ – so in the training environments it is less accurate than an $f$ that reads all of $X$. We accept that for robustness (the effect may not carry over to new environments) or for fairness (the effect is one we do not want to reproduce, such as hiring that depended on gender). If the model only ever runs in the training environments and the effect is stable and acceptable, reading all of $X$ is simply better.
+
+**The theorem states the condition that holds in every graph of a type.** In a particular anti-causal graph without any link between $W$ and $Y$, $f(X) \indep W$ may hold as well: the path through $Y$ is then blocked by the collider $X_{W\&Y}$. In the causal scenario, conditioning on $Y$ is wrong, because $Y$ is a collider on $X^{\perp}_W \to Y \leftarrow X_{W\&Y} \leftarrow W$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Proof idea.** An invariant $f$ depends on $X$ only through $X^{\perp}_W$, so it suffices to show $X^{\perp}_W \indep W$, given $Y$ where the theorem asks for it.
+
+<Derivation>
+<Step>Anti-causal with $U$ and $S$, observing $Y$ and $S = 1$. Path (1) $X^{\perp}_W \to X_{W\&Y} \leftarrow W$: an unobserved collider without observed descendants – blocked.</Step>
+<Step>Path (2) $X^{\perp}_W \leftarrow Y \leftarrow U \to W$: $Y$ is an observed chain node – blocked.</Step>
+<Step>Path (3) $X^{\perp}_W \leftarrow Y \to S \leftarrow W$: the observed $S$ opens its collider, but $Y$ is an observed fork – blocked. The remaining paths pass through one of these blocked triples, so $X^{\perp}_W \indep W \mid Y, S$.</Step>
+<Step>Causal with $U$, no selection, observing nothing. Path (1) $X^{\perp}_W \to X_{W\&Y} \leftarrow W$: a collider, and neither it nor its descendant $Y$ is observed – blocked.</Step>
+<Step>Path (2) $X^{\perp}_W \to Y \leftarrow U \to W$: $Y$ is an unobserved collider – blocked.</Step>
+<Step>Path (3) $X^{\perp}_W \to X_{W\&Y} \to Y \leftarrow U \to W$: $Y$ is again an unobserved collider – blocked. Hence $X^{\perp}_W \indep W$, and so $f(X) \indep W$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="which independence for scenarios A and B">
+<Fragment slot="statement">
+
+For scenarios A (the boring session, anti-causal) and B (the Marsh Guard recruits, causal) of <UnitLink id="M7.4" />: which independence does the theorem guarantee for a counterfactually invariant $f$, $f(X) \indep W$ or $f(X) \indep W \mid Y$?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Scenario A is anti-causal, so $f(X) \indep W \mid Y$: once we know how boring a session is, the day should add nothing to $f$'s guess. The yawn counter satisfies it. The phone counter does not: among equally boring sessions it says "boring" more often on Friday.</Step>
+<Step>Remark: in this particular graph $f(X) \indep W$ holds as well. The only path $X^{\perp}_W \leftarrow Y \to X_{W\&Y} \leftarrow W$ is blocked by the collider $X_{W\&Y}$, observed $Y$ or not. It fails as soon as $W$ and $Y$ are linked, for example by a hidden cause $U \to W$, $U \to Y$: then $X^{\perp}_W \leftarrow Y \leftarrow U \to W$ is open unless $Y$ is observed. The theorem states the condition that holds in every anti-causal graph.</Step>
+<Step>Scenario B is causal without selection, so $f(X) \indep W$: knowing the trainer should add nothing to $f$'s guess. A classifier reading only clumsiness satisfies it; one counting "oyah" does not.</Step>
+<Step>Here we must not condition on $Y$. On $X^{\perp}_W \to Y \leftarrow X_{W\&Y} \leftarrow W$ the label is a collider, and observing it opens the path. Among recruits who passed, the officer-trained ones had to make up for the briefings they missed, so they are less clumsy than the sergeant-trained ones – and even the clumsiness-only classifier would fail $f(X) \indep W \mid Y$.</Step>
+<Step>$Y$ itself does depend on $W$: recruits briefed in the common tongue really fail more often. Invariance is a requirement on the guess, not on the world.</Step>
+</Derivation>
+<Fragment slot="takeaway">condition on $Y$ when the label causes the features, not when the features cause the label.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="invariance on a causal graph with a hidden confounder">
+<Fragment slot="statement">
+
+In the graph below, $U$ is a hidden confounder, $W$ an environment variable, $X = (X^{\perp}_W, X_{W\&Y}, X^{\perp}_Y)$ the features and $Y$ the target; $f$ predicts $Y$ from $X$.
+
+<CausalGraph g={GRAPHS.e53.g} pos={GRAPHS.e53.pos} labels={GRAPHS.e53.labels} hidden={GRAPHS.e53.hidden} edgeLabels={GRAPHS.e53.edgeLabels} aspect={GRAPHS.e53.aspect} maxWidth={440} label="U points to X-perp-W and (c) to X-W-and-Y; W points to X-W-and-Y and (d) to X-perp-Y; (a) X-perp-W and (b) X-W-and-Y point to Y" />
+
+1. Which edge among (a)–(d) would have to be removed for $Y$ itself to be independent of $W$?
+2. Show with d-separation that $Y \indep W$ once it is removed.
+3. Edges cannot be removed – the graph describes how the data arise; what we choose is which features $f$ reads. Keeping all edges, which features may a counterfactually invariant $f$ read?
+4. Counterfactuals are never observed, so invariance cannot be checked on data. What can be checked is an independence every invariant $f$ satisfies. For an $f$ built from the features of part 3, which independence does the theorem give? Show it with d-separation.
+5. With all edges, is $Y \indep W$? Does this contradict part 4? What does an invariant $f$ give up compared with an $f$ that reads all of $X$?
+
+(Part 1 of this exercise, the definition, is in <UnitLink id="M7.3" />.)
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Edge (b), $X_{W\&Y} \to Y$.</Step>
+<Step>Without (b), $Y$'s only parent is $X^{\perp}_W$, and the only path between $Y$ and $W$ is $Y \leftarrow X^{\perp}_W \leftarrow U \to X_{W\&Y} \leftarrow W$. On it $X_{W\&Y}$ is a collider – unobserved, and now without descendants, since its only child was $Y$. The path is blocked: $Y$ and $W$ are d-separated, $Y \indep W$. Removing (a), (c) or (d) instead leaves the open chain $W \to X_{W\&Y} \to Y$ <Supplementary />.</Step>
+<Step>Only $X^{\perp}_W$. Forcing $W$ to a new value changes everything downstream of $W$ – here $X_{W\&Y}$ and $X^{\perp}_Y$ – and leaves $X^{\perp}_W$ unchanged. An $f$ that reads only $X^{\perp}_W$ gives the same guess in every counterfactual.</Step>
+<Step>The features cause $Y$ and there is no selection, so the theorem gives $f(X) \indep W$. Since $f$ is a function of $X^{\perp}_W$ alone, it suffices to show $X^{\perp}_W \indep W$. Two paths: $X^{\perp}_W \leftarrow U \to X_{W\&Y} \leftarrow W$, with the collider $X_{W\&Y}$ and its descendant $Y$ both unobserved – blocked; and $X^{\perp}_W \to Y \leftarrow X_{W\&Y} \leftarrow W$, with the collider $Y$ unobserved and without descendants – blocked. Every path is blocked, so $X^{\perp}_W \indep W$ and hence $f(X) \indep W$.</Step>
+<Step>No: the chain $W \to X_{W\&Y} \to Y$ has an unobserved middle node, so it is open and in general $Y$ and $W$ are dependent – the environment really changes the target. There is no contradiction: part 4 is about the guess $f(X)$, part 5 about the target $Y$. $W$ reaches $Y$ only through $X_{W\&Y}$, which an invariant $f$ does not read.</Step>
+<Step>The invariant $f$ gives up the information about $Y$ carried by $X_{W\&Y}$ – the real effect of $W$ on $Y$ – and is therefore less accurate on data from the training environments. That loss is accepted on purpose for robustness (once the Hill officer learns the Marsh dialect, a model relying on the trainer is wrong, while one relying on clumsiness keeps working) or for fairness (in a recruiting engine's historical data, being hired depended on gender). If a model is only ever used in its training environments and the effect of $W$ is stable and acceptable, the model that reads all of $X$ is simply the better predictor.</Step>
+</Derivation>
+<Fragment slot="takeaway">an invariant predictor may read only what $W$ cannot reach; the theorem's independence then follows by d-separation, and the price is the part of $Y$ that $W$ really causes.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="In the causal scenario, why is f(X) ⊥⊥ W | Y the wrong check for an invariant f?">
+
+Because $Y$ is a collider: $X^{\perp}_W \to Y \leftarrow X_{W\&Y} \leftarrow W$. Conditioning on $Y$ opens this path, so even a perfectly invariant $f$ that reads only $X^{\perp}_W$ would fail the check. Among recruits who passed, the ones with the harder trainer had to be less clumsy.
+
+<Fragment slot="trap">"Conditioning on more information is always safer." Conditioning on a collider creates a dependence that was not there.</Fragment>
+</InsightCard>
+
+<InsightCard question="A classifier satisfies f(X) ⊥⊥ W | Y on the training data. Is it counterfactually invariant?">
+
+Not necessarily. The independence is a *necessary* condition: every invariant $f$ satisfies it, but a non-invariant $f$ can satisfy it too, for instance by changing individual guesses between environments in ways that cancel within each label. It is the best we can check without counterfactual data.
+
+<Fragment slot="trap">"Yes, the theorem says so." The theorem goes from invariance to independence, not back.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The distance $\Delta$: the maximum mean discrepancy, used as a penalty in training (<UnitLink id="M7.7" />).
+- The theorem and its proof are in Veitch, D'Amour, Yadlowsky and Eisenstein, *Counterfactual Invariance to Spurious Correlations: Why and How to Pass Stress Tests* (NeurIPS 2021) <Supplementary />.
+- Thread "conditioning opens and closes paths": <UnitLink id="M7.4" />, <UnitLink id="M7.5" />.
+
+</Layer>
