@@ -2,10 +2,107 @@
 id: "M7.3"
 title: "Counterfactual invariance"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M7.2"]
 stage:
   primary: "6"
 contribution: "Counterfactual invariance"
 summary: "f is invariant if its answer would not change had the environment been different."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import CounterfactualGrid from '~/components/widgets/m7/CounterfactualGrid.svelte';
+
+<Symbols items={[
+  { tex: 'X', meaning: 'features', concept: 'data' },
+  { tex: 'Y', meaning: 'target' },
+  { tex: 'f(X)', meaning: 'estimator of Y from X', concept: 'est' },
+  { tex: 'W', meaning: 'environment: shapes X, must not reach f(X)' },
+  { tex: 'X(w)', meaning: 'X had we forced W = w (counterfactual)' },
+]} />
+
+<Layer kind="L1">
+
+Our photos fill only the diagonal: cows on grass, camels in the desert. The other two cells – the same cow, had it stood in the desert – are **counterfactuals**. They are never observed, yet they are exactly the cases that tell a shape reader from a background reader. Would $f$ still say "cow"?
+
+<CounterfactualGrid client:visible />
+
+**Describing a counterfactual.** Keep everything $W$ does not reach and change everything it does. Take a photo of a boring Wednesday exercise session and ask what it would show had the session been on Friday. The yawns stay: they depend only on how boring the session is. The room changes. More students are on their phones, because on a Friday afternoon everyone plans the weekend – but how many more cannot be read off the Wednesday photo. A counterfactual cannot be produced by editing the data, and it is never observed.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Counterfactual invariance.** $X$ are the features, $Y$ the target and $f$ an estimator of $Y$ from $X$. $W$ is an environment variable that shapes $X$ but must not reach $f(X)$. Write $X(w)$ for the features had we forced $W = w$. Then
+
+$$
+f \text{ is counterfactually invariant} \iff f\big(X(w)\big) = f\big(X(w')\big)\quad \forall\, w, w' \in \operatorname{range}(W)
+$$
+
+It is a requirement on each individual prediction: the same cow gets the same answer on grass and in the desert. It cannot be checked directly, because for each unit we only ever see one $w$. <UnitLink id="M7.4" /> and <UnitLink id="M7.6" /> turn it into conditions we *can* check.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="defining counterfactual invariance">
+<Fragment slot="statement">
+
+A causal graph contains a hidden confounder $U$, an environment variable $W$, features $X = (X^{\perp}_W, X_{W\&Y}, X^{\perp}_Y)$ and a target $Y$; $f$ predicts $Y$ from $X$. Define counterfactual invariance of $f$ with respect to $W$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+$f$ is counterfactually invariant with respect to $W$ if its guess would not change had the environment been different:
+
+$$
+f\big(X(w)\big) = f\big(X(w')\big)\quad\text{for all } w, w' \text{ in the range of } W,\qquad X(w) = X \text{ had we forced } W = w
+$$
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">invariance compares one unit with itself in two environments, not two groups of units. The rest of this example is in <UnitLink id="M7.6" />.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="describing the counterfactual of a scenario">
+<Fragment slot="statement">
+
+*Scenario A – a boring exercise session?* A classifier predicts from a photo of the class, taken halfway through the session, whether the students find the session boring. The photos come from two weekly sessions: Wednesday in one room, Friday afternoon in another. Features: the number of students on their phones (bored students reach for their phones, and on a Friday afternoon everyone plans the weekend anyway); the room in the background; the number of yawns (these depend only on how boring the session is – everyone slept a full eight hours). Take the photo of a boring Wednesday session; describe the photo had the session been on Friday.
+
+*Scenario B – the Marsh Guard.* A classifier predicts from a training report whether a recruit of the Marsh Guard passes the final exercise. Each recruit is trained, and the report written, either by a sergeant of the Guard or by an officer of the allied Hill Legion. Features: how often the report uses the Marsh word "oyah"; how clumsy the recruit is (an inborn trait); how much of the briefings the recruit understood (the sergeant briefs in the Marsh dialect, the officer in the common tongue, and understanding the briefings makes passing more likely). Take the report on a recruit trained by the sergeant; describe it had the officer trained the same recruit.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Scenario A: the photo of the same, equally boring session had it taken place on Friday. The same number of yawns; the Friday room in the background; more students on their phones – the bored ones plus the weekend planners.</Step>
+<Step>How many more phones cannot be read off the Wednesday photo, so the counterfactual cannot be produced by editing it. It can never be observed either: other students attend the Friday session.</Step>
+<Step>Scenario B: the same recruit trained by the officer. The same clumsiness, since it is inborn; no "oyah", since the officer writes the report; a different, probably smaller share of the briefings understood, since they were given in the common tongue – how much smaller cannot be read off the original report.</Step>
+<Step>Whether the recruit passes may change too, but $Y$ is not part of $X$: invariance is about the features the classifier reads.</Step>
+</Derivation>
+<Fragment slot="takeaway">keep what the environment cannot reach, change what it can, and accept that the size of the change is unknown – which is why invariance is checked through its consequences (<UnitLink id="M7.6" />).</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="A cow classifier answers 'cow' on 95 % of grass photos and on 95 % of desert photos of cows. Is it counterfactually invariant?">
+
+Not necessarily. Equal rates in the two groups are a consequence of invariance, not a proof of it: the classifier could be right on different cows in the two settings. Invariance asks that *each* cow gets the same answer in both settings – a statement about counterfactual pairs we never observe.
+
+<Fragment slot="trap">"Yes, the environment does not change its accuracy." Equal group statistics can hide individual answers that flip and cancel out.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Which features an invariant $f$ may read follows from the causal graph: only those $W$ cannot reach (<UnitLink id="M7.4" />).
+- The checkable consequences are independences such as $f(X) \indep W$ or $f(X) \indep W \mid Y$ (<UnitLink id="M7.6" />), enforced in training with the MMD (<UnitLink id="M7.7" />).
+
+</Layer>

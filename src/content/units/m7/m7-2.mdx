@@ -2,10 +2,81 @@
 id: "M7.2"
 title: "Shortcut learning and domain shift"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M7.1", "M1.10"]
 stage:
   primary: "6"
 contribution: "Shortcut learning and domain shift"
 summary: "An estimator uses whatever goes with the label in its training data – cause or not – and a high test score cannot tell which."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import ShortcutToy from '~/components/widgets/m7/ShortcutToy.svelte';
+
+<Symbols items={[
+  { tex: 'p_{\\text{train}},\\ p_{\\text{test}}', meaning: 'training and test distributions' },
+  { tex: 'W', meaning: 'environment: what should not matter' },
+  { tex: 'Y', meaning: 'label' },
+  { tex: 'X', meaning: 'features (image, report, …)', concept: 'data' },
+]} />
+
+<Layer kind="L1">
+
+A classifier does not know which features *make* an image a cow. It uses whatever separates the classes in its training data. If cows were always photographed on grass and camels in the desert, the background separates them as well as the animal does – and is easier to see.
+
+<ShortcutToy client:visible />
+
+In the figure the horizontal axis is the animal's shape (the cause) and the vertical axis the background (a mere companion of the label). Trained on the diagonal, the classifier leans on both and its boundary tilts. Training accuracy is perfect either way. A cow in the desert reveals the difference.
+
+**This happens in practice.** A few published cases:
+
+- *Hip fractures.* Features from a pretrained image network, plus logistic regression, detect fractures on 23,602 hip X-rays with an AUC of 0.78. The same features also predict the patient's age and BMI, the hospital, and which of the two main scanners took the image (AUC 1.00). In a two-dimensional map of the features, the images cluster by scanner (Badgeley et al., 2019).
+- *Mammography.* Models trained on scanned films from the USA in 1999 were tested on digital images from Portugal and from the USA two decades later. One model reported at AUROC 0.95 on the Portuguese data scored 0.48 on the newer US data. Across six models, reported scores of up to 0.95 fell to 0.44–0.65 on external data (Wang et al., 2020).
+- *COVID-19 imaging.* Of 2,212 studies screened in a 2021 review, 62 were examined in detail, and none was fit for clinical use (Roberts et al., 2021).
+- *Pneumonia.* At one hospital 34.2 % of the X-rays showed pneumonia, at another 1.2 %. A network identified the hospital with over 99.9 % accuracy at two of three sites, partly from a metal token in the image corner (Zech et al., 2018).
+- *COVID-19 again.* Positive and negative images came from different sources. On images from the same sources the AUC was 0.99, on new hospitals 0.76, and swapping the left/right marker in the image moved the prediction (DeGrave et al., 2021).
+- *Cows and camels.* The learned boundary bends with the background, so a cow in the desert is called a camel (Park et al., 2023).
+- *Horses.* An image classifier recognised horses by a copyright tag that many horse photos carried: with the tag an image was a horse, without it not (Lapuschkin et al., 2019).
+
+</Layer>
+
+<Layer kind="L2">
+
+**AUC.** Pick one positive and one negative example at random. The **area under the ROC curve** is the probability that the classifier gives the positive one the higher score: 0.5 is guessing, 1 is perfect.
+
+**Definitions.**
+
+- **Domain shift:** test samples are drawn from $p_{\text{test}} \ne p_{\text{train}}$.
+- **Causal feature:** makes the label what it is (the animal's shape).
+- **Non-causal feature:** merely co-occurs with the label in this dataset (the background).
+- **Shortcut learning:** the training data contain a spurious correlation between causal and non-causal features, and the estimator uses the non-causal ones at test time.
+
+**Environment and invariant representation.** Call the variable that should not matter the **environment** $W$: the scanner, the hospital, the background, the source tag. An encoder is **invariant** if changing only $W$ – the same animal, moved from grass to desert – never changes its features.
+
+- Invariant features: the shape of the animal, facial features.
+- Non-invariant features: soil colour, background, surrounding objects.
+
+A high score on a test set drawn from $p_{\text{train}}$ cannot tell a shortcut from the cause. Both fit the training environments equally well; they part only where the environments change. <UnitLink id="M1.10" /> measured generalisation within one distribution; here the distribution itself moves.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="A pneumonia detector reaches AUC 0.99 on a held-out test set from the same hospitals. Does that show it detects pneumonia?">
+
+No. The held-out set comes from the same environments, where the hospital, the scanner or a marker token goes with the label just as in training. A shortcut scores as well there as the cause. Only data from new environments – or reasoning about how the data arose (<UnitLink id="M7.4" />) – can tell them apart.
+
+<Fragment slot="trap">"Yes, the test set was never used for training." Independence from the training *points* does not mean independence from the training *environment*.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The fix starts with a precise question: would the prediction change if only the environment had been different (<UnitLink id="M7.3" />)?
+- Adding counterexamples to training (the slider in the figure) straightens the boundary, but needs data we often cannot collect. Instead we can enforce invariance by a penalty (<UnitLink id="M7.7" />).
+- Generalisation within a distribution: <UnitLink id="M1.10" />; PAC bounds make the same i.i.d. assumption (<UnitLink id="M8.2" />).
+
+</Layer>

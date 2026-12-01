@@ -2,7 +2,7 @@
 id: "M7.7"
 title: "Maximum mean discrepancy"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M7.6", "M4.4", "M4.7"]
 stage:
   primary: "5"
@@ -10,3 +10,255 @@ stage:
 contribution: "MMD as a test and as a training penalty"
 summary: "Two distributions differ iff some test function has different means under them; with an RKHS unit ball as test functions, the largest gap equals the distance between kernel mean embeddings, computable from kernel averages."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import MMDExplorer from '~/components/widgets/m7/MMDExplorer.svelte';
+import MMDPenalty from '~/components/widgets/m7/MMDPenalty.svelte';
+
+<Symbols items={[
+  { tex: 'p,\\ q', meaning: 'the two distributions', concept: 'est' },
+  { tex: 'k(x, y) = \\varphi(x)^\\top\\varphi(y)', meaning: 'kernel and feature map' },
+  { tex: '\\mu_p = \\mathbb E_{X\\sim p}[\\varphi(X)]', meaning: 'mean embedding of p' },
+  { tex: '\\mathcal F', meaning: 'test functions: unit ball of an RKHS' },
+  { tex: 'f^*', meaning: 'witness function', concept: 'lik' },
+  { tex: '\\lambda', meaning: 'penalty weight in training' },
+]} />
+
+<Layer kind="L1">
+
+<UnitLink id="M7.6" /> left us with a task: check whether two distributions are equal – the predictions on Wednesday photos and on Friday photos, say – and push them together during training. We only have samples of each.
+
+The idea is to look for a **test function** whose average differs between the two samples. If $p$ and $q$ are different, some test function tells them apart; if they are equal, none can. The **maximum mean discrepancy** is the largest such difference over a well-chosen class of test functions. With a kernel, the best test function – the **witness** – and the largest difference both come out of kernel averages.
+
+<MMDExplorer client:visible />
+
+Drag the means apart and the witness grows: positive where $p$ has more mass, negative where $q$ does. Switch to the linear kernel and make the standard deviations differ: the MMD stays near zero, because the linear kernel compares only means.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Two-sample problem.** Given $X_1, \dots, X_m \sim p$ and $Y_1, \dots, Y_n \sim q$ on a compact $\mathcal X \subseteq \mathbb R^d$, decide whether $p = q$.
+
+**Characterisation.** Two distributions differ exactly when some event has different probabilities – and then some continuous function has different means (<UnitLink id="M7.8" />):
+
+$$
+p\ne q \iff \exists A\in\Sigma: p(A)\ne q(A) \iff \mathbb E_{X\sim p}[\mathbf 1_A(X)] \ne \mathbb E_{Y\sim q}[\mathbf 1_A(Y)] \iff \exists f\in C(\mathcal X): \mathbb E_p[f(X)] \ne \mathbb E_q[f(Y)]
+$$
+
+**Definition.** For a class $\mathcal F$ of test functions,
+
+$$
+\mathrm{MMD}[\mathcal F,p,q] = \sup_{f\in\mathcal F}\big(\mathbb E_{X\sim p}[f(X)] - \mathbb E_{Y\sim q}[f(Y)]\big)
+$$
+
+A constant $f$ has gap 0; richer classes see more.
+
+**Test functions from an RKHS.** Take a feature map $\varphi$ with kernel $k(x, y) = \varphi(x)^\top\varphi(y)$ (<UnitLink id="M4.4" />). The RKHS $\mathcal H$ holds the functions $\psi(x) = \beta_\psi^\top\varphi(x)$; with $\varphi(x) = (1, x, x^2, \dots)$ these are polynomials. Doubling $f$ doubles its gap, so we use the unit ball $\mathcal F = \{\psi : \|\beta_\psi\| \le 1\}$ of a **universal** RKHS – one that is dense in $C(\mathcal X)$ in the sup norm. The Gaussian kernel's RKHS is universal.
+
+**Mean embedding.** By linearity, $\mathbb E_{X\sim p}[\psi(X)] = \beta_\psi^\top\mu_p$ with
+
+$$
+\mu_p = \mathbb E_{X\sim p}[\varphi(X)] .
+$$
+
+The function with weights $\varphi(x)$ is the kernel bump $k(x, \cdot)$. More generally (Riesz representation), every continuous linear map $T : \mathcal H \to \mathbb R$ is an inner product with one vector $\mu_T$; the expectation under $p$ is such a map, and $\mu_p$ is its vector.
+
+**Result** (derived in L3):
+
+$$
+\mathrm{MMD}^2[\mathcal F,p,q] = \mathbb E_{X,X'\sim p}[k(X,X')] - 2\,\mathbb E_{X\sim p,Y\sim q}[k(X,Y)] + \mathbb E_{Y,Y'\sim q}[k(Y,Y')],\qquad p=q \iff \mathrm{MMD}=0
+$$
+
+**Unbiased estimator** (Gretton et al., 2012):
+
+$$
+\widehat{\mathrm{MMD}}^2 = \frac{1}{m(m-1)}\sum_{i\ne i'}k(x_i,x_{i'}) - \frac{2}{mn}\sum_{i\le m,\,j\le n}k(x_i,y_j) + \frac{1}{n(n-1)}\sum_{j\ne j'}k(y_j,y_{j'})
+$$
+
+Skip $i = i'$: a point paired with itself is not two independent draws. In the figure you can read the estimate off one stacked kernel matrix: average the $xx$ block without its diagonal, subtract twice the average of an $xy$ block, add the average of the $yy$ block without its diagonal.
+
+**What the kernel sees.**
+
+- The linear kernel compares means: $\mathrm{MMD}^2 = \|\mathbb E_pX - \mathbb E_qY\|^2$.
+- $\varphi(x) = (x, x^2)$ compares mean and second moment.
+- Any finite feature map compares finitely many averages and misses some differences.
+- Only a universal kernel gives $\mathrm{MMD} = 0 \iff p = q$. That is needed here, because invariance asks for equal *distributions* of $f(X)$, not equal means. For outputs in $\{0, 1\}$ the linear kernel suffices: a distribution on $\{0, 1\}$ is fixed by its mean.
+
+**Training penalty** (anti-causal):
+
+$$
+\min_f\ \frac1N\sum_{i\le N}L\big(f(x_i),y_i\big) + \lambda\sum_y \mathrm{MMD}^2(p_y, q_y),\quad p_y = \mathcal L(f(X)\mid W=0,Y=y),\ q_y = \mathcal L(f(X)\mid W=1,Y=y)
+$$
+
+$\mathcal L(\cdot)$ denotes the law (distribution) of a random variable. Each $\mathrm{MMD}^2$ is estimated on the minibatch, and $\lambda$ sets how much invariance we demand. In the causal scenario without selection there is a single term $\lambda\,\mathrm{MMD}^2(p, q)$, with $p$ and $q$ the laws of $f(X)$ in the two environments, not split by $Y$.
+
+<MMDPenalty client:visible />
+
+**The penalty is necessary, not sufficient.** Every constant classifier has penalty 0, so the task loss must keep $f$ informative, and $\lambda$ trades accuracy against invariance. A penalty of 0 on training data does not prove counterfactual invariance: individual guesses can change in ways that cancel within each group, and new data may differ.
+
+**Compare like with like.** Suppose photos were taken on Fridays only when the room looked bored. A penalty that ignores $Y$ then charges a correct classifier for a legitimate difference in label frequencies. Splitting by $Y$ removes that charge.
+
+</Layer>
+
+<Layer kind="L3">
+
+**From the supremum to kernel averages.**
+
+<Derivation>
+<Step>
+
+Each test function's gap is $\beta_f^\top\mu_p - \beta_f^\top\mu_q$. By Cauchy–Schwarz it is at most $\|\beta_f\|\,\|\mu_p - \mu_q\| \le \|\mu_p - \mu_q\|$, with equality for $\beta_f = (\mu_p - \mu_q)/\|\mu_p - \mu_q\|$:
+
+$$
+\mathrm{MMD}^2 = \sup_{\|\beta_f\|\le1}\big(\beta_f^\top\mu_p - \beta_f^\top\mu_q\big)^2 = \sup_{\|\beta_f\|\le1}\big(\beta_f^\top(\mu_p-\mu_q)\big)^2 = \|\mu_p-\mu_q\|^2\quad(\text{Cauchy–Schwarz})
+$$
+
+</Step>
+<Step>
+
+Expand the square. For independent $X \sim p$ and $Y \sim q$, the product of the expectations is the expectation of the product:
+
+$$
+\|\mu_p-\mu_q\|^2 = \mu_p^\top\mu_p - 2\mu_p^\top\mu_q + \mu_q^\top\mu_q,\qquad \mu_p^\top\mu_q = \mathbb E_{x\sim q,\,x'\sim p}[k(x,x')]
+$$
+
+</Step>
+<Step>For $\mu_p^\top\mu_p$ write the second factor with an independent copy $X' \sim p$: $\mu_p^\top\mu_p = \mathbb E_{X,X'\sim p}[k(X, X')]$, and likewise for $q$. This gives the kernel formula above. Only kernel values remain, so the MMD is computable even when $\varphi$ is infinite-dimensional, as for the Gaussian kernel.</Step>
+<Step>The maximiser is the **witness function** $f^*(x) = \beta_f^{*\top}\varphi(x) \propto \mathbb E_p[k(X, x)] - \mathbb E_q[k(Y, x)]$: positive where $p$ puts more mass than $q$ <Supplementary />.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the MMD and the choice of kernel">
+<Fragment slot="statement">
+
+$p, q$ are distributions on a compact $\mathcal X \subseteq \mathbb R^d$; $\mathcal H$ is an RKHS with feature map $\varphi$ and kernel $k(x, y) = \varphi(x)^\top\varphi(y)$; every $f \in \mathcal H$ is $f(x) = \theta_f^\top\varphi(x)$ with $\|f\| = \|\theta_f\|$; $\mu_p = \mathbb E_{X\sim p}[\varphi(X)]$ (likewise $\mu_q$); $\mathcal F = \{f \in \mathcal H : \|f\| \le 1\}$.
+
+1. $d = 1$, linear kernel $k(x, y) = xy$, sample $x_1 = 0$, $x_2 = 1$ from $p$ and $y_1 = 2$, $y_2 = 3$ from $q$: (a) compute the unbiased estimate; (b) compare it with the squared difference of the sample means.
+2. Show $\mathbb E_{X\sim p}[f(X)] = \theta_f^\top\mu_p$ for every $f \in \mathcal H$ and deduce $\mathrm{MMD}^2 = \|\mu_p - \mu_q\|^2$.
+3. Show $\|\mu_p - \mu_q\|^2 = \mathbb E_{X,X'\sim p}[k(X, X')] - 2\mathbb E_{X\sim p,Y\sim q}[k(X, Y)] + \mathbb E_{Y,Y'\sim q}[k(Y, Y')]$ with independent copies.
+4. (a) Linear kernel: show $\mathrm{MMD}^2 = \|\mathbb E_pX - \mathbb E_qY\|^2$ and give $p \ne q$ on $[-1, 1]$ with $\mathrm{MMD} = 0$. (b) $d = 1$, $\varphi(x) = (x, x^2)$: what does the MMD compare? Give $p \ne q$ on $[-1, 1]$ with $\mathrm{MMD} = 0$. (c) Why use a universal kernel, such as the Gaussian, to check that two distributions are equal?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1(a), $m = n = 2$:
+
+$$
+\frac{1}{2}(x_1x_2+x_2x_1) = 0,\qquad \frac{2}{4}(0\cdot2+0\cdot3+1\cdot2+1\cdot3) = \frac52,\qquad \frac12(y_1y_2+y_2y_1) = 6\qquad\Rightarrow\qquad \widehat{\mathrm{MMD}}{}^2 = 0 - \tfrac52 + 6 = 3.5
+$$
+
+</Step>
+<Step>(b) $\bar x = 0.5$, $\bar y = 2.5$, $(\bar x - \bar y)^2 = 4$, close to 3.5. The difference comes only from the omitted pairs $i = i'$: summing over all pairs with $1/m^2$ and $1/n^2$ gives $\bar x^2 - 2\bar x\bar y + \bar y^2 = (\bar x - \bar y)^2 = 4$ exactly. Leaving them out makes the estimate unbiased (part 3 explains why); the two agree as the samples grow. An unbiased estimate of a non-negative quantity can even be negative: two identical samples $x = y = (0, 1)$ give $0 - \tfrac12 + 0 = -\tfrac12$ <Supplementary />.</Step>
+<Step>
+
+Part 2. $\theta_f$ is fixed, so linearity gives $\mathbb E_{X\sim p}[\theta_f^\top\varphi(X)] = \theta_f^\top\mathbb E_{X\sim p}[\varphi(X)] = \theta_f^\top\mu_p$. The gap of a test function is $\theta_f^\top(\mu_p - \mu_q)$; with $v = \mu_p - \mu_q$, $\mathrm{MMD} = \sup_{\|\theta\|\le1}\theta^\top v$. By Cauchy–Schwarz $\theta^\top v \le \|\theta\|\|v\| \le \|v\|$, and $\theta^* = v/\|v\|$ attains it if $v \ne 0$ (if $v = 0$ every gap is 0). So
+
+$$
+\mathrm{MMD}[\mathcal F,p,q] = \|\mu_p-\mu_q\|,\qquad \mathrm{MMD}^2[\mathcal F,p,q] = \|\mu_p-\mu_q\|^2
+$$
+
+The maximiser $f^*(x) = \theta^{*\top}\varphi(x)$ is the witness function; in kernel form $f^*(x) = (\mathbb E_p[k(X, x)] - \mathbb E_q[k(Y, x)])/\mathrm{MMD}$ <Supplementary />.
+
+</Step>
+<Step>
+
+Part 3. Expand $\|\mu_p - \mu_q\|^2 = \mu_p^\top\mu_p - 2\mu_p^\top\mu_q + \mu_q^\top\mu_q$. For independent $X \sim p$ and $Y \sim q$, componentwise $\mathbb E[\varphi_j(X)]\,\mathbb E[\varphi_j(Y)] = \mathbb E[\varphi_j(X)\varphi_j(Y)]$; summed over $j$:
+
+$$
+\mu_p^\top\mu_q = \mathbb E_{X\sim p}[\varphi(X)]^\top\mathbb E_{Y\sim q}[\varphi(Y)] = \mathbb E_{X\sim p,\,Y\sim q}\big[\varphi(X)^\top\varphi(Y)\big] = \mathbb E_{X\sim p,\,Y\sim q}[k(X,Y)]
+$$
+
+</Step>
+<Step>For $\mu_p^\top\mu_p$ write the second factor with an independent copy $X' \sim p$ (only a renaming): $\mu_p^\top\mu_p = \mathbb E_{X,X'\sim p}[k(X, X')]$; likewise for $q$. The copy must be independent: with the same $X$ twice, for the linear kernel $\mu_p^\top\mu_p = \mathbb E[X]^2$, but $\mathbb E[k(X, X)] = \mathbb E[X^2] = \mathbb E[X]^2 + \mathrm{Var}[X]$. This is why the estimate skips $i = i'$.</Step>
+<Step>Part 4(a). $\varphi(x) = x$ makes $\mu_p = \mathbb E_p[X]$, so $\mathrm{MMD}^2 = \|\mathbb E_{X\sim p}[X] - \mathbb E_{Y\sim q}[Y]\|^2$. Any two distributions with the same mean have $\mathrm{MMD} = 0$, for example the fair coin on $\pm1$, $p = \tfrac12\delta_{-1} + \tfrac12\delta_1$, and the point mass $q = \delta_0$: both have mean 0, yet $p$ never takes the value 0 and $q$ always does.</Step>
+<Step>
+
+(b) $\mu_p = (\mathbb E_p[X], \mathbb E_p[X^2])$, so the MMD compares the mean and the second moment (equivalently mean and variance):
+
+$$
+\mathrm{MMD}^2[\mathcal F,p,q] = \big(\mathbb E_p[X]-\mathbb E_q[Y]\big)^2 + \big(\mathbb E_p[X^2]-\mathbb E_q[Y^2]\big)^2
+$$
+
+It vanishes for $p = \tfrac14\delta_{-1} + \tfrac12\delta_0 + \tfrac14\delta_1$ and $q = \tfrac12\delta_{-1/\sqrt2} + \tfrac12\delta_{1/\sqrt2}$: both have mean 0 and $\mathbb E[X^2] = \tfrac12$, yet $p$ puts half its mass at 0, where $q$ puts none.
+
+</Step>
+<Step>(c) With finitely many features the MMD compares finitely many averages, and different distributions can agree on all of them. $p \ne q$ means that some continuous test function has different averages, so $\mathcal F$ must approximate every continuous function on $\mathcal X$ – which a universal kernel guarantees. With the Gaussian kernel, $\mathrm{MMD} = 0$ iff $p = q$. This matters for invariance: the theorem asks for equal distributions of $f(X)$, not equal means. With the linear kernel, a shortcut that only changes the spread of the predictions would go unnoticed.</Step>
+<Step>Check in the explorer <Supplementary />: with the Gaussian kernel $\exp(-(x - y)^2/2)$ the population $\mathrm{MMD}^2$ is about 0.35 for the coin against $\delta_0$, but only about 0.005 for the second pair, which also agrees in its odd moments and differs first in the fourth ($\tfrac12$ against $\tfrac14$).</Step>
+</Derivation>
+<Fragment slot="takeaway">the MMD is the distance between mean embeddings and needs only kernel averages; the kernel decides which differences it can see, and only a universal kernel sees them all.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="enforcing invariance with an MMD penalty">
+<Fragment slot="statement">
+
+Scenario A of <UnitLink id="M7.4" />: $f(x) \in [0, 1]$ is the predicted probability that the session on photo $x$ is boring. The photos were not taken at random: on Wednesdays at a fixed time, on Friday afternoons only when the room is visibly bored. So 2 of the 10 Wednesday photos show a boring session, but 8 of the 10 Friday photos. Two classifiers: the *yawn counter* outputs 1 when it sees many yawns and 0 otherwise, and photos show many yawns exactly in the boring sessions; the *phone counter* outputs 1 when it sees many students on their phones, which on Wednesday happens exactly in the boring sessions and on Friday on every photo.
+
+1. Write the training objective with task loss $L$ and penalty weight $\lambda > 0$. Which two distributions does each $\mathrm{MMD}^2$ term compare?
+2. Show that $f(x) = 1$ for every photo has penalty 0. Why is it still not a good classifier, and what does $\lambda$ trade off?
+3. Use the linear kernel, so $\mathrm{MMD}^2$ is the squared difference of means, and treat the 20 photos as the whole population. (a) Compute the penalty of both classifiers. (b) Compute for both the naive penalty that compares all Wednesday with all Friday photos without splitting by $Y$. (c) Which penalty belongs in the objective, and what goes wrong with the other?
+4. How would the penalty change for scenario B?
+5. If a classifier reaches penalty 0 on the training photos, is it counterfactually invariant?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. The scenario is anti-causal, so the penalty enforces $f(X) \indep W \mid Y$ with one term per label:
+
+$$
+\min_f\ \frac1N\sum_{i\le N}L\big(f(x_i),y_i\big) + \lambda\sum_{y\in\{\text{boring},\ \text{not boring}\}}\mathrm{MMD}^2\big(p_y,q_y\big)
+$$
+
+$p_y$ is the distribution of $f(X)$ on the Wednesday photos with $Y = y$, $q_y$ on the Friday photos with $Y = y$: one term compares the boring sessions of the two days, the other the sessions that were not boring.
+
+</Step>
+<Step>Part 2. For $f \equiv 1$ both distributions in each group are the point mass at 1, so both terms vanish. Yet it ignores the photo and is wrong on all 10 sessions that were not boring. The penalty alone rewards every constant classifier; the loss is what forces $f$ to be informative. $\lambda$ trades accuracy against invariance: $\lambda \to 0$ trains without the penalty (and $f$ may use the phones), $\lambda \to \infty$ makes a constant classifier optimal.</Step>
+<Step>Part 3(a). Boring sessions: both classifiers output 1 on both days, $(1 - 1)^2 = 0$. Non-boring sessions: the yawn counter outputs 0 on both days, $(0 - 0)^2 = 0$; the phone counter outputs 0 on Wednesday and 1 on Friday, $(0 - 1)^2 = 1$. Penalty 0 for the yawn counter, 1 for the phone counter.</Step>
+<Step>(b) The yawn counter says "boring" on 2 of 10 Wednesday and 8 of 10 Friday photos: $(0.2 - 0.8)^2 = 0.36$. The phone counter: 2 of 10 and 10 of 10: $(0.2 - 1)^2 = 0.64$.</Step>
+<Step>(c) The penalty split by $Y$. The naive one ranks the classifiers correctly but charges the correct yawn counter 0.36: Friday photos are only taken when the room is bored, so any correct boredom detector must say "boring" more often on Friday. The naive penalty cannot tell this legitimate difference from a shortcut; splitting by $Y$ compares equally boring sessions, where the legitimate difference disappears and only the shortcut remains.</Step>
+<Step>The charge matters. With the 0–1 loss on the 20 photos the yawn counter has loss 0 and the constant "boring" classifier 0.5. With the split penalty the yawn counter's objective is 0, best for every $\lambda$. With the naive one it is $0.36\lambda$, and for $\lambda > 0.5/0.36 \approx 1.39$ the useless constant classifier (objective 0.5) wins. The phone counter has 0–1 loss $2/20 = 0.1$, so its objectives are $0.1 + \lambda$ and $0.1 + 0.64\lambda$ <Supplementary />. The figure above plots all four.</Step>
+<Step>In causal-graph terms: the selection $S$ (a photo was taken) is a collider between $W$ and $Y$, and every photo has $S = 1$, which opens a path between day and boredom. On $X^{\perp}_W \leftarrow Y \to S \leftarrow W$ the observed $S$ opens the collider, and observing the fork $Y$ closes the path again (the anti-causal proof in <UnitLink id="M7.6" />). The linear kernel suffices because the outputs are 0 or 1, and a distribution on $\{0, 1\}$ is fixed by its mean.</Step>
+<Step>Part 4. Scenario B is causal without selection, so the condition is $f(X) \indep W$: a single $\mathrm{MMD}^2$ term between the distribution of $f(X)$ on all sergeant-trained and on all officer-trained recruits, without splitting by $Y$. Splitting would wrongly penalise the clumsiness-only classifier: among recruits who passed, the officer-trained ones are less clumsy, because $Y$ is a collider.</Step>
+<Step>Part 5. No. A penalty of 0 says that within each label the guesses are distributed alike on both days; invariance demands that every individual guess would stay the same had the session been on the other day. The independence is a consequence of invariance, not a guarantee of it: a classifier can change individual guesses between the days in ways that cancel within each group. And the penalty is computed on the training photos, so 0 there does not guarantee 0 on new photos.</Step>
+</Derivation>
+<Fragment slot="takeaway">the penalty must compare like with like – split by $Y$ in the anti-causal or selected case, not in the causal case – and a zero penalty is necessary for invariance, not sufficient.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why does the MMD restrict the test functions to the unit ball of the RKHS?">
+
+Otherwise scaling $f$ makes the supremum infinite whenever $p \ne q$: if some $f$ has gap $g > 0$, then $cf$ has gap $cg$ for every $c > 0$. With $\|f\| \le 1$ the supremum is finite and equals $\|\mu_p - \mu_q\|$.
+
+<Fragment slot="trap">"To make the witness smooth." Smoothness comes from the kernel; the norm bound is about scale.</Fragment>
+</InsightCard>
+
+<InsightCard question="The unbiased MMD² estimate of two samples comes out at −0.01. Is something wrong?">
+
+No. The unbiased estimator drops the diagonal terms $k(x_i, x_i)$, and without them it can fall below zero, although the true $\mathrm{MMD}^2$ is never negative. Values near 0, of either sign, mean the samples show no clear difference. Two identical samples $(0, 1)$ give $-\tfrac12$ with the linear kernel.
+
+<Fragment slot="trap">"A squared distance cannot be negative, so the code has a bug." The quantity is a square; its unbiased estimate is not.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Kernels and feature maps: <UnitLink id="M4.4" />; which kernels are valid: <UnitLink id="M4.7" />. Random features (<UnitLink id="M4.5" />) give a fast approximate MMD <Supplementary />.
+- Why a continuous test function always exists when $p \ne q$: <UnitLink id="M7.8" />.
+- The kernel two-sample test is due to Gretton, Borgwardt, Rasch, Schölkopf and Smola, *A Kernel Two-Sample Test* (JMLR 2012) <Supplementary />. The permutation test in the figure is the simplest way to calibrate it <Supplementary />.
+
+</Layer>

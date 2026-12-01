@@ -2,10 +2,35 @@
 id: "M7.0"
 title: "Story hook: Clever Hans"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "6"
 contribution: "Story: Clever Hans"
-summary: "Story: Clever Hans"
+summary: "A horse that seemed to count was reading his questioner's face: right answers for the wrong reason, the theme of this module."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import CleverHans from '~/components/widgets/m7/CleverHans.svelte';
+
+<Layer kind="L1">
+
+**Berlin, 1904.** A retired teacher, Wilhelm von Osten, shows off his horse Hans. Asked a sum, a date or the time, Hans taps the answer with his hoof. He even spells words by tapping letter codes. Educators rate him like a child of thirteen or fourteen. A commission of thirteen experts watches him and finds no trick.
+
+The psychologist **Oskar Pfungst** then tests Hans systematically, with number cards that the questioner may or may not have seen. When nobody present knows the answer, Hans is right in 8 % of 49 tests. When the questioner knows it, Hans is right in 98 % of 42 tests. With blinders that hide the questioner, the rate falls from 89 % to 6 %.
+
+The cue is a tiny upward jerk of the questioner's head when Hans reaches the right count. It is a relaxation, made without noticing, often by less than a millimetre. In the laboratory, 23 of 25 people gave it unknowingly – Pfungst included.
+
+<CleverHans client:visible />
+
+Hans was right for the wrong reason. The cue he used was perfectly reliable in every test his admirers ran, and useless the moment the setting changed. Machine-learning models do the same, and this module is about catching them at it.
+
+| in the story | in this module |
+|---|---|
+| "nothing but speech is lacking" – the high score fooled everyone | right for the wrong reasons: shortcut learning (<UnitLink id="M7.1" />, <UnitLink id="M7.2" />) |
+| 8 % vs 98 % when only the questioner's knowledge changes | counterfactual invariance: would the answer survive a change of environment? (<UnitLink id="M7.3" />) |
+| lost without seeing the questioner | conditions we can check on data (<UnitLink id="M7.6" />) |
+| a head movement of less than a millimetre | which variables can carry information to the model: d-separation (<UnitLink id="M7.5" />) |
+| everyone gives the cue without knowing | a test that detects any difference between two distributions: the MMD (<UnitLink id="M7.7" />) |
+
+</Layer>

@@ -2,10 +2,145 @@
 id: "M7.5"
 title: "d-separation"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M7.4"]
 stage:
   primary: "2"
 contribution: "d-separation"
 summary: "Read conditional independences off a graph: two nodes are independent given Z if every path between them is blocked."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import CausalGraph from '~/components/plot/CausalGraph.svelte';
+import DSepExplorer from '~/components/widgets/m7/DSepExplorer.svelte';
+import { GRAPHS, DSEP_PRESETS } from '~/lib/data/m7';
+
+<Symbols items={[
+  { tex: 'Z', meaning: 'observed (conditioned-on) nodes' },
+  { tex: 'A \\indep B \\mid Z', meaning: 'A and B independent given Z' },
+  { tex: 'A \\to B \\to C', meaning: 'chain' },
+  { tex: 'A \\leftarrow B \\to C', meaning: 'fork' },
+  { tex: 'A \\to B \\leftarrow C', meaning: 'collider' },
+]} />
+
+<Layer kind="L1">
+
+Information flows along the paths of a causal graph, in either direction of the arrows. Observing a variable can stop that flow or start it. Three small examples cover every case:
+
+- **Chain:** city → CO₂ → cancer. Once you know the CO₂ level, the city tells you nothing more about cancer.
+- **Fork:** ice cream ← weather → sharks. Once you know the weather, ice-cream sales tell you nothing more about shark attacks.
+- **Collider:** looks → contact ← success. Looks and success are unrelated – until you look only at contacts, where they become related.
+
+<DSepExplorer client:visible presets={DSEP_PRESETS} />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Rules** ($Z$ = the observed nodes). Information flows along paths regardless of the direction of the arrows. A path is **blocked** if some three consecutive nodes on it form one of:
+
+- a chain $A \to B \to C$ with $B$ observed;
+- a fork $A \leftarrow B \to C$ with $B$ observed;
+- a collider $A \to B \leftarrow C$ with neither $B$ nor any descendant of $B$ observed.
+
+Observing a collider, or any of its descendants, opens the path. If every path between $A$ and $B$ is blocked, $A$ and $B$ are **d-separated** given $Z$, and then
+
+$$
+A \indep B \mid Z
+$$
+
+in every distribution that arises from the graph.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Deciding $A \indep B \mid Z$.**
+
+1. List every path between the two nodes, ignoring arrow directions. ($A \to B \to D$ is not a path between $A$ and $C$.)
+2. For each path, check every consecutive triple against $Z$.
+3. Conditioning on the middle node closes a chain or a fork and opens a collider; so does observing any descendant of a collider.
+4. One open path makes the nodes dependent. Adding a variable to $Z$ can open a path as well as close one, so re-check every path for every question.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="d-separation warm-up">
+<Fragment slot="statement">
+
+For each question, list every path between the two variables, decide for each path whether it is blocked, and conclude.
+
+1. Four graphs on $A, B, C$ (and $D$): (i) $A \to B$, $B \to C$; (ii) $B \to A$, $B \to C$; (iii) $A \to B$, $C \to B$; (iv) $A \to B$, $C \to B$, $B \to D$. In each, is $A \indep C$? Is $A \indep C \mid B$? In (iv), is also $A \indep C \mid D$?
+2. A diamond: $A \to B$, $A \to C$, $B \to D$, $C \to D$. Is $B \indep C$? $B \indep C \mid A$? $B \indep C \mid A, D$?
+3. $U \to A$, $U \to B$, $A \to E$, $B \to E$, $A \to C$, $B \to C$, $C \to D$. Is $A \indep B$? $A \indep B \mid U$? $A \indep B \mid U, D$? $A \indep B \mid U, E$?
+
+The graphs are presets of the explorer above, with the questions as buttons.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Part 1. Each graph has a single path between $A$ and $C$, through $B$. (i) Chain $A \to B \to C$: open without conditioning, so $A$ and $C$ are dependent; given $B$ the middle node of the chain is observed and the path is blocked: $A \indep C \mid B$.</Step>
+<Step>(ii) Fork $A \leftarrow B \to C$: the same – dependent, and $A \indep C \mid B$.</Step>
+<Step>(iii) Collider $A \to B \leftarrow C$: $B$ and its descendants (none) are unobserved, so the path is blocked: $A \indep C$. Given $B$ the collider is observed and the path opens: $A$ and $C$ are dependent given $B$.</Step>
+<Step>
+
+(iv) $A \to B \to D$ is not a path between $A$ and $C$, so the only path is still $A \to B \leftarrow C$. Unconditioned it is blocked: $A \indep C$. Given $B$ it is open: dependent. Given $D$ the collider is unobserved, but its descendant $D$ is observed, so the path is open: dependent given $D$.
+
+<CausalGraph g={GRAPHS.colliderChild.g} pos={GRAPHS.colliderChild.pos} observed={['D']} endpoints={['A', 'C']} path={['A', 'B', 'C']} aspect={GRAPHS.colliderChild.aspect} maxWidth={340} label="Collider A to B from C with child D observed: the path A–B–C is open" />
+
+In words: conditioning on the middle node closes a chain or a fork and opens a collider.
+
+</Step>
+<Step>Part 2. Two paths: $p_1$: $B \leftarrow A \to C$ (fork at $A$) and $p_2$: $B \to D \leftarrow C$ (collider at $D$). Nothing observed: $p_1$ open, $p_2$ blocked; one open path is enough, so $B$ and $C$ are dependent.</Step>
+<Step>Given $A$: $p_1$ blocked; $p_2$ blocked ($D$ unobserved, no descendants): $B \indep C \mid A$.</Step>
+<Step>Given $A, D$: $p_1$ is blocked by $A$, but $p_2$ is open at the observed collider $D$: dependent. Conditioning on $A$ closed the only open path; adding $D$ opened the other. Adding variables to the conditioning set can create a dependence as well as remove one.</Step>
+<Step>
+
+Part 3. Three paths: $p_1$: $A \leftarrow U \to B$ (fork), $p_2$: $A \to E \leftarrow B$ (collider without descendants), $p_3$: $A \to C \leftarrow B$ (collider with descendant $D$).
+
+| given | $p_1$ (fork at $U$) | $p_2$ (collider at $E$) | $p_3$ (collider at $C$) | conclusion |
+|---|---|---|---|---|
+| nothing | open | blocked | blocked | dependent |
+| $U$ | blocked | blocked | blocked | $A \indep B \mid U$ |
+| $U, D$ | blocked | blocked | open (descendant $D$ observed) | dependent |
+| $U, E$ | blocked | open | blocked | dependent |
+
+</Step>
+<Step>A path blocked under one conditioning set can be open under another, so every path must be checked again for each question. Stopping at the first blocked path – concluding $A \indep B$ from $p_2$ alone – gives a wrong answer.</Step>
+</Derivation>
+<Fragment slot="takeaway">list every path and check each against the conditioning set; one open path means dependence, and observing a collider or any of its descendants opens it.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="In A → B ← C → D, with E a child of B and E observed: are A and D d-separated?">
+
+No. The only path is $A \to B \leftarrow C \to D$. $B$ is a collider, unobserved – but its descendant $E$ is observed, which opens it. The fork at $C$ is unobserved and open too. So the path is open and $A$ and $D$ are dependent given $E$. (Preset "observed descendant" in the explorer.)
+
+<Fragment slot="trap">"Yes, $B$ is an unobserved collider." Observing any descendant of a collider opens it, just like observing the collider itself.</Fragment>
+</InsightCard>
+
+<InsightCard question="B and C are independent given A. Can they become dependent when we also observe D?">
+
+Yes. In the diamond $A \to B \to D \leftarrow C \leftarrow A$, observing $A$ closes the fork $B \leftarrow A \to C$, and the collider path $B \to D \leftarrow C$ is closed while $D$ is unobserved. Observing $D$ opens that collider path. More information can create a dependence.
+
+<Fragment slot="trap">"Conditioning on more variables can only remove dependences." It removes them through chains and forks, but creates them through colliders.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The invariance conditions of <UnitLink id="M7.6" /> are d-separation statements about $X^{\perp}_W$, $W$ and $Y$.
+- Thread "conditioning opens and closes paths": selection on a collider (<UnitLink id="M7.4" />) and the selected classroom photos of <UnitLink id="M7.7" />.
+- d-separation implies independence in every distribution that factorises over the graph; the converse holds for almost all such distributions <Supplementary />.
+
+</Layer>

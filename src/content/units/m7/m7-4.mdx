@@ -2,10 +2,154 @@
 id: "M7.4"
 title: "Causal graphs: causal vs anti-causal scenarios"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M7.3"]
 stage:
   primary: "2"
 contribution: "Causal graphs of how the data arose"
 summary: "Without counterfactual data, reason with a causal graph; split X into parts by their links to W and Y."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import CausalGraph from '~/components/plot/CausalGraph.svelte';
+import ScenarioGraph from '~/components/widgets/m7/ScenarioGraph.svelte';
+import SimpsonTable from '~/components/widgets/m7/SimpsonTable.svelte';
+import { GRAPHS } from '~/lib/data/m7';
+
+<Symbols items={[
+  { tex: 'A \\to C', meaning: 'A is a direct cause of C' },
+  { tex: 'W,\\ Y', meaning: 'environment and label' },
+  { tex: 'X^{\\perp}_W', meaning: 'features with no arrow from W' },
+  { tex: 'X^{\\perp}_Y', meaning: 'features with no direct link to Y' },
+  { tex: 'X_{W\\&Y}', meaning: 'features linked to both' },
+  { tex: 'U,\\ S', meaning: 'hidden confounder, selection' },
+]} />
+
+<Layer kind="L1">
+
+Counterfactual data do not exist, so we cannot test invariance directly. What we can do is write down how we believe the data arose, as a **causal graph**, and reason with it. The graph tells us which features the environment can reach – and so which features an invariant predictor must ignore.
+
+<ScenarioGraph client:visible />
+
+Two scenarios run through this module. In the *causal* one, a cancer risk $Y$ is predicted from the patient's location, the CO₂ in their lungs and whether they smoke, with the city as environment $W$. The features produce the label. In the *anti-causal* one, celiac disease $Y$ is predicted from income, fatigue and stomachache, with the job as environment. The disease produces the symptoms.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Causal graph.** One node per variable. An arrow $A \to C$ means $A$ is a direct cause of $C$; a directed path means an indirect cause. Forcing $W$ to a new value changes everything downstream of $W$ and nothing else.
+
+**Two scenarios.**
+
+- **Causal** ($X \to Y$): altering $X$ changes $Y$. Example: city → location, city → CO₂, location → CO₂, smoking → CO₂, CO₂ → cancer, smoking → cancer.
+- **Anti-causal** ($Y \to X$): the label produces the features. Example: job → income, job → fatigue, income → fatigue, stomachache → fatigue, disease → fatigue, disease → stomachache.
+
+**Three parts of $X$.**
+
+| part | definition | cancer | celiac disease |
+|---|---|---|---|
+| $X^{\perp}_W$ | no arrow from $W$ | smoking | stomachache |
+| $X^{\perp}_Y$ | no arrow into $Y$ (causal) or from $Y$ (anti-causal) | location | income |
+| $X_{W\&Y}$ | arrows from $W$ and to or from $Y$ | CO₂ | fatigue |
+
+An invariant $f$ may read only $X^{\perp}_W$: it is the only part that stays the same in every counterfactual.
+
+**Non-causal associations between $W$ and $Y$.** Even if $W$ does not cause $Y$, the two can be linked in two ways:
+
+- **confounding:** a hidden $U$ affects both $W$ and $Y$;
+- **selection:** a variable $S$ filters the training data on $W$ and $Y$.
+
+*Confounding toy.* Hot weather $U$ raises both ice-cream sales and shark attacks – through blood sugar, the scent of blood and more people swimming. Ice cream and sharks correlate without any arrow between them.
+
+<SimpsonTable client:visible />
+
+*Simpson's paradox* (kidney stones, Charig et al., 1986). Overall, treatment A succeeds in $273/350 = 0.78$ of cases and treatment B in $289/350 = 0.83$. Yet A wins for small stones ($81/87 = 0.93$ vs $234/270 = 0.87$) and for large stones ($192/263 = 0.73$ vs $55/80 = 0.69$). Stone size confounds treatment and success.
+
+*Selection and colliders.* Among all people, good looks and professional success are independent: a quarter of people fall in each combination. Mary's contacts, however, are people who are good-looking *or* successful. Among them, $P(\text{successful} \mid \text{good-looking}) = \tfrac12$ but $P(\text{successful} \mid \text{plain}) = 1$. A node where two arrows meet head to head (looks → contact ← success) is a **collider**. Filtering on it relates its causes.
+
+Selection has misled people for a long time:
+
+- Wald, 1943: returning bombers had few hits in the engines – because planes hit there did not return.
+- Challenger, 1986: only flights with O-ring damage were reviewed, so the link with cold weather disappeared.
+- A recruiting engine, 2018: trained on past hires, it penalised the word "women's".
+- Berkson, 1946: two unrelated diseases appear associated among hospital patients, because either one gets you admitted.
+- The low-birth-weight paradox: among underweight newborns, smoking mothers look protective.
+- COVID-19 and smoking, 2020: smokers looked protected among those tested or admitted.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Reading a scenario.**
+
+1. Name the label $Y$ and the environment $W$.
+2. Sort each feature: no arrow from $W$ → $X^{\perp}_W$; no link with $Y$ → $X^{\perp}_Y$; both → $X_{W\&Y}$.
+3. Decide the direction: does the label produce the features (anti-causal), or do the features produce the label (causal)?
+4. Draw the graph. Add a link between $W$ and $Y$ only if the scenario states one: a confounder $U$ or a selection $S$.
+5. Pick the condition from <UnitLink id="M7.6" />.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="reading two scenarios">
+<Fragment slot="statement">
+
+For scenarios A (the boring session) and B (the Marsh Guard recruits) of <UnitLink id="M7.3" />: (1) name $Y$ and $W$ and sort the three features into $X^{\perp}_W$, $X^{\perp}_Y$ and $X_{W\&Y}$; (2) is the scenario causal or anti-causal? (3) draw the causal graph over $W$, $Y$ and the three features.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Scenario A. $Y$ = whether the session is boring; $W$ = the session (Wednesday room or Friday room). Yawns = $X^{\perp}_W$: they depend only on boredom, and the full night's sleep rules out a Friday effect. Room = $X^{\perp}_Y$: fixed by the session, unrelated to boredom. Phones = $X_{W\&Y}$: driven by boredom and by Friday afternoons.</Step>
+<Step>Anti-causal: the label comes first and produces what the photo shows. Students yawn and take out their phones *because* the session is boring.</Step>
+<Step>
+
+Graph (arrows leave $Y$): $W \to X^{\perp}_Y$, $W \to X_{W\&Y}$, $Y \to X_{W\&Y}$, $Y \to X^{\perp}_W$. There is no link between $W$ and $Y$: nothing says the day makes a session more or less boring.
+
+<CausalGraph g={GRAPHS.sessionA.g} pos={GRAPHS.sessionA.pos} labels={GRAPHS.sessionA.labels} aspect={GRAPHS.sessionA.aspect} maxWidth={420} label="Scenario A: session W points to room and phones; boredom Y points to phones and yawns" />
+
+</Step>
+<Step>Scenario B. $Y$ = whether the recruit passes; $W$ = the trainer (sergeant or officer). Clumsiness = $X^{\perp}_W$: inborn, so the trainer cannot change it, and it affects passing. "oyah" count = $X^{\perp}_Y$: only the sergeant writes it, and it does not affect passing. Briefings understood = $X_{W\&Y}$: depends on the trainer's language and affects passing.</Step>
+<Step>Causal: the features produce the result. Clumsy recruits fail more often and recruits who understood the briefings pass more often; passing makes nobody clumsy.</Step>
+<Step>
+
+Graph (arrows enter $Y$): $W \to X^{\perp}_Y$, $W \to X_{W\&Y}$, $X_{W\&Y} \to Y$, $X^{\perp}_W \to Y$.
+
+<CausalGraph g={GRAPHS.recruitB.g} pos={GRAPHS.recruitB.pos} labels={GRAPHS.recruitB.labels} aspect={GRAPHS.recruitB.aspect} maxWidth={420} label="Scenario B: trainer W points to the oyah count and the briefings; briefings and clumsiness point to passing Y" />
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">sort features by whether $W$ points into them and whether they touch $Y$, and read the direction between features and label. Which independence to demand follows in <UnitLink id="M7.6" />.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Among Mary's contacts – people who are good-looking or successful – success and looks are strongly related. Among everyone they are independent. What happened?">
+
+Selection on a collider. Looks → contact ← success: being a contact is caused by either trait. Restricting to contacts means conditioning on the collider, and that opens a path between its causes. Within the contacts, a plain person must be successful, or they would not be there.
+
+<Fragment slot="trap">"Good looks help a career." Nothing in the population supports it; the relation is created by the filter.</Fragment>
+</InsightCard>
+
+<InsightCard question="Recruits briefed in a language they barely understand really do fail more often. Should an invariant classifier reproduce that?">
+
+No, by design. Invariance constrains the *guess*, not the world: $Y$ may depend on $W$, and an invariant $f$ deliberately ignores that effect, because it passes through $X_{W\&Y}$. The price is accuracy in the training environments; the gain is robustness when the environment changes, or fairness when the effect is one we do not want to reproduce.
+
+<Fragment slot="trap">"An invariant classifier means the environment has no effect on the outcome." It means only that the classifier does not use the environment's effect.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Reading independences off such graphs: <UnitLink id="M7.5" />.
+- Which independence an invariant predictor satisfies, by scenario: <UnitLink id="M7.6" />.
+- Selection in the MMD penalty: if photos were taken only when the room looked bored, the penalty has to compare like with like (<UnitLink id="M7.7" />).
+
+</Layer>
