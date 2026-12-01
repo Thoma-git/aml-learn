@@ -2,7 +2,7 @@
 id: "M6.1"
 title: "Entropy as expected surprise"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M0.3"]
 stage:
   primary: "F"
@@ -10,3 +10,148 @@ stage:
 contribution: "Entropy as expected surprise"
 summary: "Entropy measures how unpredictable a distribution is: the average surprise of an outcome."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import Timeline from '~/components/content/Timeline.astro';
+import DieEntropy from '~/components/widgets/m6/DieEntropy.svelte';
+import BernoulliEntropy from '~/components/widgets/m6/BernoulliEntropy.svelte';
+
+<Symbols items={[
+  { tex: 'p(x)', meaning: 'probability of outcome x', concept: 'est' },
+  { tex: 's(p) = -\\log p', meaning: 'surprise of an outcome with probability p' },
+  { tex: 'H(p) = S(p)', meaning: 'entropy: expected surprise' },
+  { tex: '\\mathcal X,\\ N = |\\mathcal X|', meaning: 'set of outcomes and its size' },
+]} />
+
+<Layer kind="L1">
+
+Some distributions are easy to bet on and some are not. A die that always shows six holds no uncertainty: you know the outcome before the throw. A fair die is as unpredictable as a die can be. **Entropy** puts a number on that difference.
+
+The idea is to measure how *surprised* you are by each outcome and then average. A likely outcome surprises you little, a rare one a lot. Entropy is the surprise you should expect from one throw.
+
+<DieEntropy client:visible />
+
+Try the presets. The die that always shows six has $H = 0$. The loaded die has $H \approx 1.43$ nats, and the fair die has the maximum, $H = \log 6 \approx 1.79$. A die that shows one face with probability 0.9 and each other face with probability 0.02 has
+
+$$
+H = -(0.9\log0.9 + 5\cdot0.02\log0.02) \approx 0.095 + 0.391 = 0.486\ \text{nats}.
+$$
+
+In the right panel, each rare face is a tall but thin rectangle: its large surprise is rarely paid.
+
+**Four traditions** use the word entropy, and this module draws on all of them:
+
+<Timeline label="Four traditions behind entropy" events={[
+  { when: 'Boltzmann', what: 'Statistical mechanics and kinetic gas theory. His entropy formula is engraved on his tombstone in Vienna. He succeeded Ernst Mach in Vienna’s philosophy faculty.' },
+  { when: 'Shannon', what: 'Information theory: source coding, channel coding and rate–distortion theory.' },
+  { when: 'Kolmogorov', what: 'KAM theory, ε-entropy and ε-capacity of sets, turbulence, and Kolmogorov complexity.' },
+  { when: 'Jaynes', what: 'Maximum entropy inference: choose the least committal distribution (M6.3).' },
+]} />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Surprise.** We want a function $s : [0, 1] \to [0, \infty)$ that measures the surprise of an event with probability $p$. Four requirements:
+
+1. *Certainty:* $s(1) = 0$. A sure event surprises nobody.
+2. *Anti-monotonicity:* $s(p) > s(q)$ if $p < q$. Rarer events surprise more.
+3. *Continuity:* small changes in $p$ change $s$ only a little.
+4. *Additivity:* $s(pq) = s(p) + s(q)$. The surprise of two independent events adds up.
+
+Together they force $s(p) = -\log p$, up to the choice of a positive scale (the base of the logarithm) <Supplementary />. We use the natural logarithm, so surprise and entropy are measured in **nats**.
+
+**Entropy** is the expected surprise:
+
+$$
+S(p) = H(p) = -\sum_{x\in\mathcal X}p(x)\log p(x),\qquad S(p) = -\int_{\mathcal X}p(x)\log p(x)\,dx\ \ (\text{differential entropy})
+$$
+
+We use the convention $0\log0 = 0$: it is the limit of $t\log t$ as $t \downarrow 0$. Outcomes that cannot happen add nothing.
+
+<BernoulliEntropy client:visible />
+
+**Properties.** For a distribution on $N$ outcomes:
+
+- (A) $S \ge 0$, with $S = 0$ exactly when some $p(x) = 1$.
+- (B) $S \le \log N$, with equality exactly for the uniform distribution.
+- (C) For a coin (Bernoulli) with probability $p$: $S = -p\log p - (1 - p)\log(1 - p)$, at most $\log 2$, at $p = \tfrac12$.
+
+(A) holds because every term $-p\log p$ is non-negative on $[0, 1]$. (B) is proved twice in <UnitLink id="M6.4" />: once with the KKT conditions and once directly.
+
+**Uniqueness (Khinchin, 1953).** Entropy is not just one convenient choice. Up to scaling it is the only information measure with these properties:
+
+- normalisation, $S_2(\tfrac12, \tfrac12) = 1$;
+- continuity of $S_2(p, 1 - p)$ in $p$;
+- grouping:
+
+$$
+S_N(p_1,\dots,p_N) = S_{N-1}(p_1+p_2, p_3,\dots,p_N) + (p_1+p_2)\,S_2\Big(\frac{p_1}{p_1+p_2},\frac{p_2}{p_1+p_2}\Big)
+$$
+
+Grouping says you can learn an outcome in two stages. First ask whether it lies in the merged group. If it does, which happens with probability $p_1 + p_2$, ask which of the two it is. The two uncertainties add up.
+
+<Correction>The course material lists three axioms: normalisation, continuity and grouping. The uniqueness proof also needs symmetry: $S_N$ must not change when the $p_i$ are permuted. With symmetry added, this is the axiom set Faddeev (1956) gave for Khinchin's theorem. The normalisation $S_2(\tfrac12, \tfrac12) = 1$ fixes the logarithm to base 2 (bits); with natural logarithms, $S_2(\tfrac12, \tfrac12) = \log 2$.</Correction>
+
+</Layer>
+
+<Layer kind="L3">
+
+**$\log N$ is the most entropy $N$ outcomes can hold** (a short direct proof <Supplementary />; the KKT proof is in <UnitLink id="M6.4" />).
+
+<Derivation>
+<Step>
+
+Compare $p$ with the uniform distribution $u(x) = 1/N$:
+
+$$
+\log N - H(p) = \sum_x p(x)\log N + \sum_x p(x)\log p(x) = \sum_x p(x)\log\frac{p(x)}{1/N}.
+$$
+
+</Step>
+<Step>
+
+$\log t \le t - 1$ for $t > 0$, with equality only at $t = 1$. Apply it to $t = u(x)/p(x)$ for each $x$ with $p(x) > 0$:
+
+$$
+-\sum_x p(x)\log\frac{u(x)}{p(x)} \ \ge\ -\sum_x p(x)\Big(\frac{u(x)}{p(x)} - 1\Big) = -\sum_{x:\,p(x)>0}u(x) + 1 \ \ge\ 0.
+$$
+
+</Step>
+<Step>Hence $H(p) \le \log N$. Equality needs $u(x)/p(x) = 1$ wherever $p(x) > 0$, and every outcome must carry mass, so $p = u$. The left-hand side of the first step is the Kullback–Leibler divergence of $p$ from uniform.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which distribution on N outcomes has maximal entropy, and what is that entropy?">
+
+The uniform one, $p(x) = 1/N$, with $H = \log N$. It is the only maximiser: $\log N - H(p)$ is the Kullback–Leibler divergence from uniform, which is zero only when $p$ is uniform. For a die: $\log 6 \approx 1.79$ nats.
+
+<Fragment slot="trap">"A distribution with one very rare outcome, because rare outcomes are very surprising." Their surprise is large, but it is weighted by their small probability, and $p\log(1/p) \to 0$ as $p \to 0$.</Fragment>
+</InsightCard>
+
+<InsightCard question="A die shows face 1 with probability 0.9 and every other face with probability 0.02. How does its entropy compare with the fair die's?">
+
+$H = -(0.9\log0.9 + 5\cdot0.02\log0.02) \approx 0.095 + 0.391 = 0.486$ nats, against $\log 6 \approx 1.792$ for the fair die. Although the five rare faces each surprise by $-\log0.02 \approx 3.9$ nats, together they are thrown only 10 % of the time.
+
+<Fragment slot="trap">"About 1.79, because all six faces can still come up." Entropy depends on the probabilities, not on how many outcomes are possible.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The differential entropy of a Gaussian, $\tfrac12\log\det(2\pi e\Sigma)$, and mutual information as the information gain of an evaluation appear in Bayesian optimisation (<UnitLink id="M4.12" />).
+- Differential entropy can be negative: a uniform density on $[0, \tfrac12]$ has $-\log2$. Property (A) holds only for discrete distributions <Supplementary />.
+- The entropy of the Gibbs posterior falls from its maximum to 0 as the inverse temperature grows (<UnitLink id="M1.4" />). The attention weights of a transformer do the same as their scale grows (<UnitLink id="M11.1" />).
+- Next: if entropy measures how uncommitted a distribution is, choose the most uncommitted one that fits what you know (<UnitLink id="M6.3" />).
+
+</Layer>

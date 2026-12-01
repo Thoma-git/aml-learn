@@ -2,7 +2,7 @@
 id: "M6.2"
 title: "Algorithms induce posteriors; optimisation with noisy costs"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.2", "M1.4"]
 stage:
   primary: "4"
@@ -10,3 +10,84 @@ stage:
 contribution: "Algorithms on noisy costs output posteriors"
 summary: "Random inputs make algorithm outputs random; we need a compact representation of the induced posterior and a way to validate it."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import NoisyBisection from '~/components/widgets/m6/NoisyBisection.svelte';
+
+<Symbols items={[
+  { tex: 'X \\in \\mathcal X', meaning: 'input: a random instance' },
+  { tex: 'c \\in \\mathcal C', meaning: 'a solution' },
+  { tex: 'R(c, X)', meaning: 'cost (risk, energy)' },
+  { tex: 'c^\\perp = \\mathcal A_\\theta(X)', meaning: 'solution the algorithm returns', concept: 'est' },
+  { tex: 'P^{\\mathcal A}(c \\mid X)', meaning: 'posterior the algorithm induces', concept: 'post' },
+]} />
+
+<Layer kind="L1">
+
+An algorithm is a deterministic recipe, but its input is not. Measure the same graph twice and the edge weights differ a little. Run the same optimiser on the two copies and it may return two different answers. So the output of an algorithm run on data is a **random variable**, just like an estimator in <UnitLink id="M1.2" />.
+
+<NoisyBisection client:visible />
+
+The graph above has twelve vertices in four groups. The task is to pick two disjoint sets $T$ and $U$ of three vertices each, so that the total weight of the edges between them is as small as possible. Weights fall with distance, so the best choice takes $T$ and $U$ from opposite corners. But the square has two diagonals, and both are almost equally good. Add a little noise and the "optimal" answer jumps between them and their mixtures.
+
+Reporting one solution hides this. A better output is the *distribution* over solutions that the algorithm induces – a posterior. That raises two questions:
+
+1. How do we represent that posterior compactly, when there are thousands of solutions?
+2. How do we check that it is a good one?
+
+<UnitLink id="M1.4" /> and <UnitLink id="M1.5" /> answered both for hypotheses: a Gibbs distribution, validated by posterior agreement. This module explains *why* the Gibbs form (<UnitLink id="M6.5" />).
+
+</Layer>
+
+<Layer kind="L2">
+
+**Algorithms induce posteriors.** An algorithm maps data to solutions, $\mathcal A : \mathcal X \to \mathcal C$, $X \mapsto \mathcal A(X) = c$. Because $X$ is random, $c$ is random too:
+
+$$
+c \sim P^{\mathcal A}(c \mid X) \in [0, 1]^{|\mathcal C|}.
+$$
+
+We want (1) a compact representation of $P^{\mathcal A}(c \mid X)$ and (2) a way to validate it.
+
+**Modelling assumptions.**
+
+1. The data space $\mathcal X$ and the solution space $\mathcal C$ are given.
+2. Repeated experiments, or theory, reveal the structure of the input space: its topology or a metric.
+3. A search algorithm needs a partial order on its outputs: inputs that are equally likely should lead to similar outputs.
+4. This order goes by many names: cost, risk, energy or Hamiltonian (to be minimised), or score (to be maximised).
+5. Algorithms compute posteriors that concentrate on regions of low cost or high score. Sampling from the posterior therefore yields good solutions.
+
+**Noisy optimisation, the traditional view.** We have variables $c \in \mathcal C$, an instance $X \in \mathcal X$, a cost $R : \mathcal C \times \mathcal X \to \mathbb R$ and an algorithm $\mathcal A : \mathcal X \times \Theta \to \mathcal C$ with parameters $\theta$. The goal is
+
+$$
+c^\perp := \mathcal A_\theta(X) \in \arg\min_c R(c, X).
+$$
+
+$c^\perp$ minimises the *empirical* risk – the cost on this one noisy instance. It is a random variable, and it often fluctuates strongly. Good algorithm design aims for solutions that are stable and reproducible: the same answer on a second instance from the same source.
+
+**Example: the sparse minimum bisection problem (sMBP).**
+
+- *Instances:* weighted graphs $G = (V, E, W)$ with $n$ vertices, $n$ even.
+- *Solutions:* $c = (T, U)$ with $T \cap U = \emptyset$ and $|T| = |U| \ll n$.
+- *Cost:* the weight of the edges between the two sets,
+
+$$
+R(c, G) = \sum_{(i,j)\in E,\ i\in T,\ j\in U}W_{ij}.
+$$
+
+- *Algorithm:* a heuristic that exchanges random vertices.
+- *Complexity:* unclear. Some instances are as hard as minimum bisection.
+
+In the figure, $n = 12$ and $|T| = |U| = 3$. With only $\binom{12}{3}\binom{9}{3}/2 = 9240$ solutions we can afford the exact minimum, as well as the random-exchange heuristic. Both fluctuate once the weights are noisy. The heuristic fluctuates even without noise, because it stops in a local minimum that depends on where it started.
+
+</Layer>
+
+<Layer kind="L4">
+
+- Same picture, simpler setting: the empirical risk minimiser is random because the data are (<UnitLink id="M1.2" />), and the Gibbs posterior spreads its bet over near-optimal hypotheses (<UnitLink id="M1.4" />).
+- The inverse temperature is chosen so that posteriors computed on two independent instances agree (<UnitLink id="M1.5" />).
+- Thread: algorithms output random variables → posteriors → validation. PAC bounds take the same view: they bound a tail probability of the random error of the returned hypothesis (<UnitLink id="M8.2" />).
+- Next: the principle that selects the Gibbs form (<UnitLink id="M6.3" />).
+
+</Layer>

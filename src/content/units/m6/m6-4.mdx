@@ -2,10 +2,202 @@
 id: "M6.4"
 title: "Uniform distribution via KKT (discrete warm-up)"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M5.2", "M5.4", "M6.1"]
 stage:
   primary: "4"
 contribution: "KKT worked example: the uniform distribution"
 summary: "With only normalisation as a constraint, the KKT recipe proves the fair die wins for every n."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import DualityFlow from '~/components/content/DualityFlow.astro';
+import SimplexEntropy from '~/components/widgets/m6/SimplexEntropy.svelte';
+import EntropyDual from '~/components/widgets/m6/EntropyDual.svelte';
+
+<Symbols items={[
+  { tex: 'p = (p_1, \\dots, p_n)', meaning: 'distribution on n outcomes', concept: 'est' },
+  { tex: 'f(p) = \\sum_i p_i\\log p_i', meaning: 'negative entropy (to minimise)', concept: 'est' },
+  { tex: 'g(p) = \\sum_i p_i - 1 = 0', meaning: 'normalisation', concept: 'constraint' },
+  { tex: 'h_i(p) = -p_i \\le 0', meaning: 'non-negativity', concept: 'constraint' },
+  { tex: '\\lambda,\\ \\alpha_i \\ge 0', meaning: 'multipliers' },
+  { tex: '\\theta(\\lambda)', meaning: 'dual function', concept: 'lik' },
+]} />
+
+<DualityFlow at={5} />
+
+<Layer kind="L1">
+
+You already believe the answer: if you know nothing about a die, every face gets probability $1/n$. This unit proves it with the KKT machinery of <UnitLink id="M5.4" />. The answer is no surprise, but the problem is the cleanest example of the full recipe – a convex problem, Slater, stationarity, complementary slackness, and the dual – before <UnitLink id="M6.5" /> uses the same steps for a harder one.
+
+<SimplexEntropy client:visible />
+
+For $n = 3$ every distribution is a point of a triangle. Entropy is 0 at the corners, $\log 2$ halfway along each edge and largest at the centre, $\log 3 \approx 1.10$. Because entropy is concave there is one peak and no local maxima to get trapped in. The view for $n = 2$ shows the Lagrange picture: the optimum is where a level curve of $f$ just touches the constraint line.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Step 1: a convex problem.** Maximising $H$ is the same as minimising $f(p) = \sum_ip_i\log p_i$:
+
+$$
+\min_p\ \sum_{i\le n}p_i\log p_i\quad\text{s.t.}\quad g(p) = \sum_{i\le n}p_i - 1 = 0,\qquad h_i(p) = -p_i \le 0 .
+$$
+
+- $f$ is convex: $(t\log t)'' = 1/t > 0$ for $t > 0$, and a sum of convex functions is convex.
+- $g$ and every $h_i$ are affine.
+- Slater's condition holds: $p^\circ = (1/n, \dots, 1/n)$ is feasible with $h_i(p^\circ) = -1/n < 0$ for every $i$.
+
+So strong duality holds, and the KKT conditions are necessary *and* sufficient (<UnitLink id="M5.4" />).
+
+**Step 2: the Lagrangian.**
+
+$$
+L(\lambda,\alpha,p) = \sum_{i\le n}p_i\log p_i + \lambda\Big(\sum_{i\le n}p_i - 1\Big) - \sum_{i\le n}\alpha_i p_i
+$$
+
+**Maximisation convention.** Some texts write the Lagrangian for $\max H$ directly. Negating the whole minimisation Lagrangian gives the consistent version:
+
+$$
+L_{\max} = H(p) - \lambda\Big(\sum_ip_i - 1\Big) + \sum_i\alpha_ip_i = -L .
+$$
+
+Pick one convention and keep it. Mixing them, as in $H(p) + \lambda(\sum_ip_i - 1) - \sum_i\alpha_ip_i$, is the typical exam error: the inequality multipliers end up with the wrong sign (key-insight card below).
+
+</Layer>
+
+<Layer kind="recipe">
+
+**The KKT recipe applied to maximum entropy.**
+
+1. Rewrite as a convex minimisation ($f = \sum_ip_i\log p_i$) and check Slater at $p^\circ = (1/n, \dots, 1/n)$.
+2. Stationarity: $\log p_i = \alpha_i - 1 - \lambda$.
+3. $\log p_i \to -\infty$ as $p_i \downarrow 0$, so $p_i > 0$. Complementary slackness then gives $\alpha_i = 0$, so all $p_i$ are equal.
+4. Normalise: $ne^{-1-\lambda} = 1$, so $\lambda^* = \log n - 1$ and $p_i^* = 1/n$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Steps 3–4: solve the KKT conditions.**
+
+<Derivation>
+<Step>
+
+The KKT conditions for the problem above:
+
+$$
+\frac{\partial L}{\partial p_i} = \log p_i + 1 + \lambda - \alpha_i = 0,\qquad \alpha_i \ge 0,\qquad \alpha_ip_i = 0,\qquad \sum_ip_i = 1,\qquad p_i \ge 0 .
+$$
+
+</Step>
+<Step>Can some $p_i = 0$? Near zero, the slope of $t\log t$ is $\log t + 1 \to -\infty$. Stationarity would need $\alpha_i = +\infty$, which no multiplier can be. So every $p_i > 0$, and complementary slackness $\alpha_ip_i = 0$ forces $\alpha_i = 0$ – for all $i$ at once, with no case split.</Step>
+<Step>
+
+With $\alpha_i = 0$, stationarity reads $\log p_i = -1 - \lambda$ for every $i$. The right-hand side does not depend on $i$:
+
+$$
+p_i = e^{-1-\lambda}\quad\text{for all } i .
+$$
+
+</Step>
+<Step>
+
+Normalisation fixes $\lambda$:
+
+$$
+ne^{-1-\lambda} = 1\ \Rightarrow\ \lambda^* = \log n - 1,\qquad p_i^* = \frac1n,\qquad H(p^*) = \log n .
+$$
+
+</Step>
+<Step>Direct check (Gibbs' inequality, proved in <UnitLink id="M6.1" />): $\log n - H(p) = \sum_ip_i\log(np_i) \ge 0$ for every distribution $p$.</Step>
+<Step>Geometry for $n = 2$: at $p^* = (\tfrac12, \tfrac12)$ a level curve of $f$ touches the line $p_1 + p_2 = 1$, and $\nabla f(p^*) = (\log\tfrac12 + 1)(1, 1) = (0.31, 0.31) = -\lambda^*\nabla g(p^*)$ with $\lambda^* = \log 2 - 1 \approx -0.31$. The multiplier is negative, which is allowed for an equality constraint.</Step>
+</Derivation>
+
+**The dual route and strong duality.** Set $\alpha = 0$ for now and minimise $L$ over $p \ge 0$. Each term $p_i\log p_i + \lambda p_i$ is minimised at $p_i(\lambda) = e^{-1-\lambda}$ with value $-e^{-1-\lambda}$. Hence
+
+$$
+\theta(\lambda) = \inf_{p\ge0}L(\lambda,0,p) = -n e^{-1-\lambda} - \lambda,\quad \theta'(\lambda) = n e^{-1-\lambda} - 1 = \sum_i p_i(\lambda) - 1,\quad \theta(\lambda^*) = -\log n = f(p^*)
+$$
+
+<EntropyDual client:visible />
+
+The slope of $\theta$ is the constraint violation at the minimiser. Maximising the dual tunes $\lambda$ until $p(\lambda)$ sums to one. Any $\alpha \ge 0$ lowers $\theta$ to $-\sum_ie^{\alpha_i-1-\lambda} - \lambda$, so $\alpha^* = 0$. For $n = 6$, $\theta$ stays below $f(p^*) = -\log 6$ everywhere (weak duality) and touches it at $\lambda^*$ (strong duality).
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="old exam question: the maximum-entropy Lagrangian and the uniform optimum">
+<Fragment slot="statement">
+
+Let $\mathcal X = \{1, \dots, m\}$, $p$ a probability distribution on $\mathcal X$ and $H(p) = -\sum_ip_i\log p_i$ (natural logarithm, $0\log0 := 0$). Consider
+
+$$
+\max_{p\in\mathbb R^m}H(p)\quad\text{s.t.}\quad\sum_ip_i = 1,\quad p_i \ge 0 .
+$$
+
+1. Derive the Lagrangian. Keep the sign convention consistent.
+2. Assuming strong duality, show that $p_i^* = 1/m$ solves the problem.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. Use the equivalent convex minimisation $\min f(p) = \sum_ip_i\log p_i$ s.t. $\sum_ip_i - 1 = 0$ and $-p_i \le 0$. With $\lambda \in \mathbb R$ and $\alpha_i \ge 0$:
+
+$$
+L_{\min}(p,\lambda,\alpha) = \sum_i p_i\log p_i + \lambda\Big(\sum_i p_i - 1\Big) - \sum_i\alpha_ip_i
+$$
+
+</Step>
+<Step>Equivalent maximisation convention: negating the whole expression gives $L_{\max} = H(p) - \lambda(\sum_ip_i - 1) + \sum_i\alpha_ip_i$. Either is correct; a mixture of the two is not.</Step>
+<Step>Why the minimisation is convex: $(t\log t)'' = 1/t > 0$ for $t > 0$, and the constraints are affine. $p_i = 1/m$ is strictly feasible for every inequality, so Slater holds.</Step>
+<Step>Part 2. Stationarity at an interior point: $\partial L_{\min}/\partial p_i = \log p_i + 1 + \lambda - \alpha_i = 0$.</Step>
+<Step>Candidate and multipliers: $p_i^* = 1/m$, $\alpha_i^* = 0$, $\lambda^* = \log m - 1$. Then $\log(1/m) + 1 + (\log m - 1) = 0$, so stationarity holds.</Step>
+<Step>The other KKT conditions: $\sum_ip_i^* = 1$ and $-p_i^* = -1/m \le 0$ (primal feasibility), $\alpha_i^* \ge 0$ (dual feasibility), $\alpha_i^*p_i^* = 0$ (complementary slackness).</Step>
+<Step>All KKT conditions hold for a convex minimisation, so $p^*$ is globally optimal. $\sum_ip_i\log p_i$ is strictly convex on the simplex, so the optimum is unique: $p^* = (1/m, \dots, 1/m)$ with $H(p^*) = \log m$. Dual check <Supplementary />: $\theta(\lambda^*) = -me^{-\log m} - (\log m - 1) = -\log m = f(p^*)$.</Step>
+</Derivation>
+<Fragment slot="takeaway">when the answer is given, verify it: choose the multipliers from stationarity and check the remaining KKT conditions. There is no need to differentiate at $p_i = 0$ (<UnitLink id="M5.4" />, "verify a guessed candidate").</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="With n inequality constraints pᵢ ≥ 0 there are 2ⁿ cases of which constraints are active. Why does maximum entropy need no case split?">
+
+One structural argument kills every case with an active constraint at once. The slope of $p_i\log p_i$ is $\log p_i + 1 \to -\infty$ as $p_i \downarrow 0$, so stationarity cannot hold at $p_i = 0$. Hence every $p_i > 0$, and complementary slackness gives $\alpha_i = 0$ for all $i$.
+
+<Fragment slot="trap">"Try all $2^n$ patterns of zero and non-zero $p_i$." It is correct but hopeless for a die, and unnecessary: look for an argument that rules out whole families of cases.</Fragment>
+</InsightCard>
+
+<InsightCard question="The dual function of the normalisation-only problem is θ(λ) = −n e^(−1−λ) − λ. What does its slope θ′(λ) measure?">
+
+The constraint violation at the Lagrangian's minimiser: $\theta'(\lambda) = \sum_ip_i(\lambda) - 1$ with $p_i(\lambda) = e^{-1-\lambda}$. A positive slope means the $p_i$ sum to more than one, so raising $\lambda$ – the price of probability mass – helps. The dual is maximised exactly when $p(\lambda)$ is normalised.
+
+<Fragment slot="trap">"The entropy of $p(\lambda)$." The value of the dual equals the optimal objective only at $\lambda^*$; its slope is about feasibility, not entropy.</Fragment>
+</InsightCard>
+
+<InsightCard question="Is H(p) + λ(Σpᵢ − 1) − Σαᵢpᵢ a valid Lagrangian for maximising H?">
+
+No: it mixes the two conventions. The valid forms are $L_{\min} = -H + \lambda(\sum_ip_i - 1) - \sum_i\alpha_ip_i$ for $\min(-H)$, and $L_{\max} = -L_{\min} = H - \lambda(\sum_ip_i - 1) + \sum_i\alpha_ip_i$ for $\max H$. At a feasible $p$, $L_{\max} = H + \sum_i\alpha_ip_i \ge H$, so it bounds the maximum from above, as it must. The mixture gives $H - \sum_i\alpha_ip_i \le H$ – the wrong direction. Its stationarity condition $\log p_i = \lambda - 1 - \alpha_i$ has $\alpha_i$ with the wrong sign.
+
+<Fragment slot="trap">"It is fine, the sign of a multiplier does not matter." That is true for the equality multiplier $\lambda$, which is free in sign. It is false for $\alpha_i \ge 0$, whose sign is fixed.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The same recipe with expectation constraints yields the Gibbs distribution (<UnitLink id="M6.5" />). There, too, $\log p$ keeps every $p(x) > 0$ and the inequality multipliers vanish.
+- The multiplier as a price (<UnitLink id="M5.2" />): $\theta'(\lambda)$ is the constraint violation, and $\lambda$ is raised until the probability mass sums to one.
+- The tool chain on one page, with maximum entropy as its last stop: <UnitLink id="M5.11" />.
+
+</Layer>

@@ -2,10 +2,76 @@
 id: "M6.3"
 title: "The maximum entropy principle"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M6.1"]
 stage:
   primary: "2"
 contribution: "Maximum entropy principle"
 summary: "Among all distributions matching the measured expectations, pick the one with maximal entropy (most similar to uniform)."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import CoinsMaxEnt from '~/components/widgets/m6/CoinsMaxEnt.svelte';
+
+<Symbols items={[
+  { tex: 'p', meaning: 'distribution we are looking for', concept: 'est' },
+  { tex: 'r_j(x)', meaning: 'measured function (feature)' },
+  { tex: '\\mu_j', meaning: 'its measured expectation', concept: 'constraint' },
+  { tex: 'H(p)', meaning: 'entropy' },
+]} />
+
+<Layer kind="L1">
+
+Suppose all you know about a random quantity is a few averages. You flipped $n$ coins many times and recorded that, on average, a quarter of them showed heads. Which distribution over the $2^n$ outcomes should you use?
+
+The average does not decide it. With $n$ coins there are $2^n$ probabilities. Normalisation fixes one degree of freedom and the measured average a second, so $2^n - 2$ remain free. The coins could be independent, each showing heads with probability ¼. They could also be perfectly correlated: all heads a quarter of the time, all tails otherwise. Both match the data.
+
+<CoinsMaxEnt client:visible />
+
+**Jaynes's principle of maximum entropy:** choose the distribution that satisfies the constraints and is otherwise maximally non-committal – the one with the largest entropy. Any other choice claims structure, such as correlation between the coins, that the measurements do not support. In the figure, every alternative blends in such structure, and every such blend has lower entropy.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Maximum entropy problem.** Given functions $r_1, \dots, r_m$ and their measured expectations $\mu_1, \dots, \mu_m$:
+
+$$
+\sup_{p}\Big(-\sum_{x}p(x)\log p(x)\Big)\ \text{or}\ \sup_p\Big(-\int p(x)\log p(x)\,dx\Big)\quad \text{s.t.}\ \int p = 1,\ p\ge 0,\ \int p(x)\,r_j(x)\,dx = \mu_j\ (1\le j\le m)
+$$
+
+The constraints are linear in $p$, so the feasible set is convex. Entropy is concave, so this is a convex optimisation problem: maximising a concave function over a convex set (<UnitLink id="M5.2" />). Any stationary point we find is the global maximum.
+
+Three cases are worked out in this module:
+
+| what is fixed | max-ent distribution | unit |
+|---|---|---|
+| nothing but normalisation, $N$ outcomes | uniform | <UnitLink id="M6.4" /> |
+| the expectations $E[r_j(X)] = \mu_j$ | Gibbs: $p(x) \propto \exp(-\sum_j\lambda_jr_j(x))$ | <UnitLink id="M6.5" /> |
+| mean on $[0, \infty)$; mean and variance on $\mathbb R$ | exponential; Gaussian | <UnitLink id="M6.6" /> |
+
+For the coins, the result is the familiar one: independent flips, each showing heads with probability $\mu$. With $r(x) = \frac1n\sum_ix_i$ the Gibbs form gives $p(x) \propto e^{-\lambda\sum_ix_i/n} = \prod_i e^{-\lambda x_i/n}$, a product of the same factor for every coin <Supplementary />.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Three coins are flipped together; on average a quarter of the coins show heads. What does maximum entropy assign to the outcome 'all heads'?">
+
+$(\tfrac14)^3 = \tfrac1{64}$. The max-ent distribution treats the coins as independent with $P(\text{heads}) = \tfrac14$, because the constraint $E[\tfrac13\sum_iX_i] = \tfrac14$ only enters through a factor $e^{-\lambda x_i/3}$ for each coin.
+
+<Fragment slot="trap">"¼, with all tails otherwise." This also matches the average, but it asserts that the coins always agree, a correlation nothing in the data shows. Its entropy is $\log 4 - \tfrac34\log 3 \approx 0.56$ nats, against $3(\log 4 - \tfrac34\log 3) \approx 1.69$ for independent coins.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Maximum entropy is a choice of *model*: which distribution to use when only some expectations are known. It belongs at the modelling stage, not the fitting stage.
+- Read as an optimisation problem, it is solved with Lagrange multipliers (<UnitLink id="M5.2" />), one per constraint. The multipliers become the parameters $\lambda_j$ of the Gibbs distribution (<UnitLink id="M6.5" />).
+- Jaynes developed the principle into a general view of inference in *Probability Theory: The Logic of Science* (2003) <Supplementary />.
+
+</Layer>

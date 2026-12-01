@@ -120,7 +120,35 @@ test('the toolkit strip switches tools with the arrow keys', async ({ page }) =>
   await expect(widget.getByRole('tab', { name: /Hard-margin SVM/ })).toHaveAttribute('aria-selected', 'true');
 });
 
-for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/', 'm5/m5-0/', 'm5/m5-2/', 'm5/m5-4/', 'm5/m5-6/', 'm5/m5-7/', 'm5/m5-8/', 'm5/m5-10/', 'm5/m5-11/']) {
+test('dragging one die face by keyboard rescales the others', async ({ page }) => {
+  await page.goto('m6/m6-1/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  const six = widget.getByRole('slider', { name: 'probability of face 6' });
+  await expect(six).toHaveAttribute('aria-valuetext', 'face 6: probability 0.50');
+  await six.focus();
+  await page.keyboard.press('Shift+ArrowUp');
+  await expect(six).toHaveAttribute('aria-valuetext', 'face 6: probability 0.60');
+  await expect(widget.getByRole('slider', { name: 'probability of face 5' })).toHaveAttribute('aria-valuetext', 'face 5: probability 0.16');
+  await widget.getByRole('button', { name: 'fair' }).click();
+  await expect(widget.locator('figcaption')).toContainText('1.792 nats');
+});
+
+test('the point on the probability simplex moves with the arrow keys', async ({ page }) => {
+  await page.goto('m6/m6-4/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  const handle = widget.getByRole('slider', { name: 'distribution on three outcomes' });
+  const before = await handle.getAttribute('aria-valuetext');
+  await handle.focus();
+  await page.keyboard.press('Shift+ArrowUp');
+  await expect(handle).not.toHaveAttribute('aria-valuetext', before ?? '');
+  await expect(handle).toHaveAttribute('aria-valuetext', /p = \(0\.\d\d, 0\.\d\d, 0\.\d\d\)/);
+});
+
+for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/', 'm5/m5-0/', 'm5/m5-2/', 'm5/m5-4/', 'm5/m5-6/', 'm5/m5-7/', 'm5/m5-8/', 'm5/m5-10/', 'm5/m5-11/', 'm6/m6-1/', 'm6/m6-2/', 'm6/m6-3/', 'm6/m6-4/', 'm6/m6-5/', 'm6/m6-6/']) {
   test(`no serious accessibility violations on a widget page /${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('radio', { name: 'Everything' }).click();
@@ -137,9 +165,12 @@ const WRITTEN = [
   ...Array.from({ length: 8 }, (_, k) => `m3/m3-${k + 1}/`),
   ...Array.from({ length: 13 }, (_, k) => `m4/m4-${k}/`),
   ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11].map((k) => `m5/m5-${k}/`),
+  ...Array.from({ length: 6 }, (_, k) => `m6/m6-${k + 1}/`),
 ];
 
 test('no written unit is wider than the screen (no sideways scrolling on phones)', async ({ page }) => {
+  // one test visits every written unit; the list grows with each module
+  test.setTimeout(120_000);
   for (const path of WRITTEN) {
     await page.goto(path);
     const [inner, scroll] = await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
