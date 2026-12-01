@@ -63,7 +63,8 @@
       if (Math.abs(a - 10 ** e) < 1e-9 * 10 ** e) return `${v < 0 ? '−' : ''}10${String(e).split('').map((c) => SUP[c]).join('')}`;
       return v.toExponential(0);
     }
-    return Number(v.toPrecision(3)).toString();
+    // integers (years, counts) keep every digit; other values get three significant digits
+    return Number.isInteger(v) ? String(v) : Number(v.toPrecision(3)).toString();
   };
 </script>
 

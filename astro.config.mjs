@@ -7,10 +7,12 @@ import tailwindcss from '@tailwindcss/vite';
 import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { katexMacros } from './src/lib/katex-macros.mjs';
 
 /** KaTeX: allow only the \html… extensions used for colour-linking formula terms to plots. */
 const katexOptions = {
   output: 'htmlAndMathml',
+  macros: katexMacros,
   trust: (/** @type {{ command: string }} */ ctx) => ctx.command.startsWith('\\html'),
   // KaTeX 0.19: a strict callback must return 'ignore' (or false) to silence a warning.
   strict: (/** @type {string} */ code) => (code === 'htmlExtension' ? 'ignore' : 'warn'),

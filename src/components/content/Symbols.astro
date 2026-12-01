@@ -1,5 +1,6 @@
 ---
 import katex from 'katex';
+import { katexMacros } from '~/lib/katex-macros.mjs';
 
 /**
  * Symbol strip (design rule 5): the unit's key symbols in their concept colours, shown before the
@@ -9,7 +10,7 @@ interface Props {
   items: { tex: string; meaning: string; concept?: 'data' | 'truth' | 'est' | 'prior' | 'lik' | 'post' | 'constraint' }[];
 }
 const { items } = Astro.props;
-const render = (tex: string) => katex.renderToString(tex, { throwOnError: true, output: 'htmlAndMathml' });
+const render = (tex: string) => katex.renderToString(tex, { throwOnError: true, output: 'htmlAndMathml', macros: { ...katexMacros } });
 ---
 
 <dl class="not-prose my-4 flex flex-wrap gap-x-5 gap-y-2 rounded-lg bg-surface px-4 py-2.5 font-sans text-sm" aria-label="Symbols in this unit">
