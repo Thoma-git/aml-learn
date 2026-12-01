@@ -4,6 +4,29 @@ import { leastSquares, polyDesign, predict, ridgeSolve, RidgeSVD, standardize, d
 import { lassoCD, lambdaMax } from '../../src/lib/math/lasso';
 import { biasVariance } from '../../src/lib/math/biasvar';
 import { minOnL1Ball, minOnL2Ball, quad, lqBall, type Sym2, type P2 } from '../../src/lib/math/geometry2d';
+import {
+  allOrNothing,
+  bernoulliEntropy,
+  bisectionCost,
+  bisectionKey,
+  countsOnly,
+  dualMinimiser,
+  entropy as entropyME,
+  entropyDual,
+  exactBisection,
+  gibbsGrid,
+  gridEntropy,
+  gridMean,
+  laplaceMixture,
+  laplacePdf,
+  maxEntCoins,
+  meanHeads,
+  noisyWeights,
+  randomExchange,
+  setProbability,
+  solveLambda,
+} from '../../src/lib/math/maxent';
+import { DICE, GRAPH_K, GRAPH_W } from '../../src/lib/data/m6';
 
 const close = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(tol);
 
@@ -428,5 +451,90 @@ describe('M5 SVMs', async () => {
     const theta = (al: number) => 2 * Ssum * Math.sqrt(al) - al;
     close(theta(36), 36, 1e-12);
     expect(theta(30)).toBeLessThan(36);
+  });
+});
+
+describe('M6: maximum entropy', () => {
+  it('entropy of the dice in M6.1', () => {
+    const H = DICE.map((d) => entropyME(d.p));
+    close(H[0]!, 0, 1e-12);
+    close(H[1]!, 1.4286, 1e-4);
+    close(H[2]!, 0.486, 1e-3);
+    close(H[3]!, Math.log(6), 1e-12);
+    close(bernoulliEntropy(0.5), Math.log(2), 1e-12);
+  });
+
+  it('setProbability keeps the vector normalised', () => {
+    const p = setProbability([0.05, 0.05, 0.1, 0.1, 0.2, 0.5], 5, 0.8);
+    close(p.reduce((a, b) => a + b, 0), 1, 1e-12);
+    close(p[5]!, 0.8, 1e-12);
+    close(p[4]! / p[0]!, 4, 1e-12);
+    const q = setProbability([0, 0, 0, 0, 0, 1], 5, 0.4);
+    close(q[0]!, 0.12, 1e-12);
+  });
+
+  it('dual of the normalisation-only problem: θ(λ*) = −log n, slope = violation, α > 0 lowers θ', () => {
+    for (const n of [2, 3, 6, 10]) {
+      const ls = Math.log(n) - 1;
+      close(entropyDual(n, ls), -Math.log(n), 1e-12);
+      close(dualMinimiser(n, ls)[0]!, 1 / n, 1e-12);
+      for (const l of [-0.5, 0.3, 2]) {
+        expect(entropyDual(n, l)).toBeLessThanOrEqual(-Math.log(n) + 1e-12);
+        const h = 1e-6;
+        const slope = (entropyDual(n, l + h) - entropyDual(n, l - h)) / (2 * h);
+        close(slope, dualMinimiser(n, l).reduce((a, b) => a + b, 0) - 1, 1e-6);
+        expect(entropyDual(n, l, [0.5])).toBeLessThan(entropyDual(n, l));
+      }
+    }
+  });
+
+  it('max-ent coins match the constraint and beat the alternatives', () => {
+    for (const mu of [0.1, 0.25, 0.6]) {
+      const me = maxEntCoins(3, mu);
+      for (const p of [me, allOrNothing(3, mu), countsOnly(3, mu)]) {
+        close(p.reduce((a, b) => a + b, 0), 1, 1e-12);
+        close(meanHeads(3, p), mu, 1e-12);
+      }
+      expect(entropyME(me)).toBeGreaterThan(entropyME(allOrNothing(3, mu)));
+      expect(entropyME(me)).toBeGreaterThan(entropyME(countsOnly(3, mu)));
+      close(entropyME(me), 3 * bernoulliEntropy(mu), 1e-12);
+    }
+    close(entropyME(allOrNothing(3, 0.25)), Math.log(4) - 0.75 * Math.log(3), 1e-12);
+  });
+
+  it('solveLambda: exponential on [0, L] for r(x) = x and λ = 0 at the uniform mean', () => {
+    const dx = 0.005;
+    const xs = Array.from({ length: 6001 }, (_, i) => i * dx);
+    const r = xs;
+    const mu = 1.5;
+    const l = solveLambda(r, dx, mu)!;
+    close(l, 1 / mu, 2e-3);
+    const p = gibbsGrid(r, dx, l);
+    close(gridMean(p, r, dx), mu, 1e-6);
+    close(gridEntropy(p, dx), 1 + Math.log(mu), 5e-3);
+    close(solveLambda(r, dx, 15)!, 0, 1e-6);
+    expect(solveLambda(r, dx, -1)).toBeNull();
+  });
+
+  it('Gaussian scale mixture with exponential variance is Laplace', () => {
+    for (const d of [0.5, 1, 2]) for (const x of [0, 0.3, 1, 3]) close(laplaceMixture(x, d), laplacePdf(x, d), 1e-4);
+  });
+
+  it('sparse minimum bisection: exact search, keys and the heuristic', () => {
+    const best = exactBisection(GRAPH_W, GRAPH_K);
+    close(bisectionCost(GRAPH_W, best), best.cost, 1e-12);
+    expect(bisectionKey(best)).toBe('0,1,2|6,7,8');
+    expect(bisectionKey({ T: [8, 7, 6], U: [2, 0, 1] })).toBe('0,1,2|6,7,8');
+    const r = rng(3);
+    for (let i = 0; i < 20; i++) {
+      const c = randomExchange(GRAPH_W, GRAPH_K, r.uniform, 300);
+      expect(c.cost).toBeGreaterThanOrEqual(best.cost - 1e-12);
+      expect(new Set([...c.T, ...c.U]).size).toBe(2 * GRAPH_K);
+    }
+    const X = noisyWeights(GRAPH_W, 0.05, rng(4));
+    for (let i = 0; i < 12; i++) {
+      close(X[i]![i]!, 0, 1e-12);
+      for (let j = 0; j < 12; j++) expect(X[i]![j]).toBe(X[j]![i]);
+    }
   });
 });

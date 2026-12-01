@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { interpolateRgbBasis } from 'd3-interpolate';
+  import { rdbu, viridis } from './colormap';
 
   /**
    * Matrix as a grid of cells (Gram matrices, covariances). Viridis for non-negative matrices, RdBu centred
@@ -17,9 +17,6 @@
   }
   let { matrix, label, signed = false, range, size = 240, title }: Props = $props();
 
-  const viridis = interpolateRgbBasis(['#440154', '#482777', '#3f4a8a', '#31678e', '#26838f', '#1f9d8a', '#6cce5a', '#b6de2b', '#fee825']);
-  // RdBu: negative red, positive blue
-  const rdbu = interpolateRgbBasis(['#b2182b', '#d6604d', '#f4a582', '#fddbc7', '#f7f7f7', '#d1e5f0', '#92c5de', '#4393c3', '#2166ac']);
   const n = $derived(matrix.length);
   const flat = $derived(matrix.flat());
   const lim = $derived.by((): [number, number] => {
