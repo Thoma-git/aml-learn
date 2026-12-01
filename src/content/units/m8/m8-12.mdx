@@ -2,7 +2,7 @@
 id: "M8.12"
 title: "Strong and weak learning"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.8"]
 stage:
   primary: "5"
@@ -10,3 +10,69 @@ stage:
 contribution: "Weak vs strong learning; weak learners feed ensembles"
 summary: "Strong PAC learning demands an arbitrarily small error ε; weak learning only asks for an error bounded away from coin flipping, ε ≤ 1/2 − γ – which is enough to build ensembles."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import MajorityVote from '~/components/widgets/m8/MajorityVote.svelte';
+
+<Symbols items={[
+  { tex: '\\gamma \\gt 0', meaning: 'edge over coin flipping' },
+  { tex: '\\epsilon \\le \\tfrac12 - \\gamma', meaning: 'weak learning' },
+  { tex: 'T', meaning: 'number of learners in an ensemble' },
+]} />
+
+<Layer kind="L1">
+
+A **weak learner** is only a little better than guessing. Ensembles combine many weak learners into a strong one: bagging (random forests, for example) and boosting (AdaBoost, for example).
+
+An idealised picture <Supplementary />: if $T$ learners each erred independently with probability 0.4, a majority vote would err with probability 0.317 for $T = 5$, 0.154 for $T = 25$ and 0.021 for $T = 101$. Real learners trained on the same data are correlated, so ensembles must create diversity: bagging resamples the data, boosting reweights it.
+
+<MajorityVote client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Assumption.** The classifier is restricted to $c \in \mathcal C$, the hypothesis class. For the empirically determined classifier $\hat c$ consider
+
+$$
+\mathbf P\Big\{\mathcal R(\hat c)-\inf_{c\in\mathcal C}\mathcal R(c)>\epsilon\Big\}<\delta\qquad(*)
+$$
+
+- **Strong PAC learning:** $(*)$ holds for arbitrarily small error $\epsilon$, with high probability $1 - \delta$.
+- **Weak PAC learning:** $(*)$ holds only for a "large" but not trivial $\epsilon$; for binary classification, $\epsilon \le 1/2 - \gamma$ with $\gamma \gt 0$.
+
+Weak learners are needed to build ensemble classifiers.
+
+<Correction>Textbooks state weak learning as $\mathcal R(\hat c) \le 1/2 - \gamma$ – better than a fair coin by a margin. The course material applies the condition to the excess risk instead. The two agree in the realisable case, where the best error in the class is 0, and that is the setting of the boosting theorem below.</Correction>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What error must a weak learner reach in binary classification?">
+
+At most $1/2 - \gamma$ for a fixed $\gamma \gt 0$: better than a coin, by a margin that does not shrink. In the figure, $\gamma = 0.1$ means error 0.4.
+
+<Fragment slot="trap">"Anything below 1/2." Without a fixed margin $\gamma$, the learner could approach coin flipping, and no ensemble could amplify it efficiently.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why is error ε = 1/2 trivial?">
+
+Guessing labels by a fair coin achieves error $1/2$ without any data, whatever the distribution. That is why the PAC definitions restrict $\epsilon \lt 1/2$ (<UnitLink id="M8.3" />).
+
+<Fragment slot="trap">"Because always predicting the majority class achieves it." Only on balanced data; the coin achieves $1/2$ on every distribution.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- In the realisable PAC model, weak and strong learnability are equivalent (Schapire, 1990): the proof is a boosting algorithm <Supplementary />.
+- Ensembles in this app: bagging, boosting and the correlation floor of averaging (<UnitLink id="M3.9" />, <UnitLink id="M2.7" />).
+- AdaBoost's margin $yF(x)$ links back to the margin of the SVM (<UnitLink id="M5.1" />).
+
+</Layer>

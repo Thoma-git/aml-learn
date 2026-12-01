@@ -2,10 +2,101 @@
 id: "M8.6"
 title: "Finite hypothesis classes and consistent learners"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.3", "M8.2"]
 stage:
   primary: "5"
-contribution: "Finite classes: sample size grows with log∣ℋ∣"
-summary: "With finitely many hypotheses, any learner that fits the sample perfectly is PAC: n ≥ (1/ε)(log|ℋ| + log(1/δ)) samples suffice."
+contribution: "Finite classes: sample size grows with log∣H∣"
+summary: "With finitely many hypotheses, any learner that fits the sample perfectly is PAC: n ≥ (1/ε)(log|H| + log(1/δ)) samples suffice."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import FiniteClass from '~/components/widgets/m8/FiniteClass.svelte';
+import SampleSizeCalc from '~/components/widgets/m8/SampleSizeCalc.svelte';
+
+<Symbols items={[
+  { tex: '|\\mathcal H|', meaning: 'number of hypotheses' },
+  { tex: '\\hat{\\mathcal R}_n(\\hat c) = 0', meaning: 'consistent: no training mistakes', concept: 'est' },
+  { tex: 'h \\text{ bad}', meaning: 'a hypothesis with error above ε' },
+]} />
+
+<Layer kind="L1">
+
+Call a hypothesis **bad** if its error exceeds $\epsilon$. A bad hypothesis survives one random example with probability below $1 - \epsilon$, and $n$ examples with probability below $(1 - \epsilon)^n$. There are at most $|\mathcal H|$ bad hypotheses, so the chance that any of them survives is at most $|\mathcal H|(1 - \epsilon)^n$.
+
+The learner returns some survivor – a hypothesis with no training mistakes. It can only be bad if a bad one survived. A bigger class costs only logarithmically: doubling $|\mathcal H|$ adds $\ln2/\epsilon \approx 0.7/\epsilon$ samples.
+
+<FiniteClass client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Theorem.** Let $\mathcal C$ be finite, $\mathcal H = \mathcal C$, and let $\mathcal A$ return a consistent hypothesis $\hat c$ ($\hat{\mathcal R}_n(\hat c) = 0$ whatever the sample size) for any target $c \in \mathcal C$ and any i.i.d. sample $Z$. For any $\epsilon, \delta \gt 0$ (natural logarithms):
+
+$$
+n\ \ge\ \frac1\epsilon\Big(\log|\mathcal H|+\log\frac1\delta\Big)\quad\Longrightarrow\quad \mathbf P\big(\mathcal R(\hat c)\le\epsilon\big)\ge1-\delta\quad\text{(success probability)},\qquad \mathbf P\big(\mathcal R(\hat c)>\epsilon\big)\le\delta\quad\text{(error probability)}
+$$
+
+Equivalently <Supplementary />: with probability at least $1 - \delta$, $\mathcal R(\hat c) \le \frac1n\big(\ln|\mathcal H| + \ln\frac1\delta\big)$.
+
+**Numbers** <Supplementary />. $|\mathcal H| = 2^{20} \approx 10^6$, $\epsilon = 0.05$, $\delta = 0.01$: $n \ge 20(13.86 + 4.61) = 369.4$, so 370. Squaring the class to $2^{40}$ raises this only to $20(27.73 + 4.61) = 646.6$, so 647.
+
+<SampleSizeCalc client:visible />
+
+</Layer>
+
+<Layer kind="L3">
+
+**Proof** <Supplementary />.
+
+<Derivation>
+<Step>Call $h \in \mathcal H$ bad if $\mathcal R(h) \gt \epsilon$.</Step>
+<Step>For one fixed bad $h$, each example avoids $h$'s error region independently: $\mathbf P(\hat{\mathcal R}_n(h) = 0) = (1 - \mathcal R(h))^n \lt (1 - \epsilon)^n$.</Step>
+<Step>$\hat c$ depends on the sample, so step 2 cannot be applied to $\hat c$ directly. But if $\mathcal R(\hat c) \gt \epsilon$, then $\hat c$ is a bad hypothesis with zero training error. So $\{\mathcal R(\hat c) \gt \epsilon\} \subseteq \bigcup_{h\text{ bad}}\{\hat{\mathcal R}_n(h) = 0\}$.</Step>
+<Step>
+
+Union bound and $1 - \epsilon \le e^{-\epsilon}$:
+
+$$
+\mathbf P\big(\mathcal R(\hat c)>\epsilon\big)\ \le\ \sum_{h\ \text{bad}}(1-\epsilon)^n\ \le\ |\mathcal H|\,(1-\epsilon)^n\ \le\ |\mathcal H|\,e^{-n\epsilon}
+$$
+
+</Step>
+<Step>$|\mathcal H|e^{-n\epsilon} \le \delta \iff n \ge \frac1\epsilon\big(\ln|\mathcal H| + \ln\frac1\delta\big)$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="How does the sufficient sample size change when |H| is squared?">
+
+Only the $\log|\mathcal H|$ term doubles: $\ln(|\mathcal H|^2) = 2\ln|\mathcal H|$. The confidence term $\ln(1/\delta)/\epsilon$ is unchanged. For $2^{20}$ versus $2^{40}$ hypotheses: 370 versus 647 samples.
+
+<Fragment slot="trap">"It squares as well." The class enters through its logarithm – the number of bits needed to name one hypothesis.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why does the proof take a union bound over all bad hypotheses instead of reasoning about ĉ directly?">
+
+$\hat c$ is chosen after seeing the sample, so its mistakes are not independent fresh trials and the $(1 - \epsilon)^n$ argument does not apply to it. Covering every bad hypothesis covers whichever one the learner returns.
+
+<Fragment slot="trap">"$\hat c$ is just one hypothesis, so $(1 - \epsilon)^n$ applies." Only to a hypothesis fixed in advance (<UnitLink id="M8.2" />).</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The bound is polynomial in $1/\epsilon$ and $1/\delta$, so every finite class whose log-size is polynomial in the representation size is PAC learnable – efficiently, if a consistent hypothesis can be found fast <Supplementary />.
+- $\ln|\mathcal H|$ is the number of nats needed to name one hypothesis: an Occam's-razor reading <Supplementary />.
+- Consistency needs the realisable case $c \in \mathcal H$. With noisy labels no consistent hypothesis may exist, and the sample size grows like $1/\epsilon^2$ (<UnitLink id="M8.9" />).
+- For infinite classes the bound is vacuous. Rectangles (<UnitLink id="M8.4" />) are learnable nonetheless – which calls for the VC dimension (<UnitLink id="M8.10" />).
+- For the universal class on $\{0, 1\}^d$, $\ln|\mathcal H| = 2^d\ln2$ (<UnitLink id="M8.5" />).
+
+</Layer>

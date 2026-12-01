@@ -2,11 +2,99 @@
 id: "M8.2"
 title: "Generalization error, empirical error and ERM"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.1", "M1.10"]
 stage:
   primary: "5"
   secondary: "3"
 contribution: "0/1 generalization error vs empirical error; ERM's training error is optimistic"
-summary: "The generalization error is what we care about but needs c and 𝒟; the empirical error on the sample is computable and, for a hypothesis fixed before the data are seen, unbiased."
+summary: "The generalization error is what we care about but needs c and D; the empirical error on the sample is computable and, for a hypothesis fixed before the data are seen, unbiased."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import ERMBias from '~/components/widgets/m8/ERMBias.svelte';
+
+<Symbols items={[
+  { tex: '\\mathcal R(\\hat c)', meaning: 'generalisation error (not computable)', concept: 'truth' },
+  { tex: '\\hat{\\mathcal R}_n(\\hat c)', meaning: 'empirical (training) error', concept: 'est' },
+  { tex: '\\mathbf 1_{\\hat c(x_i)\\neq c(x_i)}', meaning: 'mistake on example i' },
+]} />
+
+<Layer kind="L1">
+
+The **empirical error** counts the training points a hypothesis gets wrong. For a hypothesis chosen *before* seeing the data it is an honest estimate of the generalisation error: each sample point is an independent trial that fails with probability $\mathcal R(\hat c)$.
+
+**Empirical risk minimisation (ERM)** picks the hypothesis with the fewest training mistakes. The training error of the winner is then no longer honest: the minimum of many noisy estimates favours hypotheses that happened to be lucky on this sample <Supplementary />.
+
+<ERMBias client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Empirical risk minimiser.**
+
+$$
+\hat c = \arg\min_{\hat c\in\mathcal H}\frac1n\sum_{i=1}^n\mathbf 1_{\hat c(x_i)\neq c(x_i)}
+$$
+
+**Two errors.**
+
+$$
+\mathcal R(\hat c) := \mathbf P\big(\hat c(X)\neq c(X)\big)\ \ \text{(generalization error, not computable by the learner)},\qquad \hat{\mathcal R}_n(\hat c) := \frac1n\sum_{i\le n}\mathbf 1_{\hat c(x_i)\neq c(x_i)}\ \ \text{(empirical error, computable)}
+$$
+
+**Unbiasedness**, for a hypothesis fixed independently of the sample:
+
+$$
+\mathbb E_{X_1,\dots,X_n}\big[\hat{\mathcal R}_n(\hat c)\big] = \mathcal R(\hat c)\qquad\text{for a hypothesis }\hat c\text{ fixed independently of the sample}
+$$
+
+<Correction>The course material states the identity without the condition that $\hat c$ be fixed independently of the sample. Without it the identity is false: for the ERM hypothesis the training error is biased downwards (step 5 below).</Correction>
+
+</Layer>
+
+<Layer kind="L3">
+
+<Derivation>
+<Step>Linearity of expectation: $\mathbb E\,\hat{\mathcal R}_n(\hat c) = \frac1n\sum_i\mathbb E\big[\mathbf 1_{\hat c(X_i)\neq c(X_i)}\big]$.</Step>
+<Step>Each $X_i \sim \mathcal D$, and $\hat c$ does not depend on the sample, so $\mathbb E\big[\mathbf 1_{\hat c(X_i)\neq c(X_i)}\big] = \mathbf P\big(\hat c(X_i) \neq c(X_i)\big) = \mathcal R(\hat c)$.</Step>
+<Step>The average of $n$ equal terms is $\mathcal R(\hat c)$.</Step>
+<Step>The indicators are i.i.d. Bernoulli($\mathcal R(\hat c)$), so $n\hat{\mathcal R}_n(\hat c) \sim \text{Binomial}(n, \mathcal R(\hat c))$ and $\operatorname{Var}\hat{\mathcal R}_n(\hat c) = \mathcal R(\hat c)(1 - \mathcal R(\hat c))/n$: the estimate tightens like $1/\sqrt n$. Its tails are exponentially small (<UnitLink id="M8.9" />) <Supplementary />.</Step>
+<Step>For the ERM winner $\hat c$ on the same sample, $\hat{\mathcal R}_n(\hat c) \le \hat{\mathcal R}_n(h)$ for every $h \in \mathcal H$. Hence $\mathbb E\,\hat{\mathcal R}_n(\hat c) \le \mathbb E\,\hat{\mathcal R}_n(h) = \mathcal R(h)$ for every fixed $h$, so $\mathbb E\,\hat{\mathcal R}_n(\hat c) \le \inf_h\mathcal R(h) \le \mathbb E\,\mathcal R(\hat c)$: the training error of ERM is optimistic <Supplementary />.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Is the training error of the ERM hypothesis an unbiased estimate of its generalisation error?">
+
+No. Unbiasedness needs a hypothesis fixed before the sample is drawn. ERM picks the winner *because* of its training error, so the winner's training error is biased downwards: $\mathbb E\,\hat{\mathcal R}_n(\hat c) \le \inf_h\mathcal R(h) \le \mathbb E\,\mathcal R(\hat c)$.
+
+<Fragment slot="trap">"Yes, the training points are i.i.d." They are – but the choice of $\hat c$ depends on them, so the mistakes of $\hat c$ are not independent fresh trials.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why can the learner not compute the generalisation error?">
+
+$\mathcal R(\hat c) = \mathbf P(\hat c(X) \neq c(X))$ requires the unknown concept $c$ and the unknown distribution $\mathcal D$. The learner only has the sample, from which it can compute $\hat{\mathcal R}_n$.
+
+<Fragment slot="trap">"With enough training data it equals the training error." Only for a hypothesis fixed in advance, and only in the limit; the generalisation error itself stays out of reach.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- With the 0/1 loss $Q(y, f(x)) = \mathbf 1_{f(x)\neq y}$, the expected and empirical risk of <UnitLink id="M1.10" /> become the misclassification probability and the training error rate.
+- Step 5 is the reason <UnitLink id="M1.10" /> forbids tuning on the test set.
+- In the realisable case with $c \in \mathcal H$, ERM reaches $\hat{\mathcal R}_n = 0$: a consistent hypothesis (<UnitLink id="M8.4" />, <UnitLink id="M8.6" />).
+- Notation: risks are written $\mathcal R$ to keep them apart from the rectangles $R$, $\hat R$ of <UnitLink id="M8.4" />.
+
+</Layer>

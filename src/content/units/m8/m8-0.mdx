@@ -2,10 +2,40 @@
 id: "M8.0"
 title: "Story hook: can machines learn everything?"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "O"
 contribution: "Story: limits of computing (Turing), proof (Gödel) and learning (Vapnik–Chervonenkis, Valiant)"
-summary: "Story: limits of computing (Turing), proof (Gödel) and learning (Vapnik–Chervonenkis, Valiant)"
+summary: "Computing and proof have limit theorems; so does learning – some classes can be learned from data, some cannot, and PAC learning says which."
 ---
+import Layer from '~/components/content/Layer.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import LimitsCasp from '~/components/widgets/m8/LimitsCasp.svelte';
+
+<Layer kind="L1">
+
+The last century brought a better understanding of the world, far more computing power, and machines that beat humans at some tasks. In 2020, AlphaFold 2 predicted the shapes of proteins about as accurately as experiments can measure them, after a decade in which the best methods had stalled. The work earned a share of the 2024 Nobel Prize in Chemistry for Demis Hassabis and John Jumper.
+
+Every one of these breakthroughs came with a limit theorem. This module asks for the limit of learning.
+
+<LimitsCasp />
+
+The third question goes back to Vapnik and Chervonenkis, and to Leslie Valiant's model of **probably approximately correct (PAC)** learning (1984): can we learn a function to arbitrary precision, with high probability? As for computing and proving, the answer is "not everything". But it comes with a precise test of what *can* be learned (<UnitLink id="M8.3" />, <UnitLink id="M8.10" />).
+
+**Old and new thinking.** Whether people or algorithms do the work, the first steps are the same:
+
+1. empirical data represent aspects of reality;
+2. experts select hypotheses to interpret the data;
+3. models define relations between data and hypotheses.
+
+Before the age of AI, human experts designed the models (4), and human users validated them and used them in a self-determined, sustainable way (5). Now algorithms learn models from data (4), test algorithms validate the learned models to ensure that they generalise (5), and humans guarantee ethical values, autonomy and sustainability (6).
+
+**From posteriors to guarantees.** Observations are random, so learning yields random relations between observations and values. Earlier we characterised them by posteriors and validated those by testing (<UnitLink id="M1.2" />). What is generalisation? <UnitLink id="M1.5" /> gave three answers based on posteriors. Statistical learning theory gives a fourth, worst-case answer. It asks two questions:
+
+- What is learnable – can we learn anything at all?
+- If something is learnable, how well can we learn it by minimising a cost on the data?
+
+The plan: the basic concepts (<UnitLink id="M8.1" />–<UnitLink id="M8.3" />), a learnable class (<UnitLink id="M8.4" />), a class that is not (<UnitLink id="M8.5" />), then bounds for noisy labels and infinite classes (<UnitLink id="M8.6" />–<UnitLink id="M8.11" />).
+
+</Layer>

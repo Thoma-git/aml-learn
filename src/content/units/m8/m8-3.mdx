@@ -2,10 +2,98 @@
 id: "M8.3"
 title: "The PAC learning model"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.2"]
 stage:
   primary: "5"
 contribution: "PAC learnability: an (ε, δ) guarantee for every distribution"
 summary: "A class is PAC learnable if one algorithm, given a number of samples polynomial in 1/ε, 1/δ and the concept's size, returns – with probability at least 1 − δ – a hypothesis with error at most ε, for every distribution and every target concept."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import PACCertificate from '~/components/widgets/m8/PACCertificate.svelte';
+
+<Symbols items={[
+  { tex: '\\epsilon', meaning: 'accuracy: allowed error', concept: 'constraint' },
+  { tex: '\\delta', meaning: 'confidence: allowed failure probability' },
+  { tex: '\\mathrm{poly}(\\cdot)', meaning: 'a polynomial sample size' },
+  { tex: '\\mathrm{size}(c)', meaning: 'representation size of the concept' },
+]} />
+
+<Layer kind="L1">
+
+**Approximately correct:** the error is at most $\epsilon$ – the accuracy. **Probably:** the sample is random, so an unlucky sample – all points in one corner, say – can always mislead. We only ask that this happens with probability at most $\delta$ – the confidence.
+
+The sample size must work **without knowing $\mathcal D$**: the guarantee is distribution-free, a worst case. It must be **polynomial**: neither more accuracy nor more confidence may cost exponentially many samples. And for **efficient** learning, the computing time must be polynomial as well.
+
+<PACCertificate client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Learning algorithm.** It receives a labelled sample $Z = \{(x_1, y_1), \dots, (x_n, y_n)\}$ with $y_i = c(x_i)$ for all $i$, and outputs a hypothesis $\hat c \in \mathcal H$.
+
+**Learning a concept.** $\mathcal A$ can learn a concept $c$ from $\mathcal C$ if there is a polynomial $\mathrm{poly}(\cdot, \cdot, \cdot)$ such that
+
+1. for any distribution $\mathcal D$ on $\mathcal X$, and
+2. for any $0 < \epsilon < 1/2$ and $0 < \delta < 1/2$,
+
+if $\mathcal A$ receives a sample $Z$ of size $n \ge \mathrm{poly}(1/\epsilon, 1/\delta, \mathrm{size}(c))$, it outputs $\hat c$ with
+
+$$
+\mathbf P_{\mathcal Z\sim\mathcal D^n}\big(\mathcal R(\hat c)\le\epsilon\big)\ \ge\ 1-\delta
+$$
+
+The probability is over the sample and any internal randomness of $\mathcal A$; $\mathrm{size}(c)$ is the size of the representation of $c$.
+
+**PAC learnable.** $\mathcal C$ is PAC learnable from $\mathcal H$ if there is an algorithm that can learn any concept in $\mathcal C$. If $\mathcal A$ runs in time polynomial in $1/\epsilon$ and $1/\delta$, $\mathcal C$ is **efficiently** PAC learnable. $\epsilon$ is the error parameter, $\delta$ the confidence value, and no assumption on the distribution of instances is made.
+
+**All quantifiers in one line** <Supplementary />:
+
+$$
+\exists\,\mathcal A\ \exists\,\mathrm{poly}\ \ \forall c\in\mathcal C\ \ \forall\mathcal D\ \ \forall\epsilon,\delta\in(0,\tfrac12):\quad n\ge\mathrm{poly}\big(\tfrac1\epsilon,\tfrac1\delta,\mathrm{size}(c)\big)\ \Rightarrow\ \mathbf P_{\mathcal Z\sim\mathcal D^n}\big(\mathcal R(\hat c)\le\epsilon\big)\ge1-\delta
+$$
+
+<Correction>The course material defines learning one concept and then calls a class learnable if an algorithm "can learn any concept in it". Read literally, each concept could get its own polynomial. The intended reading is one polynomial for the whole class – which is why $\mathrm{size}(c)$ is one of its arguments.</Correction>
+
+Complete proofs follow for rectangles (<UnitLink id="M8.4" />) and for every finite class (<UnitLink id="M8.6" />).
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What do ε and δ bound?">
+
+$\epsilon$ bounds the error of the returned hypothesis; $\delta$ bounds the probability that this error bound fails, over the random sample. "With probability at least $1 - \delta$, the error is at most $\epsilon$."
+
+<Fragment slot="trap">"$\delta$ is a second error tolerance." It is a probability over samples, not an error rate.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why can PAC not demand error at most ε with certainty?">
+
+Every finite sample has positive probability of being unrepresentative – all points might fall where the concept is constant. No algorithm can rule that out, so the guarantee must allow a small failure probability $\delta$.
+
+<Fragment slot="trap">"With a large enough sample it can." The probability of a misleading sample shrinks with $n$ but never reaches zero.</Fragment>
+</InsightCard>
+
+<InsightCard question="May the sufficient sample size depend on the distribution D?">
+
+No. The algorithm and the polynomial come first; then an adversary picks $c$ and $\mathcal D$. A sample size that works only once you know $\mathcal D$ is not a PAC guarantee.
+
+<Fragment slot="trap">"Yes, a skewed distribution simply needs more data." In the figure, switching $\mathcal D$ changes the histogram – but above the certified $n$, never the verdict.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- $\mathcal R(\hat c)$ is a random variable: the "algorithms output random variables" of <UnitLink id="M1.2" />, made quantitative. Instead of describing the whole distribution of $\hat c$ – its posterior (<UnitLink id="M1.4" />) – PAC bounds one tail probability of its error.
+- $\epsilon \lt 1/2$ because error $1/2$ is free: guess by a fair coin (weak learning, <UnitLink id="M8.12" />).
+- The model is due to Leslie Valiant, *A Theory of the Learnable* (1984) <Supplementary />.
+
+</Layer>

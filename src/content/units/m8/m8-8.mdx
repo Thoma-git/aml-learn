@@ -2,10 +2,78 @@
 id: "M8.8"
 title: "Agnostic PAC learning: competing with the best in class"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.3", "M8.7"]
 stage:
   primary: "5"
 contribution: "Agnostic PAC: compete with the best in class"
-summary: "The general PAC model allows noisy labels and asks only that the learned hypothesis be within ε of the best hypothesis in the class, with probability at least 1 − δ, for every distribution on 𝒳 × {0, 1}."
+summary: "The general PAC model allows noisy labels and asks only that the learned hypothesis be within ε of the best hypothesis in the class, with probability at least 1 − δ, for every distribution on X × {0, 1}."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import NoisyThreshold from '~/components/widgets/m8/NoisyThreshold.svelte';
+
+<Symbols items={[
+  { tex: '\\mathcal R(\\hat c) - \\inf_{c\\in\\mathcal C}\\mathcal R(c)', meaning: 'excess risk over the best in class', concept: 'est' },
+  { tex: '\\epsilon,\\ \\delta', meaning: 'accuracy and confidence, as before' },
+]} />
+
+<Layer kind="L1">
+
+This is the same contract as <UnitLink id="M8.3" />, with two changes. Nature now picks a joint distribution of features and labels, so noise is allowed. And the yardstick moves from zero error to the best error achievable in the class.
+
+The guarantee is relative: a poor class can satisfy it and still classify badly. The standard name is **agnostic PAC learning** <Supplementary /> – the learner makes no assumption that the class contains a perfect rule.
+
+<NoisyThreshold client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**General PAC model.** $\mathcal A$ can learn a concept class $\mathcal C$ from $\mathcal H$ if there is a polynomial $\mathrm{poly}(\cdot, \cdot, \cdot)$ such that
+
+1. for any distribution $\mathcal D$ on $\mathcal X \times \{0, 1\}$, and
+2. for any $0 \lt \epsilon \lt 1/2$ and $0 \lt \delta \lt 1/2$,
+
+if $\mathcal A$ receives a sample $Z$ of size $n \ge \mathrm{poly}(1/\epsilon, 1/\delta, \mathrm{size}(c))$, it outputs $\hat c \in \mathcal H$ with
+
+$$
+\mathbf P_{\mathcal Z\sim\mathcal D^n}\Big(\mathcal R(\hat c)-\inf_{c\in\mathcal C}\mathcal R(c)\le\epsilon\Big)\ \ge\ 1-\delta
+$$
+
+If $\mathcal A$ runs in time polynomial in $1/\epsilon$ and $1/\delta$, it is an efficient PAC learning algorithm.
+
+<Correction>The course material keeps $\mathrm{size}(c)$ in the sample-size polynomial, although with noisy labels there is no single target concept any more. Read it as the representation size of the concepts in $\mathcal C$.</Correction>
+
+ERM guarantees of exactly this form follow for finite classes (<UnitLink id="M8.9" />) and for classes of finite VC dimension (<UnitLink id="M8.11" />).
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="In the general (agnostic) model, what does ε bound?">
+
+The excess risk over the best hypothesis in the class, $\mathcal R(\hat c) - \inf_{\mathcal C}\mathcal R$ – not the error itself. With 15 % label noise, the learned threshold's error stays near 0.15 however much data you add; only the excess shrinks.
+
+<Fragment slot="trap">"The error of $\hat c$, as in the noise-free model." That target is out of reach once the best in class errs.</Fragment>
+</InsightCard>
+
+<InsightCard question="When does the general model reduce to the noise-free one?">
+
+When some $c \in \mathcal C$ labels every example correctly – $\mathcal D$ puts all its mass on pairs $(x, c(x))$. Then $\inf_{\mathcal C}\mathcal R = 0$ and the excess risk is the error itself. In the figure: flip rate 0.
+
+<Fragment slot="trap">"When the Bayes error is zero." That is necessary but not sufficient: the perfect rule must also be in the class.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The lecture's three results, in order: what is learnable (<UnitLink id="M8.5" />); PAC learnability of rectangles (<UnitLink id="M8.4" />); inequalities that bound $\mathbf P(\mathcal R(\hat c^*_n) - \inf_{\mathcal C}\mathcal R \gt \epsilon)$ (<UnitLink id="M8.9" />, <UnitLink id="M8.11" />).
+- The approximation error (<UnitLink id="M8.7" />) is outside the guarantee: choosing a good class is still the modeller's job.
+
+</Layer>

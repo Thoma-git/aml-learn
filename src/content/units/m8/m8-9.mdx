@@ -2,10 +2,109 @@
 id: "M8.9"
 title: "Error bound for empirical risk minimisation over finite classes"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.8", "M8.2", "M0.3"]
 stage:
   primary: "5"
 contribution: "Finite-class ERM bound via Hoeffding and the union bound"
-summary: "For a finite class, the training errors of all hypotheses are simultaneously close to their true errors, so ERM's excess risk exceeds ε with probability at most 2|𝒞| e^{−nε²/2}."
+summary: "For a finite class, the training errors of all hypotheses are simultaneously close to their true errors, so ERM's excess risk exceeds ε with probability at most 2|C| e^{−nε²/2}."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import UniformConvergence from '~/components/widgets/m8/UniformConvergence.svelte';
+
+<Symbols items={[
+  { tex: '\\hat c^*_n', meaning: 'ERM hypothesis on n examples', concept: 'est' },
+  { tex: '\\sup_c|\\hat{\\mathcal R}_n(c) - \\mathcal R(c)|', meaning: 'largest gap over the class', concept: 'post' },
+  { tex: 'c^\\circ', meaning: 'best hypothesis in the class', concept: 'truth' },
+]} />
+
+<Layer kind="L1">
+
+The training error of one fixed hypothesis is an average of $n$ coin flips. Hoeffding's inequality says it misses the true error by more than $t$ with probability at most $2e^{-2nt^2}$.
+
+ERM chooses after looking at the data, so we need *every* hypothesis to be close at once: the union bound multiplies by $|\mathcal C|$. If every training error is within $\epsilon/2$ of the truth, the ERM winner can lose at most $\epsilon/2 + \epsilon/2 = \epsilon$ against the best hypothesis.
+
+The sample size now grows like $1/\epsilon^2$, not $1/\epsilon$ as in the noise-free case (<UnitLink id="M8.6" />). Pinning down an error rate near $1/2$ to accuracy $\epsilon$ takes about $1/\epsilon^2$ coin flips.
+
+<UniformConvergence client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**ERM over a finite class.**
+
+$$
+\hat c^*_n = \arg\min_{c\in\mathcal C}\frac1n\big|\{(x_i,y_i): c(x_i)\neq y_i,\ i\le n\}\big|
+$$
+
+**Bounds** for $|\mathcal C| \lt \infty$: the uniform deviation, and the excess risk of ERM.
+
+$$
+\mathbf P\Big(\sup_{c\in\mathcal C}\big|\hat{\mathcal R}_n(c)-\mathcal R(c)\big|>\epsilon\Big)\le2|\mathcal C|\,e^{-2n\epsilon^2},\qquad \mathbf P\Big(\mathcal R(\hat c^*_n)-\inf_{c\in\mathcal C}\mathcal R(c)>\epsilon\Big)\le2|\mathcal C|\,e^{-n\epsilon^2/2}
+$$
+
+<Correction>The course material states the excess-risk bound with the exponent $-2n\epsilon^2$. That exponent belongs to the uniform deviation (left). For the excess risk the ERM step halves $\epsilon$ (step 4 below), as in Devroye, Györfi and Lugosi, giving $-n\epsilon^2/2$. The course's constant cannot hold in general: take two hypotheses that disagree on every $x$, with errors 0.44975 and 0.55025. For $n = 1000$ and $\epsilon = 0.1$, ERM picks the worse one – excess risk above $\epsilon$ – with probability about $6\cdot10^{-4}$. That is far above the course's $4e^{-20} \approx 8\cdot10^{-9}$, and below the corrected $4e^{-5} \approx 0.027$.</Correction>
+
+**Hoeffding's inequality** <Supplementary />: for i.i.d. $Z_1, \dots, Z_n \in [0, 1]$, $\mathbf P(|\bar Z - \mathbb EZ| \gt t) \le 2e^{-2nt^2}$.
+
+**Sample size** <Supplementary />: $2|\mathcal C|e^{-n\epsilon^2/2} \le \delta \iff n \ge \frac{2}{\epsilon^2}\ln\frac{2|\mathcal C|}{\delta}$.
+
+**Numbers** <Supplementary />. $|\mathcal C| = 1000$, $\epsilon = 0.1$, $\delta = 0.05$: $n \ge 200\ln40{,}000 = 2{,}119.3$, so 2,120. A uniform deviation of at most $\epsilon = 0.1$ alone needs only $n \ge 50\ln40{,}000 = 530$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Proof** <Supplementary />.
+
+<Derivation>
+<Step>Fix $c \in \mathcal C$. The indicators $\mathbf 1_{c(x_i)\neq y_i}$ are i.i.d. in $\{0, 1\}$ with mean $\mathcal R(c)$. Hoeffding gives $\mathbf P(|\hat{\mathcal R}_n(c) - \mathcal R(c)| \gt t) \le 2e^{-2nt^2}$.</Step>
+<Step>Union bound over the $|\mathcal C|$ hypotheses: $\mathbf P(\sup_c|\hat{\mathcal R}_n(c) - \mathcal R(c)| \gt t) \le 2|\mathcal C|e^{-2nt^2}$.</Step>
+<Step>
+
+Let $c^\circ$ attain $\inf_{\mathcal C}\mathcal R$ (it exists, since $\mathcal C$ is finite), and split the excess risk:
+
+$$
+\mathcal R(\hat c^*_n)-\mathcal R(c^\circ) = \big[\mathcal R(\hat c^*_n)-\hat{\mathcal R}_n(\hat c^*_n)\big] + \underbrace{\big[\hat{\mathcal R}_n(\hat c^*_n)-\hat{\mathcal R}_n(c^\circ)\big]}_{\le\,0\ \text{(ERM)}} + \big[\hat{\mathcal R}_n(c^\circ)-\mathcal R(c^\circ)\big]\ \le\ 2\sup_{c\in\mathcal C}\big|\hat{\mathcal R}_n(c)-\mathcal R(c)\big|
+$$
+
+</Step>
+<Step>So the event "excess $\gt \epsilon$" lies inside "sup $\gt \epsilon/2$". Step 2 with $t = \epsilon/2$ gives $2|\mathcal C|e^{-n\epsilon^2/2}$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why is a union bound over the whole class needed, rather than Hoeffding for the ERM hypothesis alone?">
+
+$\hat c^*_n$ is chosen with the sample, so its error indicators are not a fresh independent sample, and Hoeffding does not apply to it. Controlling every hypothesis at once covers whichever one is chosen.
+
+<Fragment slot="trap">"Hoeffding holds for any hypothesis." For any hypothesis fixed before the data – not for one selected by them (<UnitLink id="M8.2" />).</Fragment>
+</InsightCard>
+
+<InsightCard question="How does the sample size scale with ε here, and in the noise-free case?">
+
+Like $1/\epsilon^2$ with noisy labels (here) and like $1/\epsilon$ in the realisable case (<UnitLink id="M8.6" />). Estimating an error rate near $1/2$ to accuracy $\epsilon$ needs about $1/\epsilon^2$ samples. Ruling out a hypothesis that errs with probability $\epsilon$ needs only about $1/\epsilon$: a single mistake exposes it.
+
+<Fragment slot="trap">"Both like $1/\epsilon$; noise only changes the constant." Halving $\epsilon$ quadruples the noisy sample size.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- This answers the question $\mathbf P(|\hat R - \mathbb ER| \gt \epsilon)$ of <UnitLink id="M1.10" /> for many hypotheses at once.
+- Realisable versus agnostic: $1/\epsilon$ (<UnitLink id="M8.6" />) versus $1/\epsilon^2$.
+- $\ln|\mathcal C|$ is again the price of complexity (<UnitLink id="M1.6" />). For infinite classes it is replaced by the VC dimension (<UnitLink id="M8.11" />).
+- Hoeffding is the exponential sharpening of Chebyshev's inequality (<UnitLink id="M2.5" />).
+
+</Layer>
