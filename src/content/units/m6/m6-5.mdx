@@ -2,7 +2,7 @@
 id: "M6.5"
 title: "Maximum entropy gives the Gibbs distribution (variational derivation)"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M6.3", "M6.4"]
 stage:
   primary: "2"
@@ -10,3 +10,117 @@ stage:
 contribution: "Max-ent gives the Gibbs distribution"
 summary: "Maximising entropy under expectation constraints yields p(x) ∝ exp(−Σ λ_j r_j(x)) – the Gibbs/Boltzmann distribution."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import GibbsMaxEnt from '~/components/widgets/m6/GibbsMaxEnt.svelte';
+
+<Symbols items={[
+  { tex: 'r_j(x),\\ \\mu_j', meaning: 'measured function and its expectation', concept: 'constraint' },
+  { tex: '\\lambda_0,\\ \\lambda_j', meaning: 'multipliers: normalisation, constraint j' },
+  { tex: 'J(p)', meaning: 'Lagrangian functional' },
+  { tex: '\\delta p', meaning: 'variation of the density' },
+  { tex: 'p(x) \\propto e^{-\\sum_j\\lambda_jr_j(x)}', meaning: 'Gibbs distribution', concept: 'post' },
+  { tex: 'Z', meaning: 'partition function (normaliser)' },
+]} />
+
+<Layer kind="L1">
+
+<UnitLink id="M1.4" /> turned a risk into a posterior with the formula $P(h \mid X) \propto \exp(-\beta R(X, h))$ and promised a reason for the exponential. Here it is. Suppose all we require of a distribution is a given average cost. Among all distributions with that average, the one with the largest entropy is exactly this exponential form.
+
+<GibbsMaxEnt client:visible />
+
+Drag the required average $\mu$. To reach a low average cost, the distribution must put its mass where the cost is low, and the multiplier $\lambda$ that enforces this grows. At the average cost of the uniform distribution the constraint costs nothing and $\lambda = 0$. The density always has the shape $e^{-\lambda r(x)}$: maximum entropy adds nothing but the constraint.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Solution.** Maximising entropy subject to $\int p = 1$ and $\int r_jp = \mu_j$ ($j = 1, \dots, m$) gives
+
+$$
+p(x) = \frac{\exp\big(-\sum_j\lambda_j r_j(x)\big)}{\int_{\mathcal X}\exp\big(-\sum_j\lambda_j r_j(x')\big)\,dx'}
+$$
+
+The multipliers $\lambda_j$ are fixed by the constraints: choose them so that the expectations come out as $\mu_j$. In the figure this is a one-dimensional root search, because the mean decreases as $\lambda$ grows.
+
+**Remarks.**
+
+- The denominator, the **partition function** $Z$, is often the hard part. In discrete spaces it is a sum over possibly exponentially many solutions: permutations for the travelling salesman problem, partitions for clustering and segmentation, schedules. Statistical physics supplies approximation techniques.
+- The Gibbs distribution is the distribution most similar to uniform that matches the moments.
+- With $r = R$ (the cost) and $\lambda = \beta$ (the inverse temperature) this is exactly the Gibbs posterior of <UnitLink id="M1.4" />. Its $\beta$ is the price of the constraint on the average risk.
+
+**Attention weights are max-ent too** <Supplementary />. The softmax weights of attention (<UnitLink id="M11.1" />) solve a max-ent problem over $n$ words with scores $a_j$:
+
+$$
+s = \arg\max_{p\in\Delta_n}\ \sum_jp_ja_j + H(p)\quad\Rightarrow\quad s_j \propto e^{a_j}.
+$$
+
+Expected score is traded against entropy. With a temperature, maximising $\sum_jp_ja_j + H(p)/\beta$ gives $s_j \propto e^{\beta a_j}$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Derivation by calculus of variations.** This is the *isoperimetric problem*: optimise a functional of $p$ under integral constraints.
+
+<Derivation>
+<Step>
+
+Collect the objective and the constraints into one Lagrangian functional:
+
+$$
+J(p) = -\int p\log p\,dx + \lambda_0\Big(\int p\,dx - 1\Big) - \sum_{j\le m}\lambda_j\Big(\int r_j\,p\,dx - \mu_j\Big) = \int p(x)\Big(-\log p(x) + \lambda_0 - \sum_j\lambda_j r_j(x)\Big)dx + \text{const}
+$$
+
+The constant collects $-\lambda_0 + \sum_j\lambda_j\mu_j$, which does not depend on $p$.
+
+</Step>
+<Step>Perturb $p$ by a small $\delta p$ that vanishes on the boundary $\partial\mathcal X$, and expand. Write $\log(p + \delta p) = \log p + \log(1 + \delta p/p) \approx \log p + \delta p/p$.</Step>
+<Step>
+
+To first order in $\delta p$:
+
+$$
+J(p+\delta p) = J(p) + \int\delta p\,\Big(-\log p + \lambda_0 - \sum_j\lambda_j r_j - 1\Big)dx + \dots\ \Rightarrow\ \log p = \lambda_0 - \sum_j\lambda_j r_j - 1
+$$
+
+The $-1$ comes from $(p + \delta p)\cdot\delta p/p = \delta p + O(\delta p^2)$.
+
+</Step>
+<Step>At a maximum the first-order change must vanish for *every* admissible $\delta p$. That is only possible if the bracket is zero at every $x$; otherwise choose $\delta p$ with the sign of the bracket and $J$ would increase.</Step>
+<Step>Exponentiate: $p(x) = e^{\lambda_0 - 1}\exp(-\sum_j\lambda_jr_j(x))$. The factor $e^{\lambda_0-1}$ is fixed by $\int p = 1$, which gives the solution above with $Z = e^{1-\lambda_0}$. As in <UnitLink id="M6.4" />, $p > 0$ everywhere, so the constraint $p \ge 0$ never binds.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Maximum entropy with the single constraint E[R(h)] = μ gives P(h) ∝ exp(−λR(h)). How does λ depend on μ?">
+
+$\lambda$ is chosen so that the average risk comes out as $\mu$. The average $E_\lambda[R]$ decreases as $\lambda$ grows (its derivative is $-\mathrm{Var}_\lambda[R]$). A smaller $\mu$ therefore needs a larger $\lambda$, which concentrates the distribution on low risk. $\mu$ equal to the uniform average gives $\lambda = 0$; a larger $\mu$ needs $\lambda < 0$.
+
+<Fragment slot="trap">"$\lambda$ is a free hyperparameter unrelated to the constraint." In max-ent, $\lambda$ is determined by $\mu$. Treating $\beta$ as free, as <UnitLink id="M1.5" /> does, is the same as choosing which average risk to demand.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why can the max-ent solution never put zero probability on an outcome that the constraints allow?">
+
+The entropy's slope $-\log p - 1$ tends to $+\infty$ as $p \downarrow 0$: moving a little mass to an outcome with zero probability always increases entropy faster than any finite multiplier can penalise it. The solution $e^{-\sum_j\lambda_jr_j(x)}/Z$ is positive wherever $r_j$ is finite.
+
+<Fragment slot="trap">"It can, if that outcome has a high cost." A high cost only makes its probability small – exponentially small – but never zero, unless $\lambda \to \infty$.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The Gibbs posterior (<UnitLink id="M1.4" />) is now justified: it is the least committal posterior with a given average risk. Choosing $\beta$ (<UnitLink id="M1.5" />) is choosing that average.
+- Classic special cases – exponential, Gaussian, Laplace – are in <UnitLink id="M6.6" />.
+- Simulated annealing samples ever more concentrated Gibbs distributions $\propto e^{-\mathcal L/T}$ (<UnitLink id="M10.4" />) <Supplementary />.
+- Thread "temperature: from averaging to argmax": as $\lambda = \beta \to \infty$ the mass lands on the minimisers; as $\beta \to 0$ the distribution becomes uniform (<UnitLink id="M1.4" />, <UnitLink id="M11.1" />).
+
+</Layer>
