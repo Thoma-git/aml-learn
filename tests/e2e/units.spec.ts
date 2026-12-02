@@ -310,6 +310,21 @@ test('symbol cards open from formula terms and from the symbol strip', async ({ 
   await expect(card).toBeHidden();
 });
 
+test('the Gibbs builder: risks move with the arrow keys, and β = 0 gives every hypothesis 1/5', async ({ page }) => {
+  await page.goto('m1/m1-4/');
+  const bar = page.getByRole('slider', { name: 'risk of hypothesis h1' });
+  await bar.scrollIntoViewIfNeeded();
+  await bar.focus();
+  await expect(bar).toHaveAttribute('aria-valuenow', '3');
+  await page.keyboard.press('Shift+ArrowDown');
+  await expect(bar).toHaveAttribute('aria-valuenow', '2');
+  const trace = page.locator('p[aria-live="polite"]', { hasText: 'weight' });
+  await expect(trace).toContainText('h₁: R = 2.0');
+  const beta = page.getByRole('slider', { name: 'inverse temperature β' }).first();
+  await beta.fill('0');
+  await expect(trace).toContainText('P = 1.000 ÷ 5.000 = 0.200');
+});
+
 const WRITTEN = [
   ...Array.from({ length: 14 }, (_, k) => `m1/m1-${k + 1}/`),
   ...Array.from({ length: 11 }, (_, k) => `m2/m2-${k + 1}/`),

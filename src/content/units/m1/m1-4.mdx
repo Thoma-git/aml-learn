@@ -16,6 +16,9 @@ import Step from '~/components/content/Step.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
+import GibbsBuilder from '~/components/widgets/m1/GibbsBuilder.svelte';
+import RiskNoise from '~/components/content/RiskNoise.astro';
+import TemperatureFigure from '~/components/content/TemperatureFigure.astro';
 import GibbsPosterior from '~/components/widgets/m1/GibbsPosterior.svelte';
 
 <Symbols items={[
@@ -30,6 +33,8 @@ import GibbsPosterior from '~/components/widgets/m1/GibbsPosterior.svelte';
   { id: 'F', tex: 'F(X)', meaning: 'free energy', sketch: 'free-energy',
     detail: '$F(X) = -\\frac1\\beta \\log Z(X)$, a “soft minimum” of the risks: it lies a little below the smallest risk and reaches it as $\\beta \\to \\infty$.',
     example: 'With $k$ equally good best hypotheses, $F \\approx R_{\\min} - \\frac{\\log k}{\\beta}$.' },
+  { id: 'T', tex: 'T = 1/\\beta', meaning: 'temperature', strip: false, sketch: 'gibbs-beta',
+    detail: 'The reciprocal of $\\beta$, named after the temperature in physics. High $T$: probability spread over many hypotheses; low $T$: concentrated on the lowest risk.' },
   { id: 'Z', tex: 'Z(X)', meaning: 'normalising sum (partition function)', strip: false, sketch: 'normaliser',
     detail: 'The total weight $\\sum_{h} \\exp(-\\beta R(X,h))$ of all hypotheses. Dividing by it makes the probabilities add up to 1.' },
   { id: 'H', tex: '\\mathcal H', meaning: 'hypothesis space', strip: false, sketch: 'hyp-space',
@@ -48,7 +53,39 @@ import GibbsPosterior from '~/components/widgets/m1/GibbsPosterior.svelte';
 
 Suppose we can score every hypothesis with a **risk** $\sym{R}{R(X, h)}$ – how badly $h$ fits the data $X$. How do we turn those scores into a posterior?
 
-The **Gibbs distribution** gives exponentially more weight to hypotheses with lower risk. One number, the **inverse temperature** $\sym{beta}{\beta}$, sets how peaked the posterior is. As $\beta \to \infty$ all the mass lands on the hypotheses with the smallest empirical risk; as $\beta \to 0$ the posterior becomes uniform. The risk acts as an index function that defines $P(h \mid X)$ for all hypotheses at once.
+**From risks to probabilities in three steps.** A posterior must give every hypothesis a number that is positive, larger when the risk is lower, and that adds up to 1 over all hypotheses. The **Gibbs distribution** gets there in three steps:
+
+1. take the risk $\sym{R}{R(X, h)}$ of each hypothesis;
+2. turn it into a **weight** $e^{-\beta R(X, h)}$ – always positive, and the smaller the larger the risk;
+3. divide by the total weight $\sym{Z}{Z(X)}$ of all hypotheses, so that the probabilities add up to 1.
+
+$$
+\htmlClass{c-post}{\sym{post}{P(h \mid X)}} = \frac{\overbrace{\exp\big(-\sym{beta}{\beta}\,\sym{R}{R(X,h)}\big)}^{\text{weight of } h}}{\underbrace{\sym{Z}{\textstyle\sum_{h'} \exp\big(-\beta R(X,h')\big)}}_{Z(X)\text{: total weight}}}
+$$
+
+The number $\sym{beta}{\beta} \ge 0$ in the exponent is the **inverse temperature**. Try it with five hypotheses: drag the risks, move $\beta$, and follow one hypothesis through the three steps.
+
+<GibbsBuilder client:visible />
+
+**What the exponential does** <Supplementary />. Compare two hypotheses. The total weight cancels, and only the difference of their risks is left:
+
+$$
+\frac{\sym{post}{P(h_1 \mid X)}}{\sym{post}{P(h_2 \mid X)}} = e^{-\sym{beta}{\beta}\,(R(X,h_1) - R(X,h_2))}
+$$
+
+So every extra unit of risk divides the probability by the same factor $e^{\beta}$, wherever on the risk scale it happens. With $\beta = \ln 2 \approx 0.69$, each extra misclassified point halves the probability; with $\beta = 5$, it divides it by about 150. Adding the same constant to every risk changes nothing.
+
+**Why we need β.** If the risk were exact, we would simply take the hypothesis with the smallest one. But the risk is computed on one noisy measurement $X$ (<UnitLink id="M1.3" />): measure the same items again, and hypotheses with similar risks can swap places. $\beta$ says how much a difference in risk should count. A large $\beta$ trusts even small differences and bets everything on the current minimiser; a small $\beta$ treats nearly equal risks as nearly equally plausible.
+
+<RiskNoise />
+
+At the extremes: as $\beta \to \infty$ all the mass lands on the hypotheses with the smallest empirical risk; as $\beta \to 0$ the posterior becomes uniform and ignores the data. The risk acts as an index function that defines $P(h \mid X)$ for all hypotheses at once, and $\beta$ decides how sharply.
+
+**Why "inverse temperature"?** <Supplementary /> The formula comes from statistical physics. There, the probability of finding a system in a state of energy $E$ at temperature $T$ is proportional to $e^{-E/T}$ (temperature measured in units of energy): the Boltzmann distribution. Put the risk in place of the energy and write $\sym{beta}{\beta} = 1/\sym{T}{T}$, and you have the Gibbs posterior. A high temperature (small $\beta$) spreads the probability over many states; cooling down (large $\beta$) concentrates it on the lowest energy.
+
+<TemperatureFigure />
+
+**The same recipe on real data.** Below, the hypotheses are 61 thresholds $h$ – "class 1 if $x > h$" – and the risk of each is the number of training points it misclassifies. Move $\beta$ and watch the posterior sharpen or flatten; draw a new dataset and watch the best thresholds move.
 
 <GibbsPosterior client:visible />
 
