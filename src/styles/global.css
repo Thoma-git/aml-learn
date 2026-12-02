@@ -251,3 +251,42 @@
   background: color-mix(in oklch, currentColor 16%, transparent);
   border-radius: 3px;
 }
+
+/* symbol cards (src/scripts/symbol-card.ts): terms marked \sym{id}{…} carry a dotted underline */
+.katex [data-sym] {
+  cursor: help;
+  border-radius: 3px;
+  background-image: linear-gradient(to right, var(--text-muted) 55%, transparent 0);
+  background-size: 4px 1px;
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+  transition: background-color 0.15s;
+}
+.katex [data-sym]:hover,
+.katex [data-sym].sym-active,
+.sym-trigger.sym-active {
+  background-color: color-mix(in oklch, var(--link) 16%, transparent);
+}
+.sym-trigger {
+  cursor: help;
+  border-radius: 3px;
+  padding: 0 2px;
+  color: inherit;
+}
+.sym-card {
+  position: fixed;
+  z-index: 60;
+  width: min(20rem, calc(100vw - 1rem));
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.3);
+}
+.sym-card .sym-card-tex {
+  font-size: 1.15rem;
+}

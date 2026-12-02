@@ -289,6 +289,27 @@ for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm3/m3-9/', 'm3/m3-10/',
   });
 }
 
+test('symbol cards open from formula terms and from the symbol strip', async ({ page, isMobile }) => {
+  await page.goto('m1/m1-3/');
+  const card = page.locator('#sym-card');
+  const term = page.locator('.katex [data-sym="sigma"]').first();
+  await term.scrollIntoViewIfNeeded();
+  if (isMobile) await term.tap();
+  else await term.hover();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('noise level');
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+
+  // keyboard: the strip symbols are buttons that open the same card
+  const trigger = page.locator('[data-sym-trigger="E"]');
+  await trigger.focus();
+  await expect(card).toContainText('the experiment');
+  await expect(trigger).toHaveAttribute('aria-describedby', 'sym-card');
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+});
+
 const WRITTEN = [
   ...Array.from({ length: 14 }, (_, k) => `m1/m1-${k + 1}/`),
   ...Array.from({ length: 11 }, (_, k) => `m2/m2-${k + 1}/`),

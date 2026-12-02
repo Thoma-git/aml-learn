@@ -1,25 +1,86 @@
 ---
 import katex from 'katex';
 import { katexMacros } from '~/lib/katex-macros.mjs';
+import SymbolSketch, { type SymbolSketchName } from './SymbolSketch.astro';
 
 /**
  * Symbol strip (design rule 5): the unit's key symbols in their concept colours, shown before the
  * first figure so readers meet the notation first. `tex` is LaTeX; `concept` picks the colour.
+ *
+ * Symbol cards: an item with an `id` also becomes a card that opens wherever a formula marks a
+ * term with \sym{id}{…} (hover, or tap on touch screens; src/scripts/symbol-card.ts), and from the
+ * strip itself (hover or keyboard focus). `detail` and `example` may contain $…$ maths.
+ * `strip: false` keeps an item out of the strip: card only.
  */
+type Concept = 'data' | 'truth' | 'est' | 'prior' | 'lik' | 'post' | 'constraint';
+interface Item {
+  tex: string;
+  meaning: string;
+  concept?: Concept;
+  id?: string;
+  detail?: string;
+  example?: string;
+  sketch?: SymbolSketchName;
+  strip?: boolean;
+}
 interface Props {
-  items: { tex: string; meaning: string; concept?: 'data' | 'truth' | 'est' | 'prior' | 'lik' | 'post' | 'constraint' }[];
+  items: Item[];
 }
 const { items } = Astro.props;
 const render = (tex: string) => katex.renderToString(tex, { throwOnError: true, output: 'htmlAndMathml', macros: { ...katexMacros } });
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** prose with inline $…$ maths */
+const prose = (s: string) =>
+  s
+    .split(/\$([^$]+)\$/)
+    .map((part, i) => (i % 2 ? render(part) : esc(part)))
+    .join('');
+
+const ids = items.map((it) => it.id).filter(Boolean);
+if (new Set(ids).size !== ids.length) throw new Error(`Symbols: duplicate id in ${ids.join(', ')}`);
+const shown = items.filter((it) => it.strip !== false);
+const cards = items.filter((it) => it.id);
 ---
 
 <dl class="not-prose my-4 flex flex-wrap gap-x-5 gap-y-2 rounded-lg bg-surface px-4 py-2.5 font-sans text-sm" aria-label="Symbols in this unit">
   {
-    items.map((it) => (
+    shown.map((it) => (
       <div class="flex items-baseline gap-1.5" data-concept={it.concept}>
-        <dt class={it.concept ? `c-${it.concept}` : ''} set:html={render(it.tex)} />
+        <dt class={it.concept ? `c-${it.concept}` : ''}>
+          {it.id ? (
+            <button type="button" class="sym-trigger" data-sym-trigger={it.id}>
+              <Fragment set:html={render(it.tex)} />
+            </button>
+          ) : (
+            <Fragment set:html={render(it.tex)} />
+          )}
+        </dt>
         <dd class="text-muted">{it.meaning}</dd>
       </div>
     ))
   }
 </dl>
+{cards.length > 0 && <p class="not-prose -mt-3 mb-4 px-4 font-sans text-xs text-muted">Hover over a symbol in a formula, or tap it, to see what it means.</p>}
+
+{
+  cards.map((it) => (
+    <template id={`sym-${it.id}`}>
+      <div class="flex items-baseline gap-2">
+        <span class={`sym-card-tex shrink-0 whitespace-nowrap ${it.concept ? `c-${it.concept}` : ''}`} set:html={render(it.tex)} />
+        <span class="font-semibold">{it.meaning}</span>
+      </div>
+      {it.detail && <p class="mt-1.5" set:html={prose(it.detail)} />}
+      {it.example && (
+        <p class="mt-1.5 text-muted">
+          <span class="font-semibold text-text">Example: </span>
+          <Fragment set:html={prose(it.example)} />
+        </p>
+      )}
+      {it.sketch && (
+        <div class="mt-2 rounded-md bg-bg px-2 py-1">
+          <SymbolSketch name={it.sketch} />
+        </div>
+      )}
+    </template>
+  ))
+}
