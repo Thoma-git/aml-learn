@@ -1,0 +1,130 @@
+---
+/**
+ * M1.2: where the algorithm and the hypothesis sit in the data → information → knowledge → value
+ * chain of M1.1. Columns: item, data X, algorithm 𝒜, hypothesis h, value; rows: the general case,
+ * faces (the unit's example) and personalised medicine (M1.1's example). Static: no JavaScript.
+ */
+import ChainSketch, { type ChainSketchName } from './ChainSketch.astro';
+import PipelineSketch from './PipelineSketch.astro';
+
+type Cell = { chain?: ChainSketchName; pipe?: ['generic' | 'med', 0 | 1 | 2 | 3]; text: string };
+
+const heads = [
+  { name: 'Item', chain: 'the world', sub: '' },
+  { name: 'Data X', chain: 'data', sub: 'measurements' },
+  { name: 'Algorithm 𝒜', chain: 'information', sub: 'extracts what the data say' },
+  { name: 'Hypothesis h', chain: 'knowledge', sub: 'a statement about the items' },
+  { name: 'Value', chain: 'value', sub: 'a decision' },
+];
+const general: Cell[] = [
+  { chain: 'item-generic', text: 'Something in the world we care about.' },
+  { chain: 'data-generic', text: 'Many numbers, each with noise.' },
+  { chain: 'algo', text: 'A fixed procedure from data to a hypothesis.' },
+  { chain: 'hyp-generic', text: 'Few symbols instead of many numbers – and it also covers items we have not measured.' },
+  { pipe: ['generic', 3], text: 'What the hypothesis lets us decide.' },
+];
+const rows: { title: string; cells: Cell[] }[] = [
+  {
+    title: 'Faces',
+    cells: [
+      { chain: 'faces', text: 'Faces.' },
+      { chain: 'faces-pixels', text: 'Pixel intensities of each photo.' },
+      { chain: 'faces-sim', text: 'Which faces resemble which.' },
+      { chain: 'faces-groups', text: 'Groups of similar faces.' },
+      { chain: 'faces-value', text: 'Sort a new photo into its group.' },
+    ],
+  },
+  {
+    title: 'Personalised medicine (from M1.1)',
+    cells: [
+      { chain: 'kidney', text: 'A patient’s kidney tumour.' },
+      { pipe: ['med', 0], text: 'Molecular measurements of the tumour.' },
+      { pipe: ['med', 1], text: 'Which genes are more or less active than in healthy tissue.' },
+      { pipe: ['med', 2], text: 'The mTOR pathway drives the growth.' },
+      { pipe: ['med', 3], text: 'A drug that blocks this pathway.' },
+    ],
+  },
+];
+const cols =
+  'md:grid-cols-[minmax(0,1fr)_1.25rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)]';
+---
+
+<figure class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
+  <p class="mb-3 text-sm font-semibold">Where the algorithm and the hypothesis sit in the chain</p>
+
+  <!-- the M1.1 chain as a header, and the algorithm's span -->
+  <div aria-hidden="true" class={`hidden md:grid ${cols}`}>
+    {
+      heads.map((h, i) => (
+        <>
+          <p class={`text-center text-xs font-semibold tracking-wide uppercase ${i === 0 ? 'text-muted/70' : 'text-muted'}`}>{h.chain}</p>
+          {i < 4 && <span />}
+        </>
+      ))
+    }
+    <div class="col-start-3 col-end-8 mt-1 mb-2 flex items-center gap-2 text-xs text-c-est">
+      <span class="h-2 flex-1 rounded-tl-md border-t-2 border-l-2 border-current"></span>
+      <span>the algorithm turns data into a hypothesis: h = 𝒜(X)</span>
+      <span class="h-2 flex-1 rounded-tr-md border-t-2 border-r-2 border-current"></span>
+    </div>
+  </div>
+
+  <ol class={`grid grid-cols-1 gap-y-1 ${cols}`} aria-label="The chain in general">
+    {
+      general.map((c, i) => (
+        <>
+          <li class={`rounded-lg border-2 bg-bg p-3 ${i === 3 ? 'border-[var(--c-est)]' : i === 2 ? 'border-text/60' : 'border-muted/30'}`}>
+            <p class="font-semibold">
+              <span class={i === 3 ? 'text-c-est' : ''}>{heads[i]!.name}</span>
+            </p>
+            <p class="text-xs text-muted">
+              <span class="md:hidden">{heads[i]!.chain} · </span>
+              {heads[i]!.sub}
+            </p>
+            {c.chain && <ChainSketch name={c.chain} class="mx-auto my-2 h-20 w-full max-w-40" />}
+            {c.pipe && <PipelineSketch example={c.pipe[0]} step={c.pipe[1]} class="mx-auto my-2 h-20 w-full max-w-40" />}
+            <p class="text-sm leading-snug">{c.text}</p>
+          </li>
+          {i < 4 && (
+            <li aria-hidden="true" class="flex items-center justify-center text-muted">
+              <svg viewBox="0 0 24 24" class="h-5 w-5 rotate-90 md:rotate-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12 H20 M14 6 L20 12 L14 18" stroke-dasharray={i === 0 ? '3 3' : undefined} />
+              </svg>
+            </li>
+          )}
+        </>
+      ))
+    }
+  </ol>
+
+  <div class="mt-4 space-y-3">
+    {
+      rows.map((r) => (
+        <section aria-label={r.title}>
+          <p class="mb-1 text-sm text-muted">{r.title}</p>
+          <ol class={`grid grid-cols-2 gap-2 ${cols} md:gap-0`}>
+            {r.cells.map((c, i) => (
+              <>
+                <li class={`rounded-lg bg-bg p-2 ${i === 3 ? 'ring-2 ring-[var(--c-est)]/50' : ''}`}>
+                  <span class="sr-only">{heads[i]!.name}: </span>
+                  {c.chain && <ChainSketch name={c.chain} class="mx-auto h-20 w-full max-w-40" />}
+                  {c.pipe && <PipelineSketch example={c.pipe[0]} step={c.pipe[1]} class="mx-auto h-20 w-full max-w-40" />}
+                  <p class="mt-1 text-xs leading-snug">{c.text}</p>
+                </li>
+                {i < 4 && (
+                  <li aria-hidden="true" class="hidden items-center justify-center text-muted md:flex">
+                    →
+                  </li>
+                )}
+              </>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+  <figcaption class="mt-3 text-sm text-muted">
+    Raw measurements are too many and too noisy to act on. The hypothesis is the step in between: a short statement about the items that a decision
+    can rest on, and that also applies to items we have not measured yet. Choosing it is the algorithm’s job.
+  </figcaption>
+</figure>

@@ -1,0 +1,150 @@
+---
+/**
+ * M1.2: an item is known only through measurements. The item (truth, green) sits behind a wall;
+ * camera, thermometer and comparison are the only channels; on our side there are only numbers,
+ * from which we form a hypothesis (estimate, blue) and act back on the world. Static SVG.
+ */
+import { arrow, faceFeatures, pixelFace } from '../../lib/sketch';
+
+const pix = pixelFace(10);
+const ys = [86, 143, 200];
+---
+
+<figure class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
+  <p class="mb-2 text-sm font-semibold">We know an item only through its measurements</p>
+  <svg
+    viewBox="0 0 800 300"
+    class="mx-auto block w-full max-w-4xl"
+    role="img"
+    aria-label="Left: a face, the item, in the world. A wall separates it from us; only measurements cross the wall: pixel intensities from a camera, a temperature from a thermometer, a similarity to another face. On our side these numbers form the data X, from which the algorithm forms a hypothesis h. An arrow from the hypothesis loops back to the item: we act on the world."
+  >
+    <defs>
+      <pattern id="mc-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="6" height="6" fill="var(--surface-2)"></rect>
+        <path d="M0 0 L0 6" stroke="var(--border)" stroke-width="2"></path>
+      </pattern>
+    </defs>
+
+    <text x="126" y="22" text-anchor="middle" class="mc-head">the world</text>
+    <text x="263" y="22" text-anchor="middle" class="mc-head">measurement</text>
+    <text x="560" y="22" text-anchor="middle" class="mc-head">what we can reason with</text>
+
+    <!-- the item -->
+    <rect x="8" y="36" width="236" height="214" rx="10" fill="var(--bg)" />
+    <circle cx="120" cy="132" r="50" fill="var(--surface)" stroke="var(--c-truth)" stroke-width="3" />
+    <path d={faceFeatures(120, 132, 50)} fill="none" stroke="var(--c-truth)" stroke-width="2.6" stroke-linecap="round" />
+    <text x="126" y="210" text-anchor="middle" class="mc-bold" style="fill: var(--c-truth-ink)">the item itself</text>
+    <text x="126" y="228" text-anchor="middle" class="mc-small">known only through measurements</text>
+
+    <!-- rays from the item to the sensors -->
+    {
+      ys.map((y, k) => (
+        <path d={`M168 ${116 + 18 * k} L248 ${y}`} stroke="var(--text-muted)" stroke-width="1.4" stroke-dasharray="4 4" fill="none" />
+      ))
+    }
+
+    <!-- the wall with three sensors -->
+    <rect x="252" y="36" width="22" height="214" fill="url(#mc-hatch)" stroke="var(--text-muted)" stroke-width="1" />
+    {ys.map((y) => <circle cx="263" cy={y} r="16" fill="var(--surface)" stroke="var(--text)" stroke-width="1.6" />)}
+    <g fill="none" stroke="var(--text)" stroke-width="1.6" stroke-linejoin="round">
+      <!-- camera -->
+      <rect x="253" y="80" width="20" height="13" rx="2" />
+      <path d="M258 80 L260 77 L266 77 L268 80" />
+      <circle cx="263" cy="86.5" r="4" />
+      <!-- thermometer -->
+      <path d="M261 148 L261 133 A2 2 0 0 1 265 133 L265 148" />
+      <circle cx="263" cy="151" r="4" fill="var(--text)" />
+      <!-- comparison -->
+      <text x="263" y="206" text-anchor="middle" class="mc-approx">≈</text>
+    </g>
+
+    <!-- numbers on our side -->
+    {ys.map((y) => <path d={arrow(276, y, 290, y, 5)} stroke="var(--text)" stroke-width="1.6" fill="none" />)}
+    <g>
+      {
+        pix.flatMap((row, i) =>
+          row.map((v, j) => <rect x={294 + 5 * j} y={62 + 5 * i} width="5.2" height="5.2" fill="var(--c-data)" opacity={v.toFixed(2)} />),
+        )
+      }
+      <rect x="294" y="62" width="50" height="50" fill="none" stroke="var(--text-muted)" stroke-width="1" />
+    </g>
+    <text x="354" y="82" class="mc-label">pixel intensities</text>
+    <text x="354" y="99" class="mc-mono">0.28, 0.90, 0.06, …</text>
+    <text x="294" y="149" class="mc-num">36.4 °C</text>
+    <text x="370" y="149" class="mc-label">temperature</text>
+    <text x="294" y="206" class="mc-num">0.63</text>
+    <text x="340" y="206" class="mc-label">similarity to another face</text>
+
+    <!-- data → hypothesis -->
+    <path d={`${arrow(500, 92, 540, 132)} ${arrow(452, 143, 540, 143)} ${arrow(510, 200, 540, 156)}`} stroke="var(--text-muted)" stroke-width="1.4" fill="none" />
+    <rect x="544" y="116" width="86" height="54" rx="8" fill="var(--bg)" stroke="var(--c-data)" stroke-width="2" />
+    <text x="587" y="139" text-anchor="middle" class="mc-bold">data X</text>
+    <text x="587" y="157" text-anchor="middle" class="mc-small">numbers only</text>
+    <path d={arrow(632, 143, 664, 143, 6)} stroke="var(--text)" stroke-width="2" fill="none" />
+    <text x="648" y="128" text-anchor="middle" class="mc-cal">𝒜</text>
+    <rect x="668" y="116" width="122" height="54" rx="8" fill="var(--bg)" stroke="var(--c-est)" stroke-width="2.5" />
+    <text x="729" y="139" text-anchor="middle" class="mc-bold" style="fill: var(--c-est-ink)">hypothesis h</text>
+    <text x="729" y="157" text-anchor="middle" class="mc-small">about the item</text>
+
+    <!-- act on the world: the perception–action cycle -->
+    <path d="M729 172 L729 282 L120 282 L120 190" stroke="var(--text)" stroke-width="2" fill="none" stroke-linejoin="round" />
+    <path d="M113 199 L120 190 L127 199" stroke="var(--text)" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+    <rect x="320" y="268" width="306" height="26" fill="var(--surface)" />
+    <text x="473" y="286" text-anchor="middle" class="mc-label">act on the world: interpret, plan, decide</text>
+  </svg>
+  <figcaption class="mt-2 text-sm text-muted">
+    The item exists whether or not we look at it, but nothing about it reaches our reasoning except through a measurement. Everything we reason
+    with is numbers. We use them to form a hypothesis and act on the world, and the next measurements show what our actions changed: the
+    perception–action cycle.
+  </figcaption>
+</figure>
+
+<style>
+  text {
+    font-family: var(--font-sans);
+  }
+  .mc-head {
+    fill: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .mc-bold {
+    fill: var(--text);
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .mc-label {
+    fill: var(--text);
+    font-size: 13.5px;
+  }
+  .mc-small {
+    fill: var(--text-muted);
+    font-size: 12px;
+  }
+  .mc-mono,
+  .mc-num {
+    fill: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .mc-mono {
+    font-size: 12px;
+    fill: var(--text-muted);
+  }
+  .mc-num {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .mc-approx {
+    fill: var(--text);
+    stroke: none;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .mc-cal {
+    fill: var(--text);
+    font-family: 'KaTeX_Caligraphic', var(--font-serif), serif;
+    font-size: 18px;
+  }
+</style>
