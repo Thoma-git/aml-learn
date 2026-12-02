@@ -2,7 +2,7 @@
 id: "M8.4"
 title: "Learning axis-aligned rectangles"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.3"]
 stage:
   primary: "5"
@@ -10,3 +10,114 @@ stage:
 contribution: "Rectangles: the tightest fit learns from (4/ε) ln(4/δ) samples"
 summary: "The tightest rectangle around the positive points learns any axis-aligned rectangle under any distribution from n ≥ (4/ε) ln(4/δ) samples."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import RectangleGame from '~/components/widgets/m8/RectangleGame.svelte';
+
+<Symbols items={[
+  { tex: 'R', meaning: 'target rectangle', concept: 'truth' },
+  { tex: '\\hat R', meaning: 'smallest rectangle around the + points', concept: 'est' },
+  { tex: 'T^\\epsilon_{\\text{upper}}, \\dots', meaning: 'strips of mass ε/4', concept: 'constraint' },
+  { tex: '\\hat R IG', meaning: 'event: R̂ meets all four strips' },
+  { tex: '\\mathcal R(\\hat R) = P(R \\setminus \\hat R)', meaning: 'error of the learned rectangle', concept: 'post' },
+]} />
+
+<Layer kind="L1">
+
+**The rectangle learning game.** A hidden rectangle $R$ labels points + inside and − outside. The algorithm outputs the smallest axis-aligned rectangle $\hat R$ that contains all + points.
+
+$\hat R$ always lies inside $R$, so its only mistakes are on the frame $R \setminus \hat R$: points inside $R$ but outside $\hat R$, which $\hat R$ wrongly calls negative. The frame is light if, on each of the four sides, some sample point landed close to $R$'s edge – "close" measured in probability mass, not distance.
+
+So cut a strip of mass $\epsilon/4$ along each side. If the sample hits all four strips, $\hat R$ reaches into each of them, and the whole frame lies inside the strips: error at most $\epsilon$. Missing one given strip means that all $n$ points avoided a region of mass $\epsilon/4$, which has probability $(1 - \epsilon/4)^n$ – exponentially small. With four strips, multiply by at most 4.
+
+<RectangleGame client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Setting.** $\mathcal C = \mathcal H$ = all axis-aligned rectangles in $\mathbb R^2$. The algorithm outputs $\hat R$, the smallest rectangle containing all positively labelled points. $\mathrm{size}(R) = 4$: four coordinates define a rectangle.
+
+**Claim.** There is a polynomial such that for any rectangle $R \in \mathcal C$, any distribution $\mathcal D$ on $\mathbb R^2$ and any $\epsilon, \delta \gt 0$, a sample of size $n \ge \mathrm{poly}(1/\epsilon, 1/\delta, 4)$ gives $\mathbf P(\mathcal R(\hat R) \le \epsilon) \ge 1 - \delta$.
+
+**Strips.** A line through $R$ parallel to the $x$-axis cuts $R$ into two rectangles; the upper one is an upper strip. Lower, left and right strips are defined in the same way. $T^\epsilon_{\text{upper}}$ is the upper strip with $\mathbf P(T^\epsilon_{\text{upper}}) = \epsilon/4$, and likewise $T^\epsilon_{\text{lower}}$, $T^\epsilon_{\text{left}}$, $T^\epsilon_{\text{right}}$; their union is $T^\epsilon$.
+
+**The event $\hat R IG$** ("$\hat R$ is good enough"): $\hat R$ intersects all four strips. A failure looks like an $\hat R$ squeezed into one corner of $R$, missing the strips on the opposite sides.
+
+$$
+\mathbf P\big(\mathcal R(\hat R)\le\epsilon\big)\ \ge\ \mathbf P\big(\hat R IG\big)\ \ge\ 1-4\exp\Big(-\frac{n\epsilon}{4}\Big)
+$$
+
+$$
+1-4e^{-n\epsilon/4}\ge1-\delta\iff n\ge\frac4\epsilon\ln\frac4\delta,\qquad\text{ensured by}\quad n\ \ge\ \underbrace{\frac4\epsilon\times\frac4\delta}_{\mathrm{poly}(1/\epsilon,\,1/\delta,\,4)}\ \ge\ \frac4\epsilon\ln\frac4\delta
+$$
+
+**Numbers** <Supplementary />. $\epsilon = 0.1$, $\delta = 0.05$: $n \ge 40\ln80 = 175.3$, so $n = 176$ suffices (check: $4(1 - 0.025)^{176} = 0.046 \le 0.05$). The polynomial $16/(\epsilon\delta)$ asks for 3,200. For $\epsilon = \delta = 0.01$: $n \ge 400\ln400 = 2{,}396.6$, so 2,397.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Proof.** Two tasks: define $\hat R IG$ (done above) and prove the two inequalities.
+
+<Derivation>
+<Step>If $\mathbf P(R) \le \epsilon$, then $\mathcal R(\hat R) \le \mathbf P(R) \le \epsilon$ for every sample (by the next step the error lies inside $R$), and there is nothing to prove. So let $\mathbf P(R) \gt \epsilon$, which leaves room for four strips of mass $\epsilon/4$. Exact mass $\epsilon/4$ needs a distribution without atoms; in general take the thinnest strip of mass at least $\epsilon/4$ – it is still hit with probability at least $1 - (1 - \epsilon/4)^n$, and the strip without its inner edge has mass at most $\epsilon/4$, which is all step 3 uses <Supplementary />.</Step>
+<Step>$\hat R \subseteq R$: every positive point lies in $R$, and $R$ is a rectangle containing them all, so the smallest such rectangle lies inside $R$. Hence $\hat R$ never calls a negative point positive, and $\mathcal R(\hat R) = \mathbf P(R \setminus \hat R)$.</Step>
+<Step>Assume $\hat R IG$. $\hat R$ meets $T^\epsilon_{\text{upper}}$, so its top edge lies at or above the lower edge of that strip, and every point of $R$ above $\hat R$ lies in $T^\epsilon_{\text{upper}}$. The same holds for the other three sides, so $R \setminus \hat R \subseteq T^\epsilon$.</Step>
+<Step>Union bound (the strips overlap at the corners): $\mathcal R(\hat R) = \mathbf P(R \setminus \hat R) \le \mathbf P(T^\epsilon) \le \sum_i\mathbf P(T^\epsilon_i) = 4\cdot\epsilon/4 = \epsilon$. So $\hat R IG \subseteq \{\mathcal R(\hat R) \le \epsilon\}$: the first inequality.</Step>
+<Step>If $\hat R IG$ fails, $\hat R$ misses some strip $T^\epsilon_i$. Then no sample point lies in $T^\epsilon_i$: such a point would be in $R$, hence positive, hence inside $\hat R$, and $\hat R$ would meet the strip.</Step>
+<Step>The $n$ points are i.i.d. from $\mathcal D$: $\mathbf P(\text{no sample point in } T^\epsilon_i) = (1 - \epsilon/4)^n$.</Step>
+<Step>
+
+Union bound over the four strips, and $1 - x \le e^{-x}$:
+
+$$
+\mathbf P\big(\neg\,\hat R IG\big)\ \le\ \sum_{i=1}^4\Big(1-\frac\epsilon4\Big)^n = 4\Big(1-\frac\epsilon4\Big)^n\ \le\ 4\exp\Big(-\frac{n\epsilon}{4}\Big)
+$$
+
+</Step>
+<Step>Hence $\mathbf P(\mathcal R(\hat R) \le \epsilon) \ge \mathbf P(\hat R IG) \ge 1 - 4e^{-n\epsilon/4}$. Setting the right-hand side $\ge 1 - \delta$ gives $n \ge (4/\epsilon)\ln(4/\delta)$, and $\ln x \le x$ turns it into the polynomial $16/(\epsilon\delta)$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why does the tightest-fit rectangle make only false-negative errors?">
+
+Because $\hat R \subseteq R$: all positive points lie in $R$, so the smallest rectangle around them does too. A point outside $R$ is therefore outside $\hat R$ and correctly called negative. The only mistakes are points of $R$ that $\hat R$ does not reach.
+
+<Fragment slot="trap">"It makes errors on both sides, like any classifier." Not this one – tightness guarantees it never overshoots.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why does each strip get mass ε/4?">
+
+There are four strips, and the union bound adds their masses: $4 \cdot \epsilon/4 = \epsilon$. If the sample hits all four, the error frame lies inside their union, so the error is at most $\epsilon$.
+
+<Fragment slot="trap">"Because each side of the rectangle has a quarter of its length." The strips are measured in probability under $\mathcal D$, not in length – that is what makes the bound hold for every distribution.</Fragment>
+</InsightCard>
+
+<InsightCard question="How many samples suffice for ε = 0.1 and δ = 0.05?">
+
+176: $(4/\epsilon)\ln(4/\delta) = 40\ln80 = 175.3$, rounded up. Check: $4(1 - 0.025)^{176} = 0.046 \le 0.05$.
+
+<Fragment slot="trap">"3,200." That is the cruder polynomial $16/(\epsilon\delta)$, which is also sufficient but far from necessary.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- $\hat R$ needs only the smallest and largest coordinates of the positive points – $O(n)$ time – so rectangles are even *efficiently* PAC learnable <Supplementary />.
+- $\hat R$ is consistent (zero training error): the realisable ERM of <UnitLink id="M8.2" />.
+- The same proof with $2d$ strips of mass $\epsilon/(2d)$ learns axis-aligned boxes in $\mathbb R^d$ from $n \ge (2d/\epsilon)\ln(2d/\delta)$ points <Supplementary />.
+- $|\mathcal C| = \infty$, so the finite-class bound of <UnitLink id="M8.6" /> says nothing here. The VC dimension of rectangles is 4 (<UnitLink id="M8.10" />) – the same as $\mathrm{size}(R)$.
+- The sample size grows like $1/\epsilon$ in this noise-free setting, against $1/\epsilon^2$ with noisy labels (<UnitLink id="M8.9" />).
+- Compare the SVM (<UnitLink id="M5.5" />): it also picks one consistent separator among many, but by margin, not by tightness.
+
+</Layer>

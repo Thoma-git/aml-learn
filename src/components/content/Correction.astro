@@ -2,9 +2,15 @@
 /**
  * Small note where the app deviates from the course material: what the material states and why the
  * version shown here differs (CLAUDE.md, "Errors in course material"). No slide or page reference.
+ * kind="unverified": the course's form is kept, but a constant or claim could not be verified.
  */
+interface Props {
+  kind?: 'correction' | 'unverified';
+}
+const { kind = 'correction' } = Astro.props;
+const title = kind === 'unverified' ? 'Unverified' : 'Correction';
 ---
 
-<aside class="not-prose my-3 rounded-md border-l-4 border-border bg-surface-2/60 px-3 py-2 font-sans text-sm" aria-label="Correction">
-  <span class="font-semibold">Correction. </span><slot />
+<aside class="not-prose my-3 rounded-md border-l-4 border-border bg-surface-2/60 px-3 py-2 font-sans text-sm" aria-label={title}>
+  <span class="font-semibold">{title}. </span><slot />
 </aside>

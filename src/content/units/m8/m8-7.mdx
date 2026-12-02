@@ -2,7 +2,7 @@
 id: "M8.7"
 title: "Noisy labels: the stochastic setting, Bayes error and Bayes classifier"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.2", "M0.3"]
 stage:
   primary: "5"
@@ -10,3 +10,100 @@ stage:
 contribution: "Noisy labels: Bayes error as the floor; approximation vs estimation error"
 summary: "When the same features can carry either label, even the best possible classifier errs; its error, the Bayes error, is a floor no learner can go below, so the goal becomes getting close to the best hypothesis in the class."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import BayesLab from '~/components/widgets/m8/BayesLab.svelte';
+
+<Symbols items={[
+  { tex: '\\mathcal D \\text{ on } \\mathcal X \\times \\{0, 1\\}', meaning: 'joint distribution of features and labels' },
+  { tex: '\\eta(x) = P(y = 1 \\mid x)', meaning: 'probability of label 1 at x', concept: 'est' },
+  { tex: 'c^{Bayes}', meaning: 'Bayes classifier' },
+  { tex: '\\mathcal R^*', meaning: 'Bayes error: the floor', concept: 'post' },
+  { tex: '\\inf_{c\\in\\mathcal C}\\mathcal R(c)', meaning: 'best error in the class', concept: 'truth' },
+]} />
+
+<Layer kind="L1">
+
+Two patients with very similar features may react differently to the same drug: the label is not a function of $x$. So we model the data by a joint distribution $\mathcal D$ of features and labels.
+
+The best possible rule predicts, at every $x$, the more probable label: the **Bayes classifier**. What it still gets wrong is the **Bayes error**. The class we search may not contain the Bayes classifier, and then even its best member errs more. Perfection is impossible, so the target moves: be within $\epsilon$ of the best hypothesis in the class.
+
+<BayesLab client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Noisy setting.** The training sample $Z = \{(x_1, y_1), \dots, (x_n, y_n)\}$ is drawn from $\mathcal D$. The goal is $\hat c \in \mathcal H$ with small generalisation error
+
+$$
+\mathcal R(\hat c) = \mathbf P_{x,y\sim\mathcal D}\big(\hat c(x)\neq y\big) = \mathbb E_{x,y\sim\mathcal D}\big[\mathbf 1_{\hat c(x)\neq y}\big]
+$$
+
+**Bayes error and Bayes classifier.**
+
+$$
+\mathcal R^* := \inf_f\mathcal R(f)\ \ \big(f:\mathcal X\to\{0,1\}\ \text{measurable}\big),\qquad \mathcal R\big(c^{Bayes}\big) = \mathcal R^*,\qquad c^{Bayes}(x) := \arg\max_{y\in\{0,1\}}\mathbf P(y\mid x)\ \ (0/1\ \text{loss})
+$$
+
+The Bayes classifier is a measurable function, not necessarily in the concept or the hypothesis class. When the best error in the class is positive, $\mathcal R(\hat c) \le \epsilon$ for all $0 \lt \epsilon \le 1/2$ is impossible. Instead, aim for
+
+$$
+\mathcal R(\hat c)-\inf_{c\in\mathcal C}\mathcal R(c)\ \le\ \epsilon
+$$
+
+<Correction>The course material says the target $\mathcal R(\hat c) \le \epsilon$ is impossible "when the Bayes classifier is not in the class". The precise condition is that the best error in the class is positive, $\inf_{\mathcal C}\mathcal R \gt 0$. This also happens with noisy labels ($\mathcal R^* \gt 0$) when the Bayes classifier *is* in the class.</Correction>
+
+**Decomposition** <Supplementary />. With $\eta(x) := \mathbf P(y = 1 \mid x)$, the Bayes error is $\mathcal R^* = \mathbb E_x[\min(\eta(x), 1 - \eta(x))]$, and
+
+$$
+\mathcal R(\hat c)-\mathcal R^* = \underbrace{\Big(\mathcal R(\hat c)-\inf_{c\in\mathcal C}\mathcal R(c)\Big)}_{\text{estimation error}} + \underbrace{\Big(\inf_{c\in\mathcal C}\mathcal R(c)-\mathcal R^*\Big)}_{\text{approximation error}}
+$$
+
+</Layer>
+
+<Layer kind="L3">
+
+**The Bayes classifier is optimal** <Supplementary />.
+
+<Derivation>
+<Step>For any classifier $f$ and any $x$: $\mathbf P(f(x) \neq y \mid x) = 1 - \mathbf P(y = f(x) \mid x)$.</Step>
+<Step>$\mathbf P(y = f(x) \mid x) \le \max_y\mathbf P(y \mid x) = \mathbf P(y = c^{Bayes}(x) \mid x)$.</Step>
+<Step>Hence $\mathbf P(f(x) \neq y \mid x) \ge \mathbf P(c^{Bayes}(x) \neq y \mid x) = \min(\eta(x), 1 - \eta(x))$ for every $x$.</Step>
+<Step>Take the expectation over $x$: $\mathcal R(f) \ge \mathcal R(c^{Bayes})$ for every $f$, so $\mathcal R(c^{Bayes}) = \mathcal R^*$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Can any classifier have an error below the Bayes error R*?">
+
+No. $\mathcal R^*$ is the infimum over all measurable classifiers, and the Bayes classifier attains it: at every $x$ it picks the more probable label, so no rule can be right more often there.
+
+<Fragment slot="trap">"A flexible enough model can beat it." Flexibility can lower the approximation error to zero, never below the noise in the labels.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why can the noisy setting not ask for error at most ε for every ε?">
+
+When even the best hypothesis in the class has positive error – because of label noise, or because the class misses the Bayes classifier – any $\epsilon$ below that error is out of reach. The guarantee is therefore stated relative to the best in class.
+
+<Fragment slot="trap">"More data eventually push the error below any ε." More data shrink only the estimation error.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The realisable setting of <UnitLink id="M8.1" />–<UnitLink id="M8.6" /> is the special case $y = c(x)$ with $c \in \mathcal C$: then $\mathcal R^* = \inf_{\mathcal C}\mathcal R = 0$.
+- The decomposition is the classification counterpart of bias–variance (<UnitLink id="M3.4" />) and of the "complexity of $\mathcal C$" in <UnitLink id="M1.6" />: a richer class lowers the approximation error and raises the estimation error.
+- For the 0/1 loss the Bayes classifier needs only $\mathbf P(y \mid x)$ – the discriminative view of <UnitLink id="M1.13" />; logistic regression estimates $\eta(x)$ (<UnitLink id="M2.10" />).
+- "Bayes" here means the Bayes-optimal decision, not a Bayesian prior (contrast <UnitLink id="M8.1" />).
+
+</Layer>

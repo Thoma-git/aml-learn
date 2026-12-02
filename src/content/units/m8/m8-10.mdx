@@ -2,11 +2,129 @@
 id: "M8.10"
 title: "Shattering and the VC dimension"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.9", "M8.5"]
 stage:
   primary: "2"
   secondary: "5"
 contribution: "VC dimension measures the capacity of a hypothesis class"
-summary: "The VC dimension is the size of the largest point set on which a class can realise every labelling; it replaces log|𝒞| as the capacity of an infinite class."
+summary: "The VC dimension is the size of the largest point set on which a class can realise every labelling; it replaces log|C| as the capacity of an infinite class."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import Shattering from '~/components/widgets/m8/Shattering.svelte';
+
+<Symbols items={[
+  { tex: 'A \\subseteq \\mathcal X', meaning: 'a finite set of instances' },
+  { tex: 'S \\subseteq A', meaning: 'a labelling: the points called +' },
+  { tex: 'c_S \\in \\mathcal C', meaning: 'a concept that picks out S', concept: 'est' },
+  { tex: '\\mathrm{VC}_{\\mathcal C}', meaning: 'VC dimension of the class' },
+]} />
+
+<Layer kind="L1">
+
+Counting hypotheses fails for infinite classes: there are infinitely many rectangles, yet they are learnable (<UnitLink id="M8.4" />). What matters is how many *different labellings* the class can produce on $n$ points.
+
+If a class realises all $2^n$ labellings of some $n$ points, it **shatters** them: on those points it can fit anything, noise included. The **VC dimension** is the largest such $n$.
+
+Mind the two quantifiers. To show $\mathrm{VC} \ge d$, exhibit *one* set of $d$ points that is shattered. To show $\mathrm{VC} \lt d + 1$, prove that *no* set of $d + 1$ points is shattered.
+
+<Shattering client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Shattering.** A set $A$ of instances is shattered by a concept class $\mathcal C$ if for every subset $S \subseteq A$ there is a concept $c_S \in \mathcal C$ with $S = c_S \cap A$.
+
+**VC dimension, as a procedure.**
+
+1. $n \leftarrow 1$.
+2. Is there a set of $n + 1$ instances in $\mathcal X$ that $\mathcal C$ can shatter?
+3. If yes, $n \leftarrow n + 1$ and go to step 2.
+4. Otherwise $\mathrm{VC}_{\mathcal C} = n$.
+
+**Closed form** <Supplementary />. Stopping at the first failure is valid because every subset of a shattered set is shattered:
+
+$$
+\mathrm{VC}_{\mathcal C} = \max\big\{|A| : A\subseteq\mathcal X,\ \{c\cap A : c\in\mathcal C\} = 2^{A}\big\}\qquad(\infty\ \text{if there is no maximum})
+$$
+
+<Correction>The procedure as stated starts at $n = 1$, so it returns 1 even for a class that cannot shatter a single point (for $\mathcal C = \{\emptyset\}$ the VC dimension is 0), and it never stops when the VC dimension is infinite. The closed form above covers both cases.</Correction>
+
+**Examples.**
+
+- Any set of two points in $\mathbb R^2$ can be shattered by axis-aligned rectangles.
+- No set of three numbers in $\mathbb R$ can be shattered by intervals.
+- Some sets of three points in $\mathbb R^2$ can be shattered by axis-aligned rectangles, but some cannot.
+
+<Correction>The course material places the last example in $\mathbb R^3$; it is about rectangles in $\mathbb R^2$.</Correction>
+
+**More values** <Supplementary />:
+
+| class | VC dimension |
+|---|---|
+| thresholds on $\mathbb R$ | 1 |
+| intervals on $\mathbb R$ | 2 |
+| half-planes in $\mathbb R^2$ | 3 |
+| axis-aligned rectangles in $\mathbb R^2$ | 4 |
+| half-spaces in $\mathbb R^d$ | $d + 1$ |
+| all subsets of an infinite $\mathcal X$ (<UnitLink id="M8.5" />) | $\infty$ |
+| any finite class | $\le \log_2|\mathcal C|$ |
+
+The last line holds because $2^{\mathrm{VC}}$ labellings need $2^{\mathrm{VC}}$ distinct concepts.
+
+</Layer>
+
+<Layer kind="L3">
+
+**The examples worked out** <Supplementary />.
+
+<Derivation>
+<Step>Intervals, three numbers $x_1 \lt x_2 \lt x_3$: the labelling "$x_1$ and $x_3$ positive, $x_2$ negative" needs an interval that contains $x_1$ and $x_3$ but not $x_2$ – impossible, because intervals have no gaps. Two distinct numbers are shattered (an empty interval, a tiny interval around either one, an interval around both), so the VC dimension is 2.</Step>
+<Step>Rectangles, two distinct points: an empty rectangle away from both, a tiny rectangle around either one, the bounding box of both – all four labellings.</Step>
+<Step>Rectangles, three points: three points on a horizontal line fail exactly like the intervals in step 1. The points $(-1, 0)$, $(1, 0)$, $(0, 1)$ are shattered: the bounding box of any subset misses the remaining points.</Step>
+<Step>Rectangles, four points in a diamond, $(\pm1, 0)$ and $(0, \pm1)$: the bounding box of any subset misses the others, so the set is shattered and $\mathrm{VC} \ge 4$.</Step>
+<Step>Rectangles, any five points: pick a leftmost, a rightmost, a topmost and a bottommost point – at most four points. Any remaining point lies inside their bounding box, so "extreme points positive, that point negative" cannot be realised. Hence $\mathrm{VC} = 4$ – the same number as $\mathrm{size}(R)$ in <UnitLink id="M8.4" />.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="To prove that the VC dimension is at least 3, must every set of three points be shattered?">
+
+No – one shattered set of three points suffices. Rectangles fail on three collinear points, yet their VC dimension is 4. The upper bound is the hard direction: there you must show that *no* set of $d + 1$ points is shattered.
+
+<Fragment slot="trap">"Yes, shattering must work for all point sets." That would be a different, much stronger notion; the VC dimension asks only for some set.</Fragment>
+</InsightCard>
+
+<InsightCard question="What is the VC dimension of intervals on ℝ?">
+
+2. Two distinct points are shattered. For three points $x_1 \lt x_2 \lt x_3$, the labelling "outer two positive, middle negative" needs an interval with a gap.
+
+<Fragment slot="trap">"Two, because an interval has two parameters." The answer is right, but the reason is not: the number of parameters does not determine the VC dimension in general (see L4).</Fragment>
+</InsightCard>
+
+<InsightCard question="What is the VC dimension of axis-aligned rectangles in ℝ²?">
+
+4. The diamond $(\pm1, 0)$, $(0, \pm1)$ is shattered. Of any five points, at most four are extreme (leftmost, rightmost, topmost, bottommost), and a remaining point lies inside their bounding box, so "extremes +, that point −" is impossible.
+
+<Fragment slot="trap">"3, because some sets of four points cannot be shattered." Some sets failing does not matter; one shattered set of four is enough.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The VC dimension is not the number of parameters in general. It agrees for rectangles (4) and half-spaces ($d + 1$), but the one-parameter class $x \mapsto \mathbf 1_{\sin(\omega x) \gt 0}$ has VC dimension $\infty$ <Supplementary />.
+- A shattered set is memorisation capacity: the classification form of "$\mathcal C$ too complex for too few data" in <UnitLink id="M1.6" />, and of variance in <UnitLink id="M3.4" />.
+- With a finite VC dimension, ERM generalises (<UnitLink id="M8.11" />).
+
+</Layer>

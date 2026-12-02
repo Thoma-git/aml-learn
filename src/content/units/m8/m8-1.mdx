@@ -2,7 +2,7 @@
 id: "M8.1"
 title: "The PAC setting: instance space, concepts, concept and hypothesis classes"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M1.2", "M1.6", "M0.2"]
 stage:
   primary: "2"
@@ -10,3 +10,76 @@ stage:
 contribution: "The PAC setting: concept, unknown distribution, hypothesis class"
 summary: "Nature fixes a target concept (a subset of the instance space) and an unknown distribution; the learner sees labelled samples and must return a hypothesis from its own class that disagrees with the concept on little probability mass."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import PACStoryboard from '~/components/widgets/m8/PACStoryboard.svelte';
+
+<Symbols items={[
+  { tex: '\\mathcal X', meaning: 'instance space' },
+  { tex: 'c \\subseteq \\mathcal X', meaning: 'concept (target)', concept: 'truth' },
+  { tex: '\\mathcal C,\\ \\mathcal H', meaning: 'concept class, hypothesis class' },
+  { tex: '\\mathcal D', meaning: 'unknown distribution on X' },
+  { tex: 'Z', meaning: 'labelled sample', concept: 'data' },
+  { tex: '\\hat c \\in \\mathcal H', meaning: 'trained hypothesis', concept: 'est' },
+  { tex: '\\mathcal R(\\hat c)', meaning: 'generalisation error' },
+]} />
+
+<Layer kind="L1">
+
+The PAC setting is a game between nature and a learner. Nature picks a **concept** – the rule that labels the data – and a distribution of instances. The learner sees a labelled sample, and must return a hypothesis that disagrees with the concept on little probability mass. It never learns which concept or which distribution nature chose.
+
+<PACStoryboard client:visible />
+
+The learner's class need not contain the concept. Circles never match a rectangle exactly, so some disagreement region stays, however large the sample – and it costs error wherever the distribution puts mass on it.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Ingredients.**
+
+- **Instance space** $\mathcal X$: the set of instances or objects in the learner's world.
+- **Concept**: a subset $c \subseteq \mathcal X$, equivalently a function $c : \mathcal X \to \{0, 1\}$.
+- **Concept class** $\mathcal C$: the set of concepts we wish to learn.
+- **Hypothesis class** $\mathcal H$: another set of concepts, which we use to learn a target concept from the concept class.
+- **No prior knowledge of the distribution** $\mathcal D$ on $\mathcal X$ is available – unlike Bayesian approaches, which need a prior.
+- **Labelled sample** $Z = \{(x_1, y_1), \dots, (x_n, y_n)\}$ with $x_i$ drawn i.i.d. from $\mathcal D$ and $y_i = c(x_i)$; the **trained hypothesis** is $\hat c \in \mathcal H$.
+
+**Generalisation error.** The probability, under $\mathcal D$, that the hypothesis disagrees with the concept – the mass of the region where they differ <Supplementary />:
+
+$$
+\mathcal R(\hat c) = \mathbf P_{X\sim\mathcal D}\big(\hat c(X)\neq c(X)\big) = \mathcal D\big(c\,\triangle\,\hat c\big),\qquad c\,\triangle\,\hat c = (c\setminus\hat c)\cup(\hat c\setminus c)
+$$
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which quantities does the learner not know, and what follows?">
+
+The concept $c$ and the distribution $\mathcal D$. So the learner cannot compute $\mathcal R(\hat c)$: it can count its mistakes on the sample, but not the probability mass of the disagreement region.
+
+<Fragment slot="trap">"It does not know the hypothesis class." The learner chooses $\mathcal H$ itself; only nature's choices are hidden.</Fragment>
+</InsightCard>
+
+<InsightCard question="The hypothesis class consists of circles and the concept is a rectangle. Can the error reach 0?">
+
+Not in general. A circle cannot coincide with a rectangle, so some disagreement region always remains. It carries error whenever $\mathcal D$ puts mass there – which a distribution with mass near the corners does. Only if $\mathcal D$ ignores those regions can the error vanish.
+
+<Fragment slot="trap">"Yes, with enough data." More data shrink the estimation error, not the mismatch between the classes (<UnitLink id="M8.7" />).</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- This is the inference algorithm $\mathcal A : \mathcal D \to \mathcal H$ of <UnitLink id="M1.2" /> and the search for $f \in \mathcal C$ of <UnitLink id="M1.6" />, specialised to binary labels produced by a deterministic rule – the noise-free, or *realisable*, case. <UnitLink id="M8.7" /> drops that assumption.
+- Concept class = what nature may do; hypothesis class = what the learner can output. A mismatch costs approximation error (<UnitLink id="M8.7" />).
+- Bayesian inference puts a prior on the unknowns and averages (<UnitLink id="M2.1" />, <UnitLink id="M2.2" />). PAC instead demands a guarantee for every $\mathcal D$ and every $c$: a worst case.
+- Training and future data come from the same $\mathcal D$; when they do not, see domain shift (<UnitLink id="M7.2" />).
+- Further reading: Mohri, Rostamizadeh and Talwalkar, *Foundations of Machine Learning*; Devroye, Györfi and Lugosi, *A Probabilistic Theory of Pattern Recognition*.
+
+</Layer>

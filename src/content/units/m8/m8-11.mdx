@@ -2,10 +2,97 @@
 id: "M8.11"
 title: "Finite VC dimension makes empirical risk minimisation work"
 kind: lecture
-status: stub
+status: draft
 prereqs: ["M8.9", "M8.10"]
 stage:
   primary: "5"
 contribution: "Finite VC dimension ⇒ ERM generalizes"
 summary: "For a class of finite VC dimension, the probability that ERM's excess risk exceeds ε is at most a polynomial in n times a decaying exponential, so it vanishes as n grows: infinite classes can be learned."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import BoundExplorer from '~/components/widgets/m8/BoundExplorer.svelte';
+
+<Symbols items={[
+  { tex: '\\mathrm{VC}_{\\mathcal C} = V', meaning: 'VC dimension of the class' },
+  { tex: 'S(\\mathcal C, n)', meaning: 'shatter coefficient: most labellings on n points' },
+  { tex: 'n^{V} e^{-n\\epsilon^2/32}', meaning: 'polynomial times decaying exponential', concept: 'post' },
+]} />
+
+<Layer kind="L1">
+
+On $n$ points, a class of VC dimension $V$ produces at most about $n^V$ different labellings instead of $2^n$. So, on the data, it behaves like a finite class with $n^V$ members: replace $|\mathcal C|$ in <UnitLink id="M8.9" /> by a polynomial in $n$.
+
+An exponential beats any polynomial, so the bound tends to 0: infinite classes can be learned. With an infinite VC dimension no such bound exists (<UnitLink id="M8.5" />).
+
+<BoundExplorer client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Theorem** (course form). The VC dimension is a complexity measure for uncountably large classes. If $\mathrm{VC}_{\mathcal C} \gt 2$, then
+
+$$
+\mathbf P\Big(\mathcal R(\hat c^*_n)-\inf_{c\in\mathcal C}\mathcal R(c)>\epsilon\Big)\ \le\ 9\,n^{\mathrm{VC}_{\mathcal C}}\exp\Big(-\frac{n\epsilon^2}{32}\Big)\ \xrightarrow{\ n\to\infty\ }\ 0\qquad(\mathrm{VC}_{\mathcal C}<\infty)
+$$
+
+Concept classes with finite VC dimension are effective for learning.
+
+<Correction kind="unverified">The constants could not be matched to a published statement, so the course's form is kept. Devroye, Györfi and Lugosi bound the uniform deviation by $\mathbf P(\sup_c|\hat{\mathcal R}_n(c) - \mathcal R(c)| \gt \epsilon) \le 8\,S(\mathcal C, n)\,e^{-n\epsilon^2/32}$. The ERM step of <UnitLink id="M8.9" /> ($\epsilon \to \epsilon/2$) then gives $8\,S(\mathcal C, n)\,e^{-n\epsilon^2/128}$ for the excess risk. The exponent $n\epsilon^2/32$ of the course matches the uniform-deviation form. The conclusion – convergence to 0 – is the same.</Correction>
+
+**Shatter coefficient** <Supplementary />. $S(\mathcal C, n)$ is the largest number of distinct labellings $\mathcal C$ produces on $n$ points. Sauer's lemma gives
+
+$$
+S(\mathcal C, n) \le \sum_{i\le V}\binom ni \le (n+1)^V,
+$$
+
+and $S(\mathcal C, n) \le n^V$ for $V \gt 2$ and $n \ge 2$ – the origin of the condition $\mathrm{VC}_{\mathcal C} \gt 2$.
+
+**Numbers** <Supplementary />. Rectangles ($V = 4$), $\epsilon = 0.1$, $\delta = 0.05$: the course's bound drops below $\delta$ only from $n \approx 171{,}000$, against $n = 176$ in the noise-free analysis of <UnitLink id="M8.4" />. VC bounds hold for every distribution and every amount of label noise, so they are very conservative. Their message is qualitative.
+
+</Layer>
+
+<Layer kind="L3">
+
+The lecture does not prove the bound. **Outline** of the standard proof <Supplementary />:
+
+<Derivation>
+<Step>Symmetrisation: compare the sample with an independent "ghost" sample of the same size. The probability that training errors deviate from true errors is controlled by the probability that they deviate between the two samples.</Step>
+<Step>On the $2n$ points of both samples, the class has at most $S(\mathcal C, 2n)$ labellings, so the finite-class argument of <UnitLink id="M8.9" /> applies with $S(\mathcal C, 2n)$ in place of $|\mathcal C|$.</Step>
+<Step>Sauer's lemma turns $S$ into a polynomial in $n$, which the exponential factor eventually overwhelms.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why does the polynomial factor n^V not spoil convergence?">
+
+$e^{-n\epsilon^2/32}$ decays faster than any polynomial grows: $\ln$ of the bound is $\ln 9 + V\ln n - n\epsilon^2/32$, and the linear term wins. The figure shows the price: the bound first climbs far above 1 – saying nothing – before it collapses.
+
+<Fragment slot="trap">"It does: $n^V \to \infty$." Each factor alone diverges or vanishes; their product goes to 0.</Fragment>
+</InsightCard>
+
+<InsightCard question="What happens when the VC dimension is infinite?">
+
+No bound of this form holds: the class can produce all $2^n$ labellings on some $n$ points for every $n$, and nature can put the distribution there. The universal class of <UnitLink id="M8.5" /> is the example – it is not learnable.
+
+<Fragment slot="trap">"The bound just converges more slowly." With $V = \infty$ there is no polynomial to beat.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The converse holds as well: a binary concept class is PAC learnable if and only if its VC dimension is finite – the fundamental theorem of statistical learning (Blumer, Ehrenfeucht, Haussler and Warmuth, 1989) <Supplementary />. This explains <UnitLink id="M8.5" />.
+- With a finite VC dimension, ERM is a PAC learner in the general model of <UnitLink id="M8.8" />.
+- Thread "capacity of the hypothesis class": $\log|\mathcal C|$ (<UnitLink id="M8.6" />, <UnitLink id="M8.9" />) → VC dimension (here) → regularisation (<UnitLink id="M3.5" />) as a soft way to limit capacity.
+
+</Layer>
