@@ -2,7 +2,7 @@
 id: "M3.11"
 title: "Boosting and AdaBoost"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M3.10", "M3.4", "M2.10"]
 stage:
   primary: "2"
@@ -10,3 +10,248 @@ stage:
 contribution: "Boosting builds a richer additive model learner by learner and lowers bias; AdaBoost's reweighting rule"
 summary: "Boosting trains weak learners one after another, each on reweighted data that stresses the examples its predecessors got wrong, and adds them with weights; the weighted sum is a richer model than any member, so boosting lowers bias – at the price of chasing label noise."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import AdaBoostStepper from '~/components/widgets/m3/AdaBoostStepper.svelte';
+import DecisionRegions from '~/components/widgets/m3/DecisionRegions.svelte';
+
+<Symbols items={[
+  { tex: 'w_i^{(b)}', meaning: 'weight of example i in round b' },
+  { tex: 'c_b(x) \\in \\{-1, +1\\}', meaning: 'weak learner of round b', concept: 'est' },
+  { tex: '\\varepsilon_b', meaning: 'its weighted error' },
+  { tex: '\\alpha_b', meaning: 'its say in the vote' },
+  { tex: 'Z_b', meaning: 'normaliser of the weights' },
+  { tex: 'F_B(x) = \\sum_b \\alpha_b c_b(x)', meaning: 'the boosted model', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+Each training example carries a weight; together the weights form a distribution, uniform at the start. Round $b$ fits a weak learner $c_b$ – a decision stump, say – to the weighted data and measures its weighted error $\varepsilon_b$.
+
+Its say in the final vote, $\alpha_b$, grows as $\varepsilon_b$ falls. A perfect learner gets $\alpha_b \to \infty$; a coin flip ($\varepsilon_b = \frac12$) gets $\alpha_b = 0$ and is ignored; a learner worse than chance gets $\alpha_b \lt 0$, and its vote is flipped.
+
+Then the weights are updated: correctly classified examples are multiplied by $e^{-\alpha_b}$, misclassified ones by $e^{+\alpha_b}$, and everything is renormalised by $Z_b$. After the update, the misclassified examples hold exactly half the weight. So $c_b$ is a coin flip on the new weights, and the next learner must find a genuinely different rule.
+
+<AdaBoostStepper client:visible />
+
+Unrolled, an example's weight is its exponential loss $e^{-y_iF_b(x_i)}$ under the current ensemble. The training error falls geometrically – but a mislabelled example's weight grows exponentially. After five rounds with $\varepsilon_k = 0.2$ it weighs 1024 times as much as a clean, correctly classified point, and later learners are pushed to fit the wrong label. Flip a label in the figure to watch it.
+
+**Bagging versus boosting.**
+
+| | bagging (<UnitLink id="M3.10" />) | boosting |
+|---|---|---|
+| training | in parallel: independent models on bootstrap sets | in sequence: each fixes its predecessors' errors |
+| combination | plain average or majority vote | weighted vote $\sum_b\alpha_bc_b$ |
+| reduces | variance (instability) | bias |
+| base learner | low bias, high variance (deep trees) | high bias, low variance (stumps, shallow trees) |
+| use when the model | overfits | underfits |
+
+</Layer>
+
+<Layer kind="L2">
+
+**AdaBoost** (labels and weak learners in $\{-1, +1\}$).
+
+1. Initialise $w_i^{(1)} = 1/n$.
+2. Fit $c_b$ with the current weights; weighted error $\varepsilon_b = \sum_iw_i^{(b)}\,\mathbb 1\{c_b(x_i) \neq y_i\}$.
+3. Learner weight $\alpha_b = \frac12\log((1 - \varepsilon_b)/\varepsilon_b)$.
+4. Update $w_i^{(b+1)} = w_i^{(b)}\exp(-\alpha_by_ic_b(x_i))/Z_b$ with $Z_b = \sum_jw_j^{(b)}\exp(-\alpha_by_jc_b(x_j))$.
+5. Repeat steps 2–4 for $b = 1, \dots, B$.
+6. Combine: $F_B(x) = \sum_b\alpha_bc_b(x)$, prediction $\hat y(x) = \operatorname{sign}(F_B(x))$; $|\alpha_b|$ is the learner's influence.
+
+$$
+\alpha_b = \frac12\log\frac{1-\varepsilon_b}{\varepsilon_b},\qquad w_i^{(b+1)} = \frac{w_i^{(b)}\exp\big(-\alpha_b\,y_i\,c_b(x_i)\big)}{Z_b},\qquad F_B(x) = \sum_{b=1}^B\alpha_b\,c_b(x)
+$$
+
+**Properties** (proved in the first worked example below):
+
+$$
+w_i^{(b+1)} = \frac{e^{-y_iF_b(x_i)}}{n\prod_{k\le b}Z_k},\qquad Z_b = 2\sqrt{\varepsilon_b(1-\varepsilon_b)} < 1,\qquad \sum_{i:\,c_b(x_i)\ne y_i} w_i^{(b+1)} = \frac12
+$$
+
+$$
+\frac1n\sum_{i\le n}\mathbb 1\{y_i\ne\operatorname{sign}F_b(x_i)\} \le \frac1n\sum_{i\le n}e^{-y_iF_b(x_i)} = \prod_{k\le b}Z_k,\qquad \alpha_b = \arg\min_\alpha\big[\varepsilon_be^{\alpha} + (1-\varepsilon_b)e^{-\alpha}\big]
+$$
+
+**A common variant** (Hastie, Tibshirani and Friedman, *The Elements of Statistical Learning*, Algorithm 10.1) uses $\alpha_b = \log((1 - \varepsilon_b)/\varepsilon_b)$ and $w_i \leftarrow w_i\exp(\alpha_b\,\mathbb 1\{c_b(x_i) \neq y_i\})$. It gives the same normalised weights and the same $\operatorname{sign}(F)$.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="AdaBoost: weights, label noise and training error">
+<Fragment slot="statement">
+
+AdaBoost with weak classifiers $c_b(x) \in \{-1, +1\}$ and labels $y_i \in \{-1, +1\}$: $w_i^{(1)} = 1/n$, $\alpha_b = \frac12\log((1 - \varepsilon_b)/\varepsilon_b)$, $w_i^{(b+1)} = w_i^{(b)}\exp(-\alpha_by_ic_b(x_i))/Z_b$ with normalising constant $Z_b$, and $F_b(x) = \sum_{k\le b}\alpha_kc_k(x)$. Assume $0 \lt \varepsilon_b \lt \frac12$ in every round.
+
+1. Show $w_i^{(b+1)} = \exp(-y_iF_b(x_i))/(n\prod_{k\le b}Z_k)$.
+2. Show that the weighted error of $c_b$ under the new weights $w^{(b+1)}$ is exactly $\frac12$.
+3. Label noise: example $j$ is mislabelled, so every weak learner $c_1, \dots, c_b$ (which predicts the true label) counts it as an error, while example $i$ is classified correctly by all of them. Show $w_j^{(b+1)}/w_i^{(b+1)} = \exp(2\sum_{k\le b}\alpha_k)$; evaluate it after 5 rounds with $\varepsilon_k = 0.2$, and explain what this means for AdaBoost on noisy labels.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Part 1. $y_ic_b(x_i) = +1$ if $c_b$ is right on $x_i$ and $-1$ otherwise; $\varepsilon_b = \sum_{i:\,c_b(x_i)\neq y_i}w_i^{(b)}$. Induction on $b$, with $F_0 \equiv 0$ and the empty product 1: for $b = 0$ the claim is $w_i^{(1)} = 1/n$.</Step>
+<Step>
+
+If it holds for $w_i^{(b)}$, then
+
+$$
+w_i^{(b+1)} = \frac{w_i^{(b)}e^{-\alpha_by_ic_b(x_i)}}{Z_b} = \frac{e^{-y_iF_{b-1}(x_i)}}{n\prod_{k<b}Z_k}\cdot\frac{e^{-\alpha_by_ic_b(x_i)}}{Z_b} = \frac{e^{-y_iF_b(x_i)}}{n\prod_{k\le b}Z_k}
+$$
+
+An example's weight is its exponential loss under the current ensemble, up to a common constant.
+
+</Step>
+<Step>Part 2. Split $Z_b$ into misclassified and correct examples: $Z_b = \varepsilon_be^{\alpha_b} + (1 - \varepsilon_b)e^{-\alpha_b}$. With $e^{\alpha_b} = \sqrt{(1 - \varepsilon_b)/\varepsilon_b}$ both terms equal $\sqrt{\varepsilon_b(1 - \varepsilon_b)}$, so $Z_b = 2\sqrt{\varepsilon_b(1 - \varepsilon_b)}$.</Step>
+<Step>
+
+The weighted error of $c_b$ under $w^{(b+1)}$:
+
+$$
+\sum_{i:\,c_b(x_i)\ne y_i} w_i^{(b+1)} = \frac{e^{\alpha_b}}{Z_b}\sum_{i:\,c_b(x_i)\ne y_i}w_i^{(b)} = \frac{\varepsilon_be^{\alpha_b}}{Z_b} = \frac{\sqrt{\varepsilon_b(1-\varepsilon_b)}}{2\sqrt{\varepsilon_b(1-\varepsilon_b)}} = \frac12
+$$
+
+After reweighting, $c_b$ is a coin flip, so the next weak learner must find a genuinely different rule.
+
+</Step>
+<Step>Remark: $\alpha_b$ is exactly the step that minimises $Z_b(\alpha) = \varepsilon_be^\alpha + (1 - \varepsilon_b)e^{-\alpha}$. By part 1 the training error satisfies $\frac1n\sum_i\mathbb 1[y_i \neq \operatorname{sign}F_b(x_i)] \le \frac1n\sum_ie^{-y_iF_b(x_i)} = \prod_{k\le b}Z_k$, which falls geometrically because $Z_k \lt 1$ for $\varepsilon_k \lt \frac12$. The inequality holds because $\mathbb 1[yF \le 0] \le e^{-yF}$; the equality because the $w^{(b+1)}$ sum to 1 <Supplementary />.</Step>
+<Step>
+
+Part 3. $y_jc_k(x_j) = -1$ and $y_ic_k(x_i) = +1$ for all $k \le b$, so $y_jF_b(x_j) = -\sum_{k\le b}\alpha_k$ and $y_iF_b(x_i) = +\sum_{k\le b}\alpha_k$. In the ratio the normalising constants of part 1 cancel:
+
+$$
+\frac{w_j^{(b+1)}}{w_i^{(b+1)}} = \frac{e^{-y_jF_b(x_j)}}{e^{-y_iF_b(x_i)}} = \exp\Big(2\sum_{k\le b}\alpha_k\Big)
+$$
+
+</Step>
+<Step>$\varepsilon_k = 0.2$: $\alpha_k = \frac12\log(0.8/0.2) = \frac12\log4 = \log2$. After $b = 5$ rounds the ratio is $\exp(10\log2) = 2^{10} = 1024$.</Step>
+<Step>A mislabelled example's weight grows exponentially in the number of rounds: after five rounds it weighs as much as about a thousand clean, correctly classified examples. Later learners are pushed to fit the wrong label, and the test error can rise while the training error keeps falling. The cause is the exponential loss, which penalises large negative margins without bound. Remedies: early stopping (choose $b$ by validation), shrinkage $\alpha_b \leftarrow \nu\alpha_b$ with $\nu \lt 1$, or a more robust loss such as the logistic loss (LogitBoost, gradient boosting).</Step>
+</Derivation>
+<Fragment slot="takeaway">AdaBoost's weights are the exponential losses of the current ensemble – which drives the training error down geometrically and, on mislabelled points, blows up exponentially.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: AdaBoost weights">
+<Fragment slot="statement">
+
+At each boosting iteration the whole dataset $(x_1, y_1), \dots, (x_n, y_n)$ is fed to the new weak learner $\hat c_b(x)$, $b \in \{1, \dots, B\}$, from some family of classifiers, but each data point carries a weight $w_i$. You use AdaBoost and have just fitted the $b$-th weak learner ($b \ge 2$), whose empirical (weighted) loss is $\varepsilon_b$.
+
+1. How is the weight of the $b$-th learner calculated?
+2. How is each data point weighted before learner $b + 1$ is fitted?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1, steps 2–3 of the algorithm:
+
+$$
+\alpha_b = \frac12\log\frac{1-\varepsilon_b}{\varepsilon_b},\qquad \varepsilon_b = \sum_{i=1}^n w_i^{(b)}\,\mathbb 1\{c_b(x_i)\ne y_i\}
+$$
+
+$\alpha_b$ falls as $\varepsilon_b$ rises: $\varepsilon_b \to 0$ gives $\alpha_b \to \infty$; $\varepsilon_b = \frac12$ (random guessing) gives $\alpha_b = 0$, so the learner is ignored; $\varepsilon_b \gt \frac12$ gives $\alpha_b \lt 0$, so its vote is flipped.
+
+</Step>
+<Step>
+
+Part 2. Reweight every example with the learner just fitted, and renormalise:
+
+$$
+w_i^{(b+1)} = \frac{w_i^{(b)}\exp\big(-\alpha_b\,y_i\,c_b(x_i)\big)}{Z_b},\qquad Z_b = \sum_{j=1}^n w_j^{(b)}\exp\big(-\alpha_b\,y_j\,c_b(x_j)\big)
+$$
+
+</Step>
+<Step>Since $y_i, c_b(x_i) \in \{\pm1\}$, the exponent takes two values. Correctly classified ($y_ic_b(x_i) = +1$): $w_i \leftarrow w_ie^{-\alpha_b}/Z_b$, the weight goes down. Misclassified ($y_ic_b(x_i) = -1$): $w_i \leftarrow w_ie^{+\alpha_b}/Z_b$, the weight goes up. Learner $b + 1$ therefore concentrates on what learner $b$ got wrong.</Step>
+<Step>$Z_b$ makes the weights sum to 1 again. After the update, the misclassified examples carry exactly half of the total weight, so $c_b$ has error $\frac12$ under $w^{(b+1)}$ and the next learner cannot simply repeat it (previous example, part 2).</Step>
+<Step>Also correct: the variant with $\alpha_b = \log((1 - \varepsilon_b)/\varepsilon_b)$ and $w_i \leftarrow w_i\exp(\alpha_b\,\mathbb 1\{c_b(x_i) \neq y_i\})$. With $\alpha$ this weight (so $\alpha/2 = \alpha_b$), $-(\alpha/2)y_ic_b(x_i) = -\alpha/2 + \alpha\,\mathbb 1\{c_b(x_i) \neq y_i\}$, so the two rules differ by a common factor $e^{-\alpha/2}$, which normalisation removes: the same normalised weights, and since all $\alpha$ double, the same $\operatorname{sign}F$.</Step>
+</Derivation>
+<Fragment slot="takeaway">a learner's say is the log-odds of its weighted accuracy (halved), and its mistakes are up-weighted until it is exactly a coin flip.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: bagging or boosting?">
+<Fragment slot="statement">
+
+You have two datasets and a distinct classification task on each. For each, say whether bagging or boosting is more promising, and briefly give reasons. Dataset 1: you believe your model is overfitting. Dataset 2: you believe your model is underfitting.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Dataset 1, overfitting (high variance): **bagging**. Overfitting means the model is unstable: it follows the noise of its particular training set. Averaging models trained on bootstrap sets keeps the bias (<UnitLink id="M3.9" />) and lowers the variance to $\sigma^2(\rho + (1 - \rho)/B)$. Bagging attacks exactly this error.</Step>
+<Step>Dataset 2, underfitting (high bias): **boosting**. Underfitting means the model is too simple. Averaging copies of it cannot help, because averaging does not change the bias. Boosting fits learners in sequence, each focusing on the examples its predecessors misclassified, and adds them: $F_B = \sum_b\alpha_bc_b$ is a richer model than any single $c_b$. This reduces bias.</Step>
+<Step>Rule of thumb: bagging uses low-bias, high-variance learners (deep trees) and averages away their variance; boosting uses high-bias, low-variance learners (stumps, shallow trees) and adds them together to remove bias.</Step>
+</Derivation>
+<Fragment slot="takeaway">diagnose first – variance problems call for averaging (bagging), bias problems for a richer additive model (boosting).</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: match the decision boundaries">
+<Fragment slot="statement">
+
+A binary classification dataset on $[0, 1]^2$ with some noisy labels, and three classifiers trained on it; the figure shows their decision regions. C1: one clean square region inside the square domain, straight axis-aligned edges, isolated noisy points ignored. C2: a roughly square-to-round region with jagged, axis-aligned edges and small rectangular pockets around individual points. C3: a round region with irregular, rounded islands around individual points. Match to the plots: AdaBoost with deep decision trees, a shallow decision tree, a 1-NN classifier.
+
+<DecisionRegions client:visible />
+
+The figure is our own re-creation on synthetic data <Supplementary />, not the original plot.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>First separate the tree-based classifiers (axis-aligned edges: C1, C2) from the distance-based one (free-form edges: C3). Between the two tree models, the one that cannot fit individual points is the shallow tree.</Step>
+<Step>Shallow decision tree → C1. A few axis-aligned splits give one clean rectangle – a square inside a square. It is too simple to fit the noisy points, so it ignores them: high bias, low variance.</Step>
+<Step>AdaBoost with deep decision trees → C2. Axis-aligned boundaries, made of tree splits, but a jagged region: it fits (interpolates) the noisy training points with small rectangular pockets. Each pocket stays local, because the many trees vote the noise away elsewhere.</Step>
+<Step>1-NN → C3. Also zero training error, but the boundaries are not axis-aligned: each noisy point gets its own irregular, rounded island (a Voronoi cell), and the overall shape is round, not square.</Step>
+</Derivation>
+<Fragment slot="takeaway">the geometry of a decision region reveals the model family (axis-aligned = trees, Voronoi-like = nearest neighbours) and its capacity (whether noise points get their own pockets).</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which weight does a weak learner with weighted error ε = 0.5 get?">
+
+$\alpha_b = \frac12\log((1 - 0.5)/0.5) = \frac12\log1 = 0$: it is ignored. $\alpha_b$ is half the log-odds of the learner's weighted accuracy; $\varepsilon_b \lt \frac12$ gives $\alpha_b \gt 0$, $\varepsilon_b \gt \frac12$ flips the vote, and $\varepsilon_b \to 0$ gives $\alpha_b \to \infty$.
+
+<Fragment slot="trap">"$\infty$." That is the limit for a perfect learner, $\varepsilon_b \to 0$, not for a coin flip.</Fragment>
+</InsightCard>
+
+<InsightCard question="By which factor does AdaBoost multiply a misclassified example's weight after round b, before normalisation?">
+
+$e^{+\alpha_b}$. The update factor is $\exp(-\alpha_by_ic_b(x_i))$, and a mistake has $y_ic_b(x_i) = -1$. Correct examples get $e^{-\alpha_b} \lt 1$. The next learner therefore concentrates on the hard examples.
+
+<Fragment slot="trap">$e^{-\alpha_b}$ – the factor for correctly classified examples.</Fragment>
+</InsightCard>
+
+<InsightCard question="Your model overfits on one task and underfits on another. Bagging or boosting?">
+
+Overfitting: bagging. Underfitting: boosting. Overfitting is high variance, which averaging lowers at unchanged bias. Underfitting is high bias, which averaging cannot touch; boosting adds learners into a richer model $F_B = \sum_b\alpha_bc_b$ and lowers the bias.
+
+<Fragment slot="trap">"Average several copies of the underfitting model." Averaging does not change the bias.</Fragment>
+</InsightCard>
+
+<InsightCard question="How are AdaBoost's example weights initialised, and what is the constant Z_b in the update for?">
+
+Uniformly, $w_i^{(1)} = 1/n$; $Z_b$ renormalises the updated weights so that they sum to 1. After multiplying by $e^{\mp\alpha_b}$ the weights no longer sum to 1; dividing by $Z_b$ restores a distribution, so the next weighted error is again a probability in $[0, 1]$.
+
+<Fragment slot="trap">"$Z_b$ is a learning rate." $Z_b$ is determined by the weights and $\alpha_b$; the step size of a round is $\alpha_b$, optionally shrunk by $\nu \lt 1$.</Fragment>
+</InsightCard>
+
+<InsightCard question="In which order are the models of bagging and of boosting trained?">
+
+Bagging trains its models in parallel (independently), boosting in sequence. A bagged model needs only its own bootstrap set; a boosting round needs the example weights produced by all previous rounds.
+
+<Fragment slot="trap">The reverse pairing – boosting cannot be parallelised across rounds, because each round depends on the previous one's mistakes.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- $yF(x)$ is a margin, as in SVMs (<UnitLink id="M5.1" />, <UnitLink id="M5.7" />) <Supplementary />. The exponential loss punishes large negative margins without bound, which is why label noise hurts.
+- Remedies: early stopping by validation, shrinkage $\alpha_b \leftarrow \nu\alpha_b$ with $\nu \lt 1$, or a more robust loss such as the logistic loss of <UnitLink id="M2.10" /> (LogitBoost, gradient boosting).
+- Bias–variance view: boosting moves along the bias axis, bagging along the variance axis (<UnitLink id="M3.4" />).
+- In the PAC model, weak and strong learnability are equivalent, and the proof is a boosting algorithm (<UnitLink id="M8.12" />).
+
+</Layer>
