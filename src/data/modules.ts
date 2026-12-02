@@ -19,7 +19,7 @@ export const MODULES: Module[] = [
     id: 'M1',
     title: 'The learning problem',
     intro:
-      'Data are random, so whatever an algorithm returns is random too. Learning means choosing a posterior over hypotheses and checking that it generalises – this module sets up that view and the pipeline every later page refers to.',
+      'Data are random, so whatever an algorithm returns is random too. Learning means choosing a posterior over hypotheses and checking that it generalises – this module sets up that view and the pipeline every later page refers to. Its Gibbs distribution returns inside every attention layer.',
   },
   {
     id: 'M2',
@@ -38,7 +38,7 @@ export const MODULES: Module[] = [
     id: 'M4',
     title: 'Kernels, random features and Gaussian processes',
     intro:
-      'Fit infinitely many features with an n × n matrix, make it cheap again with random cosines, and read the same algebra as Bayesian prediction with Gaussian processes.',
+      'Fit infinitely many features with an n × n matrix, make it cheap again with random cosines, and read the same algebra as Bayesian prediction with Gaussian processes. Softmax attention turns out to be a kernel-weighted average, and positional encodings are Fourier features.',
     hook: 'Poincaré’s four ideas about science frame the module.',
   },
   {
@@ -52,7 +52,7 @@ export const MODULES: Module[] = [
     id: 'M6',
     title: 'Maximum entropy inference',
     intro:
-      'Why the Gibbs distribution? Because it is the least committal distribution that matches what we measured. Gaussian, exponential and Laplace distributions fall out as special cases.',
+      'Why the Gibbs distribution? Because it is the least committal distribution that matches what we measured. Gaussian, exponential and Laplace distributions fall out as special cases – and so does the softmax inside attention.',
   },
   {
     id: 'M7',

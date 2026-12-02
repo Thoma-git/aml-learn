@@ -63,6 +63,27 @@ import {
   type Net,
 } from '../../src/lib/math/nn';
 import { EN6, FLOW_SEED, XOR, deadReluSetup } from '../../src/lib/data/m10';
+import {
+  attention,
+  avgTwo,
+  betaMin,
+  cacheSize,
+  copyBound,
+  entropy,
+  generationCost,
+  mhaMults,
+  mhaWeights,
+  oneHead,
+  oneWordMove,
+  posEncoding,
+  posSim,
+  randomBlock,
+  rotation,
+  stackForward,
+  transpose,
+  twoHeads,
+  weightBand,
+} from '../../src/lib/math/attention';
 
 const close = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(tol);
 
@@ -1046,4 +1067,154 @@ describe('M10: neural networks', () => {
     close(anneal1D(-4.6, 1, 400, 1).path.at(-1)!, 3.26, 0.3);
   });
 });
+
+describe('M11: attention and transformers', () => {
+  it('E8.1: copying, the average of two, and β growing like ln n', () => {
+    // copy bound against the exact weight when one score leads by γ and all others tie
+    for (const [n, g] of [[5, 1], [50, 3], [1000, 8]] as const) {
+      const a = [g, ...new Array(n - 1).fill(0)];
+      const S = attention([[1]], a.map((v) => [v]), a.map(() => [0]), false, false).S[0]!;
+      close(S[0]!, copyBound(n, g), 1e-12);
+    }
+    close(betaMin(10), Math.log(396), 1e-12);
+    close(betaMin(10), 5.98, 0.005);
+    close(betaMin(1000), 10.81, 0.005);
+    const w = avgTwo(betaMin(10), 1000);
+    close(2 * w.ab, 792 / 1790, 1e-9);
+    close(2 * w.ab, 0.44, 0.005);
+    close(2 * avgTwo(betaMin(1000), 1000).ab, 0.99, 1e-9);
+  });
+
+  it('the toy-language check: scores 1, 1, 0, 0 with √d_k = 2, and 20 times longer queries', () => {
+    const q = [[1, 1, 0, 0]];
+    const K = [
+      [1, 0, 0, 0],
+      [0, 1, 0, 0],
+      [0, 0, 1, 0],
+      [0, 0, 0, 1],
+    ];
+    const s = attention(q, K, K).S[0]!;
+    s.forEach((v, i) => close(v, [0.311, 0.311, 0.189, 0.189][i]!, 0.001));
+    const s20 = attention([q[0]!.map((v) => 20 * v)], K, K).S[0]!;
+    s20.forEach((v, i) => close(v, [0.5, 0.5, 0, 0][i]!, 1e-4));
+    // the weights' entropy falls from log n towards log 2
+    expect(entropy(s20)).toBeLessThan(entropy(s));
+    close(entropy([0.25, 0.25, 0.25, 0.25]), Math.log(4), 1e-12);
+  });
+
+  it('E8.2: one head jumps with λ, two heads stay at the average; 4d² weights for every h', () => {
+    const one = [0.5, 1, 1.5].map((l) => oneHead(l, 10));
+    one.forEach((r, i) => {
+      close(r.a, [0.007, 0.5, 0.993][i]!, 0.0005);
+      close(r.b, [0.993, 0.5, 0.007][i]!, 0.0005);
+      close(r.a / r.b, Math.exp(10 * ([0.5, 1, 1.5][i]! - 1)), 1e-9);
+    });
+    const two = [0.5, 1, 1.5].map((l) => twoHeads(l, 10));
+    two.forEach((r, i) => {
+      close(r.a1, [0.943, 0.9996, 1.0][i]!, 0.0005);
+      close(r.b2, 0.9996, 0.00005);
+    });
+    for (const h of [1, 2, 4, 8, 16]) expect(mhaWeights(512, h)).toBe(1048576);
+    const m = mhaMults(100, 64);
+    expect(m.total).toBe(4 * 100 * 64 * 64 + 2 * 100 * 100 * 64);
+    // crossover of the n² part at n = 2d
+    expect(mhaMults(1024, 512).scores + mhaMults(1024, 512).mix).toBe(mhaMults(1024, 512).proj + mhaMults(1024, 512).out);
+  });
+
+  it('E8.3: the mask makes row i depend on words 1..i only, through a stack of blocks', () => {
+    const r = rng(4);
+    const d = 8;
+    const E = Array.from({ length: 6 }, () => Array.from({ length: d }, () => r.normal()));
+    const blocks = [randomBlock(d, 2, 1), randomBlock(d, 2, 2), randomBlock(d, 2, 3)];
+    const E2 = E.map((row, i) => (i === 3 ? row.map((v) => v + 1) : row));
+    const a = stackForward(E, blocks, true);
+    const b = stackForward(E2, blocks, true);
+    for (let l = 1; l <= 3; l++)
+      a[l]!.forEach((row, i) => {
+        const diff = Math.max(...row.map((v, j) => Math.abs(v - b[l]![i]![j]!)));
+        if (i < 3) expect(diff).toBe(0);
+        else expect(diff).toBeGreaterThan(1e-6);
+      });
+    // without the mask an earlier row changes too
+    const c = stackForward(E, blocks, false);
+    const e = stackForward(E2, blocks, false);
+    expect(Math.max(...c[1]![0]!.map((v, j) => Math.abs(v - e[1]![0]![j]!)))).toBeGreaterThan(1e-6);
+    // weights stay fixed while the score blocks grow; image reading a prompt
+    expect(4096 * 77).toBe(315392);
+    expect(4096 * 4096).toBe(16777216);
+    close(16777216 / 315392, 53.2, 0.05);
+  });
+
+  it('E8.3: the cost of writing n words, with and without the key–value cache', () => {
+    const { recompute, cached } = generationCost(1024, 2, 32);
+    expect(recompute / cached).toBeGreaterThan(100);
+    // doubling n multiplies the recomputation by about 8 once n ≫ d, the cache by about 4
+    const r1 = generationCost(2048, 1, 8);
+    const r2 = generationCost(4096, 1, 8);
+    close(r2.recompute / r1.recompute, 8, 0.2);
+    close(r2.cached / r1.cached, 4, 0.15);
+    expect(cacheSize(32, 4096, 4096)).toBe(2 ** 30);
+    close((2 * cacheSize(32, 4096, 4096)) / 1e9, 2.1, 0.05);
+    // model weights for comparison: 12d²L at 2 bytes
+    close((12 * 4096 * 4096 * 32 * 2) / 1e9, 12.9, 0.05);
+  });
+
+  it('E8.4: permutation equivariance and sinusoidal positions', () => {
+    const r = rng(9);
+    const d = 6;
+    const E = Array.from({ length: 5 }, () => Array.from({ length: d }, () => r.normal()));
+    const W = [0, 1, 2].map(() => Array.from({ length: d }, () => Array.from({ length: 4 }, () => r.normal() / 2)));
+    const attn = (X: number[][]) => attention(matMulT(X, W[0]!), matMulT(X, W[1]!), matMulT(X, W[2]!)).O;
+    const perm = [2, 0, 4, 1, 3];
+    const PE = perm.map((p) => E[p]!);
+    const O = attn(E);
+    const OP = attn(PE);
+    perm.forEach((p, i) => O[p]!.forEach((v, j) => close(OP[i]![j]!, v, 1e-12)));
+    // p_{i+k} = p_i R(k) and p_i p_{i+k}ᵀ = Σ cos(kω_j)
+    const P = posEncoding(40, 16);
+    const R = rotation(7, 16);
+    const rot = transpose(R).map((col) => col.reduce((s, v, c) => s + v * P[5]![c]!, 0));
+    rot.forEach((v, c) => close(v, P[12]![c]!, 1e-12));
+    for (const [i, k] of [[0, 3], [10, 3], [4, 11]] as const) close(P[i]!.reduce((s, v, c) => s + v * P[i + k]![c]!, 0), posSim(k, 16), 1e-12);
+    close(posSim(0, 64), 32, 1e-12);
+    for (let k = 1; k < 200; k++) expect(posSim(k, 64)).toBeLessThan(32);
+    close(posSim(5, 64), 23.5, 0.005);
+    close(posSim(6, 64), 23.56, 0.005);
+    expect(posSim(6, 64)).toBeGreaterThan(posSim(5, 64));
+  });
+
+  it('E8.5: bounded scores give weights of order 1/T and one word moves the output by O(1/T)', () => {
+    const r = rng(12);
+    const T = 400;
+    const A = 1.5;
+    const B = 2;
+    const a = Array.from({ length: T }, () => A * (2 * r.uniform() - 1));
+    const V = Array.from({ length: T }, () => {
+      const t = 2 * Math.PI * r.uniform();
+      const len = B * r.uniform();
+      return [len * Math.cos(t), len * Math.sin(t)];
+    });
+    const run = (aa: number[], VV: number[][]) => attention([[1]], aa.map((v) => [v]), VV, false, false);
+    const o = run(a, V);
+    const band = weightBand(T, A);
+    o.S[0]!.forEach((s) => {
+      expect(s).toBeGreaterThanOrEqual(band.lo);
+      expect(s).toBeLessThanOrEqual(band.hi);
+    });
+    const a2 = [...a];
+    const V2 = V.map((v) => [...v]);
+    a2[37] = -a[37]!;
+    V2[37] = [-B, 0];
+    const o2 = run(a2, V2);
+    const move = Math.hypot(o.O[0]![0]! - o2.O[0]![0]!, o.O[0]![1]! - o2.O[0]![1]!);
+    expect(move).toBeLessThanOrEqual(oneWordMove(T, A, B));
+    // the unchanged weights all move by one common factor
+    const ratio = o2.S[0]![0]! / o.S[0]![0]!;
+    o.S[0]!.forEach((s, t) => t !== 37 && close(o2.S[0]![t]! / s, ratio, 1e-9));
+  });
+});
+
+function matMulT(X: number[][], W: number[][]) {
+  return X.map((row) => W[0]!.map((_, j) => row.reduce((s, v, k) => s + v * W[k]![j]!, 0)));
+}
 

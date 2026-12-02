@@ -2,7 +2,7 @@
 id: "M11.3"
 title: "Multi-head attention: several small lookups for the price of one"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M11.2"]
 stage:
   primary: "2"
@@ -10,3 +10,173 @@ stage:
 contribution: "Several narrow heads: robust lookups at the same 4d² weights and 4nd² + 2n²d multiplications"
 summary: "Instead of one wide attention, h narrow heads run side by side, each with its own query, key and value maps, and W_O mixes their outputs. Each head can look for one thing. The number of weights (4d²) and of multiplications (4nd² + 2n²d) is the same for every h."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import HeadsWidget from '~/components/widgets/m11/HeadsWidget.svelte';
+
+<Symbols items={[
+  { tex: 'h', meaning: 'number of heads' },
+  { tex: 'd_k = d_v = d/h', meaning: 'width of each head' },
+  { tex: '\\mathrm{head}_j', meaning: 'output block of head j' },
+  { tex: 'W_O', meaning: 'mixes the heads back to width d' },
+  { tex: '\\lambda', meaning: 'length of the key of word a' },
+]} />
+
+<Layer kind="L1">
+
+Instead of one wide attention, **multi-head attention** runs $h$ narrow heads side by side. Each head has its own query, key and value maps, and a final matrix $W_O$ mixes their outputs. Each head can look for one thing.
+
+**One head with a combined task.** Suppose a word should read words $a$ and $b$ equally. A single head must do this inside one softmax, so $a$ and $b$ compete. To silence the other words its scores must be large (<UnitLink id="M11.1" />). Then any small change in how well $a$ matches – here the length $\lambda$ of $a$'s key – is magnified into the factor $e^{\beta(\lambda - 1)}$, and the output jumps between $v_a$ and $v_b$ from one sentence to the next.
+
+**Two heads split the task.** Head 1 finds $a$, head 2 finds $b$, each in its own softmax, and $W_O$ averages the two results. The length of $a$'s key now only decides how sharply head 1 finds $a$.
+
+<HeadsWidget client:visible />
+
+**Splitting costs nothing.** Width $d$ split into $h$ heads of width $d/h$ has the same weights and the same multiplications as one head.
+
+**Where the cost goes.** The products with the weight matrices grow like $nd^2$; the $n \times n$ blocks $A$ and $S$ grow like $n^2d$ and dominate once $n \gt 2d$. Short sentences pay for the weights, long texts for the score blocks.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Multi-head attention.** $W_Q^{(j)}, W_K^{(j)} \in \mathbb R^{d\times d_k}$, $W_V^{(j)} \in \mathbb R^{d\times d_v}$, $W_O \in \mathbb R^{hd_v\times d}$, and $d_k = d_v = d/h$ as in Vaswani et al. (2017):
+
+$$
+\mathrm{head}_j = \operatorname{softmax}\Big(\frac{Q^{(j)}K^{(j)\top}}{\sqrt{d_k}}\Big)V^{(j)},\quad Q^{(j)} = EW_Q^{(j)},\ K^{(j)} = EW_K^{(j)},\ V^{(j)} = EW_V^{(j)},\qquad O = \big(\mathrm{head}_1\ \cdots\ \mathrm{head}_h\big)\,W_O
+$$
+
+The heads' outputs are placed side by side, an $n \times hd_v$ block, before $W_O$.
+
+**Weights and multiplications** (softmax and the division by $\sqrt{d_k}$ not counted, biases left out):
+
+$$
+\#\text{weights} = h\Big(2d\,\frac dh + d\,\frac dh\Big) + d^2 = 4d^2,\qquad \#\text{mult.} = \underbrace{3nd^2}_{Q,K,V} + \underbrace{n^2d}_{QK^\top} + \underbrace{n^2d}_{SV} + \underbrace{nd^2}_{W_O} = 4nd^2 + 2n^2d
+$$
+
+For $d = 512$ that is $4\cdot512^2 = 1{,}048{,}576$ weights. The $n^2$ part is larger when $2n^2d \gt 4nd^2$, i.e. $n \gt 2d$ – more than 1024 words for $d = 512$.
+
+**One head against two**, $n = 10$ words with orthonormal directions $u_j$:
+
+$$
+\text{one head: } q = \beta(u_a+u_b),\ k_a = \lambda u_a\ \Rightarrow\ \frac{s_a}{s_b} = e^{\beta(\lambda-1)};\qquad \text{two heads:}\ s_a^{(1)} = \frac{e^{\beta\lambda}}{e^{\beta\lambda}+9},\ \ s_b^{(2)} = \frac{e^{\beta}}{e^{\beta}+9},\qquad W_O = \frac12\begin{pmatrix}I_d\\ I_d\end{pmatrix}
+$$
+
+| $\lambda$ ($\beta = 10$) | one head $s_a$ | one head $s_b$ | one head $o \approx$ | two heads $s_a^{(1)}$ | two heads $s_b^{(2)}$ | two heads $o \approx$ |
+|---|---|---|---|---|---|---|
+| 0.5 | 0.007 | 0.993 | $v_b$ | 0.943 | 0.9996 | $\frac12(v_a + v_b)$ |
+| 1 | 0.500 | 0.500 | $\frac12(v_a + v_b)$ | 0.9996 | 0.9996 | $\frac12(v_a + v_b)$ |
+| 1.5 | 0.993 | 0.007 | $v_a$ | 1.0000 | 0.9996 | $\frac12(v_a + v_b)$ |
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="multi-head attention: why several heads, and what they cost">
+<Fragment slot="statement">
+
+Parts 1–3: $n = 10$ words, and we want $o \approx \frac12(v_a + v_b)$. The key of word $a$ is $k_a = \lambda u_a$: it points in its usual direction $u_a$, and its length $\lambda \gt 0$ changes from sentence to sentence. All other keys are $k_j = u_j$, with $u_1, \dots, u_n$ orthonormal; $1/\sqrt{d_k}$ is absorbed into the queries.
+
+1. One head: with $q = \beta(u_a + u_b)$, compute $s_a/s_b$. For $\beta = 10$, give $s_a$ and $s_b$ for $\lambda = 0.5$, 1 and 1.5. What is $o$ in the three cases?
+2. Two heads: the queries $q^{(1)} = \beta u_a$ and $q^{(2)} = \beta u_b$ give $o^{(1)}$ and $o^{(2)}$, and $o = \frac12(o^{(1)} + o^{(2)})$. For $\beta = 10$, compute the weight of head 1 on $a$ and of head 2 on $b$ for the same three $\lambda$. What is $o$ now?
+3. The heads' outputs are put side by side and multiplied by $W_O$. For $d_v = d$, give $W_O \in \mathbb R^{2d\times d}$ computing the average of part 2.
+
+Parts 4–5: general multi-head attention on $n$ words with rows $E \in \mathbb R^{n\times d}$; head $j = 1, \dots, h$ has $W_Q^{(j)}, W_K^{(j)} \in \mathbb R^{d\times d_k}$ and $W_V^{(j)} \in \mathbb R^{d\times d_v}$; the outputs side by side are multiplied by $W_O \in \mathbb R^{hd_v\times d}$; $d_k = d_v = d/h$.
+
+4. Show there are $4d^2$ weights whatever $h$ is. How many for $d = 512$?
+5. An $(a \times b)(b \times c)$ product takes $abc$ multiplications. Count the multiplications for the queries, keys and values of all heads, for the scores, for the new rows and for the product with $W_O$ (leave out the softmax and the division by $\sqrt{d_k}$). Show the total does not depend on $h$. For which $n$ is the part growing like $n^2$ the larger one?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. Scores: $a_a = \beta(u_a + u_b)(\lambda u_a)^\top = \beta\lambda$, $a_b = \beta$, and 0 for the other eight words. Hence
+
+$$
+\frac{s_a}{s_b} = e^{\beta(\lambda-1)},\qquad s_a = \frac{e^{\beta\lambda}}{e^{\beta\lambda}+e^\beta+8},\qquad s_b = \frac{e^{\beta}}{e^{\beta\lambda}+e^\beta+8}
+$$
+
+</Step>
+<Step>For $\beta = 10$: $\lambda = 0.5$ gives $s_a = 0.007$, $s_b = 0.993$, $o \approx v_b$; $\lambda = 1$ gives 0.500 and 0.500, $o \approx \frac12(v_a + v_b)$; $\lambda = 1.5$ gives 0.993 and 0.007, $o \approx v_a$.</Step>
+<Step>The two words compete inside one softmax. The large $\beta$ needed to ignore the other words (<UnitLink id="M11.1" />) turns a small change of $\lambda$ into the factor $e^{\beta(\lambda - 1)}$. The output jumps between $v_b$ and $v_a$ and is the wanted average only for $\lambda = 1$.</Step>
+<Step>
+
+Part 2. Head 1 scores $\beta\lambda$ for $a$ and 0 for the nine others; head 2 scores $\beta$ for $b$ and 0 for the others, whatever $\lambda$ is:
+
+$$
+s_a^{(1)} = \frac{e^{\beta\lambda}}{e^{\beta\lambda}+9},\qquad s_b^{(2)} = \frac{e^{\beta}}{e^{\beta}+9}
+$$
+
+For $\beta = 10$: $s_a^{(1)} = 0.943$, 0.9996, 1.0000 for $\lambda = 0.5$, 1, 1.5, and $s_b^{(2)} = 0.9996$ in all three cases.
+
+</Step>
+<Step>So $o^{(1)} \approx v_a$ and $o^{(2)} \approx v_b$ in all three cases, and $o \approx \frac12(v_a + v_b)$. Of the total weight, $a$ gets between 0.47 and 0.50 and $b$ about 0.50. Each head looks for one thing, so $a$ and $b$ no longer compete, and the length of $k_a$ only decides how sharply head 1 finds $a$.</Step>
+<Step>
+
+Part 3. The outputs side by side form $(o^{(1)}\ o^{(2)}) \in \mathbb R^{1\times2d}$, and
+
+$$
+W_O = \frac12\begin{pmatrix}I_d\\ I_d\end{pmatrix}\in\mathbb R^{2d\times d}\quad\Rightarrow\quad \big(o^{(1)}\ \ o^{(2)}\big)\,W_O = \tfrac12\big(o^{(1)}+o^{(2)}\big)
+$$
+
+The average is one special case of what a trained $W_O$ can do with the heads.
+
+</Step>
+<Step>Part 4. Head $j$ has $2dd_k + dd_v = 3d^2/h$ weights, so the $h$ heads have $3d^2$ together. $W_O$ has $hd_v\cdot d = d^2$. Total $4d^2$, independent of $h$ and of $n$. For $d = 512$: $4\cdot512^2 = 1{,}048{,}576$ weights.</Step>
+<Step>Part 5. Queries: $EW_Q^{(j)}$ is $(n \times d)(d \times d_k)$, $ndd_k$ per head and $nd^2$ for all heads; keys and values the same: $3nd^2$. Scores: $Q^{(j)}K^{(j)\top}$ is $(n \times d_k)(d_k \times n)$, $n^2d$ for all heads. New rows: $S^{(j)}V^{(j)}$ is $(n \times n)(n \times d_v)$, again $n^2d$. $W_O$: $(n \times hd_v)(hd_v \times d) = nd^2$.</Step>
+<Step>
+
+Altogether
+
+$$
+4nd^2 + 2n^2d = O\big(nd^2 + n^2d\big)
+$$
+
+No term depends on $h$: one head with $d_k = d_v = d$ takes exactly as many. The robustness of part 2 is free, and the heads can be computed side by side. The $n^2$ part is larger when $n \gt 2d$: for $d = 512$, sentences of more than 1024 words.
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">splitting one wide head into several narrow ones turns a fragile combined lookup into independent robust ones, at no extra cost in weights or multiplications; the quadratic part dominates only beyond n = 2d.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Does changing the number of heads h at a fixed width d change the number of weights?">
+
+No: always $4d^2$. Each of the $h$ heads has $3d\cdot(d/h)$ weights for its query, key and value maps, $3d^2$ together, and $W_O$ adds $d^2$.
+
+<Fragment slot="trap">"Yes, h times as many." Only if every head kept the full width $d$; with $d_k = d_v = d/h$ the heads share the width.</Fragment>
+</InsightCard>
+
+<InsightCard question="For which sentence lengths do the score blocks dominate the cost of a layer?">
+
+For $n \gt 2d$. The score and mixing blocks cost $2n^2d$, the products with the weights $4nd^2$; the first is larger exactly when $n \gt 2d$ – beyond 1024 words for $d = 512$.
+
+<Fragment slot="trap">"Always, because attention is quadratic." For sentences shorter than $2d$ the weight products cost more.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why does a single head jump between v_a and v_b when the key of a changes slightly?">
+
+Its weights satisfy $s_a/s_b = e^{\beta(\lambda - 1)}$, and $\beta$ must be large to silence the other words. At $\beta = 10$, $\lambda = 0.5$ or 1.5 gives the factor $e^{\mp5}$, about 1/148 or 148: one word takes almost all the weight.
+
+<Fragment slot="trap">"Because the softmax is not continuous." It is smooth; the steep factor $e^{\beta(\lambda - 1)}$ makes it change fast.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The large $\beta$ that <UnitLink id="M11.1" /> needs for sharp reading is exactly what makes a single head with a combined task brittle.
+- The averaging $W_O$ is one special case of what a trained $W_O$ can do with the heads.
+- Cost thread: the $n \times n$ blocks are attention's counterpart of the $n \times n$ Gram matrix (<UnitLink id="M4.4" />). Random-feature approximations of the softmax kernel make attention linear in $n$, just as <UnitLink id="M4.5" /> does for kernel regression – for example the Performer (Choromanski et al., 2021) <Supplementary />.
+- The cost per word when writing text, and the key–value cache: <UnitLink id="M11.6" />.
+
+</Layer>

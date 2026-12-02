@@ -2,7 +2,7 @@
 id: "M11.7"
 title: "What soft attention cannot count"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M11.1", "M11.5", "M2.10"]
 stage:
   primary: "2"
@@ -10,3 +10,133 @@ stage:
 contribution: "A limit of the hypothesis class: with bounded scores, soft attention cannot decide parity on long inputs"
 summary: "If the scores and values stay bounded as a sentence grows, every word gets a weight of order 1/T, so changing a single word moves the output by at most O(1/T). A task in which one word flips the answer – is the number of \"not\"s odd? – then cannot be solved reliably on long sentences."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import CountingAverage from '~/components/widgets/m11/CountingAverage.svelte';
+
+<Symbols items={[
+  { tex: 'T', meaning: 'number of words in the sentence' },
+  { tex: 'A,\\ B', meaning: 'bounds on the scores and on the values' },
+  { tex: 's_t', meaning: 'weight of word t' },
+  { tex: 'o,\\ o\'', meaning: 'output before and after one word changes', concept: 'est' },
+  { tex: '\\hat y = \\sigma(ow^\\top)', meaning: 'the network’s answer' },
+]} />
+
+<Layer kind="L1">
+
+**Bounded scores mean near-uniform reading.** Suppose the words come from a finite embedding table and the positions are bounded, like sines and cosines. Then the scores of the last word cannot exceed some bound $A$, however long the sentence is. The softmax cannot be sharp: every word gets between $e^{-2A}/T$ and $e^{2A}/T$ of the weight. To read a few words sharply, the scores would have to grow like $\ln T$ (<UnitLink id="M11.1" />) – and here they cannot.
+
+**One word barely matters.** Changing one word changes its own weight and value, and rescales all other weights by one common factor. So the output moves by at most $3Be^{2A}/T$, where $B$ bounds the length of the values.
+
+**Parity needs exactly that one word.** Is the number of "not"s in a sentence odd? Turning a single "not" into "really" flips the answer. A network that got both sentences right would need scores on both sides of 0 that differ by at most $C/T$ – so its predictions sit within $C/(4T)$ of ½. As the sentences grow, the margin vanishes.
+
+<CountingAverage client:visible />
+
+**Averages cannot count.** Soft attention averages, and an average cannot keep an exact count.
+
+</Layer>
+
+<Layer kind="L2">
+
+**The two bounds**, for $|a_t| \le A$ and $\lVert v_t\rVert \le B$ for all $t$:
+
+$$
+\frac{e^{-2A}}{T}\le s_t\le\frac{e^{2A}}{T},\qquad \|o-o'\|\le\frac{3B\,e^{2A}}{T}\ \ \text{(one word changed)}
+$$
+
+**Consequence for the answer** $\hat y = \sigma(ow^\top)$:
+
+$$
+|o\,w^\top - o'w^\top|\le\frac CT,\ \ C = 3Be^{2A}\|w\|\ \ \Rightarrow\ \ \text{if both answers are right:}\ \ \big|\hat y-\tfrac12\big|,\ \big|\hat y'-\tfrac12\big|\le\frac{C}{4T}
+$$
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="what soft attention cannot count">
+<Fragment slot="statement">
+
+In a sentence of $T$ words, the last word reads all $T$ words, as row $T$ does in masked attention. Its new row is $o = \sum_{t\le T}s_tv_t$, and the network decides with $\hat y = \sigma(ow^\top)$ for a fixed vector $w$. The scores satisfy $|a_t| \le A$ and the values $\lVert v_t\rVert \le B$ for all $t$, with constants $A, B$ that do not depend on $T$. (This holds when the rows come from a finite embedding table and bounded positional encodings such as sines and cosines.)
+
+1. Show that every weight satisfies $e^{-2A}/T \le s_t \le e^{2A}/T$.
+2. Replace the word at one position $t^* \lt T$ by another word, for instance not by really. Only $a_{t^*}$ and $v_{t^*}$ change; write $s'_t$ and $o'$ for the new weights and row. Show $\lVert o - o'\rVert \le 3Be^{2A}/T$. Hint: for $t \neq t^*$ the weights $s_t$ and $s'_t$ differ by the same factor; deduce $\sum_{t\neq t^*}|s_t - s'_t| = |s_{t^*} - s'_{t^*}|$.
+3. The network should decide whether the word not occurs an odd number of times, as in "I do not think it is not true": $\hat y \gt \frac12$ exactly for those sentences. What does part 2 imply for long sentences?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. Since $-A \le a_t \le A$, every $e^{a_t}$ lies between $e^{-A}$ and $e^A$, and $Z = \sum_le^{a_l}$ between $Te^{-A}$ and $Te^A$. Hence
+
+$$
+\frac{e^{-A}}{Te^{A}}\ \le\ s_t = \frac{e^{a_t}}{Z}\ \le\ \frac{e^{A}}{Te^{-A}}
+$$
+
+With bounded scores every weight is of order $1/T$: the last word reads all words about equally.
+
+</Step>
+<Step>Part 2. Let $Z$ and $Z'$ be the two normalisers. For $t \neq t^*$ the score is unchanged, so $s'_t = s_tZ/Z'$: all these weights grow together or all shrink together, and their differences have the same sign.</Step>
+<Step>
+
+Both sets of weights sum to 1, so
+
+$$
+\sum_{t\ne t^*}|s_t-s'_t| = \Big|\sum_{t\ne t^*}(s_t-s'_t)\Big| = \big|(1-s_{t^*})-(1-s'_{t^*})\big| = |s_{t^*}-s'_{t^*}|\le\frac{e^{2A}}{T}
+$$
+
+The last step uses part 1 for the two non-negative numbers $s_{t^*}$ and $s'_{t^*}$.
+
+</Step>
+<Step>
+
+Split $o - o'$ into the unchanged positions and position $t^*$, and use the triangle inequality:
+
+$$
+\|o-o'\|\le\sum_{t\ne t^*}|s_t-s'_t|\,\|v_t\| + s_{t^*}\|v_{t^*}\| + s'_{t^*}\|v'_{t^*}\|\le\frac{Be^{2A}}{T}+\frac{2Be^{2A}}{T} = \frac{3Be^{2A}}{T}
+$$
+
+</Step>
+<Step>Part 3. Replacing one not by really, or the reverse, always changes whether the number of nots is odd. So every sentence has a neighbour, differing in a single word, with the opposite answer.</Step>
+<Step>By part 2 and the Cauchy–Schwarz inequality, the score $ow^\top$ moves by at most $C/T$ with $C = 3Be^{2A}\lVert w\rVert$.</Step>
+<Step>If the network is right on a sentence and on its neighbour, the two scores lie on opposite sides of 0 and differ by at most $C/T$, so both are within $C/T$ of 0. The slope of $\sigma$ is at most $\frac14$ (<UnitLink id="M2.10" />), so both predictions are within $C/(4T)$ of $\frac12$.</Step>
+<Step>For long sentences the network can separate odd from even only by a vanishing margin: it cannot do so reliably. The statement is about long sentences; up to a fixed length the constants may be large enough.</Step>
+<Step>The reason is the one of <UnitLink id="M11.1" />: to read a few words sharply, the scores must grow like $\ln T$. If they stay bounded, each of the $T$ words has a weight of order $1/T$ and almost no influence. The same bound can be shown for a transformer with several layers; the proof is not given here.</Step>
+</Derivation>
+<Fragment slot="takeaway">bounded soft attention gives every word a weight of order 1/T, so no single word can decide the output of a long sentence – which is exactly what parity requires.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why is every attention weight of order 1/T when the scores are bounded?">
+
+The ratio of any two exponentials $e^{a_t}/e^{a_l}$ is at most $e^{2A}$, so no word can get more than $e^{2A}$ times its fair share $1/T$, nor less than $e^{-2A}$ times it.
+
+<Fragment slot="trap">"Because the softmax always gives equal weights." Only bounded scores force this; with scores that grow like $\ln T$ a few words can keep a large share.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why does this defeat parity on long sentences?">
+
+One word flips the answer but moves the output only by $O(1/T)$. Correct answers on a sentence and its one-word neighbour then force both predictions within $O(1/T)$ of ½: the margin vanishes.
+
+<Fragment slot="trap">"Transformers cannot learn parity at all." The result is about long inputs; up to a fixed length the constants can be large enough.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Same mechanism as copying in <UnitLink id="M11.1" />: sharp reading needs scores that grow like $\ln n$.
+- The slope bound $\sigma' = \sigma(1 - \sigma) \le \frac14$ comes from <UnitLink id="M2.10" />.
+- Contrast <Supplementary />: a recurrent network can carry one bit (odd or even) from word to word, so parity is easy for it. This limitation of self-attention is known from Hahn (2020).
+- Pitfall: the result does not say that transformers cannot learn parity on the lengths they were trained on – only that the margin must shrink like $1/T$.
+
+</Layer>

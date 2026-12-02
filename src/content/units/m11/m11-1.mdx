@@ -2,7 +2,7 @@
 id: "M11.1"
 title: "Attention as a soft lookup: scores, softmax weights, copy vs average"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M0.4", "M1.4", "M10.2"]
 stage:
   primary: "2"
@@ -10,3 +10,202 @@ stage:
 contribution: "A word's new row as a softmax-weighted average of value rows: content-based lookup; the query scale moves it from averaging to copying"
 summary: "A word updates its row by reading other words. It scores each word by the inner product of its query with that word's key, turns the scores into weights with a softmax and outputs the weighted average of the words' values. Sharp scores copy one word; flat scores average many."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import AttentionLab from '~/components/widgets/m11/AttentionLab.svelte';
+
+<Symbols items={[
+  { tex: 'q', meaning: 'query: what the reading word looks for', concept: 'est' },
+  { tex: 'k_j', meaning: 'key: what word j can be found by' },
+  { tex: 'v_j', meaning: 'value: what word j passes on', concept: 'data' },
+  { tex: 'a_j,\\ s_j', meaning: 'score and weight of word j' },
+  { tex: 'o', meaning: 'output: the new row', concept: 'est' },
+  { tex: '\\beta', meaning: 'query scale = inverse temperature' },
+]} />
+
+<Layer kind="L1">
+
+Attention is a dictionary lookup made soft. Each word $j$ offers a **key** $k_j$, what it can be found by, and a **value** $v_j$, what it passes on. The reading word holds a **query** $q$, what it looks for.
+
+A hard lookup would return the one value whose key matches. Attention returns *all* values, each weighted by how well its key matches the query: it scores every word by the inner product $qk_j^\top$, turns the scores into weights with a softmax, and outputs the weighted average of the values.
+
+The weights are positive and sum to 1, so the output always lies in the convex hull of the values <Supplementary />. Attention can copy a value or blend several; it can never extrapolate.
+
+How sharp is the lookup? Scaling the query by $\beta$ multiplies every score by $\beta$, so $\beta$ acts as an **inverse temperature**, exactly as in the Gibbs posterior of <UnitLink id="M1.4" />. A large $\beta$ puts almost all the weight on the best match: the word **copies** one value. A small $\beta$ spreads it evenly: the word **averages** all values.
+
+To read two words equally, aim the query between their keys. To keep the other $n - 2$ words out, $\beta$ must grow like $\ln n$: each of them gets only a little weight, but there are many of them.
+
+<AttentionLab client:visible />
+
+A small example from a toy language: in the sentence "bootet kat divin feesh", the word kat should read bootet and itself. Raw scores 1, 1, 0, 0 give the weights 0.31, 0.31, 0.19, 0.19 – not sharp at all. Queries 20 times as long give 0.5, 0.5, 0, 0, and the new row of kat becomes the average of the rows of kat and bootet. Hand-set weights of 0 and 1 would *add* rows; the softmax *averages* them.
+
+</Layer>
+
+<Layer kind="L2">
+
+**One lookup.** Rows are row vectors, $q, k_j \in \mathbb R^{1\times d_k}$ and $v_j \in \mathbb R^{1\times d_v}$:
+
+$$
+a_j = \frac{q\,k_j^\top}{\sqrt{d_k}},\qquad s_j = \frac{e^{a_j}}{\sum_{l\le n}e^{a_l}},\qquad \htmlClass{c-est}{o} = \sum_{j\le n}s_j\,v_j
+$$
+
+The factor $1/\sqrt{d_k}$ is sometimes absorbed into $q$ (as in the worked example below).
+
+**Temperature.** For a unique largest score, and with $\mathbf 1$ the vector of ones:
+
+$$
+q\mapsto\beta q:\quad s_j(\beta) = \frac{e^{\beta a_j}}{\sum_{l}e^{\beta a_l}}\ \xrightarrow{\ \beta\to\infty\ }\ \mathbb 1\big[j = \arg\max_l a_l\big],\qquad s_j(\beta)\ \xrightarrow{\ \beta\to0\ }\ \frac1n,\qquad \operatorname{softmax}(a + c\,\mathbf 1) = \operatorname{softmax}(a)
+$$
+
+Shift invariance is why implementations subtract the largest score of each row before exponentiating, and why a score of $-\infty$ means weight 0.
+
+**Copying and averaging two.** If score $j$ leads every other by at least $\gamma$; and if the keys are orthonormal and $q = \beta(k_a + k_b)$:
+
+$$
+s_j\ge\frac{1}{1+(n-1)e^{-\gamma}};\qquad s_a = s_b = \frac{e^\beta}{2e^\beta+n-2},\qquad s_a+s_b\ge0.99\iff\beta\ge\ln\big(49.5\,(n-2)\big)
+$$
+
+**Variational view** <Supplementary />. The weights solve a maximum-entropy problem over the probability simplex – expected score traded against entropy, as in <UnitLink id="M6.5" />:
+
+$$
+s = \arg\max_{p\ \in\ \text{simplex}}\ \Big(\sum_jp_ja_j + H(p)\Big),\qquad H(p) = -\sum_jp_j\log p_j
+$$
+
+With the scale $\beta$, the entropy weight becomes $1/\beta$.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Why divide by $\sqrt{d_k}$** <Supplementary />. Suppose the entries of $q$ and $k$ are independent with mean 0 and variance 1.
+
+<Derivation>
+<Step>Each product $q_ik_i$ has mean $\mathbb E[q_i]\,\mathbb E[k_i] = 0$ and variance $\mathbb E[q_i^2]\,\mathbb E[k_i^2] = 1$.</Step>
+<Step>The $d_k$ independent terms of $qk^\top = \sum_iq_ik_i$ add their variances: $\operatorname{Var}(qk^\top) = d_k$. The raw scores spread like $\sqrt{d_k}$.</Step>
+<Step>Dividing by $\sqrt{d_k}$ keeps the spread of the scores at 1 for every width. Wide heads then do not start out saturated – nearly one-hot weights with tiny gradients. This is the reason Vaswani et al. (2017) give for the factor.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="copying and averaging with attention">
+<Fragment slot="statement">
+
+One word with query $q \in \mathbb R^{1\times d_k}$ reads $n$ words with keys $k_1, \dots, k_n \in \mathbb R^{1\times d_k}$ and values $v_1, \dots, v_n \in \mathbb R^{1\times d_v}$, as in cross-attention. Scores $a_j = qk_j^\top$, weights $s_j = e^{a_j}/\sum_{l\le n}e^{a_l}$, new row $o = \sum_js_jv_j$; the factor $1/\sqrt{d_k}$ is absorbed into $q$.
+
+1. Copying: if the score of word $j$ exceeds every other score by at least $\gamma \gt 0$, show $s_j \ge 1/(1 + (n - 1)e^{-\gamma})$. What is $o$ for large $\gamma$?
+2. An average of two: let the keys be orthonormal ($k_ik_j^\top = 1$ if $i = j$, 0 otherwise). Give a query $q$ with a scale $\beta \gt 0$ for which $o \approx \frac12(v_a + v_b)$ for two chosen words $a \neq b$, and compute all the weights.
+3. For that query, how large must $\beta$ be for $a$ and $b$ together to receive at least 99 % of the weight, for $n = 10$ and for $n = 1000$? How does the required $\beta$ grow with $n$?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Part 1. Divide the numerator and the denominator of $s_j$ by $e^{a_j}$: $s_j = 1/(1 + \sum_{l\neq j}e^{a_l - a_j})$.</Step>
+<Step>
+
+Each exponent satisfies $a_l - a_j \le -\gamma$, so each of the $n - 1$ terms is at most $e^{-\gamma}$:
+
+$$
+s_j = \frac{1}{1+\sum_{l\ne j}e^{a_l-a_j}}\ \ge\ \frac{1}{1+(n-1)\,e^{-\gamma}}
+$$
+
+</Step>
+<Step>For large $\gamma$, $s_j \to 1$ and every other weight $\to 0$, so $o \approx v_j$: the word copies the value of word $j$. This happens when the query matches one key much better than all others.</Step>
+<Step>Part 2. Take $q = \beta(k_a + k_b)$. By orthonormality $a_a = \beta(k_ak_a^\top + k_bk_a^\top) = \beta$, likewise $a_b = \beta$, and $a_j = 0$ for every other word.</Step>
+<Step>
+
+Hence
+
+$$
+s_a = s_b = \frac{e^\beta}{2e^\beta+n-2},\qquad s_j = \frac{1}{2e^\beta+n-2}\quad(j\ne a,b)
+$$
+
+For large $\beta$, $s_a = s_b \to \frac12$ and $o \to \frac12(v_a + v_b)$. For finite $\beta$ the softmax never reaches the average exactly.
+
+</Step>
+<Step>Part 3. $s_a + s_b = 2e^\beta/(2e^\beta + n - 2) \ge 0.99 \iff 2e^\beta \ge 0.99\cdot2e^\beta + 0.99(n - 2) \iff 0.02\,e^\beta \ge 0.99(n - 2) \iff e^\beta \ge 49.5(n - 2)$.</Step>
+<Step>For $n = 10$: $\beta \ge \ln 396 \approx 5.98$. For $n = 1000$: $\beta \ge \ln 49{,}401 \approx 10.81$.</Step>
+<Step>The required scale grows like $\ln n$: the longer the sentence, the larger the scores must be for a word to read only a few words. The $\beta$ that suffices for 10 words leaves $a$ and $b$ only $792/1790 \approx 0.44$ of the weight among 1000 words.</Step>
+</Derivation>
+<Fragment slot="takeaway">the length of the query acts as a temperature. Large enough, attention copies one word or averages a chosen few – and the length it needs grows only logarithmically, but it must grow with the sentence.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="attention in a dozen lines of code">
+<Fragment slot="statement">
+
+Write a function `attention(Q, K, V, mask)` that computes the scores, applies the mask, takes the softmax of every row and returns the new rows and the weights. Also write `multi_head(E, heads, W_O)`. Check them on the toy sentence "bootet kat divin feesh" and against the numbers of the example above.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>`attention` takes four steps: the scores $QK^\top/\sqrt{d_k}$; $-\infty$ where the mask forbids reading; the softmax of every row, after subtracting the row's largest score; the new rows $SV$. `multi_head` calls `attention` once per head, puts the outputs side by side and multiplies by $W_O$.</Step>
+<Step>
+
+A reference version in NumPy <Supplementary />:
+
+```python
+import numpy as np
+
+def attention(Q, K, V, M=None):          # M: 0 where reading is allowed, -inf elsewhere
+    A = Q @ K.T / np.sqrt(K.shape[1])
+    if M is not None:
+        A = A + M
+    A = A - A.max(axis=1, keepdims=True)  # softmax is shift-invariant; avoids overflow
+    S = np.exp(A)
+    S = S / S.sum(axis=1, keepdims=True)
+    return S @ V, S
+
+def multi_head(E, heads, W_O, M=None):   # heads: list of (W_Q, W_K, W_V)
+    return np.hstack([attention(E @ WQ, E @ WK, E @ WV, M)[0]
+                      for WQ, WK, WV in heads]) @ W_O
+
+causal = lambda n: np.triu(np.full((n, n), -np.inf), k=1)
+```
+
+</Step>
+<Step>The toy sentence: with scores of 0 and 1 (and $\sqrt{d_k} = 2$), kat gets the weights 0.31, 0.31, 0.19, 0.19 on bootet, kat, divin, feesh – not sharp. With queries 20 times as long the weights are 0.5, 0.5, 0, 0, and the new row of kat is the average of the rows of kat and bootet.</Step>
+<Step>The example above: $\beta = 5.98$ for $n = 10$ and $\beta = 10.81$ for $n = 1000$ put 0.99 of the weight on the two words; the $\beta$ for 10 words leaves them only 0.44 among 1000.</Step>
+</Derivation>
+<Fragment slot="takeaway">attention is a dozen lines of linear algebra: scores, mask, a row-wise softmax and a weighted sum.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What is the output when one score exceeds all the others by a large gap?">
+
+About the value of that word. Its weight is at least $1/(1 + (n - 1)e^{-\gamma})$, which tends to 1 as the gap $\gamma$ grows, so $o \approx v_j$: the word copies one value.
+
+<Fragment slot="trap">"Exactly $v_j$." The softmax never gives weight exactly 0 or 1; copying is a limit.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why must β grow with n for a query to read only two words?">
+
+The other $n - 2$ words together keep $(n - 2)/(2e^\beta + n - 2)$ of the weight. That is small only if $e^\beta \gg n$, that is $\beta \gtrsim \ln n$ – for 99 % exactly $\beta \ge \ln(49.5(n - 2))$.
+
+<Fragment slot="trap">"Each other word gets almost nothing, so β can stay fixed." Each one does, but there are $n - 2$ of them, and their weights add up.</Fragment>
+</InsightCard>
+
+<InsightCard question="What does scaling the query do to the softmax weights?">
+
+It multiplies every score by the same factor, so it acts as an inverse temperature: a larger scale makes the weights sharper (towards copying the best match), a smaller one flatter (towards the plain average).
+
+<Fragment slot="trap">"Nothing, because the softmax normalises." The softmax ignores *adding* a constant to all scores, not multiplying them.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- **Gibbs thread.** The weights are the Gibbs distribution with energy $-a_j$ and inverse temperature $\beta$ (<UnitLink id="M1.4" />), the maximum-entropy distribution of <UnitLink id="M6.5" />.
+- **Kernel view** <Supplementary />. $o = \sum_j\kappa(q, k_j)v_j / \sum_l\kappa(q, k_l)$ with $\kappa(q, k) = \exp(qk^\top/\sqrt{d_k})$: a normalised, kernel-weighted average of the values (a Nadaraya–Watson smoother). $\kappa$ is a valid kernel, the exponential of a scaled linear kernel (<UnitLink id="M4.7" />). Since $\lVert q - k\rVert^2 = \lVert q\rVert^2 + \lVert k\rVert^2 - 2qk^\top$, attention with keys of equal length is a Gaussian-kernel smoother (<UnitLink id="M4.4" />). Kernel ridge and the GP mean solve a linear system with the Gram matrix; attention only normalises.
+- **Two words.** The softmax of two scores is the sigmoid, $s_1 = \sigma(a_1 - a_2)$ (<UnitLink id="M2.10" />).
+- **Pitfalls.** "Copy" and "average" are limits. A $\beta$ tuned for 10 words leaves the two chosen words only 0.44 of the weight among 1000. Attention alone only forms convex combinations of the values; scaling, negating and mixing come from $W_O$, the feed-forward network and the residual connections (<UnitLink id="M11.3" />, <UnitLink id="M11.5" />, <UnitLink id="M10.6" />).
+
+</Layer>

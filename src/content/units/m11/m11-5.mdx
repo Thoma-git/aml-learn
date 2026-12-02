@@ -2,7 +2,7 @@
 id: "M11.5"
 title: "Masked attention and the transformer block: training a language model"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M11.3", "M11.4", "M10.6", "M10.2", "M10.3"]
 stage:
   primary: "2"
@@ -10,3 +10,136 @@ stage:
 contribution: "Causal mask and stacked blocks: every row a next-word predictor, all n losses from one pass"
 summary: "Setting the scores of later words to −∞ makes row i depend only on words 1, …, i. This survives a whole stack of transformer blocks, so one pass over a sentence gives all n next-word predictions, and no word ever reads its own answer during training."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import CausalMask from '~/components/widgets/m11/CausalMask.svelte';
+
+<Symbols items={[
+  { tex: 'M', meaning: 'mask: 0 on and below the diagonal, −∞ above' },
+  { tex: 'X_\\ell', meaning: 'rows after block ℓ' },
+  { tex: 'L', meaning: 'number of blocks' },
+  { tex: 'w_{i+1}', meaning: 'the next word, which row i predicts', concept: 'truth' },
+  { tex: '\\mathcal L', meaning: 'next-word cross-entropy', concept: 'lik' },
+]} />
+
+<Layer kind="L1">
+
+**Why a mask.** A language model predicts each next word from the words before it: in a transformer, row $i$ of the last block predicts word $i + 1$. If row $i$ could read word $i + 1$, it would simply copy it (<UnitLink id="M11.1" />). The training loss would fall to 0, and the model would learn nothing about the next word. The **causal mask** forbids this: it sets the scores of all later words to $-\infty$, so they get the weight $e^{-\infty} = 0$.
+
+**The transformer block.** Masked multi-head attention, then a feed-forward network applied to every row on its own; each is wrapped in a residual connection that adds the input row to the output row (<UnitLink id="M10.6" />).
+
+**Why causality survives the whole stack.** $W_O$, the residual connections and the feed-forward network all act row by row, so they cannot move information from later rows to earlier ones. Only attention mixes rows, and the mask controls it. By induction over the blocks, row $i$ of the last block sees only words $1, \dots, i$.
+
+<CausalMask client:visible />
+
+**One pass trains all positions.** The whole sentence is processed at once, which gives all $n$ predictions and their losses in a single pass. The number of steps that must wait for each other is the number of blocks $L$, whatever $n$ is. A recurrent network, $h_t = f(h_{t-1}, x_t)$, needs $n$ steps one after another.
+
+**Translation.** The decoder block does masked self-attention among the German words, then cross-attention to the English sentence (<UnitLink id="M11.2" />). The cross-attention needs no mask: the English sentence is complete before the first German word is written, and the German words not yet written are already hidden by the masked self-attention one layer earlier.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Masked attention.**
+
+$$
+M_{ij} = \begin{cases}0, & j\le i\\ -\infty, & j\gt i\end{cases},\qquad S = \operatorname{softmax}\Big(\frac{QK^\top}{\sqrt{d_k}} + M\Big):\quad s_{ij} = \frac{e^{a_{ij}}}{\sum_{l\le i}e^{a_{il}}}\ (j\le i),\quad s_{ij} = 0\ (j\gt i),\qquad o_i = \sum_{j\le i}s_{ij}\,v_j
+$$
+
+**A stack of $L$ blocks**, written out <Supplementary />, with $E$ the word rows and $P$ the positions (<UnitLink id="M11.4" />):
+
+$$
+X_0 = E + P,\qquad H_\ell = X_{\ell-1} + \operatorname{MHA}_{\text{masked}}(X_{\ell-1}),\qquad X_\ell = H_\ell + \operatorname{FFN}(H_\ell)\ \ (\text{row by row}),\qquad \ell = 1,\dots,L
+$$
+
+After the last block, a final layer with a softmax over the vocabulary turns row $i$ of $X_L$ into the chances of word $i + 1$. The training loss is the next-word cross-entropy (<UnitLink id="M10.2" />), summed over the positions <Supplementary />:
+
+$$
+\htmlClass{c-lik}{\mathcal L} = -\sum_{i=1}^{n-1}\log P\big(\htmlClass{c-truth}{w_{i+1}}\mid w_1,\dots,w_i\big)
+$$
+
+**Decoder block** for translation: masked self-attention on the German rows, then cross-attention (queries from the German rows, keys and values from the English rows), then a feed-forward network <Supplementary />.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the mask, training in one pass, and cross-attention without a mask">
+<Fragment slot="statement">
+
+One attention layer maps rows $E \in \mathbb R^{n\times d}$ to new rows $O$: $Q = EW_Q$, $K = EW_K$, $V = EW_V$, $A = QK^\top/\sqrt{d_k}$, $S = \operatorname{softmax}(A)$ in every row, $O = SV$; $e_i, q_i, k_i, v_i, o_i$ denote row $i$ of $E, Q, K, V, O$. Masked attention adds $M \in \mathbb R^{n\times n}$ to $A$ before the softmax, with $M_{ij} = -\infty$ for $j \gt i$ and 0 otherwise.
+
+1. Show that $o_i$ depends only on $e_1, \dots, e_i$.
+2. Argue that this stays true for a stack of transformer blocks, each made of masked multi-head attention and a feed-forward network on every row, both with a residual connection.
+3. Why can a language model therefore be trained on all $n$ next-word predictions of a sentence in a single pass?
+4. In the decoder of a translation model, every block applies masked attention among the German words and then cross-attention to the English words. Why does the cross-attention need no mask?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. The mask replaces $a_{ij}$ by $-\infty$ for $j \gt i$, and $e^{-\infty} = 0$, so $s_{ij} = 0$ for $j \gt i$ and
+
+$$
+s_{ij} = \frac{e^{a_{ij}}}{\sum_{l\le i}e^{a_{il}}}\ \ (j\le i),\qquad a_{il} = \frac{q_ik_l^\top}{\sqrt{d_k}},\qquad o_i = \sum_{j\le i}s_{ij}\,v_j
+$$
+
+Only $q_i = e_iW_Q$ and $k_j = e_jW_K$, $v_j = e_jW_V$ with $j \le i$ occur, so $o_i$ depends on $e_1, \dots, e_i$ alone.
+
+</Step>
+<Step>Part 2. Every head has this property, and $W_O$ multiplies row $i$ of the heads' outputs side by side, so it acts on each row separately. The residual connection adds row $i$ of the input to row $i$ of the output, and the feed-forward network maps every row on its own.</Step>
+<Step>So if row $i$ of a block's input depends only on words $1, \dots, i$, so does row $i$ of its output. The first block's input is $E + P$, whose row $i$ holds word $i$ and its position. By induction over the blocks, row $i$ of the last block depends only on words $1, \dots, i$.</Step>
+<Step>Part 3. After the last layer and its softmax, row $i$ gives the chances of word $i + 1$. Because of the mask it is computed from words $1, \dots, i$ alone – exactly as when the model writes – and it never reads its answer, word $i + 1$.</Step>
+<Step>One pass over the sentence therefore gives all $n$ predictions and their losses. All rows are computed at the same time: the number of steps that wait for each other is the number of blocks $L$ and does not grow with $n$. A recurrent network needs $n$ steps one after another.</Step>
+<Step>Without the mask, row $i$ could read word $i + 1$ and copy it: the loss would fall to 0 and the model would learn nothing about the next word.</Step>
+<Step>Part 4. A mask keeps a word from reading words that are not written yet. The English sentence is complete before the first German word is written, so every English row may be read at every step: there is nothing to hide.</Step>
+<Step>The German words not yet written are hidden one layer earlier by the masked self-attention: the query of German row $i$ depends only on German words $1, \dots, i$. So row $i$ of the decoder depends on German words $1, \dots, i$ and on the whole English sentence – exactly what the model knows when it writes word $i + 1$.</Step>
+</Derivation>
+<Fragment slot="takeaway">the causal mask makes every row a prediction from the past alone; that allows training on all positions at once, while cross-attention reads a source that is already complete and needs no mask.</Fragment>
+</WorkedExample>
+
+A small language model trained this way, with and without positions, is the second worked example of <UnitLink id="M11.4" />.
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why can a language model be trained on all n next-word predictions of a sentence in one pass?">
+
+Because of the mask, row $i$ depends only on words $1, \dots, i$ – exactly as when the model writes – and never reads word $i + 1$. So all $n$ rows can be computed at once, each predicting its own next word.
+
+<Fragment slot="trap">"Because the words are independent." They are not; the mask is what keeps each prediction from seeing its answer.</Fragment>
+</InsightCard>
+
+<InsightCard question="What happens if a language model is trained without the causal mask?">
+
+Row $i$ can read word $i + 1$ and simply copies it: the training loss falls to almost 0, and the model learns nothing about predicting the next word. When it then writes, the next word is not there to copy.
+
+<Fragment slot="trap">"It learns faster because it sees more context." The extra context is the answer itself.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why does the cross-attention of a translation decoder need no mask?">
+
+The English sentence is complete before writing starts, so reading all of it is allowed at every step. The German words not yet written are already hidden by the masked self-attention one layer earlier.
+
+<Fragment slot="trap">"It does need one, for the English words after the current position." Translation reads the whole source sentence; only the target is written word by word.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The same causality makes the key–value cache possible (<UnitLink id="M11.6" />): earlier rows never change when a word is added.
+- The mask also breaks the permutation symmetry (<UnitLink id="M11.4" />), but one layer only sees the set of earlier words, not their order.
+- Feeding the true previous words at every position during training is called *teacher forcing* <Supplementary />.
+- The original transformer also normalises every row (layer normalisation); it is left out here <Supplementary />.
+- Residual connections keep gradients from vanishing through deep stacks (<UnitLink id="M10.6" />), and backpropagation trains the whole stack (<UnitLink id="M10.3" />).
+- Pitfall: a model trained without the mask reaches a near-zero training loss and still cannot write.
+
+</Layer>
