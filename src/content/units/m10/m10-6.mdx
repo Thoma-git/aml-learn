@@ -2,7 +2,7 @@
 id: "M10.6"
 title: "Residual connections: a gradient highway and an ensemble of paths"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M10.5", "M3.9"]
 stage:
   primary: "4"
@@ -10,3 +10,137 @@ stage:
 contribution: "Residual connections keep a direct gradient route; the network as an ensemble of paths"
 summary: "A residual block adds its input back, zᵢ = z_{i−1} + gᵢ(z_{i−1}), so every layer's Jacobian is I + Jᵢ: the gradient always has a direct route through the identity, and the network behaves like an ensemble of 2^L paths of different depths."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import PathExplorer from '~/components/widgets/m10/PathExplorer.svelte';
+
+<Symbols items={[
+  { tex: 'g_i', meaning: 'the layer inside residual block i' },
+  { tex: 'J_i', meaning: 'Jacobian of g_i: the factor of a used block', concept: 'lik' },
+  { tex: 'I', meaning: 'identity: the factor of a skipped block' },
+  { tex: 'S', meaning: 'set of blocks a path goes through' },
+  { tex: '\\tbinom Lk', meaning: 'number of paths through exactly k blocks' },
+]} />
+
+<Layer kind="L1">
+
+In a plain chain, the derivative across $L$ sigmoid layers is a product of factors below $\frac14$, and it vanishes (<UnitLink id="M10.5" />).
+
+A **residual block** adds its input back to its output: $z_i = z_{i-1} + g_i(z_{i-1})$. The **skip connection** gives information a second route that passes the layer unchanged. In the scalar sigmoid chain, each factor becomes $1 + \sigma' \in [1, \frac54]$ instead of $\sigma' \le \frac14$, so the derivative across the whole chain is at least 1.
+
+With vector layers, each block's Jacobian is $I + J_i$. Multiply out $(I + J_L)\cdots(I + J_1)$ and you get $2^L$ terms: at each block, either skip it ($I$) or go through it ($J_i$). The gradient is a **sum over paths** through the network. For three blocks: one path of depth 0, three of depth 1, three of depth 2 and one of depth 3.
+
+<PathExplorer client:visible />
+
+So a residual network behaves like an **ensemble of paths** of different depths, combined like the models of an ensemble (<UnitLink id="M3.9" />). It is not literally $2^L$ independently trained networks: the paths are contributions to the output and the gradient of *one* network. But even if the deep paths carry almost no gradient, the short ones still do – one main reason why very deep residual networks can be trained.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Residual block and its Jacobian.**
+
+$$
+z_i = z_{i-1}+g_i(z_{i-1}):\qquad \frac{\partial z_i}{\partial z_{i-1}} = I + J_i,\quad J_i = \frac{\partial g_i(z_{i-1})}{\partial z_{i-1}},\qquad \frac{\partial z_L}{\partial z_0} = (I+J_L)(I+J_{L-1})\cdots(I+J_1)
+$$
+
+**Expansion into paths.** One term for every subset $S$ of the blocks:
+
+$$
+\frac{\partial z_L}{\partial z_0} = \sum_{S=\lbrace i_1\lt\dots\lt i_k\rbrace\subseteq\lbrace 1,\dots,L\rbrace} \htmlClass{c-lik}{J_{i_k}\cdots J_{i_2}J_{i_1}}\qquad (S=\emptyset\ \text{contributes } I)
+$$
+
+There are $\binom Lk$ paths of depth $k$, and $\sum_k\binom Lk = 2^L$ <Supplementary />.
+
+**The scalar residual sigmoid chain**:
+
+$$
+z_i = z_{i-1}+\sigma(z_{i-1}+b_i):\qquad 1 \le \frac{\partial z_L}{\partial z_0} = \prod_{i=1}^L\big(1+\sigma'(z_{i-1}+b_i)\big) \le \Big(\frac54\Big)^L
+$$
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="residual connections: bounds and paths">
+<Fragment slot="statement">
+
+A chain of $L$ scalar units with a skip connection: $z_i = z_{i-1} + \sigma(wz_{i-1} + b_i)$ with $w = 1$.
+
+1. Show $1 \le \partial z_L/\partial z_0 \le (5/4)^L$, and compare with the same chain without skip connections.
+2. For vector layers $z_i = z_{i-1} + g_i(z_{i-1})$, with $J_i$ the Jacobian of $g_i$, expand $\partial z_L/\partial z_0 = \prod_{i=L}^{1}(I + J_i)$ into a sum of $2^L$ terms.
+3. Interpret each term as a path through the network, and explain why a residual network behaves like an ensemble of networks of different depths.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. With $w = 1$, $z_i = z_{i-1} + \sigma(z_{i-1} + b_i)$, so $\partial z_i/\partial z_{i-1} = 1 + \sigma'(z_{i-1} + b_i) \in [1, \frac54]$ and
+
+$$
+1 \le \frac{\partial z_L}{\partial z_0} = \prod_{i=1}^L\big(1+\sigma'(z_{i-1}+b_i)\big) \le \Big(\frac54\Big)^L
+$$
+
+</Step>
+<Step>Without the skip connection the same chain gives $0 \le \partial z_L/\partial z_0 \le (\frac14)^L \to 0$. With it, the derivative is always at least 1.</Step>
+<Step>Part 2. In the vector case, $\partial z_i/\partial z_{i-1} = \partial z_{i-1}/\partial z_{i-1} + \partial g_i(z_{i-1})/\partial z_{i-1} = I + J_i$, so $\partial z_L/\partial z_0 = (I + J_L)(I + J_{L-1})\cdots(I + J_1)$.</Step>
+<Step>
+
+For $L = 2$: $(I + J_2)(I + J_1) = I + J_1 + J_2 + J_2J_1$, four $= 2^2$ terms; $L = 3$ gives $8 = 2^3$. Each factor offers two choices – $I$ (skip $g_i$) or $J_i$ (use it) – so
+
+$$
+\frac{\partial z_L}{\partial z_0} = \sum_{S\subseteq\lbrace 1,\dots,L\rbrace} J_{i_k}\cdots J_{i_2}J_{i_1},\qquad S = \lbrace i_1\lt i_2\lt\dots\lt i_k\rbrace,\ \ S=\emptyset\ \text{contributes } I
+$$
+
+</Step>
+<Step>
+
+Part 3. The paths for three blocks:
+
+| Term | Path | Effective depth |
+|---|---|---|
+| $I$ | skip all three blocks | 0 |
+| $J_1,\ J_2,\ J_3$ | use only block 1, 2 or 3 | 1 |
+| $J_2J_1,\ J_3J_1,\ J_3J_2$ | use blocks 1 and 2, 1 and 3, or 2 and 3 | 2 |
+| $J_3J_2J_1$ | use all three blocks | 3 |
+
+</Step>
+<Step>The derivative is a sum over computational paths of different depths: one of depth 0, three of depth 1, three of depth 2, one of depth 3. So a residual network behaves like an ensemble of networks of different depths.</Step>
+<Step>It does not literally train $2^L$ independent networks: the paths are contributions to the same network's output and gradients. But the gradient need not travel through every layer. Even if the deep paths carry tiny gradients, the shorter ones still deliver useful ones – one main reason why very deep residual networks are trainable.</Step>
+</Derivation>
+<Fragment slot="takeaway">a skip connection turns each layer's factor $J_i$ into $I + J_i$; the gradient becomes a sum over $2^L$ paths, and the short paths keep it alive.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="How many gradient paths does a network with three residual blocks have, and of which depths?">
+
+Eight $= 2^3$: one of depth 0 (skip everything), three of depth 1, three of depth 2 and one of depth 3. Each block is either skipped ($I$) or used ($J_i$), so the counts are $\binom3k = 1, 3, 3, 1$.
+
+<Fragment slot="trap">"Three, one per block." That counts the blocks, not the ways of combining them; every subset of blocks is a path.</Fragment>
+</InsightCard>
+
+<InsightCard question="What is the smallest possible value of the derivative across the scalar residual sigmoid chain?">
+
+1. Every factor is $1 + \sigma'(\cdot) \ge 1$, because $\sigma' \gt 0$, so the product over the chain is at least 1 – however deep the chain.
+
+<Fragment slot="trap">"$4^{-L}$." That is the *upper* bound of the plain chain without skip connections.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Ensembles (<UnitLink id="M3.9" />): many shallow and deep paths are combined, like averaging many models. The path view of residual networks is due to Veit, Wilber and Belongie (2016); residual networks themselves to He et al. (2016) <Supplementary />.
+- Transformers wrap every attention and feed-forward sublayer in a residual connection (<UnitLink id="M11.5" />) <Supplementary />.
+- Pitfall: the upper bound $(5/4)^L$ still grows with $L$. The residual connection guarantees a floor, not a bounded gradient – in the gradient-flow figure of <UnitLink id="M10.5" />, switching residual blocks on can even make the share exceed 100 %.
+
+</Layer>

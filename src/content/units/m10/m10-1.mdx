@@ -2,7 +2,7 @@
 id: "M10.1"
 title: "Feed-forward networks: the forward pass and why non-linearity matters"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M2.10", "M4.1", "M4.2", "M0.4"]
 stage:
   primary: "2"
@@ -10,3 +10,213 @@ stage:
 contribution: "The network as a hypothesis class; hidden layers as learned feature maps; no depth without non-linearity"
 summary: "A neural network alternates affine maps and element-wise non-linear activations; without the non-linearities any number of layers collapses to one affine map, with them each hidden layer computes a feature map that is learned instead of fixed."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import XorLab from '~/components/widgets/m10/XorLab.svelte';
+
+<Symbols items={[
+  { tex: 'x = z_0', meaning: 'input', concept: 'data' },
+  { tex: 'W_i,\\ b_i', meaning: 'weights and bias of layer i' },
+  { tex: '\\alpha_i', meaning: 'pre-activation of layer i' },
+  { tex: '\\phi_i', meaning: 'activation function, applied entry by entry' },
+  { tex: 'z_i', meaning: 'activation (output) of layer i', concept: 'est' },
+  { tex: 'L,\\ d_i', meaning: 'number of layers, width of layer i' },
+]} />
+
+<Layer kind="L1">
+
+A neural network is a function $f(\cdot \mid \theta)$ from inputs to outputs whose parameters $\theta = \lbrace W_i, b_i\rbrace$ are the weights and biases of its layers. Each layer does two things: an affine map $W_iz_{i-1} + b_i$, then an **activation function** $\phi_i$ applied to every entry separately.
+
+Read as a computation graph, every multiplication, addition and activation is a node. The **forward pass** runs through the graph from left to right: $x \to z_1 \to \dots \to z_L$, and finally the loss.
+
+Why the activations? Drop them – make every $\phi_i$ the identity – and the layers multiply out into one matrix $\tilde W$ and one vector $\tilde b$. A deep linear network is an ordinary linear model. A narrow layer only restricts it further: a map $\mathbb R^{100} \to \mathbb R^{100}$ through a linear layer of width 5 has rank at most 5. Depth adds expressive power only through the non-linear activations.
+
+The classic example is XOR. No single line separates the four points below, but two hidden units with a step activation send them to a **feature space** $(z_1, z_2)$ where one line does. The hidden layer is a feature map, like the polynomial features of <UnitLink id="M4.2" /> – except that its weights are learned instead of chosen.
+
+<XorLab client:visible />
+
+How far does this go? One hidden layer with enough units approximates any continuous function (<UnitLink id="M4.1" />). But "enough" can mean exponentially many units in the input dimension: a huge number of parameters, lots of data, hard training and overfitting. Deep networks compose simple features and get by with far fewer parameters. And the theorem only says good weights *exist*; it does not say that gradient descent finds them.
+
+</Layer>
+
+<Layer kind="L2">
+
+**The forward pass.** With $z_0 = x$, $W_i \in \mathbb R^{d_i\times d_{i-1}}$ and $b_i \in \mathbb R^{d_i}$:
+
+$$
+z_0 = x,\qquad \alpha_i = W_iz_{i-1}+b_i,\qquad \htmlClass{c-est}{z_i} = \phi_i(\alpha_i),\quad i = 1,\dots,L,\qquad f(x\mid\theta) = \htmlClass{c-est}{z_L}
+$$
+
+Here $\alpha_i$ is the **pre-activation** and $z_i$ the **activation** (output) of layer $i$; $d_i$ is its width. Unrolled, the network is a nested function, and its parameter count is the sum over layers of weights plus biases:
+
+$$
+f(x\mid\theta) = \phi_L\Big(W_L\,\phi_{L-1}\big(\cdots\phi_2(W_2\,\phi_1(W_1x+b_1)+b_2)\cdots\big)+b_L\Big),\qquad |\theta| = \sum_{i=1}^L d_i\,(d_{i-1}+1)
+$$
+
+**Without activations it collapses.** If every $\phi_i$ is the identity,
+
+$$
+z_L = \underbrace{W_LW_{L-1}\cdots W_1}_{\tilde W}\,x + \underbrace{\sum_{i=1}^L W_L\cdots W_{i+1}\,b_i}_{\tilde b} = \tilde Wx+\tilde b,\qquad \operatorname{rank}\tilde W \le \min_i \operatorname{rank}W_i \le \min_i d_i
+$$
+
+</Layer>
+
+<Layer kind="L3">
+
+**Collapse of a linear network.** Take $\phi_i(a) = a$ in every layer.
+
+<Derivation>
+<Step>Unroll the recursion from $z_L$ back to $z_0 = x$: this is the nested formula above.</Step>
+<Step>With the identity activation, the first layer gives $z_1 = W_1x + b_1$.</Step>
+<Step>The second layer gives $z_2 = W_2z_1 + b_2 = W_2W_1x + (W_2b_1 + b_2)$: a product of weight matrices times $x$, plus leftover biases.</Step>
+<Step>
+
+Induction <Supplementary />: suppose
+
+$$
+z_{i-1} = W_{i-1}\cdots W_1x + \sum_{k\lt i}W_{i-1}\cdots W_{k+1}b_k .
+$$
+
+Then $z_i = W_iz_{i-1} + b_i$ has the same form, with one more factor $W_i$ in front of every term and the new bias $b_i$ added (its product of matrices is empty).
+
+</Step>
+<Step>
+
+At $i = L$, collect the terms: $f(x \mid \theta) = \tilde Wx + \tilde b$ with $\tilde W = W_L\cdots W_1$. The rank of a product is at most the rank of each factor, $\operatorname{rank}(W_2W_1) \le \min(\operatorname{rank}W_1, \operatorname{rank}W_2)$, and $\operatorname{rank}W_i \le d_i$, so the narrowest layer bounds the rank of $\tilde W$.
+
+</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="old exam question: XOR with a single-layer perceptron and with one hidden layer">
+<Fragment slot="statement">
+
+Training set $\mathcal Z = \lbrace ((1, 1), A), ((-1, -1), A), ((1, -1), B), ((-1, 1), B)\rbrace$. A pattern is class A if the network output $y$ is below zero and class B otherwise.
+
+1. A single-layer perceptron with bias $b$, weights $w_{11}, w_{12}$ and identity output computes $y = w_{11}x_1 + w_{12}x_2 + b$. Prove formally that it cannot classify $\mathcal Z$ correctly.
+2. A two-layer network has two hidden units $z_1, z_2$ with step activation (0 if the input is below zero, 1 otherwise). A bias input $-1$ enters both hidden units with weight 1; $x_1$ enters $z_1$ with weight 1 and $z_2$ with weight $-1$; $x_2$ enters $z_1$ with weight $-1$ and $z_2$ with weight 1. The output unit's two weights and bias are unknown. Show that the network can classify $\mathcal Z$ correctly by choosing them.
+3. Sketch the decision regions in the $(x_1, x_2)$ plane.
+4. Sketch how the input space is mapped to the feature space $(z_1, z_2)$. Is $\mathcal Z$ linearly separable there?
+
+The XOR lab above starts with exactly these hidden units.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Part 1. Class A needs $y \lt 0$: for $(1, 1)$, $w_{11} + w_{12} + b \lt 0$; for $(-1, -1)$, $-w_{11} - w_{12} + b \lt 0$. Adding the two gives $2b \lt 0$.</Step>
+<Step>Class B needs $y \ge 0$: for $(1, -1)$, $w_{11} - w_{12} + b \ge 0$; for $(-1, 1)$, $-w_{11} + w_{12} + b \ge 0$. Adding gives $2b \ge 0$. Both cannot hold, so no weights and bias classify $\mathcal Z$: the classes sit on opposite diagonals and no line separates them.</Step>
+<Step>
+
+Part 2. Reading off the weights, $z_1 = \operatorname{step}(x_1 - x_2 - 1)$ and $z_2 = \operatorname{step}(-x_1 + x_2 - 1)$. Take output weights 1, 1 and bias $-\tfrac12$: $y = z_1 + z_2 - \tfrac12$.
+
+| $(x_1, x_2)$ | class | $x_1 - x_2 - 1$ | $-x_1 + x_2 - 1$ | $(z_1, z_2)$ | $y$ |
+|---|---|---|---|---|---|
+| $(1, 1)$ | A | $-1$ | $-1$ | $(0, 0)$ | $-\tfrac12$ |
+| $(-1, -1)$ | A | $-1$ | $-1$ | $(0, 0)$ | $-\tfrac12$ |
+| $(1, -1)$ | B | $1$ | $-3$ | $(1, 0)$ | $\tfrac12$ |
+| $(-1, 1)$ | B | $-3$ | $1$ | $(0, 1)$ | $\tfrac12$ |
+
+Both A points get $y \lt 0$ and both B points $y \ge 0$.
+
+</Step>
+<Step>
+
+Part 3. $y \ge 0$ exactly when $z_1 = 1$ or $z_2 = 1$, that is when $x_1 - x_2 \ge 1$ or $x_2 - x_1 \ge 1$:
+
+$$
+B = \lbrace |x_1-x_2|\ge 1\rbrace\ \ (\text{two half-planes}),\qquad A = \lbrace |x_1-x_2|\lt 1\rbrace\ \ (\text{a band around } x_1 = x_2)
+$$
+
+</Step>
+<Step>Part 4. The band maps to $(0, 0)$, the half-plane $x_1 - x_2 \ge 1$ to $(1, 0)$, the half-plane $x_2 - x_1 \ge 1$ to $(0, 1)$; the corner $(1, 1)$ is never reached. In the $(z_1, z_2)$ plane the line $z_1 + z_2 = \tfrac12$ separates A from B, so $\mathcal Z$ is linearly separable there.</Step>
+<Step>The hidden layer is a feature map and the output unit a linear classifier on the features – the idea behind kernels (<UnitLink id="M4.2" />, <UnitLink id="M4.4" />), except that here the features are learned.</Step>
+</Derivation>
+<Fragment slot="takeaway">what one linear unit cannot separate, a layer of non-linear features can map to a space where a single line suffices.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: a network with linear hidden units">
+<Fragment slot="statement">
+
+A network has an input layer $x = (x_1, x_2, x_3) \in \mathbb R^3$, one hidden layer of four units (fully connected to the inputs), and one output unit connected to all four hidden units. The input and hidden layers have linear activation functions with no additive constants; the output activation is the sigmoid $h(a_\text{out}) = 1/(1 + \exp(-a_\text{out}))$.
+
+1. Which task is this network most likely designed for? Explain briefly.
+2. For the input $x = (1, -1, -0.5)$ the output is $h(a_\text{out}) = \tfrac12$. What is the output for $x' = (-2, 2, 1)$? Explain briefly.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Part 1: binary classification. The output $h(a_\text{out}) \in (0, 1)$ reads as the probability of class 1. Since the hidden layer is linear, the network is in fact logistic regression (<UnitLink id="M2.10" />), here without an intercept.</Step>
+<Step>Part 2. With linear activations and no additive constants the network collapses ($\tilde b = 0$): $a_\text{out} = v^\top x$ with $v^\top = W_2W_1 \in \mathbb R^{1\times3}$.</Step>
+<Step>$h(a_\text{out}) = \tfrac12$ means $a_\text{out}(x) = v^\top x = 0$ for $x = (1, -1, -0.5)$.</Step>
+<Step>
+
+$x' = (-2, 2, 1) = -2x$, so
+
+$$
+a_\text{out}(x') = -2\,v^\top x = 0\ \Rightarrow\ h\big(a_\text{out}(x')\big) = \tfrac12
+$$
+
+</Step>
+<Step>The weights are unknown, yet the answer is exact: a linear map sends multiples of $x$ to the same multiples of $a_\text{out}(x)$. Every input on the plane $v^\top x = 0$ – the decision boundary – gets the output $\tfrac12$.</Step>
+</Derivation>
+<Fragment slot="takeaway">stacking linear layers buys nothing; with a sigmoid on top the network is logistic regression, and its decision boundary is a plane through the origin.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: why not one huge hidden layer?">
+<Fragment slot="statement">
+
+A perceptron with one hidden layer can approximate every continuous function arbitrarily well. Why is this not typically done in practice?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>The theorem says that *some* width suffices, not how large it is. For many functions the number of hidden units needed grows very quickly – in the worst case exponentially in the input dimension.</Step>
+<Step>Such a network has a huge number of parameters: it needs a lot of data, is hard to train and overfits.</Step>
+<Step>Deep networks compose simple features layer by layer and represent many functions with far fewer parameters.</Step>
+<Step>The theorem also says nothing about whether gradient descent finds the right weights (<UnitLink id="M10.4" />).</Step>
+</Derivation>
+<Fragment slot="takeaway">existence results say nothing about finding the network with gradient descent on finite data.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What is a deep network with identity activations equivalent to, and what gives depth its extra expressive power?">
+
+A single affine model $f(x) = \tilde Wx + \tilde b$. The power comes from the non-linear activations between the layers: a composition of affine maps is affine, with $\tilde W = W_L\cdots W_1$ and $\tilde b = \sum_i W_L\cdots W_{i+1}b_i$, and only a non-linear $\phi$ between the layers prevents the collapse.
+
+<Fragment slot="trap">"More bias vectors." All the bias vectors collapse into the single $\tilde b$.</Fragment>
+</InsightCard>
+
+<InsightCard question="A linear network maps 100 inputs to 100 outputs through one hidden layer of width 5. What is the largest possible rank of its overall matrix?">
+
+5. The overall matrix is $\tilde W = W_2W_1$ with $W_1 \in \mathbb R^{5\times100}$, and $\operatorname{rank}(W_2W_1) \le \operatorname{rank}W_1 \le 5$. Everything passes through a five-dimensional bottleneck.
+
+<Fragment slot="trap">"100, because the overall matrix is 100 × 100." Its size says nothing about its rank; the narrowest layer decides.</Fragment>
+</InsightCard>
+
+<InsightCard question="How many parameters does a 2–2–1 network have?">
+
+9. Each layer has $d_i(d_{i-1} + 1)$ parameters – weights plus one bias per unit: $2\cdot(2 + 1) + 1\cdot(2 + 1) = 6 + 3 = 9$.
+
+<Fragment slot="trap">"6, the number of edges." That counts only the weights and forgets the three biases.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Weight decay on $W$ is ridge regression (<UnitLink id="M3.6" />).
+- Feature maps come fixed (polynomials, <UnitLink id="M4.2" />), implicit (kernels, <UnitLink id="M4.4" />, <UnitLink id="M5.8" />), random (<UnitLink id="M4.5" />) or learned (here).
+- The single-layer perceptron (<UnitLink id="M5.1" />) cannot represent XOR.
+- A network with linear hidden layers and a sigmoid output is logistic regression (<UnitLink id="M2.10" />); its loss follows from the noise model (<UnitLink id="M10.2" />).
+- Pitfall: "deeper means more expressive" is false without non-linear activations.
+
+</Layer>

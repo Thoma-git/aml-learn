@@ -35,6 +35,34 @@ import { Phi, agnosticSampleSize, binomTail, enclosingCircle, finiteSampleSize, 
 import { DISTS, TARGET } from '../../src/lib/data/m8';
 import { adaRound, avgVariance, bag, bootstrapCounts, bootstrapFractions, fitStump, growTree, optimalWeight, predictTree, stumpPredict, voteError, weightedVariance } from '../../src/lib/math/ensembles';
 import { discData, moons } from '../../src/lib/data/m3';
+import {
+  anneal1D,
+  backward,
+  bceLogit,
+  binom,
+  collapse,
+  crossEntropy,
+  dact,
+  forward,
+  gradientDescent1D,
+  gradientFlowStats,
+  inactiveUnits,
+  landscape,
+  mulCounts,
+  nParams,
+  numRank,
+  randomNet,
+  scalarChains,
+  sgdStep,
+  shallowOut,
+  sigmoid,
+  singularValues,
+  softmax,
+  squaredStep,
+  trainShallow,
+  type Net,
+} from '../../src/lib/math/nn';
+import { EN6, FLOW_SEED, XOR, deadReluSetup } from '../../src/lib/data/m10';
 
 const close = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(tol);
 
@@ -792,3 +820,230 @@ describe('Ensembles: averaging, bagging, boosting', () => {
     close(st.err, 0, 1e-12);
   });
 });
+
+describe('M10: neural networks', () => {
+  it('EN.6: one forward pass, backward pass and gradient step on the 2–2–1 ReLU network', () => {
+    const { f, g, loss } = squaredStep(EN6.net, EN6.x, [EN6.y]);
+    expect(f.alpha[0]).toEqual([-1, 1.5]);
+    expect(f.z[1]).toEqual([0, 1.5]);
+    close(f.z[2]![0]!, 2);
+    close(loss, 0.5);
+    expect(g.delta[1]).toEqual([1]);
+    expect(g.gW[1]).toEqual([[0, 1.5]]);
+    expect(g.gb[1]).toEqual([1]);
+    expect(g.delta[0]).toEqual([0, 1]);
+    expect(g.gW[0]).toEqual([
+      [0, 0],
+      [1, 2],
+    ]);
+    const next = sgdStep(EN6.net, g, EN6.eta);
+    next.W[0]!.flat().forEach((v, i) => close(v, [1, -1, 0.4, 0.8][i]!, 1e-12));
+    next.b[0]!.forEach((v, i) => close(v, [0, -1.1][i]!, 1e-12));
+    next.W[1]![0]!.forEach((v, i) => close(v, [2, 0.85][i]!, 1e-12));
+    close(next.b[1]![0]!, 0.4, 1e-12);
+    const after = squaredStep(next, EN6.x, [EN6.y]);
+    close(after.f.z[2]![0]!, 1.165, 1e-12);
+    close(after.loss, 0.0136125, 1e-9);
+  });
+
+  it('backpropagation matches finite differences (E6.4: sigmoid network, cross-entropy, δ_L = z_L − y)', () => {
+    const net = randomNet([3, 4, 3, 1], ['sigmoid', 'sigmoid', 'sigmoid'], 5, 0.5);
+    const x = [0.3, -1.2, 0.8];
+    const y = 1;
+    const lossOf = (n: Net) => {
+      const z = forward(n, x).z[3]![0]!;
+      return -(y * Math.log(z) + (1 - y) * Math.log(1 - z));
+    };
+    const f = forward(net, x);
+    const zL = f.z[3]![0]!;
+    const g = backward(net, f, [(zL - y) / (zL * (1 - zL))]);
+    close(g.delta[2]![0]!, zL - y, 1e-12);
+    // recursion with σ′ written through z: δ_i = z_i ⊙ (1 − z_i) ⊙ (W_{i+1}ᵀδ_{i+1})
+    const back = net.W[2]![0]!.map((w) => w * g.delta[2]![0]!);
+    g.delta[1]!.forEach((d, k) => close(d, f.z[2]![k]! * (1 - f.z[2]![k]!) * back[k]!, 1e-12));
+    const h = 1e-6;
+    net.W.forEach((W, i) =>
+      W.forEach((row, j) =>
+        row.forEach((_, k) => {
+          const up = structuredClone(net);
+          const dn = structuredClone(net);
+          up.W[i]![j]![k]! += h;
+          dn.W[i]![j]![k]! -= h;
+          close((lossOf(up) - lossOf(dn)) / (2 * h), g.gW[i]![j]![k]!, 1e-7);
+        }),
+      ),
+    );
+    net.b.forEach((b, i) =>
+      b.forEach((_, j) => {
+        const up = structuredClone(net);
+        const dn = structuredClone(net);
+        up.b[i]![j]! += h;
+        dn.b[i]![j]! -= h;
+        close((lossOf(up) - lossOf(dn)) / (2 * h), g.gb[i]![j]!, 1e-7);
+      }),
+    );
+  });
+
+  it('counts parameters and multiplications', () => {
+    expect(nParams([2, 2, 1])).toBe(9);
+    expect(mulCounts([2, 2, 1])).toEqual({ forward: 6, backward: 8, finiteDiff: 54 });
+    const big = mulCounts([784, 100, 10]);
+    expect(big.forward).toBe(79400);
+    expect(big.backward).toBe(80400);
+    expect(big.backward).toBeLessThanOrEqual(2 * big.forward);
+  });
+
+  it('linear layers collapse to one affine map of rank at most the narrowest width (M10.1)', () => {
+    const net = randomNet([10, 3, 7, 10], ['id', 'id', 'id'], 2);
+    const { W, b } = collapse(net);
+    const x = Array.from({ length: 10 }, (_, i) => Math.sin(i + 1));
+    const direct = forward(net, x).z[3]!;
+    direct.forEach((v, j) => close(v, W[j]!.reduce((s, w, k) => s + w * x[k]!, 0) + b[j]!, 1e-10));
+    expect(numRank(singularValues(W))).toBe(3);
+    expect(numRank(singularValues(collapse(randomNet([100, 5, 100], ['id', 'id'], 4)).W))).toBe(5);
+  });
+
+  it('EN.7: with linear hidden units and no constants, the output for −2x equals the output for x when it is ½', () => {
+    const net = randomNet([3, 4, 1], ['id', 'id'], 6, 0);
+    const { W } = collapse(net);
+    // choose x on the plane vᵀx = 0
+    const v = W[0]!;
+    const x = [v[1]!, -v[0]!, 0];
+    const out = (u: number[]) => sigmoid(forward(net, u).z[2]![0]!);
+    close(out(x), 0.5, 1e-12);
+    close(out(x.map((t) => -2 * t)), 0.5, 1e-12);
+  });
+
+  it('EN.10: two hidden step units separate XOR, a single line cannot', () => {
+    const net: Net = {
+      W: [
+        [
+          [1, -1],
+          [-1, 1],
+        ],
+        [[1, 1]],
+      ],
+      b: [[-1, -1], [-0.5]],
+      acts: ['step', 'id'],
+    };
+    const table = XOR.map((p) => ({ z: forward(net, p.x).z[1], y: forward(net, p.x).z[2]![0]!, cls: p.cls }));
+    expect(table.map((t) => t.z)).toEqual([
+      [0, 0],
+      [0, 0],
+      [1, 0],
+      [0, 1],
+    ]);
+    table.forEach((t) => expect(t.y >= 0 ? 'B' : 'A').toBe(t.cls));
+    // no line: a grid search over directions and offsets never gets all four right
+    let best = 0;
+    for (let a = 0; a < 360; a += 1)
+      for (let b = -2; b <= 2; b += 0.02) {
+        const w = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)];
+        best = Math.max(best, XOR.filter((p) => (w[0]! * p.x[0] + w[1]! * p.x[1] + b >= 0 ? 'B' : 'A') === p.cls).length);
+      }
+    expect(best).toBe(3);
+  });
+
+  it('E6.5: output units, losses and error signals', () => {
+    // sigmoid + cross-entropy vs squared loss at α = −5, y = 1
+    const z = sigmoid(-5);
+    close(z, 0.0067, 1e-4);
+    close(z - 1, -0.993, 1e-3);
+    close((z - 1) * z * (1 - z), -0.0066, 1e-4);
+    close(1 / (z * (1 - z)), 150, 1);
+    // derivative of the stable BCE in α is z − y
+    const h = 1e-6;
+    for (const a of [-3, 0.4, 2])
+      for (const y of [0, 1]) close((bceLogit(a + h, y) - bceLogit(a - h, y)) / (2 * h), sigmoid(a) - y, 1e-7);
+    // softmax + cross-entropy: ∂ℒ/∂α = p − y
+    const a = [1.2, -0.3, 0.5];
+    const p = softmax(a);
+    close(p.reduce((s, v) => s + v, 0), 1, 1e-12);
+    a.forEach((_, j) => {
+      const up = [...a];
+      const dn = [...a];
+      up[j]! += h;
+      dn[j]! -= h;
+      close((crossEntropy(up, 1) - crossEntropy(dn, 1)) / (2 * h), p[j]! - (j === 1 ? 1 : 0), 1e-7);
+    });
+    // labels ±1: h = tanh(α/2) = 2σ(α) − 1 and ∂ℒ/∂α = (h − y)/2 for one example
+    for (const al of [-2, 0.3, 1.7]) {
+      close(Math.tanh(al / 2), 2 * sigmoid(al) - 1, 1e-12);
+      for (const y of [-1, 1]) {
+        const L = (t: number) => {
+          const hh = Math.tanh(t / 2);
+          return -0.5 * ((1 + y) * Math.log(1 + hh) + (1 - y) * Math.log(1 - hh)) + Math.log(2);
+        };
+        close((L(al + h) - L(al - h)) / (2 * h), (Math.tanh(al / 2) - y) / 2, 1e-7);
+      }
+    }
+  });
+
+  it('E6.6: derivative maxima, the sigmoid chain and the residual chain', () => {
+    const grid = Array.from({ length: 4001 }, (_, i) => -10 + i * 0.005);
+    close(Math.max(...grid.map((a) => dact('sigmoid', a))), 0.25, 1e-9);
+    close(Math.max(...grid.map((a) => dact('tanh', a))), 1, 1e-9);
+    close(4 ** -10, 9.5e-7, 1e-8);
+    close(4 ** -9, 3.8e-6, 1e-7);
+    close(dact('sigmoid', 1), 0.2, 0.004);
+    close(10 * dact('sigmoid', 10), 4.5e-4, 1e-5);
+    const r = rng(3);
+    const b = Array.from({ length: 12 }, () => r.normal());
+    const { plain, res } = scalarChains(b);
+    plain.forEach((v, i) => expect(v).toBeLessThanOrEqual(0.25 ** (i + 1) + 1e-15));
+    res.forEach((v, i) => {
+      expect(v).toBeGreaterThanOrEqual(1);
+      expect(v).toBeLessThanOrEqual(1.25 ** (i + 1) + 1e-12);
+    });
+    expect([0, 1, 2, 3].map((k) => binom(3, k))).toEqual([1, 3, 3, 1]);
+    for (let L = 1; L <= 8; L++) expect(Array.from({ length: L + 1 }, (_, k) => binom(L, k)).reduce((s, v) => s + v, 0)).toBe(2 ** L);
+  });
+
+  it('gradient flow at L = 10, width 64: about 0.0002 % (sigmoid), 26 % (tanh), 91 % (ReLU)', () => {
+    const at1 = (act: 'sigmoid' | 'tanh' | 'relu') => gradientFlowStats({ act, depth: 10, width: 64, scale: 1, seed: FLOW_SEED, trials: 8 }).share[0]!;
+    const s = at1('sigmoid');
+    expect(s).toBeGreaterThan(1e-6);
+    expect(s).toBeLessThan(3e-6);
+    close(at1('tanh'), 0.26, 0.01);
+    close(at1('relu'), 0.91, 0.01);
+    // residual blocks keep the share from collapsing
+    expect(gradientFlowStats({ act: 'sigmoid', depth: 10, width: 64, scale: 1, residual: true, seed: FLOW_SEED, trials: 8 }).share[0]!).toBeGreaterThan(1);
+  });
+
+  it('dead ReLUs: once inactive on every training point, a unit never changes; leaky ReLU keeps learning', () => {
+    const D = deadReluSetup();
+    expect(inactiveUnits(D.net, D.xs).filter(Boolean).length).toBe(3);
+    const relu = trainShallow(D.net, 'relu', D.xs, D.ys, 0.4, 200);
+    const leaky = trainShallow(D.net, 'leaky', D.xs, D.ys, 0.4, 200);
+    for (let k = 1; k < relu.length; k++) {
+      const before = inactiveUnits(relu[k - 1]!, D.xs);
+      const now = inactiveUnits(relu[k]!, D.xs);
+      before.forEach((dead, j) => {
+        if (dead) {
+          expect(now[j]).toBe(true);
+          expect(relu[k]!.w[j]).toBe(relu[k - 1]!.w[j]);
+          expect(relu[k]!.c[j]).toBe(relu[k - 1]!.c[j]);
+          expect(relu[k]!.v[j]).toBe(relu[k - 1]!.v[j]);
+        }
+      });
+    }
+    const loss = (n: (typeof relu)[number], f: 'relu' | 'leaky') => D.xs.reduce((s, x, i) => s + (shallowOut(n, f, x) - D.ys[i]!) ** 2, 0) / (2 * D.xs.length);
+    expect(inactiveUnits(relu[200]!, D.xs).filter(Boolean).length).toBeGreaterThanOrEqual(15);
+    expect(loss(leaky[200]!, 'leaky')).toBeLessThan(loss(relu[200]!, 'relu'));
+    // small steps kill no further unit; the largest slider value stays finite
+    expect(inactiveUnits(trainShallow(D.net, 'relu', D.xs, D.ys, 0.05, 200)[200]!, D.xs).filter(Boolean).length).toBe(3);
+    for (const f of ['relu', 'leaky'] as const) expect(Number.isFinite(loss(trainShallow(D.net, f, D.xs, D.ys, 0.5, 200)[200]!, f))).toBe(true);
+  });
+
+  it('M10.4: gradient descent stays in its valley, annealing usually finds the deepest', () => {
+    close(gradientDescent1D(-4.6, 0.4, 60).at(-1)!, -3.58, 0.02);
+    close(gradientDescent1D(4.5, 0.4, 60).at(-1)!, 3.26, 0.02);
+    expect(landscape(3.26)).toBeLessThan(landscape(-0.39));
+    expect(landscape(-0.39)).toBeLessThan(landscape(-3.58));
+    let hits = 0;
+    for (let seed = 1; seed <= 20; seed++) if (Math.abs(anneal1D(-4.6, 1, 400, seed).path.at(-1)! - 3.26) < 0.5) hits++;
+    expect(hits).toBeGreaterThanOrEqual(14);
+    close(anneal1D(-4.6, 1, 400, 1).path.at(-1)!, 3.26, 0.3);
+  });
+});
+

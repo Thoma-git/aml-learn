@@ -2,7 +2,7 @@
 id: "M10.5"
 title: "Activation functions and vanishing or exploding gradients"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M10.3"]
 stage:
   primary: "4"
@@ -10,3 +10,184 @@ stage:
 contribution: "The activation decides whether gradients reach the first layers (vanishing, exploding, dead units)"
 summary: "On its way back every layer multiplies the error signal by φ′ and by Wᵀ; saturating activations (sigmoid, tanh) shrink it layer by layer until the first layers barely learn, large weights can make it explode, and ReLU passes it unchanged through active units but not at all through inactive ones."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import GradientFlow from '~/components/widgets/m10/GradientFlow.svelte';
+import DeadReLU from '~/components/widgets/m10/DeadReLU.svelte';
+
+<Symbols items={[
+  { tex: '\\phi\'(a)', meaning: 'slope of the activation at pre-activation a' },
+  { tex: 'D_i = \\operatorname{diag}(\\phi_i\'(\\alpha_i))', meaning: 'all slopes of layer i' },
+  { tex: '\\delta_1,\\ \\delta_L', meaning: 'error signals of the first and the last layer', concept: 'lik' },
+  { tex: '\\lVert W_i\\rVert', meaning: 'size (norm) of the weight matrix' },
+  { tex: '\\beta', meaning: 'small slope of leaky ReLU for a < 0' },
+]} />
+
+<Layer kind="L1">
+
+On its way back, every layer multiplies the error signal by two things: the slopes $\phi'$ of its activation, and its weights $W^\top$ (<UnitLink id="M10.3" />). So the signal that reaches layer 1 of an $L$-layer network is a product of $L - 1$ such factors – and products of many factors shrink or grow exponentially.
+
+The slopes differ a lot between activations:
+
+- **sigmoid:** $\sigma'$ is at most $\frac14$ (at $a = 0$) and goes to 0 for large $|a|$;
+- **tanh:** the slope is at most 1 (at $a = 0$) and also goes to 0 for large $|a|$;
+- **ReLU:** the slope is 1 on the whole half-line $a \gt 0$, and 0 below.
+
+Sigmoid and tanh **saturate**: far from 0 they are flat. With sigmoid units and $\lVert W_i\rVert \le 1$, the error signal shrinks at least like $4^{-(L-1)}$ – about $3.8\cdot10^{-6}$ for $L = 10$. The first layers barely learn: the **vanishing-gradient problem**. If instead $\lVert W_i\rVert\max|\phi'| \gt 1$ in every layer, the product can grow exponentially: **exploding gradients**.
+
+The figure simulates random 10-layer networks of width 64, with weights drawn from $\mathcal N(0, 1/64)$ for sigmoid and tanh and $\mathcal N(0, 2/64)$ for ReLU. About 0.0002 % of the output's error signal reaches the first layer with sigmoid, about a quarter with tanh and about 90 % with ReLU. Tanh loses much less than the sigmoid although both saturate: its slope reaches 1 at 0, and its outputs are centred on 0.
+
+<GradientFlow client:visible />
+
+**Larger weights do not cure saturation.** In a chain of sigmoid units with a non-zero input, a larger weight pushes the pre-activations into the flat tails: one factor of the chain is $\sigma'(1) \approx 0.20$ for $w = 1$, but $10\,\sigma'(10) \approx 4.5\cdot10^{-4}$ for $w = 10$. That is why weights start small – pre-activations near 0, where the slopes are largest. In the wide random networks of the figure, larger weights also enlarge $\lVert W\rVert$, so the share can rise; but more units saturate and the tanh and ReLU gradients soon explode – large weights swap one problem for another <Supplementary />.
+
+A **step activation** has slope 0 wherever the slope exists, so no gradient passes through it and nothing before it learns.
+
+A ReLU unit whose pre-activation is negative on every training example outputs 0 and gets zero gradient – forever. It is a **dead ReLU**. One large learning-rate step can push many units there. **Leaky ReLU** and **ELU** keep a small slope for $a \lt 0$, so such a unit still learns:
+
+<DeadReLU client:visible />
+
+Remedies in practice: ReLU-type activations, variance-preserving initialisation, residual connections (<UnitLink id="M10.6" />) and normalisation layers – not sigmoids everywhere.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Slopes.**
+
+$$
+\sigma'(a) = \sigma(a)\big(1-\sigma(a)\big)\le\tfrac14,\qquad \tanh'(a) = 1-\tanh^2(a)\le 1,\qquad \operatorname{ReLU}(a) = \max(0,a),\ \ \operatorname{ReLU}'(a) = \mathbb 1\lbrace a\gt0\rbrace
+$$
+
+**The unrolled recursion.** With $D_i = \operatorname{diag}(\phi_i'(\alpha_i))$:
+
+$$
+\htmlClass{c-lik}{\delta_1} = D_1W_2^\top D_2W_3^\top\cdots D_{L-1}W_L^\top\,\htmlClass{c-lik}{\delta_L},\qquad \|\delta_1\| \le \Big(\prod_{i=1}^{L-1}\max_a|\phi_i'(a)|\Big)\Big(\prod_{i=2}^{L}\|W_i\|\Big)\|\delta_L\|
+$$
+
+Three cases follow.
+
+- Sigmoid with $\lVert W_i\rVert \le 1$: $\lVert\delta_1\rVert \le 4^{-(L-1)}\lVert\delta_L\rVert$ – vanishing.
+- $\lVert W_i\rVert\max|\phi'| \gt 1$ in every layer: the product can grow exponentially – exploding.
+- ReLU: $\phi' = 1$ on active units, so nothing shrinks there; inactive units pass nothing.
+
+**A scalar sigmoid chain** with the same weight $w$ in every layer:
+
+$$
+z_i = \sigma(wz_{i-1}+b_i):\qquad \Big|\frac{\partial z_L}{\partial z_0}\Big| = \prod_{i=1}^L|w|\,\sigma'(wz_{i-1}+b_i) \le \Big(\frac{|w|}{4}\Big)^L,\qquad w = 1,\ L = 10:\ 4^{-10}\approx 9.5\cdot10^{-7}
+$$
+
+**Non-saturating variants** for $a \lt 0$, with a small $\beta \gt 0$:
+
+$$
+\text{leaky ReLU: }\max(\beta a, a),\ \ 0\lt\beta\ll1;\qquad \text{ELU: } a\ (a\ge0),\ \ \beta(e^a-1)\ (a\lt0)
+$$
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="vanishing gradients and dead units">
+<Fragment slot="statement">
+
+Consider the activations $\sigma(a) = 1/(1 + e^{-a})$, $\tanh(a) = (e^a - e^{-a})/(e^a + e^{-a})$ and $\operatorname{ReLU}(a) = \max(0, a)$.
+
+1. Compute the three derivatives. Where is each largest, and what is its maximum?
+2. A chain of $L$ scalar units, $z_0 = x$, $z_i = \sigma(wz_{i-1} + b_i)$, has the same weight $w$ in every layer. Show $|\partial z_L/\partial z_0| \le (|w|/4)^L$ and evaluate the bound for $w = 1$, $L = 10$. Would initialising with a large weight, say $w = 10$, solve the problem?
+3. Dying ReLU: while a ReLU network trains, many units output 0 for every training example. Why does such a unit never recover, and which change to the activation avoids it?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1.
+
+$$
+\sigma'(a) = \sigma(a)\big(1-\sigma(a)\big),\qquad \tanh'(a) = 1-\tanh^2(a),\qquad \operatorname{ReLU}'(a) = \begin{cases}1, & a\gt0\\ 0, & a\lt0\end{cases}
+$$
+
+</Step>
+<Step>With $s = \sigma(a) \in (0, 1)$, the product $s(1 - s)$ is largest at $s = \frac12$, that is at $a = 0$: $\max\sigma' = \frac14$. The derivative of tanh is largest at $a = 0$, with maximum 1. Both tend to 0 as $|a| \to \infty$: the functions saturate. ReLU has derivative 1 on the whole half-line $a \gt 0$; it is not differentiable at 0, and implementations use 0 there.</Step>
+<Step>Part 2. By the chain rule, $\partial z_L/\partial z_0 = \prod_i\partial z_i/\partial z_{i-1} = \prod_iw\,\sigma'(wz_{i-1} + b_i)$, and $0 \lt \sigma' \le \frac14$ gives $|\partial z_L/\partial z_0| \le (|w|/4)^L$.</Step>
+<Step>For $w = 1$, $L = 10$: $4^{-10} \approx 9.5\cdot10^{-7}$. Almost no gradient reaches the input, and the first layers barely learn – the vanishing-gradient problem.</Step>
+<Step>A large weight does not help. The bound $(|w|/4)^L$ grows, but it is no longer attained: $\sigma'$ is evaluated at $wz_{i-1} + b_i$, whose size grows with $|w|$, so the units saturate. For $z_{i-1} \neq 0$, $|w|\,\sigma'(wz_{i-1}) \to 0$ as $|w| \to \infty$, because $\sigma'$ decays exponentially.</Step>
+<Step>Concretely, with $z_{i-1} = 1$ and $b_i = 0$, each factor is $\sigma'(1) \approx 0.20$ for $w = 1$ but $10\,\sigma'(10) \approx 4.5\cdot10^{-4}$ for $w = 10$. Large initial weights make sigmoid networks learn even more slowly; use small random weights or non-saturating activations.</Step>
+<Step>Part 3. If a unit's pre-activation is negative on every training example, it outputs 0 and $\operatorname{ReLU}' = 0$ on every example. Its error signal is 0, so its incoming weights and bias get no gradient; and since it outputs 0, its outgoing weights get none either. Nothing changes the unit, and it stays inactive for the rest of training. One large learning-rate step can push it there.</Step>
+<Step>A leaky ReLU $\max(\beta a, a)$ with a small $\beta \gt 0$, or the ELU ($a$ for $a \ge 0$, $\beta(e^a - 1)$ for $a \lt 0$), keeps a non-zero slope for negative inputs. An inactive unit still gets a gradient and can recover.</Step>
+</Derivation>
+<Fragment slot="takeaway">gradients are products of per-layer factors; keep each factor near 1 – non-saturating activations, small weights, identity paths – or the first layers stop learning.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: initial weights and step activations">
+<Fragment slot="statement">
+
+1. Explain why weights are generally initialised to small values close to zero.
+2. What difficulty do step activation functions cause for the backpropagation learning algorithm?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Part 1. With small weights the pre-activations $\alpha = w^\top z + b$ stay near 0, where the slopes are largest: $\sigma'(0) = \frac14$, $\tanh'(0) = 1$.</Step>
+<Step>With large weights $|\alpha|$ is large, the units saturate and $\phi'(\alpha) \approx 0$. Every $\delta_i$ is multiplied by almost zero, and the gradients vanish.</Step>
+<Step>The weights are random rather than exactly 0: if all weights are equal, every hidden unit of a layer computes the same value and receives the same update, so the units stay identical forever – the symmetry is never broken (<UnitLink id="M10.4" />).</Step>
+<Step>
+
+Part 2. The step function has derivative 0 for $a \neq 0$ and none at $a = 0$. By the recursion of <UnitLink id="M10.3" />:
+
+$$
+\phi_i' = 0\ \Rightarrow\ \delta_i = \phi_i'(\alpha_i)\odot\big(W_{i+1}^\top\delta_{i+1}\big) = 0\ \Rightarrow\ \frac{\partial\mathcal L}{\partial W_j} = 0\ \text{ for all } j\le i
+$$
+
+</Step>
+<Step>No gradient flows through a step unit, so that layer and every layer before it never learn. Compare ReLU, whose derivative is 0 only on one side, and the sigmoid, a smooth version of the step.</Step>
+</Derivation>
+<Fragment slot="takeaway">gradient-based training needs activations with useful, non-zero slopes where the pre-activations actually lie – hence small random weights and smooth or piecewise-linear activations.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What is the largest value of the sigmoid's derivative, and why do deep sigmoid networks learn their early layers slowly?">
+
+$\sigma'(a) \le \frac14$, attained at $a = 0$. Each layer multiplies the error signal by such a factor (times $\lVert W\rVert$), so the gradients vanish, shrinking layer by layer on their way back: with $\lVert W_i\rVert \le 1$ the first layer receives at most $4^{-(L-1)}$ of it.
+
+<Fragment slot="trap">"The gradients explode." Exploding needs $\lVert W_i\rVert\max|\phi'| \gt 1$ in every layer; with sigmoids the factor $\frac14$ makes shrinking the typical case.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why does a step activation break backpropagation?">
+
+Its derivative is 0 wherever it exists. Then $\delta_i = \phi_i'(\alpha_i) \odot (W_{i+1}^\top\delta_{i+1}) = 0$, and every gradient of that layer and of all earlier layers is 0: nothing before the step units can learn.
+
+<Fragment slot="trap">"Because it is not differentiable at 0." That single point is harmless (ReLU has one too); the trouble is the zero slope everywhere else.</Fragment>
+</InsightCard>
+
+<InsightCard question="What is the derivative of an active ReLU unit, and which gradient does a ReLU unit with pre-activation −1 receive?">
+
+1 when active ($a \gt 0$). At pre-activation $-1$ its derivative and its error signal are 0, so its incoming weights do not move; since it outputs 0, its outgoing weights get no gradient either. A unit inactive on every example is a dead ReLU.
+
+<Fragment slot="trap">"0.25." That is the sigmoid's largest slope, not a ReLU value.</Fragment>
+</InsightCard>
+
+<InsightCard question="Which proposed fix for vanishing gradients is no remedy at all?">
+
+Switching to sigmoid activations everywhere. The sigmoid's derivative $\le \frac14$ is the cause of the shrinking, so more sigmoids make it worse. The real remedies are ReLU-type activations, variance-preserving initialisation, residual connections and normalisation layers.
+
+<Fragment slot="trap">"Residual connections." They are a remedy: their Jacobian $I + J_i$ keeps a direct gradient route (<UnitLink id="M10.6" />).</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Residual connections (<UnitLink id="M10.6" />) turn each layer's factor $J_i$ into $I + J_i$.
+- The weight variances $1/d$ and $2/d$ of the simulation ($d$ = width) are the Xavier/Glorot scaling (Glorot and Bengio, 2010) and the He scaling (He et al., 2015). Both keep the variance of the activations roughly constant across layers <Supplementary />.
+- The sigmoid remains the right *output* unit for binary labels (<UnitLink id="M10.2" />); the problem is sigmoids stacked in hidden layers.
+- The step function is the non-differentiable limit of the sigmoid. The XOR network of <UnitLink id="M10.1" /> can use step units because nothing there is trained.
+
+</Layer>
