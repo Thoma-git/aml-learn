@@ -13,6 +13,8 @@ import Layer from '~/components/content/Layer.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Timeline from '~/components/content/Timeline.astro';
+import ReasoningDirections from '~/components/content/ReasoningDirections.astro';
+import ValuePipeline from '~/components/content/ValuePipeline.astro';
 import ThreePillars from '~/components/widgets/m1/ThreePillars.svelte';
 
 <Layer kind="L1">
@@ -23,27 +25,31 @@ Humans reason in **models** to predict the future. Science builds knowledge on t
 
 There are two modes of reasoning. **Deduction** starts from axioms – Euclid's five, Hilbert's twenty for geometry in 1899 – and derives what must follow. **Induction**, championed by Francis Bacon, starts from data and generalises. Leibniz's "thinking is computing", and later Turing and Feynman (who imagined quantum computers), frame both as forms of computation.
 
+<ReasoningDirections />
+
 Traditional science condenses data into compact knowledge – a few equations. Deep learning works differently: models with billions of parameters are essentially **non-parametric**; local patterns take the place of one global model.
 
 ### A short history of data
 
 <Timeline label="Milestones in collecting data and learning from it" events={[
-  { when: '≈ 20,000 BC', what: 'Ishango bone: tally marks, one of the oldest records of counting.' },
-  { when: '≈ 250 BC', what: 'Library of Alexandria: collecting the written knowledge of its time.' },
-  { when: '1662', what: 'Graunt’s table of burials: statistics drawn from records of deaths.' },
-  { when: '1899', what: 'Hilbert’s 20 axioms of geometry: knowledge by deduction.' },
-  { when: '1936', what: 'Turing describes what machines can compute.' },
-  { when: '2005', what: 'DARPA Grand Challenge: the car “Stanley” drives itself through the desert.' },
-  { when: '2016', what: 'AlphaGo beats Lee Sedol; its successor AlphaGo Zero learns from self-play alone.' },
-  { when: '30 Nov 2020', what: 'AlphaFold 2 predicts protein structures at experimental accuracy.' },
-  { when: '2023', what: 'First Level-3 certification for automated driving on public roads.' },
-  { when: '2024', what: 'Nobel prizes for neural networks (Hopfield, Hinton) and protein structure (Baker, Hassabis, Jumper).' },
-  { when: '2026', what: 'An LLM agent designs a RISC-V processor from a 219-word prompt.' },
+  { when: '≈ 20,000 BC', what: 'Ishango bone: tally marks, one of the oldest records of counting.', sketch: 'ishango' },
+  { when: '≈ 250 BC', what: 'Library of Alexandria: collecting the written knowledge of its time.', sketch: 'alexandria' },
+  { when: '1662', what: 'Graunt’s table of burials: statistics drawn from records of deaths.', sketch: 'graunt' },
+  { when: '1899', what: 'Hilbert’s 20 axioms of geometry: knowledge by deduction.', sketch: 'hilbert' },
+  { when: '1936', what: 'Turing describes what machines can compute.', sketch: 'turing' },
+  { when: '2005', what: 'DARPA Grand Challenge: the car “Stanley” drives itself through the desert.', sketch: 'grand-challenge' },
+  { when: '2016', what: 'AlphaGo beats Lee Sedol; its successor AlphaGo Zero learns from self-play alone.', sketch: 'go' },
+  { when: '30 Nov 2020', what: 'AlphaFold 2 predicts protein structures at experimental accuracy.', sketch: 'alphafold' },
+  { when: '2023', what: 'First Level-3 certification for automated driving on public roads.', sketch: 'level3' },
+  { when: '2024', what: 'Nobel prizes for neural networks (Hopfield, Hinton) and protein structure (Baker, Hassabis, Jumper).', sketch: 'nobel' },
+  { when: '2026', what: 'An LLM agent designs a RISC-V processor from a 219-word prompt.', sketch: 'risc-v' },
 ]} />
 
 ### From data to value
 
 The information-technology value chain runs **my data → my information → my knowledge → my value**. Personalised medicine is the textbook case: from a patient's measurements to a treatment that fits a specific molecular pathway of their tumour.
+
+<ValuePipeline />
 
 ### Four open problems
 

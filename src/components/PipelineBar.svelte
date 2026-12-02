@@ -31,7 +31,9 @@
   const hide = () => {
     closeTimer = setTimeout(() => (open = null), 120);
   };
-  const isCurrent = (s: StageId) => s === primary || (primary === 'O' && s !== 'F');
+  /** On pages outside the pipeline (home, glossary, …) every stage shows its own tint. */
+  const tinted = (s: StageId) => primary === null || (primary === 'O' && s !== 'F');
+  const isCurrent = (s: StageId) => s === primary || tinted(s);
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (open = null)} />
@@ -52,7 +54,7 @@
             type="button"
             class={`stage-${s} relative z-10 flex w-full items-center justify-center gap-1.5 rounded-md border px-1 py-1.5 text-xs transition-colors sm:text-[0.8rem] ${
               isCurrent(s) ? 'stage-fg font-semibold' : 'text-muted hover:text-text'
-            } ${primary === 'O' && s !== 'F' ? 'stage-bg stage-line' : ''} ${
+            } ${tinted(s) ? 'stage-bg stage-line' : ''} ${
               secondary === s && !isCurrent(s) ? 'stage-line border-dashed' : 'border-transparent'
             }`}
             aria-current={s === primary ? 'step' : undefined}

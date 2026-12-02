@@ -1,17 +1,23 @@
 ---
-/** Horizontal, keyboard-scrollable timeline (M1.1). Static: no JavaScript. */
+/** Horizontal, keyboard-scrollable timeline (M1.1, M6.1), optionally with a sketch per event. Static: no JavaScript. */
+import Sketch, { type SketchName } from './Sketch.astro';
+
 interface Props {
   label: string;
-  events: { when: string; what: string }[];
+  events: { when: string; what: string; sketch?: SketchName }[];
 }
 const { label, events } = Astro.props;
+const withSketches = events.some((e) => e.sketch);
 ---
 
 <div class="not-prose my-6">
-  <ol class="flex snap-x gap-3 overflow-x-auto pb-3 font-sans" aria-label={label} tabindex="0">
+  <ol class="relative flex snap-x gap-3 overflow-x-auto pb-3 font-sans" aria-label={label} tabindex="0">
     {
       events.map((e) => (
-        <li class="w-48 shrink-0 snap-start rounded-lg border border-border bg-surface p-3">
+        <li class={`shrink-0 snap-start rounded-lg border border-border bg-surface p-3 ${withSketches ? 'w-52' : 'w-48'}`}>
+          {withSketches && (
+            <div class="mb-2 h-24 rounded-md bg-bg px-1 py-1.5">{e.sketch && <Sketch name={e.sketch} class="h-full w-full" />}</div>
+          )}
           <p class="text-sm font-semibold text-c-est">{e.when}</p>
           <p class="mt-1 text-sm">{e.what}</p>
         </li>

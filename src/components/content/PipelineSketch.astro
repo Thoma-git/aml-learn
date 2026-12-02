@@ -1,0 +1,355 @@
+---
+/**
+ * Drawings (160 × 100) for the data → information → knowledge → value chain (M1.1):
+ * one generic picture per step, and the same four steps for three applications.
+ * Static SVG in neutral ink; emphasis by solid fill and line weight, not by colour.
+ */
+import { mulberry32 } from '../../lib/math/rng';
+
+export type PipelineExample = 'generic' | 'med' | 'heart' | 'conn';
+interface Props {
+  example: PipelineExample;
+  step: 0 | 1 | 2 | 3;
+  class?: string;
+}
+const { example, step, class: cls = '' } = Astro.props;
+const key = `${example}-${step}`;
+
+const arrow = (x1: number, y1: number, x2: number, y2: number, h = 5) => {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const p = (da: number) => `${(x2 - h * Math.cos(a + da)).toFixed(1)} ${(y2 - h * Math.sin(a + da)).toFixed(1)}`;
+  return `M${x1} ${y1} L${x2} ${y2} M${p(0.5)} L${x2} ${y2} L${p(-0.5)}`;
+};
+const f = (v: number) => v.toFixed(1);
+
+// generic data: a jumble of raw values
+const raw = ['0.82', '17', '−0.4', '3.1', '7.10', '0.03', '245', '−2.6', '1.9', '0.77', '45', '0.5', '2.2', '−0.1', '9.8', '0.64'];
+
+// personalised medicine: DNA helix and expression changes
+const helixA: string[] = [];
+const helixB: string[] = [];
+const rungs: string[] = [];
+for (let x = 8; x <= 152; x += 2) {
+  const s = Math.sin((2 * Math.PI * (x - 8)) / 48);
+  helixA.push(`${x} ${f(30 + 13 * s)}`);
+  helixB.push(`${x} ${f(30 - 13 * s)}`);
+  if ((x - 8) % 6 === 0) rungs.push(`M${x} ${f(30 + 13 * s)} L${x} ${f(30 - 13 * s)}`);
+}
+const expr = [-6, 8, -4, 32, 6, -5, -30, 5, 4, -7];
+
+// heart: ECG trace, mesh lines (clipped to the heart)
+const ecg = [0, 48, 96]
+  .map((o) => `M${6 + o} 22 L${24 + o} 22 L${28 + o} 18 L${32 + o} 22 L${38 + o} 22 L${41 + o} 6 L${44 + o} 32 L${47 + o} 22 L${58 + o} 22`)
+  .join(' ');
+const heartPath = 'M80 92 C46 72 26 52 34 32 C40 16 66 12 80 30 C94 12 120 16 126 32 C134 52 114 72 80 92 Z';
+const mesh = Array.from({ length: 22 }, (_, k) => {
+  const o = -60 + 12 * k;
+  return `M${o} 0 L${o + 100} 100 M${o} 100 L${o + 100} 0 M0 ${4 + 9 * k} L160 ${4 + 9 * k}`;
+}).join(' ');
+const clipId = `ps-heart-${step}`;
+
+// connectomics: noisy MRI slice, tensor field, fibre bundles, connectivity matrix
+const inBrain = (x: number, y: number) => ((x - 80) / 54) ** 2 + ((y - 46) / 40) ** 2 < 1;
+const r = mulberry32(11);
+const speckle = Array.from({ length: 260 }, () => [8 + 144 * r(), 4 + 84 * r(), r()] as const).filter(([x, y]) => inBrain(x, y));
+const tensors: { x: number; y: number; a: number }[] = [];
+for (let i = 0; i < 10; i++)
+  for (let j = 0; j < 6; j++) {
+    const x = 17 + 14 * i;
+    const y = 13 + 14 * j;
+    if (inBrain(x, y)) tensors.push({ x, y, a: 50 * Math.sin(i / 2.2) + 35 * Math.cos(j / 1.6) });
+  }
+const block = (i: number) => (i < 3 ? 0 : i < 6 ? 1 : 2);
+const rm = mulberry32(5);
+const matrix = Array.from({ length: 8 }, (_, i) =>
+  Array.from({ length: 8 }, (_, j) => (i === j ? 1 : block(i) === block(j) ? 0.6 + 0.2 * rm() : 0.05 + 0.15 * rm())),
+);
+// symmetrise
+for (let i = 0; i < 8; i++) for (let j = 0; j < i; j++) matrix[i]![j] = matrix[j]![i]!;
+---
+
+<svg viewBox="0 0 160 100" class={`psk ${cls}`} aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  {/* ---------- generic steps ---------- */}
+  {
+    key === 'generic-0' &&
+      raw.map((v, i) => (
+        <text x={16 + 38 * (i % 4) + ((i * 7) % 5)} y={20 + 22 * Math.floor(i / 4) + ((i * 3) % 4)} class="psk-mono">
+          {v}
+        </text>
+      ))
+  }
+  {
+    key === 'generic-1' && (
+      <g>
+        <path d="M14 86 L148 86" />
+        {[20, 44, 66, 34, 16].map((h, i) => (
+          <rect x={24 + 24 * i} y={86 - h} width="16" height={h} fill={i === 2 ? 'currentColor' : 'var(--surface-2)'} stroke-width="1.2" />
+        ))}
+        <text x="82" y="12" text-anchor="middle" class="psk-text">
+          pattern
+        </text>
+        <path d={arrow(82, 15, 82, 22, 4)} stroke-width="1.2" />
+      </g>
+    )
+  }
+  {
+    key === 'generic-2' && (
+      <g>
+        <path d={`${arrow(36, 28, 76, 44)} ${arrow(36, 74, 76, 58)} ${arrow(98, 51, 128, 51)}`} />
+        {[
+          [26, 24, 'A'],
+          [26, 78, 'B'],
+          [88, 51, 'C'],
+          [140, 51, 'D'],
+        ].map(([x, y, l]) => (
+          <g>
+            <circle cx={x} cy={y} r="11" fill={l === 'C' ? 'currentColor' : 'var(--surface-2)'} />
+            <text x={x} y={Number(y) + 4} text-anchor="middle" class={l === 'C' ? 'psk-text psk-inv' : 'psk-text'}>
+              {l}
+            </text>
+          </g>
+        ))}
+      </g>
+    )
+  }
+  {
+    key === 'generic-3' && (
+      <g>
+        <path d="M12 50 L58 50 C80 50 90 24 126 24" stroke-width="3.5" />
+        <path d="M58 50 C80 50 90 76 126 76" stroke-dasharray="4 4" opacity="0.6" />
+        <circle cx="138" cy="24" r="11" fill="currentColor" />
+        <path d="M132 24 L136.5 28.5 L144 19.5" stroke="var(--bg)" stroke-width="2.4" />
+        <circle cx="138" cy="76" r="11" opacity="0.6" />
+        <path d="M134 72 L142 80 M142 72 L134 80" opacity="0.6" />
+      </g>
+    )
+  }
+
+  {/* ---------- personalised medicine ---------- */}
+  {
+    key === 'med-0' && (
+      <g>
+        <path d={`M${helixA.join(' L')}`} />
+        <path d={`M${helixB.join(' L')}`} />
+        <path d={rungs.join(' ')} stroke-width="0.8" opacity="0.6" />
+        {['ACGTTGCAAGTCCATG', 'TTGACCGTAGGCATCA', 'GCATTACGGATCTAAG'].map((s, i) => (
+          <text x="10" y={62 + 13 * i} class="psk-mono">
+            {s}
+          </text>
+        ))}
+      </g>
+    )
+  }
+  {
+    key === 'med-1' && (
+      <g>
+        <path d="M8 56 L152 56" stroke-width="1" />
+        {expr.map((v, i) => (
+          <rect
+            x={12 + 14 * i}
+            y={v > 0 ? 56 - v : 56}
+            width="10"
+            height={Math.abs(v)}
+            fill={Math.abs(v) > 20 ? 'currentColor' : 'var(--surface-2)'}
+            stroke-width="1"
+          />
+        ))}
+        <text x="58" y="18" text-anchor="middle" class="psk-text">
+          up
+        </text>
+        <text x="101" y="98" text-anchor="middle" class="psk-text">
+          down
+        </text>
+      </g>
+    )
+  }
+  {
+    (key === 'med-2' || key === 'med-3') && (
+      <g>
+        <g opacity={key === 'med-3' ? 0.45 : 1}>
+          <circle cx="16" cy="58" r="8" fill="var(--surface-2)" />
+          <path d={`${arrow(26, 58, 44, 58)} ${arrow(64, 58, 80, 58)}`} />
+          <circle cx="54" cy="58" r="7" fill="var(--surface-2)" />
+          <text x="16" y="80" text-anchor="middle" class="psk-text psk-small">
+            signal
+          </text>
+        </g>
+        <rect x="82" y="46" width="38" height="24" rx="5" fill="currentColor" />
+        <text x="101" y="62" text-anchor="middle" class="psk-text psk-inv">
+          mTOR
+        </text>
+        {key === 'med-2' && <path d="M86 42 L82 36 M101 41 L101 34 M116 42 L120 36 M86 74 L82 80 M116 74 L120 80" stroke-width="1.2" />}
+        <g opacity={key === 'med-3' ? 0.45 : 1} stroke-dasharray={key === 'med-3' ? '3 3' : undefined}>
+          <path d={arrow(122, 58, 132, 58, 4)} />
+          <circle cx="145" cy="58" r="11" fill="var(--surface-2)" />
+          <circle cx="145" cy="58" r="4" />
+        </g>
+        <text x="145" y="84" text-anchor="middle" class="psk-text psk-small">
+          {key === 'med-3' ? 'slowed' : 'growth'}
+        </text>
+        {key === 'med-3' && (
+          <g>
+            <rect x="88" y="8" width="26" height="11" rx="5.5" fill="var(--surface-2)" />
+            <path d="M101 8 L93.5 8 A5.5 5.5 0 0 0 93.5 19 L101 19 Z" fill="currentColor" />
+            <path d="M101 20 L101 38 M92 38 L110 38" stroke-width="2.6" />
+            <text x="52" y="17" text-anchor="middle" class="psk-text psk-small">
+              targeted drug
+            </text>
+          </g>
+        )}
+      </g>
+    )
+  }
+
+  {/* ---------- personalised heart model ---------- */}
+  {
+    key === 'heart-0' && (
+      <g>
+        <path d={ecg} stroke-width="1.3" />
+        <path d="M40 40 L16 82 A48 48 0 0 0 64 82 Z" fill="var(--surface-2)" />
+        <path d="M30 66 L36 64 M44 70 L50 72 M36 76 L42 77 M48 60 L52 62" stroke-width="1" opacity="0.6" />
+        <circle cx="118" cy="62" r="22" fill="var(--surface-2)" />
+        <ellipse cx="112" cy="58" rx="9" ry="7" fill="currentColor" opacity="0.55" stroke="none" />
+        <circle cx="122" cy="76" r="4" fill="currentColor" opacity="0.8" stroke="none" />
+        <text x="40" y="96" text-anchor="middle" class="psk-text psk-small">
+          ultrasound
+        </text>
+        <text x="118" y="96" text-anchor="middle" class="psk-text psk-small">
+          CT
+        </text>
+        <text x="154" y="42" text-anchor="end" class="psk-text psk-small">
+          ECG
+        </text>
+      </g>
+    )
+  }
+  {
+    (key === 'heart-1' || key === 'heart-2') && (
+      <g>
+        <defs>
+          <clipPath id={clipId}>
+            <path d={heartPath} />
+          </clipPath>
+        </defs>
+        <path d={heartPath} fill="var(--surface-2)" />
+        <path d={mesh} clip-path={`url(#${clipId})`} stroke-width="0.6" opacity={key === 'heart-1' ? 0.75 : 0.3} />
+        {key === 'heart-2' && (
+          <g>
+            <ellipse cx="96" cy="66" rx="17" ry="11" transform="rotate(-35 96 66)" fill="currentColor" clip-path={`url(#${clipId})`} stroke="none" />
+            <path d="M110 70 L132 84" stroke-width="1.2" />
+            <text x="134" y="94" text-anchor="middle" class="psk-text psk-small">
+              infarct
+            </text>
+          </g>
+        )}
+        <path d={heartPath} />
+        {key === 'heart-1' && (
+          <g>
+            <path d="M136 14 A9 9 0 1 1 128 8" stroke-width="1.2" />
+            <path d="M124 5 L128 8 L124 12" stroke-width="1.2" />
+            <text x="138" y="40" text-anchor="middle" class="psk-text psk-small">
+              4-D
+            </text>
+          </g>
+        )}
+      </g>
+    )
+  }
+  {
+    key === 'heart-3' && (
+      <g>
+        <path d="M22 8 L22 82 L152 82" />
+        <path d="M22 14 H46 V22 H70 V32 H94 V40 H118 V54 H148" stroke-width="2.6" />
+        <circle cx="94" cy="36" r="4" fill="currentColor" />
+        <text x="12" y="46" transform="rotate(-90 12 46)" text-anchor="middle" class="psk-text psk-small">
+          survival
+        </text>
+        <text x="88" y="96" text-anchor="middle" class="psk-text psk-small">
+          time
+        </text>
+      </g>
+    )
+  }
+
+  {/* ---------- connectomics ---------- */}
+  {
+    key === 'conn-0' && (
+      <g>
+        <ellipse cx="80" cy="46" rx="54" ry="40" fill="var(--surface-2)" />
+        {speckle.map(([x, y, o]) => (
+          <circle cx={f(x)} cy={f(y)} r="1.4" fill="currentColor" stroke="none" opacity={f(0.15 + 0.6 * o)} />
+        ))}
+        <path d="M80 8 L80 84" stroke-width="1" opacity="0.5" />
+        <text x="80" y="98" text-anchor="middle" class="psk-text psk-small">
+          1–10 GB per brain
+        </text>
+      </g>
+    )
+  }
+  {
+    key === 'conn-1' && (
+      <g>
+        <ellipse cx="80" cy="46" rx="54" ry="40" stroke-width="1" opacity="0.5" />
+        {tensors.map((t) => (
+          <ellipse cx={t.x} cy={t.y} rx="6" ry="2.4" transform={`rotate(${f(t.a)} ${t.x} ${t.y})`} fill="currentColor" stroke="none" opacity="0.8" />
+        ))}
+      </g>
+    )
+  }
+  {
+    key === 'conn-2' && (
+      <g>
+        <ellipse cx="80" cy="46" rx="54" ry="40" stroke-width="1" opacity="0.4" />
+        {[0, 1, 2, 3].map((k) => (
+          <path d={`M${36 + 2 * k} ${56 - 3 * k} C${54 + k} ${14 + 3 * k} ${106 - k} ${14 + 3 * k} ${124 - 2 * k} ${56 - 3 * k}`} stroke-width="1.5" />
+        ))}
+        {[0, 1, 2].map((k) => (
+          <path d={`M${44 + 4 * k} 80 C${50 + 4 * k} 66 ${54 + 4 * k} 54 ${60 + 4 * k} 44`} stroke-dasharray="4 3" stroke-width="1.5" />
+        ))}
+        {[0, 1, 2].map((k) => (
+          <path d={`M${116 - 4 * k} 80 C${110 - 4 * k} 66 ${106 - 4 * k} 54 ${100 - 4 * k} 44`} stroke-dasharray="1 3" stroke-width="2" />
+        ))}
+      </g>
+    )
+  }
+  {
+    key === 'conn-3' && (
+      <g>
+        {matrix.flatMap((row, i) =>
+          row.map((v, j) => <rect x={38 + 10.5 * j} y={4 + 10.5 * i} width="10.5" height="10.5" fill="currentColor" stroke="none" opacity={f(v)} />),
+        )}
+        <rect x="38" y="4" width="84" height="84" stroke-width="1" />
+        <text x="80" y="98" text-anchor="middle" class="psk-text psk-small">
+          regions × regions
+        </text>
+      </g>
+    )
+  }
+</svg>
+
+<style>
+  .psk {
+    display: block;
+    color: var(--text-muted);
+  }
+  .psk-text {
+    fill: var(--text);
+    stroke: none;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .psk-small {
+    font-size: 9.5px;
+    font-weight: 500;
+  }
+  .psk-inv {
+    fill: var(--bg);
+  }
+  .psk-mono {
+    fill: var(--text-muted);
+    stroke: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+  }
+</style>
