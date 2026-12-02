@@ -16,9 +16,19 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import PairedComparison from '~/components/widgets/m1/PairedComparison.svelte';
 
 <Symbols items={[
-  { tex: 'A_I,\\ A_{II}', meaning: 'two algorithms trained on the same data' },
-  { tex: '\\Delta_j', meaning: 'loss difference on test point j', concept: 'est' },
-  { tex: '\\bar\\Delta', meaning: 'mean difference', concept: 'est' },
+  { id: 'AA', tex: 'A_I,\\ A_{II}', meaning: 'two algorithms trained on the same data', sketch: 'paired',
+    detail: 'The two methods we compare. Their fitted functions are $\\hat f^{I}$ and $\\hat f^{II}$; both are tested on the same $m$ test points.' },
+  { id: 'Delta', tex: '\\Delta_j', meaning: 'loss difference on test point j', concept: 'est', sketch: 'paired',
+    detail: 'On test point $j$: the loss of $A_I$ minus the loss of $A_{II}$. Positive means $A_{II}$ did better on this point. How hard the point is cancels out.',
+    example: 'Losses 0.9 and 0.6 on a hard point give $\\Delta_j = 0.3$; losses 0.2 and 0.0 on an easy one give $0.2$.' },
+  { id: 'Dbar', tex: '\\bar\\Delta', meaning: 'mean difference', concept: 'est', sketch: 'diff-hist',
+    detail: 'The average of the $\\Delta_j$ over the $m$ test points: by how much $A_{II}$ wins on average.' },
+  { id: 'std', tex: '\\operatorname{std}(\\Delta)', meaning: 'spread of the differences', strip: false, sketch: 'diff-hist',
+    detail: 'How much the $\\Delta_j$ vary from point to point. The rule asks the mean to stay above 0 even after subtracting twice this spread.' },
+  { id: 'Q', tex: 'Q(Y, \\hat f(X))', meaning: 'loss', strip: false, sketch: 'residuals',
+    detail: 'The penalty for predicting $\\hat f(X)$ when the truth is $Y$ (M1.10).' },
+  { id: 'fI', tex: '\\hat f^{I},\\ \\hat f^{II}', meaning: 'the two fitted functions', concept: 'est', strip: false,
+    detail: 'What $A_I$ and $A_{II}$ learned from the training data.' },
 ]} />
 
 <Layer kind="L1">
@@ -33,16 +43,16 @@ Pair the losses instead. On every test point compute the difference between the 
 
 <Layer kind="L2">
 
-Given $A_I$ and $A_{II}$ trained on the same data, compute the paired loss differences on each test point,
+Given $\sym{AA}{A_I}$ and $\sym{AA}{A_{II}}$ trained on the same data, compute the paired loss differences on each test point,
 
 $$
-\htmlClass{c-est}{\Delta_j} = Q\big(Y_j, \hat f^{I}(X_j)\big) - Q\big(Y_j, \hat f^{II}(X_j)\big),\qquad j = n+1, \dots, n+m ,
+\htmlClass{c-est}{\sym{Delta}{\Delta_j}} = \sym{Q}{Q\big(Y_j, \sym{fI}{\hat f^{I}}(X_j)\big)} - \sym{Q}{Q\big(Y_j, \sym{fI}{\hat f^{II}}(X_j)\big)},\qquad j = n+1, \dots, n+m ,
 $$
 
-their mean $\htmlClass{c-est}{\bar\Delta} = \frac1m \sum_j \Delta_j$ and their standard deviation $\operatorname{std}(\Delta)$. If
+their mean $\htmlClass{c-est}{\sym{Dbar}{\bar\Delta}} = \frac1m \sum_j \sym{Delta}{\Delta_j}$ and their standard deviation $\sym{std}{\operatorname{std}(\Delta)}$. If
 
 $$
-\bar\Delta - 2\operatorname{std}(\Delta) > 0 ,
+\sym{Dbar}{\bar\Delta} - 2\sym{std}{\operatorname{std}(\Delta)} > 0 ,
 $$
 
 then $A_{II}$ is superior to $A_I$.

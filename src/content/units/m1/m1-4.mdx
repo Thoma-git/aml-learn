@@ -19,36 +19,55 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import GibbsPosterior from '~/components/widgets/m1/GibbsPosterior.svelte';
 
 <Symbols items={[
-  { tex: 'R(X, h)', meaning: 'risk of hypothesis h on data X' },
-  { tex: '\\beta', meaning: 'inverse temperature' },
-  { tex: 'P(h \\mid X)', meaning: 'Gibbs posterior', concept: 'post' },
-  { tex: 'F(X)', meaning: 'free energy' },
+  { id: 'R', tex: 'R(X, h)', meaning: 'risk of hypothesis h on data X', sketch: 'risk',
+    detail: 'A score for how badly hypothesis $h$ fits the data $X$: 0 is perfect, larger is worse.',
+    example: 'The number of points on the wrong side of a split, or the sum of squared errors of a fitted line.' },
+  { id: 'beta', tex: '\\beta', meaning: 'inverse temperature', sketch: 'gibbs-beta',
+    detail: 'How sharply the posterior concentrates on low-risk hypotheses. $\\beta = 0$: all hypotheses equally likely; large $\\beta$: nearly all weight on the best fit. $T = 1/\\beta$ is the temperature.',
+    example: 'Two hypotheses whose risks differ by 1 get weights in the ratio $e^{\\beta}$: about 2.7 for $\\beta = 1$, about 22 000 for $\\beta = 10$.' },
+  { id: 'post', tex: 'P(h \\mid X)', meaning: 'Gibbs posterior', concept: 'post', sketch: 'gibbs-beta',
+    detail: 'The probability of each hypothesis: its weight $\\exp(-\\beta R(X,h))$ divided by the total weight $Z$ of all hypotheses. Low risk, high probability.' },
+  { id: 'F', tex: 'F(X)', meaning: 'free energy', sketch: 'free-energy',
+    detail: '$F(X) = -\\frac1\\beta \\log Z(X)$, a “soft minimum” of the risks: it lies a little below the smallest risk and reaches it as $\\beta \\to \\infty$.',
+    example: 'With $k$ equally good best hypotheses, $F \\approx R_{\\min} - \\frac{\\log k}{\\beta}$.' },
+  { id: 'Z', tex: 'Z(X)', meaning: 'normalising sum (partition function)', strip: false, sketch: 'normaliser',
+    detail: 'The total weight $\\sum_{h} \\exp(-\\beta R(X,h))$ of all hypotheses. Dividing by it makes the probabilities add up to 1.' },
+  { id: 'H', tex: '\\mathcal H', meaning: 'hypothesis space', strip: false, sketch: 'hyp-space',
+    detail: 'All hypotheses we score: the sum in the denominator runs over all of them.' },
+  { id: 'Xspace', tex: '\\mathcal X', meaning: 'all possible data sets', strip: false,
+    detail: 'The set of every data set $X$ the risk could be evaluated on.' },
+  { id: 'theta', tex: '\\theta', meaning: 'a hypothesis (as a parameter)', strip: false,
+    detail: 'Another name for a hypothesis $h$, usual when hypotheses are parameter values.' },
+  { id: 'Palg', tex: '\\mathbb P^{\\mathcal A}(\\theta \\mid X)', meaning: 'the posterior of algorithm 𝒜', concept: 'post', strip: false, sketch: 'gibbs-beta',
+    detail: 'The same Gibbs posterior, written for hypotheses $\\theta$: the algorithm $\\mathcal A$ is described by the distribution of its outputs.' },
+  { id: 'Rmin', tex: 'R_{\\min}', meaning: 'smallest risk', strip: false, sketch: 'risk',
+    detail: 'The lowest risk any hypothesis reaches on these data, $\\min_h R(X,h)$. The $k$ hypotheses that reach it are the empirical risk minimisers.' },
 ]} />
 
 <Layer kind="L1">
 
-Suppose we can score every hypothesis with a **risk** $R(X, h)$ – how badly $h$ fits the data $X$. How do we turn those scores into a posterior?
+Suppose we can score every hypothesis with a **risk** $\sym{R}{R(X, h)}$ – how badly $h$ fits the data $X$. How do we turn those scores into a posterior?
 
-The **Gibbs distribution** gives exponentially more weight to hypotheses with lower risk. One number, the **inverse temperature** $\beta$, sets how peaked the posterior is. As $\beta \to \infty$ all the mass lands on the hypotheses with the smallest empirical risk; as $\beta \to 0$ the posterior becomes uniform. The risk acts as an index function that defines $P(h \mid X)$ for all hypotheses at once.
+The **Gibbs distribution** gives exponentially more weight to hypotheses with lower risk. One number, the **inverse temperature** $\sym{beta}{\beta}$, sets how peaked the posterior is. As $\beta \to \infty$ all the mass lands on the hypotheses with the smallest empirical risk; as $\beta \to 0$ the posterior becomes uniform. The risk acts as an index function that defines $P(h \mid X)$ for all hypotheses at once.
 
 <GibbsPosterior client:visible />
 
 That leaves two design choices open – which risk $R$, and which $\beta$? The next unit answers the second: choose the $\beta$ whose posteriors generalise (<UnitLink id="M1.5" />).
 
-**Free energy** <Supplementary />. The normalising sum defines the free energy $F(X) = -\frac1\beta \log Z(X)$. The negative log-posterior is then the risk measured from the free energy, $-\log P(h \mid X) = \beta\,(R(X, h) - F(X))$, and as $\beta \to \infty$, $F(X) \to \min_h R(X, h)$: the free energy is a "soft minimum" of the risk.
+**Free energy** <Supplementary />. The normalising sum defines the free energy $\sym{F}{F(X)} = -\frac1{\sym{beta}{\beta}} \log \sym{Z}{Z(X)}$. The negative log-posterior is then the risk measured from the free energy, $-\log P(h \mid X) = \beta\,(R(X, h) - F(X))$, and as $\beta \to \infty$, $F(X) \to \min_h R(X, h)$: the free energy is a "soft minimum" of the risk.
 
 </Layer>
 
 <Layer kind="L2">
 
 $$
-R : \mathcal X \times \mathcal H \to \mathbb R_{\ge 0},\qquad \htmlClass{c-post}{P(h \mid X)} = \frac{\exp(-\beta R(X,h))}{\sum_{h' \in \mathcal H} \exp(-\beta R(X,h'))}
+\sym{R}{R} : \sym{Xspace}{\mathcal X} \times \sym{H}{\mathcal H} \to \mathbb R_{\ge 0},\qquad \htmlClass{c-post}{\sym{post}{P(h \mid X)}} = \frac{\exp(-\sym{beta}{\beta} \sym{R}{R(X,h)})}{\sym{Z}{\sum_{h' \in \mathcal H} \exp(-\beta R(X,h'))}}
 $$
 
 The same posterior written with hypotheses $\theta \in \mathcal H$, the risk as $R(\theta, X)$, and $\beta$ called the concentration parameter:
 
 $$
-\mathbb P^{\mathcal A}(\theta\mid X) = \frac{\exp(-\beta R(\theta,X))}{\sum_{\theta'\in\mathcal H}\exp(-\beta R(\theta',X))} = \exp\big(-\beta(R(\theta,X)-F(X))\big),\qquad F(X) = -\frac1\beta\log\sum_{\theta\in\mathcal H}\exp\big(-\beta R(\theta,X)\big)
+\sym{Palg}{\mathbb P^{\mathcal A}(\theta\mid X)} = \frac{\exp(-\sym{beta}{\beta} \sym{R}{R(\sym{theta}{\theta},X)})}{\sym{Z}{\sum_{\theta'\in\mathcal H}\exp(-\beta R(\theta',X))}} = \exp\big(-\beta(R(\theta,X)-\sym{F}{F(X)})\big),\qquad \sym{F}{F(X)} = -\frac1{\sym{beta}{\beta}}\log\sym{Z}{\sum_{\theta\in\mathcal H}\exp\big(-\beta R(\theta,X)\big)}
 $$
 
 </Layer>
@@ -58,7 +77,7 @@ $$
 Why the free energy is a soft minimum <Supplementary />.
 
 <Derivation>
-<Step>Let $R_{\min} = \min_h R(X, h)$, attained by $k \ge 1$ hypotheses. Factor it out of the sum: $\sum_h e^{-\beta R(X,h)} = e^{-\beta R_{\min}} \sum_h e^{-\beta (R(X,h) - R_{\min})}$.</Step>
+<Step>Let $\sym{Rmin}{R_{\min}} = \min_h \sym{R}{R(X, h)}$, attained by $k \ge 1$ hypotheses. Factor it out of the sum: $\sum_h e^{-\beta R(X,h)} = e^{-\beta R_{\min}} \sum_h e^{-\beta (R(X,h) - R_{\min})}$.</Step>
 <Step>
 
 So $F(X) = R_{\min} - \frac1\beta \log \sum_h e^{-\beta(R(X,h) - R_{\min})}$.

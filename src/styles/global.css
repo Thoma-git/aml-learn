@@ -253,6 +253,14 @@
 }
 
 /* symbol cards (src/scripts/symbol-card.ts): terms marked \sym{id}{…} carry a dotted underline */
+/* KaTeX stacks limits and scripts in .vlist boxes whose struts overlap neighbouring terms; let the
+   pointer through them to the marked (\sym) and coloured (\htmlClass) terms, which are .enclosing */
+.katex .vlist {
+  pointer-events: none;
+}
+.katex .vlist .enclosing {
+  pointer-events: auto;
+}
 .katex [data-sym] {
   cursor: help;
   border-radius: 3px;
@@ -289,4 +297,24 @@
 }
 .sym-card .sym-card-tex {
   font-size: 1.15rem;
+}
+/* symbol-card pictures (src/components/content/symbol-sketches/) */
+.sym-sketch {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--text-muted);
+}
+.sym-sketch .ss-text {
+  fill: var(--text);
+  stroke: none;
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+.sym-sketch .ss-big {
+  font-size: 16px;
+}
+.sym-sketch .ss-small {
+  font-size: 9px;
+  fill: var(--text-muted);
 }

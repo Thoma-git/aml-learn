@@ -15,10 +15,30 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import PipelineTasks from '~/components/widgets/m1/PipelineTasks.svelte';
 
 <Symbols items={[
-  { tex: 'f \\in \\mathcal C', meaning: 'a function from the hypothesis class', concept: 'est' },
-  { tex: 'f_\\theta', meaning: 'parametrised function' },
-  { tex: '\\eta', meaning: 'observation noise' },
-  { tex: '\\mathcal K', meaning: 'label space' },
+  { id: 'f', tex: 'f \\in \\mathcal C', meaning: 'a function from the hypothesis class', concept: 'est', sketch: 'function-class',
+    detail: 'A rule $f : \\mathcal X \\to \\mathcal Y$ that maps every input to an output, chosen from the class $\\mathcal C$ of rules we allow.',
+    example: 'A straight line that predicts a flat’s rent from its floor area.' },
+  { id: 'ftheta', tex: 'f_\\theta', meaning: 'parametrised function', sketch: 'noisy-function',
+    detail: 'A function described by a parameter vector $\\theta$; learning means estimating $\\theta$ from data.',
+    example: 'A line $f_\\theta(x) = \\theta_0 + \\theta_1 x$ with $\\theta = (\\theta_0, \\theta_1)$.' },
+  { id: 'eta', tex: '\\eta', meaning: 'observation noise', sketch: 'noisy-function',
+    detail: 'The random part of each observed output: what the function cannot explain. Mean 0, variance $\\sigma^2$.',
+    example: 'Two flats of the same size rent for different prices – location, condition, luck.' },
+  { id: 'K', tex: '\\mathcal K', meaning: 'label space', sketch: 'label-spaces',
+    detail: 'The set the labels $y_i$ come from: class numbers, probability vectors, or real numbers.' },
+  { id: 'C', tex: '\\mathcal C', meaning: 'function class', strip: false, sketch: 'function-class',
+    detail: 'All functions we allow. A richer class fits more, but also mistakes noise for signal more easily.',
+    example: 'All straight lines (simple) versus all polynomials of degree 15 (complex).' },
+  { id: 'Xin', tex: '\\mathcal X', meaning: 'input space', strip: false,
+    detail: 'Where the inputs $x_i$ live, here a subset of $\\mathbb R^d$: $d$ numbers per object.' },
+  { id: 'Yout', tex: '\\mathcal Y', meaning: 'output space', strip: false, sketch: 'label-spaces',
+    detail: 'Where the outputs live; for supervised data it is the label space $\\mathcal K$.' },
+  { id: 'theta', tex: '\\theta', meaning: 'parameters', strip: false,
+    detail: 'The numbers that pick one function $f_\\theta$ out of the class, such as slope and intercept.' },
+  { id: 'y', tex: 'y', meaning: 'observed output', strip: false, concept: 'data', sketch: 'noisy-function',
+    detail: 'What we actually observe for input $x$: the function value plus noise.' },
+  { id: 'Pnoise', tex: 'P(\\eta \\mid 0, \\sigma^2)', meaning: 'noise distribution', strip: false, sketch: 'std-normal',
+    detail: 'The distribution of the noise: centred at 0, with variance $\\sigma^2$ – often a Gaussian.' },
 ]} />
 
 <Layer kind="L1">
@@ -40,15 +60,15 @@ Supporting tools: quantisation of the solution space (information and rate–dis
 
 <Layer kind="L2">
 
-**Learning as estimation.** Find $\htmlClass{c-est}{f} \in \mathcal C$ with $f : \mathcal X \to \mathcal Y$, often parametrised as $f_\theta$, and estimate $\theta$ from noisy observations
+**Learning as estimation.** Find $\htmlClass{c-est}{\sym{f}{f}} \in \sym{C}{\mathcal C}$ with $\sym{f}{f} : \sym{Xin}{\mathcal X} \to \sym{Yout}{\mathcal Y}$, often parametrised as $\sym{ftheta}{f_\theta}$, and estimate $\sym{theta}{\theta}$ from noisy observations
 
 $$
-y = f_\theta(x) + \eta,\qquad \eta \sim P(\eta \mid 0, \sigma^2) .
+\sym{y}{y} = \sym{ftheta}{f_\theta}(x) + \sym{eta}{\eta},\qquad \sym{eta}{\eta} \sim \sym{Pnoise}{P(\eta \mid 0, \sigma^2)} .
 $$
 
-Without extra assumptions this is ill-posed: many functions fit noisy data, so inference must aim at future data – the expected, not the empirical, quality. The **complexity of the function class** $\mathcal C$ is the key quantity: too complex for too few data means overfitting, noise mistaken for signal.
+Without extra assumptions this is ill-posed: many functions fit noisy data, so inference must aim at future data – the expected, not the empirical, quality. The **complexity of the function class** $\sym{C}{\mathcal C}$ is the key quantity: too complex for too few data means overfitting, noise mistaken for signal.
 
-**Supervised data.** Pairs $\{(x_1, y_1), \dots, (x_n, y_n)\}$ with $x_i \in \mathcal X \subset \mathbb R^d$ and $y_i \in \mathcal K$, where $\mathcal K = \{1, \dots, k\}$ for classification, $\mathcal K \subset [0,1]^k$ with $\sum_j y_j = 1$ (the probability simplex) for probabilistic classification, and $\mathcal K \subset \mathbb R$ for regression.
+**Supervised data.** Pairs $\{(x_1, y_1), \dots, (x_n, y_n)\}$ with $x_i \in \sym{Xin}{\mathcal X} \subset \mathbb R^d$ and $y_i \in \sym{K}{\mathcal K}$, where $\sym{K}{\mathcal K} = \{1, \dots, k\}$ for classification, $\mathcal K \subset [0,1]^k$ with $\sum_j y_j = 1$ (the probability simplex) for probabilistic classification, and $\mathcal K \subset \mathbb R$ for regression.
 
 </Layer>
 

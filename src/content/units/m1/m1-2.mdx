@@ -19,11 +19,23 @@ import HypothesisChain from '~/components/content/HypothesisChain.astro';
 import NoiseSources from '~/components/content/NoiseSources.astro';
 
 <Symbols items={[
-  { tex: 'X = \\{(i, x_i)\\}', meaning: 'data: items and their measurements', concept: 'data' },
-  { tex: '\\mathcal H', meaning: 'hypothesis space' },
-  { tex: '\\mathcal A : \\mathcal D \\to \\mathcal H', meaning: 'inference algorithm' },
-  { tex: 'h = \\mathcal A(X)', meaning: 'the hypothesis it returns', concept: 'est' },
-  { tex: 'P(h \\mid X)', meaning: 'posterior over hypotheses', concept: 'post' },
+  { id: 'X', tex: 'X = \\{(i, x_i)\\}', meaning: 'data: items and their measurements', concept: 'data',
+    detail: 'Every item $i$ paired with its measurement $x_i$. The measurements are random, so the whole data set $X$ is random too.',
+    example: 'Thirty faces $i = 1, \\dots, 30$, each with the pixel intensities $x_i$ of its photo.' },
+  { id: 'H', tex: '\\mathcal H', meaning: 'hypothesis space', sketch: 'hyp-space',
+    detail: 'All hypotheses the algorithm may return: the menu it chooses from.',
+    example: 'All split points between two groups of measured values, or all ways of grouping 30 faces.' },
+  { id: 'A', tex: '\\mathcal A : \\mathcal D \\to \\mathcal H', meaning: 'inference algorithm', sketch: 'algorithm',
+    detail: 'A fixed procedure that takes a data set and returns one hypothesis. Same data in, same hypothesis out.',
+    example: '2-means: place the split halfway between the two group means, and repeat until it stops moving.' },
+  { id: 'h', tex: 'h = \\mathcal A(X)', meaning: 'the hypothesis it returns', concept: 'est', sketch: 'hyp-space',
+    detail: 'The hypothesis the algorithm returns for these data. Another measurement $X$ of the same items gives another $h$.',
+    example: 'The split point the widget draws as a vertical line.' },
+  { id: 'post', tex: 'P(h \\mid X)', meaning: 'posterior over hypotheses', concept: 'post', sketch: 'posterior',
+    detail: 'How probable each hypothesis is given the data: the distribution of answers, not a single answer.',
+    example: 'The histogram the widget builds by measuring again and again.' },
+  { id: 'D', tex: '\\mathcal D', meaning: 'all possible data sets', strip: false,
+    detail: 'The set of every data set the algorithm could be given. $X$ is one element of it.' },
 ]} />
 
 <Layer kind="L1">
@@ -60,10 +72,10 @@ So a "correctness certificate" for a learning algorithm cannot be a single deter
 
 <Layer kind="L2">
 
-- **Data:** a set of (item, measurement) pairs $\htmlClass{c-data}{X} = \{(i, x_i)\}$; the measurements are modelled as random variables.
-- **Hypothesis space** $\mathcal H$ and **inference algorithm** $\mathcal A : \mathcal D \to \mathcal H$, with $\htmlClass{c-est}{h = \mathcal A(X)}$.
-- Since $X$ is random, $h = \mathcal A(X)$ is random: algorithms select stochastic relations of (data, hypothesis) pairs.
-- The right description of these pairs is the **posterior** $\htmlClass{c-post}{P(h \mid X)}$.
+- **Data:** a set of (item, measurement) pairs $\htmlClass{c-data}{\sym{X}{X}} = \{(i, x_i)\}$; the measurements are modelled as random variables.
+- **Hypothesis space** $\sym{H}{\mathcal H}$ and **inference algorithm** $\sym{A}{\mathcal A} : \sym{D}{\mathcal D} \to \sym{H}{\mathcal H}$, with $\htmlClass{c-est}{\sym{h}{h} = \sym{A}{\mathcal A}(\sym{X}{X})}$.
+- Since $\sym{X}{X}$ is random, $\sym{h}{h} = \sym{A}{\mathcal A}(\sym{X}{X})$ is random: algorithms select stochastic relations of (data, hypothesis) pairs.
+- The right description of these pairs is the **posterior** $\htmlClass{c-post}{\sym{post}{P(h \mid X)}}$.
 
 </Layer>
 

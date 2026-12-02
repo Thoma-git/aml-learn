@@ -16,15 +16,48 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import PosteriorAgreement from '~/components/widgets/m1/PosteriorAgreement.svelte';
 
 <Symbols items={[
-  { tex: "X'", meaning: 'training measurement', concept: 'data' },
-  { tex: "X''", meaning: 'second (test) measurement of the same experiment', concept: 'data' },
-  { tex: "P(h \\mid X')", meaning: 'posterior from the training data', concept: 'post' },
-  { tex: "\\log \\sum_h P(h \\mid X')P(h \\mid X'')", meaning: 'posterior agreement' },
+  { id: 'Xtrain', tex: "X'", meaning: 'training measurement', concept: 'data', sketch: 'two-draws',
+    detail: 'The first measurement of the experiment: the data the posterior is computed from.' },
+  { id: 'Xtest', tex: "X''", meaning: 'second (test) measurement of the same experiment', concept: 'data', sketch: 'two-draws',
+    detail: 'A second measurement of the same items. It differs from $X\'$ only by its own noise, so a posterior that generalises should look much the same on both.' },
+  { id: 'postA', tex: "P(h \\mid X')", meaning: 'posterior from the training data', concept: 'post', sketch: 'overlap',
+    detail: 'How plausible each hypothesis looks in the light of $X\'$, for example a Gibbs posterior with some $\\beta$.' },
+  { id: 'PA', tex: "\\log \\sum_h P(h \\mid X')P(h \\mid X'')", meaning: 'posterior agreement', sketch: 'overlap',
+    detail: 'Large when the posteriors from the two measurements put their weight on the same hypotheses, very negative when they disagree.',
+    example: 'Two broad posteriors overlap well but say little; two sharp ones on different hypotheses barely overlap. The best is sharp and still overlapping.' },
+  { id: 'postB', tex: "P(h \\mid X'')", meaning: 'posterior from the second measurement', concept: 'post', strip: false, sketch: 'overlap',
+    detail: 'The same recipe applied to $X\'\'$. If it looks like $P(h \\mid X\')$, the posterior is robust.' },
+  { id: 'Xthird', tex: "X'''", meaning: 'third (test) measurement', concept: 'data', strip: false, sketch: 'three-draws',
+    detail: 'In the three-dataset form: $X\'$ trains, $X\'\'$ validates (chooses the posterior), and $X\'\'\'$ is used once at the end to draw the final hypothesis.' },
+  { id: 'Pstar', tex: 'P^*', meaning: 'the chosen posterior', concept: 'post', strip: false,
+    detail: 'The posterior – in practice the value of $\\beta$ – that the criterion prefers among all candidates.' },
+  { id: 'Epair', tex: "\\mathbb E_{X',X''}", meaning: 'average over pairs of measurements', strip: false, sketch: 'two-draws',
+    detail: 'The average over many pairs of measurements of the experiment, not just the pair we happen to have.' },
+  { id: 'Eh', tex: "\\mathbb E_{h \\sim P(\\cdot\\mid X')}", meaning: 'average over hypotheses from the posterior', strip: false, sketch: 'posterior',
+    detail: 'Draw hypotheses from the posterior of $X\'$ and average over them.' },
+  { id: 'Rtest', tex: "R(h, X'')", meaning: 'risk on the second measurement', strip: false, sketch: 'risk',
+    detail: 'How badly $h$, chosen with $X\'$, fits the fresh data $X\'\'$: its out-of-sample error.' },
+  { id: 'logloss', tex: "-\\log P(h \\mid X'')", meaning: 'log loss of the posterior', strip: false,
+    detail: 'How surprised the posterior of $X\'\'$ is by a hypothesis drawn from the posterior of $X\'$: small if $X\'\'$ also finds it plausible.' },
+  { id: 'beta', tex: '\\beta', meaning: 'inverse temperature', strip: false, sketch: 'gibbs-beta',
+    detail: 'The sharpness of the Gibbs posterior (M1.4): the dial between too broad (underfitting) and too narrow (overfitting).' },
+  { id: 'Z', tex: "Z(X'')", meaning: 'normalising sum', strip: false, sketch: 'normaliser',
+    detail: 'The total weight $\\sum_h \\exp(-\\beta R(h, X\'\'))$ that turns weights into probabilities (M1.4).' },
+  { id: 'Palg', tex: '\\mathbb P^{\\mathcal A}(\\theta \\mid X)', meaning: 'the posterior of algorithm 𝒜', concept: 'post', strip: false, sketch: 'posterior',
+    detail: 'The distribution of the algorithm’s outputs $\\theta$ given data $X$; the criteria below choose it.' },
+  { id: 'EX', tex: "\\mathbb E_{X'}", meaning: 'average over training measurements', strip: false, sketch: 'two-draws',
+    detail: 'The average over all training data sets $X\'$ the experiment could produce.' },
+  { id: 'Eth', tex: "\\mathbb E_{\\theta\\mid X'}", meaning: 'average over the posterior', strip: false, sketch: 'posterior',
+    detail: 'The average over hypotheses $\\theta$ drawn from the posterior computed on $X\'$.' },
+  { id: 'Econd', tex: "\\mathbb E_{X''\\mid X'}", meaning: 'average over second measurements', strip: false, sketch: 'two-draws',
+    detail: 'The average over second measurements $X\'\'$ of the same experiment that produced $X\'$.' },
+  { id: 'thetastar', tex: '\\theta^*', meaning: 'the final hypothesis', concept: 'est', strip: false,
+    detail: 'The hypothesis we finally report, drawn from the chosen posterior evaluated on the third data set.' },
 ]} />
 
 <Layer kind="L1">
 
-Train on $X'$, check on $X''$ – two measurements of the same experiment. What makes a posterior good?
+Train on $\sym{Xtrain}{X'}$, check on $\sym{Xtest}{X''}$ – two measurements of the same experiment. What makes a posterior good?
 
 It should be **informative**: concentrated on few hypotheses, so it says something. And it should be **robust**: the posterior from $X''$ should look like the one from $X'$, because both measured the same thing. The two pull in opposite directions:
 
@@ -46,34 +79,34 @@ Classical analysis of algorithms asks about runtime, memory and energy. Machine 
 **Validation criteria.** *Informativity:* $P(\cdot \mid X')$ maximally concentrated. *Robustness:* $P(\cdot \mid X') \approx P(\cdot \mid X'')$, large overlap. Three ways to choose the posterior $P^*$:
 
 $$
-\text{(1) out-of-sample risk: } P^* = \arg\min_P\ \mathbb E_{X',X''}\ \mathbb E_{h \sim P(\cdot\mid X')}\big[R(h, X'')\big]
+\text{(1) out-of-sample risk: } \sym{Pstar}{P^*} = \arg\min_P\ \sym{Epair}{\mathbb E_{X',X''}}\ \sym{Eh}{\mathbb E_{h \sim P(\cdot\mid X')}}\big[\sym{Rtest}{R(h, X'')}\big]
 $$
 
 $$
-\text{(2) log loss of posterior: } P^* = \arg\min_P\ \mathbb E_{X',X''}\ \mathbb E_{h \sim P(\cdot\mid X')}\big[-\log P(h \mid X'')\big] = \arg\min_P\ \mathbb E\big[\beta R(h,X'') + \log Z(X'')\big]
+\text{(2) log loss of posterior: } \sym{Pstar}{P^*} = \arg\min_P\ \sym{Epair}{\mathbb E_{X',X''}}\ \sym{Eh}{\mathbb E_{h \sim P(\cdot\mid X')}}\big[\sym{logloss}{-\log P(h \mid X'')}\big] = \arg\min_P\ \mathbb E\big[\sym{beta}{\beta} \sym{Rtest}{R(h,X'')} + \log \sym{Z}{Z(X'')}\big]
 $$
 
 $$
-\text{(3) posterior agreement: } P^* = \arg\max_P\ \mathbb E_{X',X''}\ \log \sum_{h \in \mathcal H} \htmlClass{c-post}{P(h \mid X')}\,\htmlClass{c-post}{P(h \mid X'')}
+\text{(3) posterior agreement: } \sym{Pstar}{P^*} = \arg\max_P\ \sym{Epair}{\mathbb E_{X',X''}}\ \sym{PA}{\log \sum_{h \in \mathcal H} \htmlClass{c-post}{\sym{postA}{P(h \mid X')}}\,\htmlClass{c-post}{\sym{postB}{P(h \mid X'')}}}
 $$
 
 Criterion (2) shows that risks and probabilities are linked: for a Gibbs posterior the log loss is the risk plus the log partition function.
 
-**Three-dataset form.** With $X'$ (training), $X''$ (validation) and $X'''$ (test): the posterior $\mathbb P^{\mathcal A}(\theta \mid X)$ is chosen with $X'$ and $X''$ by one of the criteria, and the final hypothesis is then drawn on the third dataset, $\theta^* \sim \mathbb P^{\mathcal A}(\theta \mid X''')$. Writing $\mathbb E_{X''\mid X'}$ makes explicit that $X''$ is a second measurement of the same experiment:
+**Three-dataset form.** With $\sym{Xtrain}{X'}$ (training), $\sym{Xtest}{X''}$ (validation) and $\sym{Xthird}{X'''}$ (test): the posterior $\mathbb P^{\mathcal A}(\theta \mid X)$ is chosen with $X'$ and $X''$ by one of the criteria, and the final hypothesis is then drawn on the third dataset, $\sym{thetastar}{\theta^*} \sim \sym{Palg}{\mathbb P^{\mathcal A}(\theta \mid X''')}$. Writing $\sym{Econd}{\mathbb E_{X''\mid X'}}$ makes explicit that $X''$ is a second measurement of the same experiment:
 
 $$
-\text{(I) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \mathbb E_{X'}\,\mathbb E_{\theta\mid X'}\,\mathbb E_{X''\mid X'}\,R(\theta,X'')
-$$
-
-$$
-\text{(II) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \mathbb E_{X'}\mathbb E_{\theta\mid X'}\mathbb E_{X''\mid X'}\big(-\log\mathbb P(\theta\mid X'')\big) = \arg\min_{\mathbb P(\cdot\mid\cdot)}\ \mathbb E_{X'}\mathbb E_{\theta\mid X'}\mathbb E_{X''\mid X'}\big(\beta R(\theta,X'')+\log Z\big)
+\text{(I) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \sym{EX}{\mathbb E_{X'}}\,\sym{Eth}{\mathbb E_{\theta\mid X'}}\,\sym{Econd}{\mathbb E_{X''\mid X'}}\,R(\theta,X'')
 $$
 
 $$
-\text{(III) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \mathbb E_{X'}\,\mathbb E_{X''\mid X'}\Big(-\log\mathbb E_{\theta\mid X'}\,\mathbb P(\theta\mid X'')\Big)
+\text{(II) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \sym{EX}{\mathbb E_{X'}}\sym{Eth}{\mathbb E_{\theta\mid X'}}\sym{Econd}{\mathbb E_{X''\mid X'}}\big(-\log\mathbb P(\theta\mid X'')\big) = \arg\min_{\mathbb P(\cdot\mid\cdot)}\ \sym{EX}{\mathbb E_{X'}}\sym{Eth}{\mathbb E_{\theta\mid X'}}\sym{Econd}{\mathbb E_{X''\mid X'}}\big(\beta R(\theta,X'')+\log Z\big)
 $$
 
-(III) is criterion (3): $\mathbb E_{\theta\mid X'}\,\mathbb P(\theta \mid X'') = \sum_\theta P(\theta \mid X')\,P(\theta \mid X'')$, and minimising $-\log$ is maximising $\log$.
+$$
+\text{(III) } \mathbb P^{\mathcal A}(\cdot\mid\cdot)\in\arg\min_{\mathbb P(\cdot\mid\cdot)}\ \sym{EX}{\mathbb E_{X'}}\,\sym{Econd}{\mathbb E_{X''\mid X'}}\Big(-\log\sym{Eth}{\mathbb E_{\theta\mid X'}}\,\mathbb P(\theta\mid X'')\Big)
+$$
+
+(III) is criterion (3): $\sym{Eth}{\mathbb E_{\theta\mid X'}}\,\mathbb P(\theta \mid X'') = \sum_\theta P(\theta \mid X')\,P(\theta \mid X'')$, and minimising $-\log$ is maximising $\log$.
 
 </Layer>
 

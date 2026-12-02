@@ -11,6 +11,13 @@ summary: "Data are measurements of objects; the chosen feature space fixes the m
 ---
 import Layer from '~/components/content/Layer.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
+import Symbols from '~/components/content/Symbols.astro';
+
+<Symbols items={[
+  { id: 'Xspace', tex: '\\mathcal X', meaning: 'measurement space', strip: false, sketch: 'meas-spaces',
+    detail: 'The set every possible measurement belongs to. Its kind decides which comparisons make sense: distances for numbers, equal-or-not for categories.',
+    example: 'Height in cm ($\\mathbb R$), smoker yes/no ($\\mathbb B$), blood group A, B, AB or 0 (categorical).' },
+]} />
 
 <Layer kind="L1">
 
@@ -24,7 +31,7 @@ The choice of representation is the first big design decision: the feature space
 
 <Layer kind="L2">
 
-The **measurement space** $\mathcal X$ can be numerical ($\mathbb R^d$), boolean ($\mathbb B$) or categorical ($\{1, \dots, k\}$).
+The **measurement space** $\sym{Xspace}{\mathcal X}$ can be numerical ($\mathbb R^d$), boolean ($\mathbb B$) or categorical ($\{1, \dots, k\}$).
 
 **Features** are derived, indirect quantities that compress the information in raw measurements: edges, corners and motion vectors for images and video; mel-cepstral features for acoustics; wavelet amplitudes for seismology.
 

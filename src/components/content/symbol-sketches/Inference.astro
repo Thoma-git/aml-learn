@@ -1,0 +1,169 @@
+---
+/** Symbol-card pictures: hypotheses, algorithms, risks and posteriors (M1.2, M1.4, M1.5). See SymbolSketch.astro. */
+import { rng } from '../../../lib/math/rng';
+import { arrow, bump, curve } from '../../../lib/sketch';
+import type { SymbolSketchName } from '../../../lib/symbol-sketches';
+
+interface Props {
+  name: SymbolSketchName;
+}
+const { name } = Astro.props;
+const f = (v: number) => +v.toFixed(1);
+
+// two groups of measured values (as in the M1.2 widget)
+const g = rng(42);
+const dots = Array.from({ length: 14 }, (_, i) => ({ x: (i < 7 ? 75 : 160) + 14 * g.normal(), grp: i < 7 ? 0 : 1 }));
+
+// a risk over hypotheses: high is bad; drawn so that higher risk sits higher on the page
+const H = (x: number) => 8 + 50 * (1 - Math.exp(-(((x - 118) / 48) ** 2))) + 4 * Math.sin(x / 6);
+const riskY = (x: number) => 74 - H(x);
+const xs = Array.from({ length: 191 }, (_, i) => 16 + i);
+const xMin = xs.reduce((a, b) => (H(b) < H(a) ? b : a));
+// Gibbs weights exp(−βR) normalised to equal area, so the sharper one stands taller
+const gibbs = (beta: number) => {
+  const w = xs.map((x) => Math.exp((-beta * H(x)) / 50));
+  const sum = w.reduce((a, b) => a + b, 0);
+  return w.map((v) => v / sum);
+};
+const flat = gibbs(1);
+const sharp = gibbs(9);
+const K = 62 / Math.max(...sharp);
+const path = (p: number[]) => `M${xs.map((x, i) => `${x} ${f(80 - K * p[i]!)}`).join(' L')}`;
+const weight = xs.map((x) => 70 * Math.exp((-3 * H(x)) / 50));
+
+// two posteriors from two measurements, and their overlap
+const pA = bump(96, 18, 56, 78);
+const pB = bump(130, 18, 56, 78);
+const overlap = `M60 78 ${xs
+  .filter((x) => x >= 60 && x <= 170)
+  .map((x) => `L${x} ${f(Math.max(pA(x), pB(x)))}`)
+  .join(' ')} L170 78 Z`;
+
+// a histogram of where h lands
+const bars = Array.from({ length: 13 }, (_, i) => ({ x: 46 + 10 * i, h: 58 * Math.exp(-(((i - 6.4) / 2.6) ** 2) / 2) }));
+---
+
+<svg viewBox="0 0 220 90" class="sym-sketch" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  {
+    name === 'hyp-space' && (
+      <g>
+        <path d="M16 70 L210 70" stroke-width="1" />
+        {[40, 60, 80, 100, 140, 160, 180].map((x) => <path d={`M${x} 18 L${x} 70`} stroke-dasharray="3 3" opacity="0.5" />)}
+        {dots.map((d) => (
+          <circle cx={f(d.x)} cy="62" r="3.2" fill={d.grp ? 'var(--c-data)' : 'var(--bg)'} stroke="var(--c-data)" stroke-width="1.2" />
+        ))}
+        <path d="M120 14 L120 74" stroke="var(--c-est)" stroke-width="3" />
+        <text x="126" y="24" class="ss-text" style="fill: var(--c-est-ink)">
+          one h
+        </text>
+        <text x="16" y="12" class="ss-text ss-small">
+          𝓗: every possible split point
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'algorithm' && (
+      <g>
+        {dots.map((d) => (
+          <circle cx={f(14 + (d.x - 40) * 0.3)} cy={30 + (dots.indexOf(d) % 4) * 9} r="2.6" fill={d.grp ? 'var(--c-data)' : 'var(--bg)'} stroke="var(--c-data)" stroke-width="1" />
+        ))}
+        <path d={`${arrow(68, 45, 86, 45)} ${arrow(136, 45, 154, 45)}`} />
+        <rect x="90" y="24" width="42" height="42" rx="7" fill="var(--surface-2)" />
+        <text x="111" y="52" text-anchor="middle" class="ss-text ss-big">
+          𝒜
+        </text>
+        <path d="M160 70 L210 70" stroke-width="1" />
+        <path d="M186 26 L186 72" stroke="var(--c-est)" stroke-width="3" />
+        <text x="192" y="34" class="ss-text" style="fill: var(--c-est-ink)">
+          h
+        </text>
+        <text x="40" y="84" text-anchor="middle" class="ss-text ss-small">
+          data X
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'posterior' && (
+      <g>
+        {bars.map((b) => (
+          <rect x={b.x} y={f(74 - b.h)} width="9" height={f(b.h)} fill="var(--c-post)" stroke="none" opacity="0.8" />
+        ))}
+        <path d="M30 74 L190 74" stroke-width="1" />
+        <path d="M118 8 L118 74" stroke="var(--c-est)" stroke-width="2.5" />
+        <text x="124" y="16" class="ss-text" style="fill: var(--c-est-ink)">
+          one run
+        </text>
+        <text x="110" y="88" text-anchor="middle" class="ss-text">
+          where h lands, over many runs
+        </text>
+      </g>
+    )
+  }
+  {
+    (name === 'risk' || name === 'free-energy') && (
+      <g>
+        <path d="M16 6 L16 78 L210 78" stroke-width="1" />
+        <path d={curve(riskY, 16, 206)} stroke-width="2.2" stroke="var(--text)" />
+        <circle cx={xMin} cy={f(riskY(xMin))} r="3.5" fill="var(--text)" />
+        <text x="22" y="12" class="ss-text ss-small">
+          risk R (higher = worse) over hypotheses h
+        </text>
+        {name === 'free-energy' && <path d={`M20 ${f(riskY(xMin) + 5)} L206 ${f(riskY(xMin) + 5)}`} stroke-dasharray="5 3" stroke-width="1.8" />}
+        <text x="20" y="88.5" class="ss-text ss-small">
+          {name === 'risk' ? 'dot: the lowest risk, the best fit' : 'dashed: F, just below the lowest risk'}
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'gibbs-beta' && (
+      <g>
+        <path d="M16 80 L210 80" stroke-width="1" />
+        <path d={path(flat)} stroke="var(--c-post)" stroke-width="2" stroke-dasharray="5 3" />
+        <path d={path(sharp)} stroke="var(--c-post)" stroke-width="2.4" />
+        <text x="16" y="14" class="ss-text" style="fill: var(--c-post-ink)">
+          dashed: small β
+        </text>
+        <text x="16" y="28" class="ss-text" style="fill: var(--c-post-ink)">
+          solid: large β
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'normaliser' && (
+      <g>
+        <path d={`M16 80 ${xs.map((x, i) => `L${x} ${f(80 - weight[i]!)}`).join(' ')} L206 80 Z`} fill="var(--c-post)" opacity="0.2" stroke="none" />
+        <path d={`M${xs.map((x, i) => `${x} ${f(80 - weight[i]!)}`).join(' L')}`} stroke="var(--c-post)" stroke-width="2" />
+        <path d="M16 80 L210 80" stroke-width="1" />
+        <text x="16" y="88.5" class="ss-text ss-small">
+          shaded area: Z, the total weight
+        </text>
+        <text x="206" y="12" text-anchor="end" class="ss-text ss-small">
+          weight exp(−βR) of each h
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'overlap' && (
+      <g>
+        <path d={overlap} fill="var(--c-post)" opacity="0.3" stroke="none" />
+        <path d={curve(pA, 40, 170)} stroke="var(--c-post)" stroke-width="2.2" />
+        <path d={curve(pB, 60, 190)} stroke="var(--c-post)" stroke-width="2.2" stroke-dasharray="5 3" />
+        <path d="M30 78 L200 78" stroke-width="1" />
+        <text x="62" y="18" text-anchor="middle" class="ss-text" style="fill: var(--c-post-ink)">
+          from X′
+        </text>
+        <text x="168" y="18" text-anchor="middle" class="ss-text" style="fill: var(--c-post-ink)">
+          from X″
+        </text>
+        <text x="113" y="88" text-anchor="middle" class="ss-text ss-small">
+          shaded: where they agree
+        </text>
+      </g>
+    )
+  }
+</svg>

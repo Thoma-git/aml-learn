@@ -13,6 +13,20 @@ import Layer from '~/components/content/Layer.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import DataTypeGallery from '~/components/content/DataTypeGallery.astro';
+import Symbols from '~/components/content/Symbols.astro';
+
+<Symbols items={[
+  { id: 'X', tex: 'X', meaning: 'the measurement, as a function', strip: false, sketch: 'tensor',
+    detail: 'The data seen as a function: it takes $R$ objects and returns the value measured for that combination.',
+    example: 'A rating table: $X(\\text{user}, \\text{film})$ is the stars that user gave that film.' },
+  { id: 'O', tex: '\\mathcal O^{(r)}', meaning: 'set of objects of kind r', strip: false, sketch: 'tensor',
+    detail: 'The objects the measurement is about. Different kinds of objects get different sets.',
+    example: '$\\mathcal O^{(1)}$ = users, $\\mathcal O^{(2)}$ = films.' },
+  { id: 'R', tex: 'R', meaning: 'arity: how many objects one measurement involves', strip: false,
+    detail: '$R = 1$: one object (a feature vector); $R = 2$: pairs (a table or a similarity); $R = 3$: triples.' },
+  { id: 'K', tex: '\\mathbb K', meaning: 'value domain', strip: false, sketch: 'meas-spaces',
+    detail: 'The set the measured values come from: real numbers, booleans, categories.' },
+]} />
 
 <Layer kind="L1">
 
@@ -34,7 +48,7 @@ The higher the arity, the harder pattern extraction gets – and the nature of t
 A measurement maps a tuple of objects to a value:
 
 $$
-X : \mathcal O^{(1)} \times \dots \times \mathcal O^{(R)} \to \mathbb K,\qquad (o_1,\dots,o_R) \mapsto X_{o_1,\dots,o_R}
+\sym{X}{X} : \sym{O}{\mathcal O^{(1)}} \times \dots \times \sym{O}{\mathcal O^{(R)}} \to \sym{K}{\mathbb K},\qquad (o_1,\dots,o_{\sym{R}{R}}) \mapsto \sym{X}{X_{o_1,\dots,o_R}}
 $$
 
 Examples: feature vectors $X : \mathcal O \to \mathbb R^d$; classification data $X : \mathcal O \to \mathbb R^d \times \{1,\dots,k\}$; regression data $X : \mathcal O \to \mathbb R^d \times \mathbb R$; proximity data $X : \mathcal O \times \mathcal O \to \mathbb R$.
