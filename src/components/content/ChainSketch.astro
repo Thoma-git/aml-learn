@@ -1,0 +1,205 @@
+---
+/**
+ * Drawings (160 × 100) for the item → data → algorithm → hypothesis → value chain of M1.2.
+ * Concept colours: the item itself = truth (green), data = neutral ink, hypothesis = estimate (blue).
+ */
+import { rng } from '../../lib/math/rng';
+import { arrow, faceFeatures, pixelFace, type Mood } from '../../lib/sketch';
+
+export type ChainSketchName =
+  | 'item-generic'
+  | 'data-generic'
+  | 'algo'
+  | 'hyp-generic'
+  | 'faces'
+  | 'faces-pixels'
+  | 'faces-sim'
+  | 'faces-groups'
+  | 'faces-value'
+  | 'kidney';
+interface Props {
+  name: ChainSketchName;
+  class?: string;
+}
+const { name, class: cls = '' } = Astro.props;
+
+// two groups of measured values on a line (as in the widget below)
+const g = rng(42);
+const dots = Array.from({ length: 16 }, (_, i) => {
+  const grp = i < 8 ? 0 : 1;
+  return { x: (grp ? 108 : 52) + 13 * g.normal(), y: 64 - 7 * (i % 4), grp };
+});
+
+const faceRow: { x: number; mood: Mood; hair: boolean }[] = [
+  { x: 34, mood: 'smile', hair: true },
+  { x: 80, mood: 'neutral', hair: false },
+  { x: 126, mood: 'frown', hair: true },
+];
+const pn = rng(7);
+const pixels = [0, 1, 2].map(() => pixelFace(6, pn.normal, 0.12));
+const block = (i: number) => Math.floor(i / 2);
+const ps = rng(3);
+const sim = Array.from({ length: 6 }, (_, i) => Array.from({ length: 6 }, (_, j) => (i === j ? 1 : block(i) === block(j) ? 0.7 : 0.08 + 0.12 * ps.uniform())));
+for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) sim[i]![j] = sim[j]![i]!;
+const groups = [
+  { cx: 36, cy: 50, n: 3 },
+  { cx: 82, cy: 30, n: 2 },
+  { cx: 124, cy: 62, n: 3 },
+];
+const miniFaces = (cx: number, cy: number, n: number) =>
+  Array.from({ length: n }, (_, k) => ({ x: cx + (k - (n - 1) / 2) * 13, y: cy + (k % 2 ? 5 : -3) }));
+---
+
+<svg viewBox="0 0 160 100" class={`csk ${cls}`} aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  {
+    name === 'item-generic' && (
+      <g stroke="var(--c-truth)" stroke-width="2.2">
+        <path d="M58 36 L98 36 L98 76 L58 76 Z" fill="var(--surface-2)" />
+        <path d="M58 36 L74 22 L114 22 L98 36 M114 22 L114 62 L98 76" />
+        <path d="M74 22 L74 62 L58 76 M74 62 L114 62" stroke-dasharray="3 3" stroke-width="1" opacity="0.6" />
+      </g>
+    )
+  }
+  {
+    (name === 'data-generic' || name === 'hyp-generic') && (
+      <g opacity={name === 'hyp-generic' ? 0.35 : 1}>
+        <path d="M8 74 L152 74" stroke-width="1" />
+        {dots.map((d) => (
+          <circle cx={d.x.toFixed(1)} cy={d.y} r="3.6" fill={d.grp ? 'var(--c-data)' : 'var(--bg)'} stroke="var(--c-data)" stroke-width="1.3" />
+        ))}
+      </g>
+    )
+  }
+  {name === 'data-generic' && <text x="80" y="94" text-anchor="middle" class="csk-text">measured values</text>}
+  {
+    name === 'hyp-generic' && (
+      <g>
+        <path d="M80 10 L80 80" stroke="var(--c-est)" stroke-width="3.5" />
+        <text x="86" y="22" class="csk-text csk-big" style="fill: var(--c-est-ink)">
+          h
+        </text>
+        <text x="80" y="94" text-anchor="middle" class="csk-text">
+          “the groups split here”
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'algo' && (
+      <g>
+        <path d={`${arrow(8, 50, 36, 50)} ${arrow(124, 50, 152, 50)}`} />
+        <rect x="40" y="18" width="80" height="64" rx="10" fill="var(--surface-2)" stroke-width="2" />
+        <text x="80" y="62" text-anchor="middle" class="csk-cal">
+          𝒜
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'faces' &&
+      faceRow.map((p) => (
+        <g stroke="var(--c-truth)">
+          <circle cx={p.x} cy="50" r="19" fill="var(--surface-2)" stroke-width="2" />
+          {p.hair && <path d={`M${p.x - 19} 46 C${p.x - 16} 26 ${p.x + 16} 26 ${p.x + 19} 46`} stroke-width="4" />}
+          <path d={faceFeatures(p.x, 50, 19, p.mood)} stroke-width="1.8" />
+        </g>
+      ))
+  }
+  {
+    name === 'faces-pixels' &&
+      pixels.map((grid, k) => (
+        <g>
+          {grid.flatMap((row, i) =>
+            row.map((v, j) => <rect x={14 + 48 * k + 6 * j} y={30 + 6 * i} width="6" height="6" fill="var(--c-data)" stroke="none" opacity={v.toFixed(2)} />),
+          )}
+          <rect x={14 + 48 * k} y="30" width="36" height="36" stroke-width="0.8" />
+        </g>
+      ))
+  }
+  {
+    name === 'faces-sim' && (
+      <g>
+        {sim.flatMap((row, i) =>
+          row.map((v, j) => <rect x={50 + 10 * j} y={10 + 10 * i} width="10" height="10" fill="var(--c-data)" stroke="none" opacity={v.toFixed(2)} />),
+        )}
+        <rect x="50" y="10" width="60" height="60" stroke-width="0.8" />
+        <text x="80" y="88" text-anchor="middle" class="csk-text">
+          face × face similarity
+        </text>
+      </g>
+    )
+  }
+  {
+    (name === 'faces-groups' || name === 'faces-value') && (
+      <g>
+        {groups.map((gr, k) => (
+          <g>
+            <ellipse
+              cx={gr.cx}
+              cy={gr.cy}
+              rx={gr.n * 8 + 6}
+              ry="17"
+              stroke="var(--c-est)"
+              stroke-width={name === 'faces-value' && k === 2 ? 3.2 : 2}
+              stroke-dasharray={name === 'faces-value' && k !== 2 ? '4 3' : undefined}
+            />
+            {miniFaces(gr.cx, gr.cy, gr.n).map((m) => (
+              <circle cx={m.x} cy={m.y} r="4.5" fill="var(--surface-2)" stroke="var(--c-truth)" stroke-width="1.3" />
+            ))}
+          </g>
+        ))}
+        {name === 'faces-value' && (
+          <g>
+            <circle cx="86" cy="84" r="8" fill="var(--surface)" stroke="var(--c-truth)" stroke-width="1.8" />
+            <path d={faceFeatures(86, 84, 8, 'smile')} stroke="var(--c-truth)" stroke-width="1.2" />
+            <path d={arrow(96, 82, 112, 76, 5)} stroke-width="1.8" />
+            <text x="60" y="89" text-anchor="end" class="csk-text">
+              new photo
+            </text>
+          </g>
+        )}
+      </g>
+    )
+  }
+  {
+    name === 'kidney' && (
+      <g>
+        <path
+          d="M80 14 C112 10 130 34 124 58 C118 82 96 92 78 84 C66 78 70 66 64 58 C58 50 46 48 46 38 C46 22 62 16 80 14 Z"
+          fill="var(--surface-2)"
+          stroke="var(--c-truth)"
+          stroke-width="2.2"
+        />
+        <path d="M100 52 C106 42 118 44 116 56 C114 68 98 66 100 52 Z" fill="var(--c-truth)" stroke="none" opacity="0.75" />
+        <path d={arrow(138, 74, 118, 62, 5)} stroke-width="1.3" />
+        <text x="140" y="88" text-anchor="middle" class="csk-text">
+          tumour
+        </text>
+      </g>
+    )
+  }
+</svg>
+
+<style>
+  .csk {
+    display: block;
+    color: var(--text-muted);
+  }
+  .csk-text {
+    fill: var(--text);
+    stroke: none;
+    font-family: var(--font-sans);
+    font-size: 10px;
+  }
+  .csk-big {
+    font-size: 16px;
+    font-style: italic;
+    font-weight: 700;
+  }
+  .csk-cal {
+    fill: var(--text);
+    stroke: none;
+    font-family: 'KaTeX_Caligraphic', var(--font-serif), serif;
+    font-size: 36px;
+  }
+</style>

@@ -14,6 +14,9 @@ import Symbols from '~/components/content/Symbols.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PosteriorJitter from '~/components/widgets/m1/PosteriorJitter.svelte';
+import MeasurementChannel from '~/components/content/MeasurementChannel.astro';
+import HypothesisChain from '~/components/content/HypothesisChain.astro';
+import NoiseSources from '~/components/content/NoiseSources.astro';
 
 <Symbols items={[
   { tex: 'X = \\{(i, x_i)\\}', meaning: 'data: items and their measurements', concept: 'data' },
@@ -27,7 +30,17 @@ import PosteriorJitter from '~/components/widgets/m1/PosteriorJitter.svelte';
 
 We observe – sense or measure – **items**, and reason about the observations to interpret, plan and act. Observation and action are intertwined: the perception–action cycle. If the items are faces, the measurements might be pixel intensities, temperatures, or similarities to other faces; a hypothesis might be a grouping of similar faces.
 
-Here is the key step. Measurements are **random variables**: measure the same items again and the numbers change. The algorithm is a deterministic function of its input, so the hypothesis it returns is a random variable too. Run the same clustering algorithm on two measurements of the same items and you get two different answers.
+Notice what we never get: the item itself. A face does not enter a computer; its pixel intensities do. Measurement is the only channel through which anything about an item reaches our reasoning.
+
+<MeasurementChannel />
+
+Why do we want a hypothesis at all? Recall the chain from <UnitLink id="M1.1" />: data → information → knowledge → value. The measurements are the data, and they are too many and too noisy to base a decision on directly – one photo alone is tens of thousands of pixel values. A **hypothesis** condenses them into a short statement about the items, such as "these faces form three groups". That statement is what a decision can rest on, and it reaches beyond the data: a new photo can be sorted into a group without measuring everything again. The **inference algorithm** $\mathcal A$ is the step that turns data into a hypothesis.
+
+<HypothesisChain />
+
+Here is the key step. Measurements are **random variables**: measure the same items again and the numbers change. Sensors add noise, readings carry errors, and the items themselves vary from one measurement to the next. The algorithm is a deterministic function of its input, so the hypothesis it returns is a random variable too. Run the same clustering algorithm on two measurements of the same items and you get two different answers.
+
+<NoiseSources />
 
 <PosteriorJitter client:visible />
 

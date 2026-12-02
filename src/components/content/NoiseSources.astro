@@ -1,0 +1,211 @@
+---
+/**
+ * M1.2: why the input is random. Top: three sources of randomness (sensor noise, measurement errors,
+ * the item's own variation) spread the measurements around what the item really is (truth, green).
+ * Bottom: random data through the same algorithm give random hypotheses (estimate, blue), whose
+ * distribution is the posterior (vermilion). Static SVG; data synthetic with fixed seeds.
+ */
+import { rng } from '../../lib/math/rng';
+import { twoMeansThreshold } from '../../lib/math/inference';
+import { arrow, faceFeatures, type Mood } from '../../lib/sketch';
+
+const f = (v: number) => +v.toFixed(1);
+
+// top: 44 measurements of one item, as a dot plot around the true value
+const MU = 640;
+const gm = rng(21);
+const bins = new Map<number, number>();
+const measured = Array.from({ length: 44 }, () => {
+  const b = Math.round((MU + 34 * gm.normal()) / 9);
+  const k = bins.get(b) ?? 0;
+  bins.set(b, k + 1);
+  return { x: b * 9, y: 182 - 9 * k };
+});
+const bell = Array.from({ length: 61 }, (_, i) => {
+  const x = MU - 120 + 4 * i;
+  return `${x} ${f(188 - 74 * Math.exp(-(((x - MU) / 34) ** 2) / 2))}`;
+});
+
+// bottom: three re-measurements of the same items, the same algorithm, three answers
+const groups = (n: number) => Array.from({ length: n }, (_, i) => (i < n / 2 ? -1 : 1));
+const measure = (seed: number, n: number) => {
+  const g = rng(seed);
+  return groups(n).map((m) => m + 0.7 * g.normal());
+};
+// three genuine re-measurements, picked from the first 60 seeds so that their answers are visibly apart
+const candidates = Array.from({ length: 60 }, (_, k) => {
+  const xs = measure(900 + k, 12);
+  return { xs, h: twoMeansThreshold(xs) };
+});
+const sets = [-0.35, 0.05, 0.4].map((t) => candidates.reduce((a, b) => (Math.abs(b.h - t) < Math.abs(a.h - t) ? b : a)));
+const reps = Array.from({ length: 400 }, (_, r) => twoMeansThreshold(measure(2000 + r, 30)));
+const BW = 0.1;
+const hist = Array.from({ length: 20 }, (_, i) => {
+  const a = -1 + BW * i;
+  return { a, c: reps.filter((h) => h >= a && h < a + BW).length };
+});
+const maxC = Math.max(...hist.map((b) => b.c));
+const dx = (x: number) => 140 + 30 * x;
+const hx = (h: number) => 470 + 70 * h;
+const px = (h: number) => 700 + 80 * h;
+
+const moods: Mood[] = ['smile', 'neutral', 'frown'];
+const rows = [
+  { y: 58, title: 'sensor noise', text: 'every reading adds random error' },
+  { y: 118, title: 'measurement errors', text: 'misreading, misplacing, rounding' },
+  { y: 178, title: 'the item itself varies', text: 'same face, other light or mood' },
+];
+---
+
+<figure class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
+  <p class="mb-2 text-sm font-semibold">Why the data are random – and so is the hypothesis</p>
+  <svg
+    viewBox="0 0 800 420"
+    class="mx-auto block w-full max-w-4xl"
+    role="img"
+    aria-label="Top: one item, three sources of randomness – sensor noise, measurement errors, and the item's own variation – and the result: repeated measurements spread around what the item really is. Bottom: three re-measurements of the same items go through the same algorithm and give three different hypotheses; over many repetitions they form a distribution, the posterior."
+  >
+    <!-- ===== top: sources of randomness ===== -->
+    <circle cx="70" cy="118" r="40" fill="var(--surface-2)" stroke="var(--c-truth)" stroke-width="3" />
+    <path d={faceFeatures(70, 118, 40)} fill="none" stroke="var(--c-truth)" stroke-width="2.4" stroke-linecap="round" />
+    <text x="70" y="184" text-anchor="middle" class="ns-bold" style="fill: var(--c-truth-ink)">the item</text>
+    <text x="70" y="201" text-anchor="middle" class="ns-small">is what it is</text>
+
+    {rows.map((r) => <path d={arrow(114, 118, 162, r.y, 6)} stroke="var(--text-muted)" stroke-width="1.5" fill="none" />)}
+
+    <g fill="none" stroke="var(--text)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      {rows.map((r) => <rect x="166" y={r.y - 24} width="64" height="48" rx="6" fill="var(--bg)" stroke="var(--border)" />)}
+      <!-- 1: a display whose last digit flickers -->
+      <rect x="174" y="45" width="48" height="26" rx="3" />
+      <text x="198" y="64" text-anchor="middle" class="ns-lcd" opacity="0.3" transform="translate(3 -3)">36.7</text>
+      <text x="198" y="64" text-anchor="middle" class="ns-lcd">36.4</text>
+      <!-- 2: a ruler, read at a slightly wrong place -->
+      <rect x="174" y="118" width="48" height="10" />
+      {[0, 1, 2, 3, 4, 5, 6].map((k) => <path d={`M${178 + 7 * k} 118 L${178 + 7 * k} ${k % 2 ? 122 : 124}`} stroke-width="1" />)}
+      <rect x="178" y="106" width="31" height="8" fill="var(--surface-2)" />
+      <path d="M211 102 L211 132" stroke-dasharray="2 2" stroke-width="1.2" />
+      <!-- 3: the same face, three moods -->
+      {
+        moods.map((m, k) => (
+          <g opacity={k === 1 ? 1 : 0.55}>
+            <circle cx={184 + 14 * k} cy="178" r="10" fill="var(--bg)" stroke="var(--c-truth)" />
+            <path d={faceFeatures(184 + 14 * k, 178, 10, m)} stroke="var(--c-truth)" stroke-width="1.2" />
+          </g>
+        ))
+      }
+    </g>
+    {
+      rows.map((r) => (
+        <g>
+          <text x="242" y={r.y - 3} class="ns-bold">
+            {r.title}
+          </text>
+          <text x="242" y={r.y + 15} class="ns-small">
+            {r.text}
+          </text>
+          <path d={arrow(452, r.y, 484, 118 + (r.y - 118) * 0.4, 6)} stroke="var(--text-muted)" stroke-width="1.5" fill="none" />
+        </g>
+      ))
+    }
+
+    <!-- result: a spread around the true value -->
+    <path d={`M${bell.join(' L')} Z`} fill="var(--c-data)" opacity="0.1" />
+    <path d={`M${bell.join(' L')}`} fill="none" stroke="var(--c-data)" stroke-width="1.2" opacity="0.5" />
+    {measured.map((m) => <circle cx={m.x} cy={m.y} r="3.8" fill="var(--c-data)" />)}
+    <path d="M500 188 L780 188" stroke="var(--text)" stroke-width="1.2" />
+    <path d={`M${MU} 52 L${MU} 188`} stroke="var(--c-truth)" stroke-width="3" />
+    <text x={MU} y="42" text-anchor="middle" class="ns-label" style="fill: var(--c-truth-ink)">what the item really is</text>
+    <text x={MU} y="210" text-anchor="middle" class="ns-label">measured value x: a spread, not one number</text>
+
+    <!-- ===== bottom: random in, random out ===== -->
+    <path d="M10 236 L790 236" stroke="var(--border)" stroke-width="1" />
+    <text x="20" y="262" class="ns-head">random data in, random hypothesis out</text>
+    {
+      sets.map((s, k) => (
+        <g>
+          <text x="20" y={300 + 34 * k} class="ns-label">
+            X<tspan dy="5" font-size="10">{k + 1}</tspan>
+          </text>
+          <path d={`M50 ${300 + 34 * k} L230 ${300 + 34 * k}`} stroke="var(--border)" stroke-width="1" />
+          {s.xs.map((x, i) => (
+            <circle cx={f(dx(Math.max(-2.9, Math.min(2.9, x))))} cy={296 + 34 * k} r="3.6" fill={i < 6 ? 'var(--bg)' : 'var(--c-data)'} stroke="var(--c-data)" stroke-width="1.3" />
+          ))}
+          <path d={arrow(238, 296 + 34 * k, 266, 330, 5)} stroke="var(--text-muted)" stroke-width="1.3" fill="none" />
+        </g>
+      ))
+    }
+    <rect x="270" y="304" width="62" height="52" rx="8" fill="var(--surface-2)" stroke="var(--text)" stroke-width="1.8" />
+    <text x="301" y="337" text-anchor="middle" class="ns-cal">𝒜</text>
+    <text x="301" y="374" text-anchor="middle" class="ns-small">the same</text>
+    <text x="301" y="389" text-anchor="middle" class="ns-small">algorithm</text>
+    <path d={arrow(336, 330, 392, 330, 6)} stroke="var(--text)" stroke-width="1.8" fill="none" />
+
+    <path d="M400 360 L540 360" stroke="var(--text)" stroke-width="1.2" />
+    {
+      sets.map((s, k) => (
+        <g>
+          <path d={`M${f(hx(s.h))} 300 L${f(hx(s.h))} 360`} stroke="var(--c-est)" stroke-width="3" />
+          <text x={f(hx(s.h))} y="292" text-anchor="middle" class="ns-label" style="fill: var(--c-est-ink)">
+            h<tspan dy="5" font-size="10">{k + 1}</tspan>
+          </text>
+        </g>
+      ))
+    }
+    <text x="470" y="380" text-anchor="middle" class="ns-small">three different answers</text>
+    <path d={arrow(552, 330, 600, 330, 6)} stroke="var(--text)" stroke-width="1.8" fill="none" />
+    <text x="576" y="320" text-anchor="middle" class="ns-small">repeat</text>
+
+    {
+      hist.map((b) => (
+        <rect x={f(px(b.a))} y={f(360 - (90 * b.c) / maxC)} width={f(80 * BW - 1)} height={f((90 * b.c) / maxC)} fill="var(--c-post)" opacity="0.8" />
+      ))
+    }
+    <path d="M610 360 L790 360" stroke="var(--text)" stroke-width="1.2" />
+    <text x="700" y="262" text-anchor="middle" class="ns-label" style="fill: var(--c-post-ink)">posterior P(h | X)</text>
+    <text x="700" y="380" text-anchor="middle" class="ns-small">judge this distribution,</text>
+    <text x="700" y="395" text-anchor="middle" class="ns-small">not a single answer</text>
+  </svg>
+  <figcaption class="mt-2 text-sm text-muted">
+    The item does not change, yet every measurement of it comes out different. The algorithm is a fixed procedure, but its input is random, so its output
+    is random too. One run shows one draw; only the distribution of answers describes what the algorithm does. The widget below lets you draw them
+    yourself.
+  </figcaption>
+</figure>
+
+<style>
+  text {
+    font-family: var(--font-sans);
+  }
+  .ns-head {
+    fill: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .ns-bold {
+    fill: var(--text);
+    font-size: 14.5px;
+    font-weight: 650;
+  }
+  .ns-label {
+    fill: var(--text);
+    font-size: 13.5px;
+  }
+  .ns-small {
+    fill: var(--text-muted);
+    font-size: 12px;
+  }
+  .ns-lcd {
+    fill: var(--text);
+    stroke: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .ns-cal {
+    fill: var(--text);
+    font-family: 'KaTeX_Caligraphic', var(--font-serif), serif;
+    font-size: 28px;
+  }
+</style>
