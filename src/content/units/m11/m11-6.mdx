@@ -2,10 +2,156 @@
 id: "M11.6"
 title: "Writing text: the cost of generation and the key–value cache"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M11.5", "M11.3"]
 stage:
   primary: "4"
 contribution: "Cost of writing text: recompute O(L(n³d + n²d²)) vs KV cache O(L(n²d + nd²)) with 2Lnd numbers stored"
 summary: "A language model writes one word at a time. Recomputing all rows for every new word costs O(L(n³d + n²d²)) multiplications. Storing every block's keys and values (the KV cache) cuts this to O(L(n²d + nd²)), at a memory cost of 2Lnd numbers."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import KVCache from '~/components/widgets/m11/KVCache.svelte';
+
+<Symbols items={[
+  { tex: 'n', meaning: 'number of words written' },
+  { tex: 't', meaning: 'words so far, before the next one' },
+  { tex: 'L,\\ d', meaning: 'blocks and row width' },
+  { tex: 'c', meaning: 'constant of the cost of one block' },
+  { tex: '2Lnd', meaning: 'numbers held by the key–value cache' },
+]} />
+
+<Layer kind="L1">
+
+A language model writes one word at a time. To write word $t + 1$ it needs row $t$ of the last block, computed from the $t$ words so far.
+
+**Recomputing everything.** The simplest way runs the whole model again on all $t$ words for every new word. Over a text of $n$ words that costs $O(L(n^3d + n^2d^2))$ multiplications – the $n^3$ comes from redoing ever longer score blocks.
+
+**What can be reused.** Because of the causal mask (<UnitLink id="M11.5" />), adding word $t + 1$ changes no earlier row in any block, and earlier rows enter the new row only through their keys and values. So keep those: the **key–value cache**.
+
+**What a new word then costs.** Per block, the new word computes its own query, key and value ($3d^2$), its scores against the stored keys and its weighted sum of the stored values ($(t + 1)d$ each), the product with $W_O$ ($d^2$) and the feed-forward network ($8d^2$). Over the text that is $O(L(n^2d + nd^2))$ – a factor of order $n$ less. The cache trades memory for time: $2Lnd$ numbers.
+
+<KVCache client:visible />
+
+The same idea works in text-to-image diffusion: the prompt's keys and values do not change over the $T$ denoising steps, so every cross-attention layer computes them once; only the image's queries change in every step.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Recompute everything.** One block on $t$ rows costs $c(td^2 + t^2d)$:
+
+$$
+\sum_{t=1}^{n}Lc\,(td^2+t^2d) = Lc\Big(\frac{n(n+1)}{2}\,d^2 + \frac{n(n+1)(2n+1)}{6}\,d\Big) = O\big(L(n^2d^2+n^3d)\big)
+$$
+
+**With the cache**, per block and new word, then over the text:
+
+$$
+3d^2 + 2(t+1)d + d^2 + 8d^2 = O(td+d^2),\qquad \sum_{t=1}^{n}O\big(L(td+d^2)\big) = O\big(L(n^2d+nd^2)\big)
+$$
+
+**Cache size.** Each of the $h$ heads stores $n$ keys of width $d_k$ and $n$ values of width $d_v$:
+
+$$
+n\,h\,(d_k+d_v) = 2nd\ \text{per block},\qquad 2Lnd\ \text{in all};\qquad L = 32,\ d = n = 4096:\ 2^{30}\approx1.07\cdot10^9\ \text{numbers}\approx2.1\ \text{GB at 2 bytes}
+$$
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="writing n words, and the key–value cache">
+<Fragment slot="statement">
+
+A language model of $L$ blocks writes one word at a time. To write word $t + 1$ it needs row $t$ of the last block, computed from the $t$ words so far. One block on $t$ rows takes $c(td^2 + t^2d)$ multiplications for a constant $c$ (the feed-forward network adds a multiple of $td^2$).
+
+1. If the model recomputes all rows of all blocks for every word, show that writing $n$ words takes $O(L(n^3d + n^2d^2))$.
+2. Rows $1, \dots, t$ of every block do not change when word $t + 1$ is added. If the model stores, for every block, the keys and values of all rows so far, show that a new word's row takes $O(L(td + d^2))$ and the whole text $O(L(n^2d + nd^2))$.
+3. How many numbers does the store hold after $n$ words? Evaluate for $L = 32$, $d = 4096$, $n = 4096$ at 2 bytes per number.
+4. In a diffusion model an image reads a prompt by cross-attention; the image changes in each of the $T$ denoising steps, the prompt does not. Which of $Q$, $K$ and $V$ can be computed once and used in all $T$ steps?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. Writing word $t + 1$ costs $Lc(td^2 + t^2d)$. With $\sum_{t\le n}t = n(n + 1)/2$ and $\sum_{t\le n}t^2 = n(n + 1)(2n + 1)/6$:
+
+$$
+\sum_{t=1}^{n}Lc\,(td^2+t^2d) = Lc\Big(\frac{n(n+1)}{2}\,d^2 + \frac{n(n+1)(2n+1)}{6}\,d\Big) = O\big(L(n^2d^2+n^3d)\big)
+$$
+
+</Step>
+<Step>Part 2. When word $t + 1$ is added, a block computes only the new word's row: its query, key and value for all heads, $3d^2$ multiplications (the key and value join the store); the scores of the new query with the $t + 1$ stored keys, $(t + 1)d$ for all heads together; the weighted sum of the $t + 1$ stored values, another $(t + 1)d$; the product with $W_O$, $d^2$; and the feed-forward network, $8d^2$.</Step>
+<Step>That is $O(td + d^2)$ per block and $O(L(td + d^2))$ for the new word. Summing over $t$ gives $O(L(n^2d + nd^2))$, a factor of order $n$ less than in part 1. Nothing else has to be kept: the old rows of a block enter the new row only through their keys and values.</Step>
+<Step>Part 3. In every block, each of the $h$ heads stores $n$ keys of length $d_k$ and $n$ values of length $d_v$: $nh(d_k + d_v) = 2nd$ numbers per block, $2Lnd$ in all. For the example, $2\cdot32\cdot4096\cdot4096 = 2^{30} \approx 1.07\cdot10^9$ numbers, about 2.1 GB for one text.</Step>
+<Step>Part 4. $K = E_{\text{prompt}}W_K$ and $V = E_{\text{prompt}}W_V$ depend only on the prompt and the weights, not on the image, so every cross-attention layer computes them once and uses them in all $T$ steps. $Q = E_{\text{image}}W_Q$ changes with the image and is recomputed in every step – the same idea as part 2: store what does not change.</Step>
+</Derivation>
+<Fragment slot="takeaway">the causal mask freezes earlier rows, so their keys and values can be kept; that turns a cubic cost of writing into a quadratic one, at the price of memory that grows with the text.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="timing the key–value cache">
+<Fragment slot="statement">
+
+Write a function that generates text with the key–value store, check that it computes the same rows as the function without a store, and time both for texts of 64 to 1024 words.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Both functions compute the same rows: the stored keys and values are exactly those the full recomputation would produce, because the mask freezes earlier rows.</Step>
+<Step>
+
+For a model of $L = 2$ blocks with $d = 32$ (seconds; the numbers vary from computer to computer):
+
+| words $n$ | 64 | 128 | 256 | 512 | 1024 |
+|---|---|---|---|---|---|
+| seconds with the store | 0.003 | 0.007 | 0.014 | 0.030 | 0.069 |
+| seconds without | 0.011 | 0.040 | 0.19 | 1.56 | 13.7 |
+
+</Step>
+<Step>Without the store, twice as many words take about eight times as long once the text is long, as $n^3$ predicts. At 1024 words the store is about 200 times faster.</Step>
+<Step>With the store the time grows roughly like $n$ here: for such narrow rows the $nd^2$ part and the fixed cost of every function call outweigh the $n^2d$ part.</Step>
+</Derivation>
+<Fragment slot="takeaway">the asymptotic orders show up in practice: cubic without the cache, far cheaper with it.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why may the keys and values of earlier words be reused when writing the next word?">
+
+With the causal mask, rows $1, \dots, t$ of every block do not change when word $t + 1$ is added, and they enter the new row only through their keys and values. So computing those once and storing them loses nothing.
+
+<Fragment slot="trap">"Because the weights do not change during writing." True, but not enough: without the mask, every old row would change when a word is added.</Fragment>
+</InsightCard>
+
+<InsightCard question="How many numbers does the key–value cache hold after n words?">
+
+$2Lnd$: in each of the $L$ blocks, $n$ keys and $n$ values, of total width $d$ over all heads. For $L = 32$, $d = n = 4096$ that is $2^{30}$ numbers, about 2.1 GB at 2 bytes each – for one text.
+
+<Fragment slot="trap">"$Lnd$, one vector per word and block." Keys and values are both stored: two vectors per word and block.</Fragment>
+</InsightCard>
+
+<InsightCard question="In a text-to-image cross-attention layer, which blocks can be computed once for all denoising steps?">
+
+$K$ and $V$: they depend only on the prompt and the weights. $Q$ depends on the image, which changes in every step, and is recomputed each time.
+
+<Fragment slot="trap">"$Q$, because the queries always come from the same positions." The positions stay, but their contents – the image – change in every step.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Cost thread: the $n \times n$ Gram matrix of kernel methods and its cheaper approximations (<UnitLink id="M4.4" />, <UnitLink id="M4.5" />), and the cost of one layer (<UnitLink id="M11.3" />).
+- The feed-forward cost of $8d^2$ per row corresponds to a hidden width of $4d$ ($d\cdot4d + 4d\cdot d$) <Supplementary />.
+- Size comparison <Supplementary />: with $4d^2$ attention weights and $8d^2$ feed-forward weights per block, the example model has about $12d^2L \approx 6.4\cdot10^9$ weights, about 12.9 GB at 2 bytes. One 4096-word cache is about a sixth of that, so a handful of long texts held at once needs as much memory as the weights themselves.
+- Pitfall: the cache saves time only because of the causal mask. Without a mask, every old row would change when a word is added.
+
+</Layer>

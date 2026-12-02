@@ -2,7 +2,7 @@
 id: "M11.4"
 title: "Positional information: permutation equivariance and sinusoidal encodings"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M11.2", "M0.6", "M1.9"]
 stage:
   primary: "1"
@@ -10,3 +10,216 @@ stage:
 contribution: "Encoding order: without positions attention is permutation-equivariant; sinusoids make relative position readable"
 summary: "Attention by itself ignores word order: permuting the input rows permutes the output rows the same way. Adding a positional encoding pᵢ to each row restores order. With sines and cosines, the inner product of two encodings depends only on their distance, so a head can learn to look a fixed number of words back."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import PositionExplorer from '~/components/widgets/m11/PositionExplorer.svelte';
+
+<Symbols items={[
+  { tex: '\\Pi', meaning: 'permutation matrix: reorders the rows' },
+  { tex: 'p_i', meaning: 'positional encoding of position i' },
+  { tex: '\\omega_j', meaning: 'frequency of pair j, 10000^(−2j/d)' },
+  { tex: 'R(k)', meaning: 'rotation that shifts every position by k' },
+  { tex: 'M = W_QW_K^\\top', meaning: 'the bilinear form inside the score' },
+]} />
+
+<Layer kind="L1">
+
+**Why order is lost.** Attention compares contents, and a weighted sum over all words does not care in which order they are listed. Permute the input rows, and the output rows come out permuted the same way. Without positions, "the dog chased the cat" and "the cat chased the dog" hold the same five rows in another order, so dog gets the same new row in both – and who chased whom is lost.
+
+A causal mask (<UnitLink id="M11.5" />) breaks this symmetry only in part: within one layer it tells a row *which* words stand before it, not in which order.
+
+**The sinusoidal code.** Each position $i$ gets a $d$-vector $p_i$ of (sin, cos) pairs, one pair per frequency $\omega_j$. Think of clock hands turning at speeds from 1 down to 1/10000 radian per word <Supplementary />. Moving $k$ positions on turns every hand by $k\omega_j$ – a rotation that does not depend on where we start. Hence $p_ip_{i+k}^\top = \sum_j\cos(k\omega_j)$ depends only on the offset $k$.
+
+**Adding, not concatenating.** The layer reads $e_i + p_i$: the width stays $d$. Because the score is bilinear, it splits into word–word, word–position, position–word and position–position terms, and a suitable $W_QW_K^\top$ makes the position–position term peak at a fixed offset – a head that always looks $k$ words back.
+
+<PositionExplorer client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Permutation equivariance** (attention without a mask), for every permutation matrix $\Pi \in \mathbb R^{n\times n}$:
+
+$$
+\operatorname{Attn}(\Pi E) = \Pi\,\operatorname{Attn}(E)
+$$
+
+**Sinusoidal positions**, $j = 0, \dots, \frac d2 - 1$:
+
+$$
+P_{i,2j} = \sin(i\,\omega_j),\qquad P_{i,2j+1} = \cos(i\,\omega_j),\qquad \omega_j = 10000^{-2j/d}
+$$
+
+**Shifts are rotations.**
+
+$$
+\big(P_{i+k,2j}\ \ P_{i+k,2j+1}\big) = \big(P_{i,2j}\ \ P_{i,2j+1}\big)\,R_j(k),\quad R_j(k) = \begin{pmatrix}\cos k\omega_j & -\sin k\omega_j\\ \sin k\omega_j & \cos k\omega_j\end{pmatrix},\qquad p_i\,p_{i+k}^\top = \sum_{j=0}^{d/2-1}\cos(k\,\omega_j)
+$$
+
+The sum equals $d/2$ at $k = 0$ and is smaller for every other whole number $k$ (because $\omega_0 = 1$ and $\cos k \lt 1$ for whole $k \neq 0$). $R(k) \in \mathbb R^{d\times d}$ is block-diagonal with blocks $R_0(k), \dots, R_{d/2-1}(k)$, so $p_{i+k} = p_iR(k)$.
+
+**Four terms, and a head that looks back.**
+
+$$
+(e_i+p_i)\,M\,(e_j+p_j)^\top = e_iMe_j^\top + e_iMp_j^\top + p_iMe_j^\top + p_iMp_j^\top,\quad M = W_QW_K^\top;\qquad M = \beta R(k)^\top\ \Rightarrow\ p_iMp_j^\top = \beta\sum_l\cos\big((j+k-i)\,\omega_l\big)
+$$
+
+The position term is largest, $\beta d/2$, exactly at $j = i - k$, for every $i$ (for instance $W_Q = \beta I$, $W_K = R(k)$, $d_k = d$).
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="positional encodings">
+<Fragment slot="statement">
+
+Take an attention layer without a mask, and write $O = \operatorname{Attn}(E)$ for the new rows of $E \in \mathbb R^{n\times d}$.
+
+1. For a permutation matrix $\Pi \in \mathbb R^{n\times n}$ ($\Pi E$ holds the rows of $E$ in another order), show $\operatorname{Attn}(\Pi E) = \Pi\operatorname{Attn}(E)$. Conclude that, without positional encodings, dog gets the same new row in "the dog chased the cat" and in "the cat chased the dog".
+2. The sinusoidal encoding has rows $p_0, p_1, \dots \in \mathbb R^{1\times d}$ with $P_{i,2j} = \sin(i\omega_j)$, $P_{i,2j+1} = \cos(i\omega_j)$, $\omega_j = 10000^{-2j/d}$.
+   - (a) Show that for every offset $k$ there is a matrix $R_j(k) \in \mathbb R^{2\times2}$, not depending on $i$, with $(P_{i+k,2j}\ P_{i+k,2j+1}) = (P_{i,2j}\ P_{i,2j+1})R_j(k)$.
+   - (b) Deduce $p_ip_{i+k}^\top = \sum_j\cos(k\omega_j)$.
+3. The first layer reads the rows $e_i + p_i$ of $E + P$.
+   - (a) Write the score of row $i$ for row $j$, without $1/\sqrt{d_k}$, as a sum of four terms. What does each term compare?
+   - (b) Let $d_k = d$. Give a matrix $W_QW_K^\top$ for which the term comparing the two positions is largest at $j = i - k$, for every $i$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. Let $Q, K, V, A, S$ be the blocks of $E$. Since $(\Pi E)W = \Pi(EW)$, the blocks of $\Pi E$ are $\Pi Q$, $\Pi K$ and $\Pi V$, and its scores are
+
+$$
+\frac{(\Pi Q)(\Pi K)^\top}{\sqrt{d_k}} = \Pi A\,\Pi^\top
+$$
+
+</Step>
+<Step>If row $i$ of $\Pi E$ is row $\pi(i)$ of $E$, entry $(i, j)$ of $\Pi A\Pi^\top$ is $a_{\pi(i)\pi(j)}$: row $i$ holds the scores of row $\pi(i)$ of $A$, in the new order.</Step>
+<Step>
+
+The softmax of a row in another order is the row of weights in that order, so the weights of $\Pi E$ are $\Pi S\Pi^\top$. With $\Pi^\top\Pi = I$:
+
+$$
+\operatorname{Attn}(\Pi E) = \big(\Pi S\Pi^\top\big)\big(\Pi V\big) = \Pi SV = \Pi\,\operatorname{Attn}(E)
+$$
+
+</Step>
+<Step>A word's new row depends on which words are in the sentence, not on where they stand. The two sentences hold the same five rows in another order, so dog – and every other word – gets the same new row in both. Residual connections and the feed-forward network act on every row separately and keep this property, so it holds for a whole stack of blocks without positions.</Step>
+<Step>A mask breaks the symmetry, because it treats earlier and later rows differently. But in one layer it tells a row only which words stand before it, not in which order. Positional encodings give the order directly.</Step>
+<Step>
+
+Part 2(a). By the addition theorems, with $\omega = \omega_j$: $\sin((i + k)\omega) = \sin(i\omega)\cos(k\omega) + \cos(i\omega)\sin(k\omega)$ and $\cos((i + k)\omega) = \cos(i\omega)\cos(k\omega) - \sin(i\omega)\sin(k\omega)$. In matrix form:
+
+$$
+\big(P_{i+k,2j}\ \ P_{i+k,2j+1}\big) = \big(P_{i,2j}\ \ P_{i,2j+1}\big)\,R_j(k),\qquad R_j(k) = \begin{pmatrix}\cos(k\omega_j) & -\sin(k\omega_j)\\ \sin(k\omega_j) & \cos(k\omega_j)\end{pmatrix}
+$$
+
+$R_j(k)$ is a rotation by the angle $k\omega_j$. It depends on $k$ and on the pair $j$, not on the position $i$.
+
+</Step>
+<Step>
+
+Part 2(b). Pair by pair, using $\cos\alpha\cos\beta + \sin\alpha\sin\beta = \cos(\alpha - \beta)$:
+
+$$
+p_i\,p_{i+k}^\top = \sum_j\Big(\sin(i\omega_j)\sin\big((i+k)\omega_j\big) + \cos(i\omega_j)\cos\big((i+k)\omega_j\big)\Big) = \sum_j\cos(k\,\omega_j)
+$$
+
+The sum is $d/2$ for $k = 0$ and smaller for every other whole number $k$. It is even in $k$, so it depends only on $|k|$ <Supplementary />.
+
+</Step>
+<Step>
+
+Part 3(a). With $M = W_QW_K^\top$, the score is
+
+$$
+(e_i+p_i)\,M\,(e_j+p_j)^\top = e_iMe_j^\top + e_iMp_j^\top + p_iMe_j^\top + p_iMp_j^\top
+$$
+
+The first term compares word $i$ with word $j$, the second word $i$ with position $j$, the third position $i$ with word $j$, and the last the two positions. The products are linear, so the sum $E + P$ keeps word and position apart, in rows of length $d$ instead of $2d$.
+
+</Step>
+<Step>
+
+Part 3(b). Let $R(k)$ be block-diagonal with blocks $R_0(k), \dots, R_{d/2-1}(k)$, so $p_{i+k} = p_iR(k)$. Take $M = \beta R(k)^\top$ with $\beta \gt 0$, for instance $W_Q = \beta I$ and $W_K = R(k)$. By part 2(b):
+
+$$
+p_i\,M\,p_j^\top = \beta\,p_i\big(p_jR(k)\big)^\top = \beta\,p_i\,p_{j+k}^\top = \beta\sum_l\cos\big((j+k-i)\,\omega_l\big)
+$$
+
+This is largest, $\beta d/2$, exactly at $j = i - k$. The same $M$ works at every position because $R(k)$ does not depend on $i$; with a large $\beta$ the head copies the word $k$ places back (<UnitLink id="M11.1" />). This is the reason Vaswani et al. (2017) give for sines and cosines.
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">attention alone sees a bag of rows, so positions must be added. Sinusoids turn a shift by k into a fixed rotation, which makes relative position readable by a single bilinear score.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="a small language model with and without positions">
+<Fragment slot="statement">
+
+A toy language of six words has sentences of the forms "if … then …" and "either … or …". A model with one transformer block (width $d = 32$, four heads, 13,063 weights, causal mask) is trained to predict the next word, once with sinusoidal positions and once without. Compare the two, and explain the difference.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+In one training run (600 steps of 128 texts each):
+
+| | loss on the corpus | written texts that follow the rules |
+|---|---|---|
+| with positions | 0.736 | 492 of 500 |
+| without positions | 0.787 | 390 of 500 |
+| smallest possible loss | 0.731 | – |
+
+The numbers vary somewhat from run to run.
+
+</Step>
+<Step>With positions the model reaches the floor. In "if either rain or sun then sun" it writes then with a chance of 1.00, and in the row that has to write it, one head puts 0.68 of its weight on if – the word that then answers.</Step>
+<Step>Without positions the model gives the same chances (then 0.57, or 0.42) after "if either rain" and after "either if rain", although only or can follow the first and only then the second. The row of rain reads the same words in both, in another order, so by part 1 of the example above it gets the same new row.</Step>
+<Step>A second block without positions closes most of the gap (loss 0.741). With the mask, the rows of the first block have each read a different part of the text, and the second block can read the order off them.</Step>
+</Derivation>
+<Fragment slot="takeaway">without positions a model cannot tell "if either" from "either if"; the causal mask restores some order information, but only across layers.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Why does dog get the same new row in both sentences when there are no positions?">
+
+Because $\operatorname{Attn}(\Pi E) = \Pi\operatorname{Attn}(E)$: the same rows in another order give the same new rows in that order. Dog reads the same five words with the same weights in both sentences.
+
+<Fragment slot="trap">"Because dog is at a different place, its row must differ." Without positions nothing in the rows records the place.</Fragment>
+</InsightCard>
+
+<InsightCard question="What does the inner product of two sinusoidal position codes depend on?">
+
+Only on their offset $k$: $p_ip_{i+k}^\top = \sum_j\cos(k\omega_j)$. A shift by $k$ is the same rotation in every pair of dimensions, wherever it starts.
+
+<Fragment slot="trap">"On both positions, and it falls steadily with the distance." It depends only on the offset, and it does not fall monotonically – for $d = 64$ it is 23.50 at $k = 5$ but 23.56 at $k = 6$.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why may positional encodings be added to the word rows rather than concatenated?">
+
+The score is bilinear, so with $e_i + p_i$ it splits into four terms – word–word, word–position, position–word, position–position – that a head can weigh separately. Adding keeps the width at $d$ instead of $2d$.
+
+<Fragment slot="trap">"Because word and position live in different coordinates." They share the same coordinates; it is the bilinearity of the score, not separate coordinates, that keeps them apart.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- **Invariance thread** (<UnitLink id="M1.9" />). Permutation equivariance is a symmetry the architecture has whether or not the data have it. For sets of items it is welcome; for sentences it must be broken on purpose.
+- **Kernel view** <Supplementary />. The pairs $(\cos i\omega_j, \sin i\omega_j)$ are the cosine features of <UnitLink id="M4.5" />, with fixed, geometrically spaced frequencies instead of random ones. $p_ip_l^\top = \sum_j\cos((l - i)\omega_j)$ is a shift-invariant kernel in the position; the matrix of all $p_ip_l^\top$ is constant along its diagonals (Toeplitz).
+- **Pitfall.** $\sum_j\cos(k\omega_j)$ is symmetric in $k$ and falls with $|k|$ on average, but not monotonically: "nearer means more similar" is only roughly true.
+- **Pitfall.** Adding mixes word and position in the same coordinates; it works because the score is bilinear.
+- The mask breaks the symmetry too (<UnitLink id="M11.5" />), which is why a second block partly compensates for missing positions.
+
+</Layer>

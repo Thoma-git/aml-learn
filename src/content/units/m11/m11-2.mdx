@@ -2,7 +2,7 @@
 id: "M11.2"
 title: "Self-attention and cross-attention: the attention layer in matrix form"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M11.1", "M0.4", "M10.1"]
 stage:
   primary: "2"
@@ -10,3 +10,126 @@ stage:
 contribution: "One layer for any lengths: self-attention within a sentence, cross-attention between two sequences (sentence ↔ sentence, image ↔ prompt)"
 summary: "One attention layer turns the n rows of a sentence into n new rows at once. Queries, keys and values are linear maps of the rows, and the weight block S says who reads whom. If queries and keys/values come from the same sequence it is self-attention; if they come from two sequences it is cross-attention."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import WhoReadsWhom from '~/components/widgets/m11/WhoReadsWhom.svelte';
+
+<Symbols items={[
+  { tex: 'E', meaning: 'rows of the sentence, one per word', concept: 'data' },
+  { tex: 'W_Q,\\ W_K,\\ W_V', meaning: 'learned maps to queries, keys, values' },
+  { tex: 'A', meaning: 'score block QKᵀ/√d_k' },
+  { tex: 'S', meaning: 'weight block: who reads whom' },
+  { tex: 'O', meaning: 'new rows SV', concept: 'est' },
+]} />
+
+<Layer kind="L1">
+
+One attention layer turns the $n$ rows of a sentence into $n$ new rows, all at once. Every word is a row $e_i$ of a matrix $E$: a row of an embedding table, plus its position (<UnitLink id="M11.4" />).
+
+Three learned matrices give every row a query, a key and a value: $Q = EW_Q$, $K = EW_K$, $V = EW_V$. The score block $A$ collects all query–key products at once, the softmax runs along each row, and $O = SV$ gives every word its weighted average. The weight block $S$ says who reads whom.
+
+The same three matrices serve every word and every sentence length. So the number of weights depends only on the widths; only the blocks $Q$, $K$, $V$, $A$, $S$ and $O$ change size with the lengths.
+
+**Self-attention** takes queries, keys and values from the same sentence. **Cross-attention** is the same layer with two inputs: in translation, each German word (a query) reads the English sentence (keys and values); in a text-to-image diffusion model, each image position reads the prompt. Its score block is $n \times m$: it grows with the product of the two lengths, linearly in each.
+
+<WhoReadsWhom client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**The layer.** $E \in \mathbb R^{n\times d}$, $W_Q, W_K \in \mathbb R^{d\times d_k}$, $W_V \in \mathbb R^{d\times d_v}$:
+
+$$
+Q = EW_Q,\quad K = EW_K,\quad V = EW_V,\qquad A = \frac{QK^\top}{\sqrt{d_k}},\qquad S = \operatorname{softmax}(A)\ \text{(in every row)},\qquad \htmlClass{c-est}{O} = SV
+$$
+
+Row by row, with rows $e_i, q_i, k_i, v_i, o_i$: $a_{ij} = q_ik_j^\top/\sqrt{d_k}$ and $o_i = \sum_js_{ij}v_j$.
+
+**Cross-attention** from $n$ German rows to $m$ English rows:
+
+$$
+Q = E_{\mathrm{de}}W_Q\in\mathbb R^{n\times d_k},\ \ K = E_{\mathrm{en}}W_K\in\mathbb R^{m\times d_k},\ \ V = E_{\mathrm{en}}W_V\in\mathbb R^{m\times d_v},\ \ A,\,S\in\mathbb R^{n\times m},\ \ O\in\mathbb R^{n\times d_v}
+$$
+
+Row $i$ of $S$ holds the weights of German word $i$ on the $m$ English words: positive and summing to 1. There are $2dd_k + dd_v$ weights, independent of $n$ and $m$. With $E_{\mathrm{en}} = E_{\mathrm{de}}$ (so $m = n$) the layer is self-attention.
+
+**Score count.** Self-attention computes $n^2$ scores, cross-attention $n\cdot m$. An image of $64 \times 64 = 4096$ positions reading a 77-row prompt needs $4096 \cdot 77 = 315{,}392$ scores; self-attention among the positions would need $4096^2 = 16{,}777{,}216$, about 53 times as many.
+
+</Layer>
+
+<Layer kind="L3">
+
+**The score is a bilinear form** <Supplementary />.
+
+<Derivation>
+<Step>$a_{ij} = q_ik_j^\top/\sqrt{d_k} = e_iW_Q\,(e_jW_K)^\top/\sqrt{d_k} = e_i\,W_QW_K^\top\,e_j^\top/\sqrt{d_k}$.</Step>
+<Step>The $d \times d$ matrix $W_QW_K^\top$ has rank at most $d_k$: the layer compares rows only through a $d_k$-dimensional view of them.</Step>
+<Step>$W_QW_K^\top$ is in general not symmetric, so "$i$ reads $j$" and "$j$ reads $i$" get different scores – which is what lets a word look for something different from what it offers.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="cross-attention: sizes, weights and an image reading a prompt">
+<Fragment slot="statement">
+
+One attention layer maps rows to new rows: $Q = EW_Q$, $K = EW_K$, $V = EW_V$, $A = QK^\top/\sqrt{d_k}$, $S = \operatorname{softmax}(A)$ in every row, $O = SV$, with $W_Q, W_K \in \mathbb R^{d\times d_k}$ and $W_V \in \mathbb R^{d\times d_v}$. In translation, the $n$ rows $E_{\mathrm{de}} \in \mathbb R^{n\times d}$ of the German sentence give the queries, and the $m$ rows $E_{\mathrm{en}} \in \mathbb R^{m\times d}$ of the English sentence give the keys and values.
+
+1. Give the sizes of $Q$, $K$, $V$, $A$, $S$ and $O$. What does row $i$ of $S$ hold?
+2. Show that the number of weights depends on neither $n$ nor $m$, and that cross-attention with $E_{\mathrm{en}} = E_{\mathrm{de}}$ is self-attention.
+3. In a diffusion model, $n = H\cdot W$ image positions give the queries and $m$ prompt rows the keys and values. For $64 \times 64$ positions and $m = 77$, how many scores does one cross-attention layer compute, and how many would self-attention among the positions?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Part 1. $Q = E_{\mathrm{de}}W_Q \in \mathbb R^{n\times d_k}$, $K = E_{\mathrm{en}}W_K \in \mathbb R^{m\times d_k}$, $V = E_{\mathrm{en}}W_V \in \mathbb R^{m\times d_v}$, $A = QK^\top/\sqrt{d_k} \in \mathbb R^{n\times m}$, $S \in \mathbb R^{n\times m}$, $O = SV \in \mathbb R^{n\times d_v}$.</Step>
+<Step>Row $i$ of $S$ holds the weights of German word $i$ on the $m$ English words: positive and summing to 1. There is one new row per German word.</Step>
+<Step>Part 2. The weights are $W_Q, W_K \in \mathbb R^{d\times d_k}$ and $W_V \in \mathbb R^{d\times d_v}$: $2dd_k + dd_v$ numbers, fixed by $d$, $d_k$ and $d_v$ alone. The same blocks serve sentences of any lengths $n$ and $m$; only the sizes of $Q$, $K$, $V$, $A$, $S$ and $O$ change.</Step>
+<Step>For $E_{\mathrm{en}} = E_{\mathrm{de}} = E$ we get $Q = EW_Q$, $K = EW_K$, $V = EW_V$ with $m = n$: self-attention.</Step>
+<Step>Part 3. $n = 64\cdot64 = 4096$ positions. Cross-attention: $A$ is $n \times m$, $4096\cdot77 = 315{,}392$ scores. Self-attention among the positions: $n \times n$, $4096^2 = 16{,}777{,}216$ scores, 53 times as many. Cross-attention to a prompt grows like $n$, self-attention like $n^2$.</Step>
+</Derivation>
+<Fragment slot="takeaway">the weights of an attention layer are fixed by the widths; the score block grows with the product of the two lengths.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What size is the score block A in cross-attention from n German words to m English words?">
+
+$n \times m$: one row per German word (a query), one column per English word (a key). Each row of $S = \operatorname{softmax}(A)$ is that German word's distribution over the English words.
+
+<Fragment slot="trap">"$n \times n$." That is self-attention, where queries and keys come from the same sentence.</Fragment>
+</InsightCard>
+
+<InsightCard question="Does the number of weights of an attention layer grow with the sentence length?">
+
+No: it is $2dd_k + dd_v$, fixed by the widths. The same $W_Q$, $W_K$, $W_V$ are applied to every row, so a longer sentence only makes the computed blocks $Q, K, V, A, S, O$ larger.
+
+<Fragment slot="trap">"Yes, because A grows with n." $A$ is computed for each sentence, not learned; it holds no weights.</Fragment>
+</InsightCard>
+
+<InsightCard question="When is cross-attention the same as self-attention?">
+
+When both inputs are the same rows, $E_{\mathrm{en}} = E_{\mathrm{de}}$: then queries, keys and values all come from one sentence and $m = n$.
+
+<Fragment slot="trap">"When $W_Q = W_K$." Equal maps make the scores symmetric, but the queries and keys still come from two different sentences.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Like a kernel method (<UnitLink id="M4.4" />), the layer works with an $n \times n$ block of pairwise similarities whose size grows with the data, while the number of parameters does not.
+- Pitfall: $K$ is the key matrix, not a Gram matrix. $QK^\top$ holds query–key inner products and is in general neither symmetric nor positive semi-definite.
+- Pitfall: $S$ is row-stochastic – each reader's weights sum to 1 – not column-stochastic. A word can be read by many words or by none.
+- Without positions the layer is permutation-equivariant (<UnitLink id="M11.4" />). Cross-attention needs no mask (<UnitLink id="M11.5" />). Several heads side by side: <UnitLink id="M11.3" />.
+
+</Layer>
