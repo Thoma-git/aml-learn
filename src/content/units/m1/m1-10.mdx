@@ -17,10 +17,27 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import TrainTestError from '~/components/widgets/m1/TrainTestError.svelte';
 
 <Symbols items={[
-  { tex: 'Q(Y, f(X))', meaning: 'loss of predicting f(X) when the truth is Y' },
-  { tex: 'R(f)', meaning: 'expected risk on future data' },
-  { tex: '\\hat R(f, Z)', meaning: 'empirical risk on a sample Z' },
-  { tex: '\\hat f_n', meaning: 'empirical risk minimiser', concept: 'est' },
+  { id: 'Q', tex: 'Q(Y, f(X))', meaning: 'loss of predicting f(X) when the truth is Y', sketch: 'residuals',
+    detail: 'The penalty for one prediction: 0 when $f(X)$ hits $Y$, larger the worse it misses.',
+    example: 'Squared loss $(Y - f(X))^2$; 0/1 loss: 1 for a wrong class, 0 for a right one.' },
+  { id: 'Rf', tex: 'R(f)', meaning: 'expected risk on future data', sketch: 'expected-risk',
+    detail: 'The average loss of $f$ over all data the world could produce. It is what we care about, but we cannot compute it: we never see all the data.' },
+  { id: 'Rhat', tex: '\\hat R(f, Z)', meaning: 'empirical risk on a sample Z', sketch: 'empirical-risk',
+    detail: 'The average loss of $f$ over the points of a sample $Z$ we actually have. Computable – but only an estimate of $R(f)$, and an optimistic one on the training sample.' },
+  { id: 'fhat', tex: '\\hat f_n', meaning: 'empirical risk minimiser', concept: 'est', sketch: 'function-class',
+    detail: 'Of all functions in $\\mathcal C$, the one with the smallest training error on the $n$ training points.' },
+  { id: 'RfX', tex: 'R(f, X)', meaning: 'conditional expected risk at input X', strip: false, sketch: 'residuals',
+    detail: 'The average loss at one input $X$, over all outputs $Y$ that can occur there.' },
+  { id: 'PYX', tex: 'P(Y \\mid X)', meaning: 'distribution of the output at an input', strip: false, sketch: 'noisy-function',
+    detail: 'Which outputs occur, and how often, for a given input: the noise around the function.' },
+  { id: 'PXY', tex: 'P(X, Y)', meaning: 'joint distribution of data', strip: false, sketch: 'expected-risk',
+    detail: 'How inputs and outputs occur together in the world: the source of all training and test points.' },
+  { id: 'Ztrain', tex: 'Z^{train}', meaning: 'training sample', concept: 'data', strip: false, sketch: 'split',
+    detail: 'The $n$ input–output pairs used to fit $\\hat f_n$.' },
+  { id: 'Ztest', tex: 'Z^{test}', meaning: 'test sample', concept: 'data', strip: false, sketch: 'split',
+    detail: 'The $m$ pairs kept aside and used once, at the end, to estimate the error on future data.' },
+  { id: 'C', tex: '\\mathcal C', meaning: 'function class', strip: false, sketch: 'function-class',
+    detail: 'All functions the minimisation may choose from.' },
 ]} />
 
 <Layer kind="L1">
@@ -31,28 +48,28 @@ So split the samples. A **training set** is used to fit; a separate **test set**
 
 <TrainTestError client:visible />
 
-Even an untouched test error is only an estimate: almost surely $\hat R(\hat f_n, Z^{test}) \ne \mathbb E_X[R(\hat f_n, X)]$. The real question is how likely a large deviation is, $P(|\hat R - \mathbb E R| > \varepsilon)$. Always report a mean **and** a variance (or another measure of spread) of the test error.
+Even an untouched test error is only an estimate: almost surely $\sym{Rhat}{\hat R}(\sym{fhat}{\hat f_n}, \sym{Ztest}{Z^{test}}) \ne \mathbb E_X[\sym{RfX}{R(\hat f_n, X)}]$. The real question is how likely a large deviation is, $P(|\hat R - \mathbb E R| > \varepsilon)$. Always report a mean **and** a variance (or another measure of spread) of the test error.
 
 </Layer>
 
 <Layer kind="L2">
 
 $$
-\text{conditional expected risk: } R(f, X) = \int_{\mathcal Y} Q\big(Y, f(X)\big)\,P(Y \mid X)\,dY
+\text{conditional expected risk: } \sym{RfX}{R(f, X)} = \int_{\mathcal Y} \sym{Q}{Q\big(Y, f(X)\big)}\,\sym{PYX}{P(Y \mid X)}\,dY
 $$
 
 $$
-\text{total expected risk: } R(f) = \mathbb E_X[R(f,X)] = \int_{\mathcal Y}\int_{\mathcal X} Q(Y, f(X))\,P(X,Y)\,dX\,dY
+\text{total expected risk: } \sym{Rf}{R(f)} = \mathbb E_X[\sym{RfX}{R(f,X)}] = \int_{\mathcal Y}\int_{\mathcal X} \sym{Q}{Q(Y, f(X))}\,\sym{PXY}{P(X,Y)}\,dX\,dY
 $$
 
-With $Z^{train} = \{(X_1,Y_1),\dots,(X_n,Y_n)\}$ and $Z^{test} = \{(X_{n+1},Y_{n+1}),\dots,(X_{n+m},Y_{n+m})\}$:
+With $\sym{Ztrain}{Z^{train}} = \{(X_1,Y_1),\dots,(X_n,Y_n)\}$ and $\sym{Ztest}{Z^{test}} = \{(X_{n+1},Y_{n+1}),\dots,(X_{n+m},Y_{n+m})\}$:
 
 $$
-\hat R(\htmlClass{c-est}{\hat f_n}, Z^{train}) = \frac1n \sum_{i=1}^n Q(Y_i, \htmlClass{c-est}{\hat f_n}(X_i)),\qquad \htmlClass{c-est}{\hat f_n} \in \arg\min_{f \in \mathcal C} \hat R(f, Z^{train})
+\sym{Rhat}{\hat R}(\htmlClass{c-est}{\sym{fhat}{\hat f_n}}, \sym{Ztrain}{Z^{train}}) = \frac1n \sum_{i=1}^n \sym{Q}{Q(Y_i, \htmlClass{c-est}{\hat f_n}(X_i))},\qquad \htmlClass{c-est}{\sym{fhat}{\hat f_n}} \in \arg\min_{f \in \sym{C}{\mathcal C}} \sym{Rhat}{\hat R(f, Z^{train})}
 $$
 
 $$
-\hat R(\htmlClass{c-est}{\hat f_n}, Z^{test}) = \frac1m \sum_{i=n+1}^{n+m} Q(Y_i, \htmlClass{c-est}{\hat f_n}(X_i))
+\sym{Rhat}{\hat R}(\htmlClass{c-est}{\sym{fhat}{\hat f_n}}, \sym{Ztest}{Z^{test}}) = \frac1m \sum_{i=n+1}^{n+m} \sym{Q}{Q(Y_i, \htmlClass{c-est}{\hat f_n}(X_i))}
 $$
 
 </Layer>

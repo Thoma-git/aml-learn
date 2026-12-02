@@ -1,0 +1,128 @@
+---
+/** Symbol-card pictures: covariance, projections and eigen-directions (M1.14). See SymbolSketch.astro. */
+import { rng } from '../../../lib/math/rng';
+import { arrow } from '../../../lib/sketch';
+import type { SymbolSketchName } from '../../../lib/symbol-sketches';
+
+interface Props {
+  name: SymbolSketchName;
+}
+const { name } = Astro.props;
+const f = (v: number) => +v.toFixed(1);
+
+// a centred cloud, elongated along the angle A (y points down, so −A tilts upwards)
+const CX = 110;
+const CY = 46;
+const A = (-24 * Math.PI) / 180;
+const S1 = 30;
+const S2 = 9;
+const u = [Math.cos(A), Math.sin(A)] as const;
+const v = [-Math.sin(A), Math.cos(A)] as const;
+const g = rng(17);
+const pts = Array.from({ length: 36 }, () => {
+  const a = S1 * g.normal();
+  const b = S2 * g.normal();
+  return [CX + a * u[0] + b * v[0], CY + a * u[1] + b * v[1]] as const;
+});
+const deg = (A * 180) / Math.PI;
+// a projection direction w, a little off the top eigenvector
+const W = (-8 * Math.PI) / 180;
+const w = [Math.cos(W), Math.sin(W)] as const;
+const proj = (p: readonly [number, number]) => {
+  const t = (p[0] - CX) * w[0] + (p[1] - CY) * w[1];
+  return [CX + t * w[0], CY + t * w[1]] as const;
+};
+const lam = [12, 6, 1.5, 0.3, 0.2];
+const one = [CX + 40 * u[0] - 16 * v[0], CY + 40 * u[1] - 16 * v[1]] as const;
+---
+
+<svg viewBox="0 0 220 90" class="sym-sketch" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  {
+    (name === 'cloud' || name === 'eigen') && (
+      <g>
+        {pts.map((p) => <circle cx={f(p[0])} cy={f(p[1])} r="2.2" fill="var(--c-data)" stroke="none" opacity="0.55" />)}
+        <ellipse cx={CX} cy={CY} rx={2 * S1} ry={2 * S2} transform={`rotate(${f(deg)} ${CX} ${CY})`} stroke-dasharray="4 3" />
+        {name === 'cloud' ? (
+          <text x="6" y="88" class="ss-text ss-small">
+            S describes the shape of the centred cloud
+          </text>
+        ) : (
+          <g>
+            <path d={arrow(CX, CY, f(CX + 2 * S1 * u[0]), f(CY + 2 * S1 * u[1]), 6)} stroke="var(--text)" stroke-width="2.4" />
+            <path d={arrow(CX, CY, f(CX + 2 * S2 * v[0]), f(CY + 2 * S2 * v[1]), 5)} stroke="var(--text)" stroke-width="2.4" />
+            <text x={f(CX + 2 * S1 * u[0] - 4)} y={f(CY + 2 * S1 * u[1] - 6)} text-anchor="end" class="ss-text">
+              v₁: λ₁ large
+            </text>
+            <text x={f(CX + 2 * S2 * v[0] + 6)} y={f(CY + 2 * S2 * v[1] + 8)} class="ss-text">
+              v₂: λ₂ small
+            </text>
+          </g>
+        )}
+      </g>
+    )
+  }
+  {
+    name === 'projection' && (
+      <g>
+        <path d={`M${f(CX - 95 * w[0])} ${f(CY - 95 * w[1])} L${f(CX + 95 * w[0])} ${f(CY + 95 * w[1])}`} stroke="var(--c-est)" stroke-width="2" />
+        {pts.map((p, i) => {
+          const q = proj(p);
+          return (
+            <g>
+              {i % 3 === 0 && <path d={`M${f(p[0])} ${f(p[1])} L${f(q[0])} ${f(q[1])}`} stroke-width="0.8" opacity="0.5" />}
+              <circle cx={f(p[0])} cy={f(p[1])} r="2.2" fill="var(--c-data)" stroke="none" opacity="0.45" />
+              <circle cx={f(q[0])} cy={f(q[1])} r="2" fill="var(--c-est)" stroke="none" />
+            </g>
+          );
+        })}
+        <text x={f(CX + 95 * w[0])} y={f(CY + 95 * w[1] - 6)} text-anchor="end" class="ss-text" style="fill: var(--c-est-ink)">
+          w
+        </text>
+        <text x="6" y="88" class="ss-text ss-small">
+          blue: the projections; their spread is wᵀSw
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'spectrum' && (
+      <g>
+        {lam.map((l, j) => (
+          <g>
+            <rect x={40 + 30 * j} y={f(74 - 5 * l)} width="20" height={f(5 * l)} fill={j < 2 ? 'currentColor' : 'var(--surface-2)'} stroke-width="1" opacity={j < 2 ? 0.8 : 1} />
+            <text x={50 + 30 * j} y="86" text-anchor="middle" class="ss-text ss-small">
+              λ{'₁₂₃₄₅'[j]}
+            </text>
+          </g>
+        ))}
+        <path d="M34 74 L196 74" stroke-width="1" />
+        <text x="104" y="40" class="ss-text ss-small">
+          dark: kept with k = 2
+        </text>
+        <text x="104" y="52" class="ss-text ss-small">
+          light: lost (the error)
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'reconstruction' && (
+      <g>
+        <path d={`M${f(CX - 95 * u[0])} ${f(CY - 95 * u[1])} L${f(CX + 95 * u[0])} ${f(CY + 95 * u[1])}`} stroke="var(--c-est)" stroke-width="2" />
+        <circle cx={CX} cy={CY} r="2.5" fill="var(--text)" />
+        <path d={`M${f(one[0])} ${f(one[1])} L${f(CX + 40 * u[0])} ${f(CY + 40 * u[1])}`} stroke-width="2.2" stroke-dasharray="4 3" />
+        <circle cx={f(one[0])} cy={f(one[1])} r="4" fill="var(--c-data)" stroke="none" />
+        <circle cx={f(CX + 40 * u[0])} cy={f(CY + 40 * u[1])} r="4" fill="var(--c-est)" stroke="none" />
+        <text x={f(one[0] - 8)} y={f(one[1] - 2)} text-anchor="end" class="ss-text">
+          xᵢ
+        </text>
+        <text x={f(CX + 40 * u[0] + 8)} y={f(CY + 40 * u[1] + 12)} class="ss-text" style="fill: var(--c-est-ink)">
+          x̂ᵢ on w
+        </text>
+        <text x={f((one[0] + CX + 40 * u[0]) / 2 - 6)} y={f((one[1] + CY + 40 * u[1]) / 2 + 4)} text-anchor="end" class="ss-text ss-small">
+          error
+        </text>
+      </g>
+    )
+  }
+</svg>

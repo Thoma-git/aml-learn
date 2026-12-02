@@ -12,10 +12,22 @@ summary: "What the course assumes you know – and where it is used again."
 import Layer from '~/components/content/Layer.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PrereqChecklist from '~/components/widgets/m1/PrereqChecklist.svelte';
+import Symbols from '~/components/content/Symbols.astro';
+
+<Symbols items={[
+  { id: 'PYX', tex: 'P(Y \\mid X)', meaning: 'output given input', strip: false, sketch: 'discriminative',
+    detail: 'What a discriminative model learns: for each input, how likely each output is. Enough to predict, silent about what inputs look like.' },
+  { id: 'PXY', tex: 'P(X, Y)', meaning: 'joint distribution of inputs and outputs', strip: false, sketch: 'generative',
+    detail: 'What a generative model learns: how inputs and outputs occur together. From it we can also generate new inputs.' },
+  { id: 'PY', tex: 'P(Y)', meaning: 'class frequencies', strip: false,
+    detail: 'How common each output is before looking at the input.', example: '1 % of patients have the disease.' },
+  { id: 'PXgY', tex: 'P(X \\mid Y)', meaning: 'inputs within each class', strip: false, sketch: 'generative',
+    detail: 'How the inputs are spread within each class: what a typical member of class $Y$ looks like.' },
+]} />
 
 <Layer kind="L1">
 
-This course builds on an introductory machine-learning course. The key ideas it assumes: training error versus model complexity; regularisers that prevent overfitting; choosing hyperparameters and models by cross-validation; probabilistic modelling with **loss ≡ likelihood** and **regulariser ≡ prior**; the kernel trick; neural networks that learn features; **discriminative** models, which learn $f : X \to Y$, i.e. $P(Y \mid X)$, versus **generative** models, which learn $P(X, Y) = P(Y)P(X \mid Y)$; unsupervised learning as latent-variable modelling (clustering is classification with hidden labels, dimension reduction is regression with hidden inputs); and EM training.
+This course builds on an introductory machine-learning course. The key ideas it assumes: training error versus model complexity; regularisers that prevent overfitting; choosing hyperparameters and models by cross-validation; probabilistic modelling with **loss ≡ likelihood** and **regulariser ≡ prior**; the kernel trick; neural networks that learn features; **discriminative** models, which learn $f : X \to Y$, i.e. $\sym{PYX}{P(Y \mid X)}$, versus **generative** models, which learn $\sym{PXY}{P(X, Y)} = \sym{PY}{P(Y)}\sym{PXgY}{P(X \mid Y)}$; unsupervised learning as latent-variable modelling (clustering is classification with hidden labels, dimension reduction is regression with hidden inputs); and EM training.
 
 <PrereqChecklist client:visible />
 

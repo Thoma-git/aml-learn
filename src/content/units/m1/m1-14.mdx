@@ -19,17 +19,35 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import PCAExplorer from '~/components/widgets/m1/PCAExplorer.svelte';
 
 <Symbols items={[
-  { tex: 'S = \\tfrac1n X^\\top X', meaning: 'empirical covariance of centred data' },
-  { tex: 'w', meaning: 'unit direction to project on', concept: 'est' },
-  { tex: 'w^\\top S w', meaning: 'variance kept by the projection', concept: 'est' },
-  { tex: '\\lambda_j,\\ v_j', meaning: 'eigenvalues and eigenvectors of S' },
+  { id: 'S', tex: 'S = \\tfrac1n X^\\top X', meaning: 'empirical covariance of centred data', sketch: 'cloud',
+    detail: 'A $d \\times d$ matrix: the diagonal holds each feature’s variance, the rest how pairs of features vary together. Together they describe the shape of the point cloud.',
+    example: 'Two features with variances 4 and 1 and covariance 1.5: $S = \\begin{pmatrix}4 & 1.5\\\\ 1.5 & 1\\end{pmatrix}$.' },
+  { id: 'w', tex: 'w', meaning: 'unit direction to project on', concept: 'est', sketch: 'projection',
+    detail: 'A direction of length 1. Projecting replaces each point $x_i$ by the single number $w^\\top x_i$, its position along $w$.' },
+  { id: 'wSw', tex: 'w^\\top S w', meaning: 'variance kept by the projection', concept: 'est', sketch: 'projection',
+    detail: 'The variance of the projected numbers $w^\\top x_i$: how much of the cloud’s spread survives when we look only along $w$.' },
+  { id: 'lamv', tex: '\\lambda_j,\\ v_j', meaning: 'eigenvalues and eigenvectors of S', sketch: 'eigen',
+    detail: 'The eigenvectors $v_j$ are the principal axes of the cloud; the eigenvalue $\\lambda_j$ is the variance along $v_j$. Sorted, $\\lambda_1 \\ge \\lambda_2 \\ge \\dots$',
+    example: 'A cigar-shaped cloud: $v_1$ along the cigar with large $\\lambda_1$, $v_2$ across it with small $\\lambda_2$.' },
+  { id: 'X', tex: 'X', meaning: 'data matrix', concept: 'data', strip: false, sketch: 'cloud',
+    detail: 'The $n$ centred points $x_i \\in \\mathbb R^d$ stacked as rows: an $n \\times d$ matrix.' },
+  { id: 'xi', tex: 'x_i', meaning: 'one centred data point', concept: 'data', strip: false, sketch: 'reconstruction',
+    detail: 'Point $i$ with the mean already subtracted, so the cloud is centred at 0.' },
+  { id: 'tr', tex: '\\operatorname{tr}(S)', meaning: 'total variance', strip: false, sketch: 'spectrum',
+    detail: 'The sum of the diagonal of $S$ – the variances of all features – which equals the sum of all eigenvalues. Kept plus lost variance always adds up to it.' },
+  { id: 'recon', tex: '\\|x_i - (w^\\top x_i)\\,w\\|^2', meaning: 'reconstruction error', strip: false, sketch: 'reconstruction',
+    detail: 'The squared distance between a point and its shadow on $w$: what the projection loses for this point.' },
+  { id: 'k', tex: 'k', meaning: 'number of directions kept', strip: false, sketch: 'spectrum',
+    detail: 'How many principal directions we keep. The first $k$ eigenvalues are kept variance, the rest is the reconstruction error.' },
+  { id: 'nu', tex: '\\nu', meaning: 'Lagrange multiplier', strip: false,
+    detail: 'The price of the constraint $\\|w\\| = 1$. At a stationary point it equals the variance kept, $w^\\top S w$.' },
 ]} />
 
 <Layer kind="L1">
 
-Project every point onto a unit direction $\htmlClass{c-est}{w}$. The spread of the projections is $\htmlClass{c-est}{w^\top S w}$, so the covariance matrix $S$ answers "how much variance along $w$?" for every direction at once.
+Project every point onto a unit direction $\htmlClass{c-est}{\sym{w}{w}}$. The spread of the projections is $\htmlClass{c-est}{\sym{wSw}{w^\top S w}}$, so the covariance matrix $\sym{S}{S}$ answers "how much variance along $w$?" for every direction at once.
 
-Keeping as much variance as possible and losing as little as possible are the **same goal**: the total variance $\operatorname{tr}(S)$ is fixed, and what the projection keeps plus what it loses always adds up to it. The best directions are the top eigenvectors of $S$, and each eigenvalue says how much variance its direction carries.
+Keeping as much variance as possible and losing as little as possible are the **same goal**: the total variance $\sym{tr}{\operatorname{tr}(S)}$ is fixed, and what the projection keeps plus what it loses always adds up to it. The best directions are the top eigenvectors of $S$, and each eigenvalue says how much variance its direction carries.
 
 <PCAExplorer client:visible />
 
@@ -42,14 +60,14 @@ Two choices decide what "variance" means. **Centring**: without it, the first di
 For centred data ($\sum_i x_i = 0$) stacked as the rows of $X$:
 
 $$
-S = \frac1n X^\top X = \frac1n\sum_{i\le n}x_ix_i^\top,\qquad \frac1n\sum_{i\le n}(w^\top x_i)^2 = \htmlClass{c-est}{w^\top Sw}
+\sym{S}{S} = \frac1n \sym{X}{X}^\top \sym{X}{X} = \frac1n\sum_{i\le n}\sym{xi}{x_i}x_i^\top,\qquad \frac1n\sum_{i\le n}(\sym{w}{w}^\top x_i)^2 = \htmlClass{c-est}{\sym{wSw}{w^\top Sw}}
 $$
 
 $$
-\max_{\|w\|=1}w^\top Sw = \lambda_1\ \text{at}\ w = v_1,\qquad \frac1n\sum_{i\le n}\big\|x_i-(w^\top x_i)\,w\big\|^2 = \operatorname{tr}(S) - w^\top Sw
+\max_{\|w\|=1}\sym{wSw}{w^\top Sw} = \sym{lamv}{\lambda_1}\ \text{at}\ \sym{w}{w} = \sym{lamv}{v_1},\qquad \frac1n\sum_{i\le n}\sym{recon}{\big\|x_i-(w^\top x_i)\,w\big\|^2} = \sym{tr}{\operatorname{tr}(S)} - \sym{wSw}{w^\top Sw}
 $$
 
-With $k$ directions the optimum is spanned by $v_1, \dots, v_k$, the reconstruction error is $\lambda_{k+1} + \dots + \lambda_d$, and the explained fraction of the variance is $(\lambda_1 + \dots + \lambda_k)/(\lambda_1 + \dots + \lambda_d)$.
+With $\sym{k}{k}$ directions the optimum is spanned by $\sym{lamv}{v_1, \dots, v_k}$, the reconstruction error is $\sym{lamv}{\lambda_{k+1} + \dots + \lambda_d}$, and the explained fraction of the variance is $(\lambda_1 + \dots + \lambda_k)/(\lambda_1 + \dots + \lambda_d)$.
 
 </Layer>
 
@@ -58,7 +76,7 @@ With $k$ directions the optimum is spanned by $v_1, \dots, v_k$, the reconstruct
 Why the best direction is the top eigenvector:
 
 <Derivation>
-<Step>The objective $w^\top S w$ grows without bound as $w$ is scaled, so constrain $\|w\|^2 = 1$ and use a Lagrange multiplier: $L(w, \nu) = w^\top S w - \nu\,(w^\top w - 1)$.</Step>
+<Step>The objective $w^\top S w$ grows without bound as $w$ is scaled, so constrain $\|w\|^2 = 1$ and use a Lagrange multiplier: $L(w, \sym{nu}{\nu}) = \sym{wSw}{w^\top S w} - \sym{nu}{\nu}\,(w^\top w - 1)$.</Step>
 <Step>Stationarity: $\nabla_w L = 2Sw - 2\nu w = 0$, i.e. $Sw = \nu w$. Every stationary point is an eigenvector of $S$, and there $w^\top S w = \nu\, w^\top w = \nu$.</Step>
 <Step>
 

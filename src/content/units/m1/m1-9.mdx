@@ -14,6 +14,20 @@ import Layer from '~/components/content/Layer.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import ScaleInvariance from '~/components/widgets/m1/ScaleInvariance.svelte';
+import Symbols from '~/components/content/Symbols.astro';
+
+<Symbols items={[
+  { id: 'f', tex: 'f', meaning: 'a change of scale', strip: false, sketch: 'scale-shift',
+    detail: 'A transformation applied to every measured value. The scale type lists the transformations that leave the information unchanged.',
+    example: 'Celsius to Fahrenheit: $f(x) = 1.8x + 32$.' },
+  { id: 'a', tex: 'a', meaning: 'stretch: a change of unit', strip: false, sketch: 'scale-shift',
+    detail: 'Multiplying by $a > 0$ changes the unit but not the order or the ratios of differences.',
+    example: 'Metres to centimetres: $a = 100$.' },
+  { id: 'c', tex: 'c', meaning: 'shift: a change of zero', strip: false, sketch: 'scale-shift',
+    detail: 'Adding $c$ moves the zero point. Allowed on interval scales, where the zero is arbitrary, not on ratio scales.' },
+  { id: 'T', tex: '\\mathcal T', meaning: 'the set of allowed transformations', strip: false,
+    detail: 'All changes of scale that leave the measurements’ information intact; a model should not depend on which one we picked.' },
+]} />
 
 <Layer kind="L1">
 
@@ -37,11 +51,11 @@ A practical consequence: when features come in different units, **whitening** �
 | --- | --- |
 | Nominal | $f : \mathbb R \to \mathbb R$ bijective |
 | Ordinal | $f$ strictly increasing: $f(x_1) < f(x_2)$ for all $x_1 < x_2$ |
-| Interval | $f(x) = ax + c$, $a \in \mathbb R^+$, $c \in \mathbb R$ |
-| Ratio | $f(x) = ax$, $a \in \mathbb R^+$ |
+| Interval | $\sym{f}{f}(x) = \sym{a}{a}x + \sym{c}{c}$, $\sym{a}{a} \in \mathbb R^+$, $\sym{c}{c} \in \mathbb R$ |
+| Ratio | $\sym{f}{f}(x) = \sym{a}{a}x$, $\sym{a}{a} \in \mathbb R^+$ |
 | Absolute | $f = $ identity |
 
-If the measurements are invariant under $\mathcal T$ but the structure definition is not, the search breaks the symmetry a priori – not driven by the data.
+If the measurements are invariant under $\sym{T}{\mathcal T}$ but the structure definition is not, the search breaks the symmetry a priori – not driven by the data.
 
 </Layer>
 

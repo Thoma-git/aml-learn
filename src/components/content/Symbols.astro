@@ -1,7 +1,8 @@
 ---
 import katex from 'katex';
 import { katexMacros } from '~/lib/katex-macros.mjs';
-import SymbolSketch, { type SymbolSketchName } from './SymbolSketch.astro';
+import SymbolSketch from './SymbolSketch.astro';
+import type { SymbolSketchName } from '~/lib/symbol-sketches';
 
 /**
  * Symbol strip (design rule 5): the unit's key symbols in their concept colours, shown before the
@@ -42,6 +43,7 @@ const shown = items.filter((it) => it.strip !== false);
 const cards = items.filter((it) => it.id);
 ---
 
+{shown.length > 0 && (
 <dl class="not-prose my-4 flex flex-wrap gap-x-5 gap-y-2 rounded-lg bg-surface px-4 py-2.5 font-sans text-sm" aria-label="Symbols in this unit">
   {
     shown.map((it) => (
@@ -50,6 +52,8 @@ const cards = items.filter((it) => it.id);
           {it.id ? (
             <button type="button" class="sym-trigger" data-sym-trigger={it.id}>
               <Fragment set:html={render(it.tex)} />
+              {/* axe does not count MathML towards a button's name */}
+              <span class="sr-only">{`card: ${it.meaning}`}</span>
             </button>
           ) : (
             <Fragment set:html={render(it.tex)} />
@@ -60,12 +64,13 @@ const cards = items.filter((it) => it.id);
     ))
   }
 </dl>
-{cards.length > 0 && <p class="not-prose -mt-3 mb-4 px-4 font-sans text-xs text-muted">Hover over a symbol in a formula, or tap it, to see what it means.</p>}
+)}
+{cards.length > 0 && <p class={`not-prose mb-4 px-4 font-sans text-xs text-muted ${shown.length > 0 ? '-mt-3' : 'mt-4'}`} data-sym-hint>Hover over a symbol in a formula, or tap it, to see what it means.</p>}
 
 {
   cards.map((it) => (
     <template id={`sym-${it.id}`}>
-      <div class="flex items-baseline gap-2">
+      <div class="flex flex-wrap items-baseline gap-x-2">
         <span class={`sym-card-tex shrink-0 whitespace-nowrap ${it.concept ? `c-${it.concept}` : ''}`} set:html={render(it.tex)} />
         <span class="font-semibold">{it.meaning}</span>
       </div>

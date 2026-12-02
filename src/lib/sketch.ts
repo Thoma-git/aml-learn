@@ -39,3 +39,14 @@ export function pixelFace(n: number, noise?: () => number, sigma = 0): number[][
     }),
   );
 }
+
+/** polyline through y = fn(x) for x from x0 to x1 in `n` steps, as an SVG path */
+export function curve(fn: (x: number) => number, x0: number, x1: number, n = 60): string {
+  return `M${Array.from({ length: n + 1 }, (_, i) => {
+    const x = x0 + ((x1 - x0) * i) / n;
+    return `${f(x)} ${f(fn(x))}`;
+  }).join(' L')}`;
+}
+
+/** a bump exp(−((x − c)/s)²/2) of height h standing on y = base */
+export const bump = (c: number, s: number, h: number, base: number) => (x: number) => base - h * Math.exp(-(((x - c) / s) ** 2) / 2);
