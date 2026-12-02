@@ -2,10 +2,211 @@
 id: "M3.9"
 title: "Averaging estimators: ensemble bias, variance and the correlation floor"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M3.4", "M0.3", "M2.7"]
 stage:
   primary: "5"
 contribution: "Averaging keeps bias and removes only the uncorrelated part of the variance; correlation sets the floor ρσ²"
 summary: "Averaging B models keeps their average bias and divides only the uncorrelated part of their variance: with pairwise correlation ρ the variance of the average never falls below ρσ²."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import AveragingVariance from '~/components/widgets/m3/AveragingVariance.svelte';
+
+<Symbols items={[
+  { tex: '\\hat f_i(x)', meaning: 'prediction of model i', concept: 'est' },
+  { tex: '\\hat f(x) = \\tfrac1B\\sum_i \\hat f_i(x)', meaning: 'the ensemble: their average', concept: 'est' },
+  { tex: 'B', meaning: 'number of models' },
+  { tex: '\\sigma^2', meaning: 'variance of one model' },
+  { tex: '\\rho', meaning: 'correlation between two models', concept: 'post' },
+  { tex: 'f^*(x)', meaning: 'the truth', concept: 'truth' },
+]} />
+
+<Layer kind="L1">
+
+One model trained on one dataset $\mathcal D$ is unstable: change $\mathcal D$ a little and you get a very different model – high variance. So train $B$ models and average their predictions, or let them vote. Errors on which the models disagree cancel; errors they share survive.
+
+Two kinds of error are shared:
+
+- **systematic error (bias):** averaging $B$ models with the same bias gives an ensemble with exactly that bias;
+- **correlated noise:** if the models tend to err in the same direction, averaging cannot separate them.
+
+Hence three cases. Uncorrelated models ($\rho = 0$) give variance $\sigma^2/B$, which vanishes as $B$ grows. Identical models ($\rho = 1$) give no reduction at all. In between, averaging helps, but the curve flattens at the floor $\rho\sigma^2$.
+
+<AveragingVariance client:visible />
+
+Ensembles trade the other way round from ridge regression. Ridge buys a large cut in variance with a little bias (<UnitLink id="M3.6" />); averaging cuts variance at no cost in bias.
+
+**Unequal members.** With two unbiased estimators of different quality, the plain average can be worse than the better one. With variances 1 and 4 and covariance 1.5, the average has variance 2. The best weights minimise a parabola in the weight, and they may even be negative: the noisier estimator is then used to measure the better one's error – a control variate – not as a second opinion (switch the figure to "two estimators").
+
+</Layer>
+
+<Layer kind="L2">
+
+**The ensemble and its bias.**
+
+$$
+\hat f(x) = \frac1B\sum_{i=1}^B \hat f_i(x),\qquad \operatorname{Bias}[\hat f(x)] = \mathbb E_{\mathcal D}[\hat f(x)] - f^*(x) = \frac1B\sum_{i=1}^B \operatorname{Bias}[\hat f_i(x)]
+$$
+
+**Its variance.**
+
+$$
+\operatorname{Var}_{\mathcal D}[\hat f(x)] = \frac{1}{B^2}\Big[\sum_{i=1}^B \operatorname{Var}_{\mathcal D}\hat f_i(x) + 2\sum_{i<j}\operatorname{Cov}_{\mathcal D}\big[\hat f_i(x),\hat f_j(x)\big]\Big]
+$$
+
+**Equal variances $\sigma^2$, equal correlations $\rho$:**
+
+$$
+\operatorname{Var}\hat f_i(x) = \sigma^2,\ \operatorname{Corr} = \rho:\qquad \operatorname{Var}_{\mathcal D}[\hat f(x)] = \frac{1}{B^2}\Big[B\sigma^2 + 2\binom B2\rho\sigma^2\Big] = \rho\sigma^2 + \frac{1-\rho}{B}\,\sigma^2\ \xrightarrow{B\to\infty}\ \rho\sigma^2
+$$
+
+Three cases: $\rho = 0$ gives $\sigma^2/B$; $\rho = 1$ gives $\sigma^2$, no reduction; $0 \lt \rho \lt 1$ gives a reduction down to the floor $\rho\sigma^2$.
+
+**Two members with weights $v$ and $1 - v$**, variances $\sigma_1^2$, $\sigma_2^2$ and covariance $c$:
+
+$$
+\hat f_v = v\hat f_1 + (1-v)\hat f_2:\qquad v^\star = \frac{\sigma_2^2 - c}{\sigma_1^2+\sigma_2^2-2c},\qquad \operatorname{Var}\big[\hat f_{v^\star}\big] = \frac{\sigma_1^2\sigma_2^2 - c^2}{\sigma_1^2+\sigma_2^2-2c}
+$$
+
+</Layer>
+
+<Layer kind="L3">
+
+**The bias of the average.**
+
+<Derivation>
+<Step>Start from the definition: $\operatorname{Bias}[\hat f(x)] = \mathbb E_{\mathcal D}[\hat f(x)] - f^*(x)$.</Step>
+<Step>Plug in the average: $\mathbb E_{\mathcal D}\big[\frac1B\sum_i\hat f_i(x)\big] - f^*(x)$.</Step>
+<Step>Linearity of $\mathbb E_{\mathcal D}$: pull out $1/B$ and the sum, $\frac1B\sum_i\mathbb E_{\mathcal D}[\hat f_i(x)] - f^*(x)$.</Step>
+<Step>Write $f^*(x) = \frac1B\sum_if^*(x)$ ($B$ identical terms) and combine: $\frac1B\sum_i\big(\mathbb E_{\mathcal D}[\hat f_i(x)] - f^*(x)\big) = \frac1B\sum_i\operatorname{Bias}[\hat f_i(x)]$.</Step>
+</Derivation>
+
+**The variance of the average.**
+
+<Derivation>
+<Step>$\operatorname{Var}_{\mathcal D}[\hat f(x)] = \mathbb E_{\mathcal D}\big[(\hat f(x) - \mathbb E_{\mathcal D}\hat f(x))^2\big]$, with $\mathbb E_{\mathcal D}[\hat f(x)] = \frac1B\sum_i\mathbb E_{\mathcal D}[\hat f_i(x)]$.</Step>
+<Step>Centre each model: $Z_i := \hat f_i(x) - \mathbb E_{\mathcal D}[\hat f_i(x)]$ with $\mathbb E_{\mathcal D}[Z_i] = 0$. Then $\operatorname{Var}_{\mathcal D}[\hat f(x)] = \frac1{B^2}\mathbb E_{\mathcal D}\big[(\sum_iZ_i)^2\big]$.</Step>
+<Step>Expand with $(a_1 + \dots + a_B)^2 = \sum_ia_i^2 + 2\sum_{i\lt j}a_ia_j$. The squares give $\mathbb E[Z_i^2] = \operatorname{Var}\hat f_i(x)$; the cross terms give $\mathbb E[Z_iZ_j] = \operatorname{Cov}[\hat f_i(x), \hat f_j(x)]$.</Step>
+<Step>Equal variances $\sigma^2$ and zero covariance: $\frac1{B^2}\cdot B\sigma^2 = \sigma^2/B$.</Step>
+<Step>Correlated: $\operatorname{Corr}(X, Y) = \operatorname{Cov}(X, Y)/(\sqrt{\operatorname{Var}X}\sqrt{\operatorname{Var}Y})$ gives $\operatorname{Cov}[\hat f_i, \hat f_j] = \rho\sigma^2$. There are $B(B - 1)/2$ pairs, so $\operatorname{Var} = \frac1{B^2}\big[B\sigma^2 + B(B - 1)\rho\sigma^2\big] = \sigma^2/B + \rho\sigma^2 - \rho\sigma^2/B = \rho\sigma^2 + (1 - \rho)\sigma^2/B$ <Supplementary />.</Step>
+<Step>Let $B \to \infty$: the variance floor $\rho\sigma^2$.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="optimal weighting of two correlated estimators">
+<Fragment slot="statement">
+
+At a fixed input $x$ two regressors $\hat f_1(x)$, $\hat f_2(x)$ are both unbiased for $f^*(x)$, with $\operatorname{Var}_{\mathcal D}[\hat f_1(x)] = \sigma_1^2$, $\operatorname{Var}_{\mathcal D}[\hat f_2(x)] = \sigma_2^2$ and $\operatorname{Cov}_{\mathcal D}[\hat f_1(x), \hat f_2(x)] = c$; assume $\sigma_1^2 + \sigma_2^2 - 2c \gt 0$. Combine them as $\hat f_v(x) = v\hat f_1(x) + (1 - v)\hat f_2(x)$ with a fixed $v \in \mathbb R$.
+
+1. Show that $\hat f_v(x)$ is unbiased for every $v$.
+2. Write $\operatorname{Var}_{\mathcal D}[\hat f_v(x)]$ as a function of $v$.
+3. Find the minimiser $v^\star$ and the minimal variance.
+4. Show that $v^\star \gt 1$ iff $c \gt \sigma_1^2$. Evaluate $v^\star$ and the minimal variance for $\sigma_1^2 = 1$, $\sigma_2^2 = 4$, $c = 1.5$; compare with the plain average $v = \frac12$; explain why it can pay to give $\hat f_2$ a negative weight.
+5. Let $\sigma_1^2 = \sigma_2^2 = \sigma^2$ and $c = \rho\sigma^2$. Show $v^\star = \frac12$, derive the minimal variance, verify that it equals $(\rho + (1 - \rho)/2)\sigma^2$, and show that averaging is never worse than either estimator alone.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Part 1. Write $D := \sigma_1^2 + \sigma_2^2 - 2c = \operatorname{Var}_{\mathcal D}[\hat f_1(x) - \hat f_2(x)]$; the assumption only excludes $\hat f_1 - \hat f_2$ being almost surely constant. By linearity, $\mathbb E_{\mathcal D}[\hat f_v(x)] = vf^*(x) + (1 - v)f^*(x) = f^*(x)$. The weights sum to one, so every affine combination of unbiased estimators is unbiased, even for $v \notin [0, 1]$.</Step>
+<Step>Part 2. With $\operatorname{Var}[aX + bY] = a^2\operatorname{Var}X + b^2\operatorname{Var}Y + 2ab\operatorname{Cov}(X, Y)$: $V(v) = v^2\sigma_1^2 + (1 - v)^2\sigma_2^2 + 2v(1 - v)c = Dv^2 - 2(\sigma_2^2 - c)v + \sigma_2^2$.</Step>
+<Step>
+
+Part 3. $V$ is a quadratic with leading coefficient $D \gt 0$, hence strictly convex; $V'(v) = 2Dv - 2(\sigma_2^2 - c) = 0$ gives $v^\star$. Completing the square, $V(v) = D(v - v^\star)^2 + \sigma_2^2 - D(v^\star)^2$, so $V(v^\star) = \sigma_2^2 - (\sigma_2^2 - c)^2/D$:
+
+$$
+v^\star = \frac{\sigma_2^2-c}{\sigma_1^2+\sigma_2^2-2c},\qquad V(v^\star) = \frac{\sigma_1^2\sigma_2^2-c^2}{\sigma_1^2+\sigma_2^2-2c}
+$$
+
+</Step>
+<Step>Part 4. Since $D \gt 0$: $v^\star \gt 1 \iff \sigma_2^2 - c \gt \sigma_1^2 + \sigma_2^2 - 2c \iff c \gt \sigma_1^2$. For $\sigma_1^2 = 1$, $\sigma_2^2 = 4$, $c = 1.5$: $D = 2$, $v^\star = 2.5/2 = 1.25$, $V(v^\star) = (4 - 2.25)/2 = 0.875$, and $\hat f_2$ gets weight $-0.25$.</Step>
+<Step>Comparison: $V(\frac12) = \frac14\cdot1 + \frac14\cdot4 + 2\cdot\frac14\cdot1.5 = 2$, $V(1) = 1$, $V(0) = 4$. The plain average is twice as noisy as $\hat f_1$ alone; the optimal weighting beats $\hat f_1$.</Step>
+<Step>Why a negative weight helps: $\hat f_v = \hat f_1 - (v - 1)(\hat f_1 - \hat f_2)$. The difference $\hat f_1 - \hat f_2$ has mean zero, so adding any multiple keeps the estimator unbiased – a control variate. Its covariance with $\hat f_1$ is $\sigma_1^2 - c$, negative when $c \gt \sigma_1^2$. Here $\hat f_2$ is strongly correlated with $\hat f_1$ (correlation $1.5/2 = 0.75$) but noisier: when $\hat f_1$ errs upwards, $\hat f_2$ tends to err upwards even more, and subtracting a fraction of $\hat f_2 - \hat f_1$ cancels part of $\hat f_1$'s noise. In practice $\sigma_1^2$, $\sigma_2^2$, $c$ must be estimated, and such extrapolating weights are sensitive to estimation error.</Step>
+<Step>Part 5. $\sigma_1^2 = \sigma_2^2 = \sigma^2$, $c = \rho\sigma^2$: $D = 2\sigma^2(1 - \rho) \gt 0$ iff $\rho \lt 1$, and $v^\star = (\sigma^2 - \rho\sigma^2)/(2\sigma^2(1 - \rho)) = \frac12$. Then $V(v^\star) = (\sigma^4 - \rho^2\sigma^4)/(2\sigma^2(1 - \rho)) = (1 + \rho)\sigma^2/2 = \rho\sigma^2 + (1 - \rho)\sigma^2/2$ – the ensemble formula with $B = 2$.</Step>
+<Step>$\rho \le 1$ for every correlation, so $(1 + \rho)\sigma^2/2 \le \sigma^2$, with equality only for $\rho = 1$ (excluded by $D \gt 0$). For symmetric models the average is never worse than one model, and the gain $(1 - \rho)\sigma^2/2$ grows as the models decorrelate. Part 4 shows that this guarantee fails for unequal variances.</Step>
+</Derivation>
+<Fragment slot="takeaway">averaging two unbiased estimators always keeps the bias at zero, but only for equally good members is the plain average optimal; otherwise the best weights follow from the covariances and may be negative.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: the ensemble beats its members">
+<Fragment slot="statement">
+
+Let $f : \mathbb R^d \to \mathbb R$ and $p$ a distribution on $\mathbb R^d$. Draw $Z = \{X_1, \dots, X_n\}$ from $p$ and train $M$ regression functions $f_1, \dots, f_M$ by repeatedly running a randomised algorithm on $\{(X_1, f(X_1)), \dots, (X_n, f(X_n))\}$. Assume $\mathbb E_Z[f_i(x)] = f(x)$ for all $x \in \mathbb R^d$ and $i \le M$, and let $\bar f(x) = \frac1M\sum_{i\le M}f_i(x)$. Show that the ensemble is a better estimator of $f$ than any $f_i$: for every $i \in \{1, \dots, M\}$,
+
+$$
+\underbrace{\mathbb E_Z\big[(f(x) - \bar f(x))^2\big]}_{(\text I)} \ \le\ \underbrace{\mathbb E_Z\big[(f(x) - f_i(x))^2\big]}_{(\text{II})}\qquad\text{for all } x \in \mathbb R^d.
+$$
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Fix $x$; expectations are over $Z$ and the algorithm's randomness. Plan: turn both sides into variances, then compare.</Step>
+<Step>(II) is a variance: $\mathbb E_Z[f_i(x)] = f(x)$ is the mean of $f_i(x)$, so (II) $= \mathbb E_Z[(f_i(x) - \mathbb E_Z[f_i(x)])^2] = \operatorname{Var}[f_i(x)]$.</Step>
+<Step>(I) is a variance: by linearity, $\mathbb E_Z[\bar f(x)] = \frac1M\sum_i\mathbb E_Z[f_i(x)] = f(x)$, so (I) $= \operatorname{Var}[\bar f(x)]$. (In general $\mathbb E[(f - g)^2] = (f - \mathbb Eg)^2 + \operatorname{Var}[g]$, bias² plus variance; here both biases are zero.)</Step>
+<Step>The $M$ models come from the same randomised algorithm on the same data, so they are identically distributed: $\operatorname{Var}[f_i(x)] = \sigma^2$ for every $i$. If they are uncorrelated, $\operatorname{Var}[\bar f(x)] = \frac1{M^2}\sum_i\operatorname{Var}[f_i(x)] = \sigma^2/M \le \sigma^2$.</Step>
+<Step>
+
+In general the $f_i$ are trained on the same $Z$ and correlated, so the covariances must be kept. By Cauchy–Schwarz, $\operatorname{Cov}[f_i, f_j] \le \sqrt{\operatorname{Var}f_i}\sqrt{\operatorname{Var}f_j} = \sigma^2$, hence
+
+$$
+\operatorname{Var}[\bar f(x)] = \frac{1}{M^2}\sum_{i=1}^M\sum_{j=1}^M\operatorname{Cov}\big[f_i(x),f_j(x)\big] \le \frac{1}{M^2}\cdot M^2\sigma^2 = \sigma^2
+$$
+
+With a common correlation $\rho$ this is $\operatorname{Var}[\bar f(x)] = \sigma^2(\rho + (1 - \rho)/M) \le \sigma^2$, since $\rho \le 1$.
+
+</Step>
+<Step>So (I) $= \operatorname{Var}[\bar f(x)] \le \operatorname{Var}[f_i(x)] =$ (II) for all $i$ and $x$. For unbiased members the squared error is pure variance, and averaging never increases it. Equality holds only for $\rho = 1$: the randomised algorithm then adds no diversity and the ensemble gains nothing.</Step>
+</Derivation>
+<Fragment slot="takeaway">for unbiased, identically distributed members, averaging can only lower the squared error; the equal-variance assumption is essential – with unequal variances a plain average can lose to its better member (previous example, part 4).</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Ten models with correlation ρ = 0.5 are averaged. Which fraction of σ² remains?">
+
+$0.5 + 0.5/10 = 0.55$. The correlated half survives untouched; only the uncorrelated half is divided by 10. Even infinitely many such models leave $0.5\sigma^2$.
+
+<Fragment slot="trap">"$\sigma^2/10$" – the rule for uncorrelated models.</Fragment>
+</InsightCard>
+
+<InsightCard question="When B models with the same bias are averaged, what happens to the bias, and which kind of error cancels?">
+
+The ensemble has exactly the same bias as each model; averaging cancels random error (variance), not systematic error (bias). By linearity the ensemble bias is the average of the members' biases. The centred deviations $Z_i$ have mean zero and partly cancel in the sum; a shared offset adds up instead. Strictly, only the uncorrelated part of the random error cancels.
+
+<Fragment slot="trap">"The bias becomes B times smaller." That is the variance of an average of uncorrelated models, not its bias.</Fragment>
+</InsightCard>
+
+<InsightCard question="B models each have variance σ² and pairwise correlation ρ. What is the variance of their average?">
+
+$\rho\sigma^2 + (1 - \rho)\sigma^2/B$: $B$ variance terms and $B(B - 1)$ ordered covariance terms $\rho\sigma^2$, divided by $B^2$. Checks: $\rho = 0$ gives $\sigma^2/B$; $\rho = 1$ gives $\sigma^2$.
+
+<Fragment slot="trap">$(1 - \rho)\sigma^2 + \rho\sigma^2/B$ – roles swapped: the correlated part survives averaging and the uncorrelated part is divided by $B$. At $\rho = 1$ this would wrongly give $\sigma^2/B$.</Fragment>
+</InsightCard>
+
+<InsightCard question="If all B models are identical (ρ = 1), by how much does averaging them reduce the variance?">
+
+Not at all: the variance stays $\sigma^2$. The average of $B$ copies of the same prediction is that prediction. Diversity, not the number of models, is what averaging exploits.
+
+<Fragment slot="trap">"By a factor $B$." The $\sigma^2/B$ rule holds only for uncorrelated models.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Bias–variance decomposition (<UnitLink id="M3.4" />): the ensemble leaves bias² unchanged and shrinks only the variance term. That is why ensembles fix overfitting, not underfitting (<UnitLink id="M3.11" />).
+- Rao–Cramér limit (<UnitLink id="M2.7" />) <Supplementary />: every member is computed from the same data $\mathcal D$, so the average is just one more estimator built from $\mathcal D$. If it is unbiased, its variance still obeys the Rao–Cramér bound of $\mathcal D$, however large $B$ is. Averaging redistributes the information in $\mathcal D$ but cannot create any; the floor $\rho\sigma^2$ is the concrete form of this limit.
+- In bagging the members are correlated because their bootstrap sets overlap (<UnitLink id="M3.10" />).
+- The same law-of-large-numbers averaging appears in random features (<UnitLink id="M4.5" />), and a residual network is an implicit ensemble of paths (<UnitLink id="M10.6" />).
+- The optimal weighting is the minimum-variance unbiased linear combination – the question Gauss–Markov answers for least squares (<UnitLink id="M3.3" />) <Supplementary />.
+
+</Layer>

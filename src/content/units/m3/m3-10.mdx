@@ -2,7 +2,7 @@
 id: "M3.10"
 title: "Bagging and random forests"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M3.9", "M1.10"]
 stage:
   primary: "5"
@@ -10,3 +10,188 @@ stage:
 contribution: "Bagging: bootstrap resamples make averaging possible with one dataset; random forests lower the floor by decorrelating trees"
 summary: "Bagging (bootstrap + aggregate) trains the same unstable learner on B resampled copies of the one training set and averages or votes; it lowers variance, not bias, and the overlap of the resamples leaves a variance floor that random forests push down by decorrelating the trees."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import BaggingLab from '~/components/widgets/m3/BaggingLab.svelte';
+import VoteFloor from '~/components/widgets/m3/VoteFloor.svelte';
+
+<Symbols items={[
+  { tex: 'Z^*_b', meaning: 'bootstrap resample b' },
+  { tex: 'c_b', meaning: 'model trained on it', concept: 'est' },
+  { tex: '\\hat c_B(x)', meaning: 'the bagged vote', concept: 'est' },
+  { tex: 'N_i', meaning: 'how often point i is drawn' },
+  { tex: '\\lambda', meaning: 'correlation of two classifiers’ errors', concept: 'post' },
+]} />
+
+<Layer kind="L1">
+
+Averaging (<UnitLink id="M3.9" />) needs $B$ independent training sets, but there is only one. The **bootstrap** fakes them: draw $n$ examples with replacement from the $n$ training examples, $B$ times.
+
+Each resample contains only about 63 % distinct points. About 37 % appear once, 37 % never – the *out-of-bag* points – and 26 % several times. So any two resamples overlap heavily, the models trained on them are correlated ($\rho \gt 0$), and the variance stops at $\rho\sigma^2$ instead of 0.
+
+**Random forests** additionally consider only a random subset of the features at each split. The trees disagree more, $\rho$ falls, and the floor falls with it. Because averaging leaves the bias untouched, the base learner should have low bias and high variance: deep, unpruned decision trees, not stumps or linear models.
+
+<BaggingLab client:visible />
+
+For classifiers the average becomes a **majority vote**. Independent errors are voted away exponentially fast in $B$, but whatever the classifiers get wrong *together* stays wrong. If they agree with probability $\lambda$, the error tends to $\lambda p$.
+
+<VoteFloor client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Bagging (bootstrap + aggregate).**
+
+1. Training set $Z = \{(x_1, y_1), \dots, (x_n, y_n)\}$.
+2. For $b = 1, \dots, B$ draw a bootstrap set $Z^*_b$: $n$ examples from $Z$ with replacement.
+3. Train $c_b = \text{Train}(Z^*_b)$.
+4. Aggregate. For labels $\pm1$ take the majority vote; for regression, the average of <UnitLink id="M3.9" />:
+
+$$
+\hat c_B(x) = \operatorname{sign}\Big(\sum_{b=1}^B c_b(x)\Big)
+$$
+
+**Bootstrap counts.** $N_i$, the number of times $x_i$ is drawn, is Binomial$(n, 1/n)$:
+
+$$
+\Pr(N_i = 0) = \Big(1-\frac1n\Big)^n \to e^{-1}\approx 0.368,\qquad \Pr(N_i = 1) = \Big(1-\frac1n\Big)^{n-1} \to e^{-1},\qquad \mathbb E[\#\text{distinct}] = n\Big(1-\big(1-\tfrac1n\big)^n\Big)\approx 0.632\,n
+$$
+
+**Majority vote with correlated classifiers.** With probability $\lambda$ all $B$ classifiers agree, and the common label is wrong with probability $p$; otherwise they err independently, each with probability $p \lt \frac12$. Let $E_b = 1$ if classifier $b$ errs:
+
+$$
+\operatorname{Corr}(E_b,E_{b'}) = \lambda,\qquad P(\text{majority wrong}) = \lambda p + (1-\lambda)\,q_B,\quad 0\le q_B\le e^{-2B(1/2-p)^2}\ \Rightarrow\ \lim_{B\to\infty}P(\text{majority wrong}) = \lambda p
+$$
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="majority vote with correlated classifiers">
+<Fragment slot="statement">
+
+At a fixed test point, a bagged ensemble of $B$ classifiers ($B$ odd) votes by majority. With probability $\lambda \in [0, 1]$ all $B$ output the same label, which is wrong with probability $p$; with probability $1 - \lambda$ they err independently, each with probability $p$; $0 \lt p \lt \frac12$. Let $E_b = 1$ if classifier $b$ is wrong and 0 otherwise.
+
+1. Show that every classifier has error probability $p$.
+2. Show $\operatorname{Corr}(E_b, E_{b'}) = \lambda$ for $b \neq b'$.
+3. For $B = 3$, compute the majority-vote error as a function of $\lambda$ and $p$, and evaluate it for $p = 0.2$ and $\lambda \in \{0, 0.25, 0.5\}$.
+4. Find the limit of the majority-vote error as $B \to \infty$. Hint: for independent errors, Hoeffding's inequality gives $P(\text{majority wrong}) \le \exp(-2B(\frac12 - p)^2)$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Let $A$ be the agreement event, $P(A) = \lambda$. Given $A$, all $E_b$ equal one common Bernoulli($p$) variable; given $A^c$ they are i.i.d. Bernoulli($p$). Part 1, by total probability: $P(E_b = 1) = \lambda p + (1 - \lambda)p = p$.</Step>
+<Step>Part 2. $\mathbb E[E_b] = p$ and $\operatorname{Var}[E_b] = p(1 - p)$. For $b \neq b'$, $E_bE_{b'} = 1$ iff both are wrong: $\mathbb E[E_bE_{b'}] = \lambda p + (1 - \lambda)p^2$.</Step>
+<Step>$\operatorname{Cov} = \lambda p + (1 - \lambda)p^2 - p^2 = \lambda p(1 - p)$, so $\operatorname{Corr} = \lambda p(1 - p)/(\sqrt{p(1 - p)}\sqrt{p(1 - p)}) = \lambda$. $\lambda$ plays the role of $\rho$ in <UnitLink id="M3.9" />.</Step>
+<Step>
+
+Part 3. Under $A$ the majority is wrong iff the common label is wrong: probability $p$. Under $A^c$ the majority of three is wrong iff at least two err: $\binom32p^2(1 - p) + p^3 = 3p^2 - 2p^3$. Hence
+
+$$
+P(\text{maj. wrong}) = \lambda p + (1-\lambda)\big(3p^2-2p^3\big)
+$$
+
+</Step>
+<Step>
+
+$p = 0.2$: $3p^2 - 2p^3 = 0.12 - 0.016 = 0.104$.
+
+| $\lambda$ | 0 | 0.25 | 0.5 |
+|---|---|---|---|
+| $P(\text{maj. wrong})$ | 0.104 | $0.05 + 0.75\cdot0.104 = 0.128$ | $0.1 + 0.5\cdot0.104 = 0.152$ |
+
+A single classifier errs with 0.2, so voting always helps here, but the gain shrinks linearly as $\lambda$ grows: the error is a convex combination of $p$ (no gain) and $3p^2 - 2p^3$ (the independent gain).
+
+</Step>
+<Step>
+
+Part 4. The same split holds for every odd $B$: $P(\text{maj. wrong}) = \lambda p + (1 - \lambda)q_B$ with $q_B = P(\sum_bE_b \gt B/2 \mid A^c)$. Under $A^c$ the errors are independent with mean $p \lt \frac12$, so $0 \le q_B \le \exp(-2B(\frac12 - p)^2) \to 0$, and
+
+$$
+\lim_{B\to\infty}P(\text{maj. wrong}) = \lambda p
+$$
+
+</Step>
+<Step>The independent part of the error is voted away, even exponentially fast in $B$; the correlated part $\lambda p$ is a floor that no number of bagged models removes – the counterpart of $\operatorname{Var} \to \rho\sigma^2$. Lowering it requires decorrelating the classifiers, for example by feature subsampling in random forests.</Step>
+</Derivation>
+<Fragment slot="takeaway">a majority vote removes independent mistakes exponentially fast but leaves the shared mistakes untouched; diversity, not the number of voters, sets the limit.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: bootstrap points drawn exactly once">
+<Fragment slot="statement">
+
+At each bootstrap iteration we draw $n$ times with replacement from a dataset of size $n$. What is the expected number of data points drawn exactly once? Simplify as far as possible (no numerical estimate needed). Hint: if $X \sim \text{Binomial}(n, p)$, $\Pr\{X = x\} = \binom nxp^x(1 - p)^{n-x}$ for $x \in \{0, \dots, n\}$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Write the count as a sum of indicators: $B_i = 1$ if $x_i$ is drawn exactly once, 0 otherwise; $T = \sum_iB_i$.</Step>
+<Step>Linearity of expectation – no independence needed, and the $B_i$ are in fact dependent: $\mathbb E[T] = \sum_i\Pr(B_i = 1) = n\Pr(B_1 = 1)$.</Step>
+<Step>
+
+Let $N_i$ be the number of times $x_i$ is drawn. Each of the $n$ draws picks $x_i$ with probability $1/n$, independently, so $N_i \sim \text{Binomial}(n, 1/n)$. With the hint at $x = 1$: $\Pr(B_i = 1) = \Pr(N_i = 1) = \binom n1\frac1n(1 - \frac1n)^{n-1} = (1 - \frac1n)^{n-1}$. Hence
+
+$$
+\mathbb E[T] = n\Big(1-\frac1n\Big)^{n-1}\ \xrightarrow{\ n\to\infty\ }\ \frac ne\approx 0.368\,n
+$$
+
+</Step>
+<Step>Context, not required: $\Pr(N_i = 0) = (1 - 1/n)^n \to e^{-1}$ as well. About 37 % of the points are drawn once, 37 % never (the out-of-bag points) and the remaining 26 % more than once, so a bootstrap set holds only about 63 % distinct points. Any two bootstrap sets overlap heavily, which is why $\rho \gt 0$ in <UnitLink id="M3.9" /> and bagging cannot push the variance to zero.</Step>
+</Derivation>
+<Fragment slot="takeaway">a bootstrap sample contains only about 63 % of the distinct training points; the heavy overlap between samples keeps bagged models correlated.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="About what fraction of the training points appears in a bootstrap sample when n is large?">
+
+$1 - 1/e \approx 63\,\%$. Each point is missed by all $n$ draws with probability $(1 - 1/n)^n \to e^{-1} \approx 0.368$.
+
+<Fragment slot="trap">"All of them, since the sample has size n." Drawing with replacement repeats some points and misses others.</Fragment>
+</InsightCard>
+
+<InsightCard question="What does the ensemble variance approach as B → ∞ when 0 < ρ < 1, and why can bagging not push it to zero?">
+
+The floor $\rho\sigma^2$. In bagging $\rho \gt 0$ because the bootstrap sets overlap: every one is drawn from the same dataset and holds about 63 % of its distinct points, so any two share much of their data and the models trained on them are positively correlated.
+
+<Fragment slot="trap">"Because the majority vote is non-linear." The floor already appears for plain averages; for votes it is $\lambda p$, for the same reason.</Fragment>
+</InsightCard>
+
+<InsightCard question="How is a bootstrap sample of size n drawn from a training set of size n?">
+
+With replacement. Drawing $n$ of $n$ without replacement would just reproduce the training set; with replacement some points appear several times and about 37 % not at all, so every bootstrap set is a different perturbation of the data.
+
+<Fragment slot="trap">"Only from the misclassified points." That is boosting's idea – reweighting hard examples – not bagging's.</Fragment>
+</InsightCard>
+
+<InsightCard question="How do random forests lower the correlation between their trees?">
+
+By considering only a random subset of the features at each split. Trees grown on overlapping bootstrap sets tend to choose the same strong features near the root and end up alike; restricting each split to random features forces different trees, which lowers $\rho$ and with it the floor $\rho\sigma^2$.
+
+<Fragment slot="trap">"By reweighting the examples." That is AdaBoost (<UnitLink id="M3.11" />), and it makes the models depend on each other rather than decorrelating them.</Fragment>
+</InsightCard>
+
+<InsightCard question="Which kind of base learner is best suited to bagging?">
+
+A low-bias, high-variance learner, such as a deep decision tree. Bagging leaves the bias unchanged and removes only variance, so it pays off when the learner's error is mostly variance.
+
+<Fragment slot="trap">"High bias, low variance, such as stumps." Bagging cannot remove their bias; stumps are boosting's learners.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- The same floor as in <UnitLink id="M3.9" />: $\rho\sigma^2$ for averages, $\lambda p$ for votes.
+- The out-of-bag points of each resample are a free validation set for that member – the out-of-bag error, in the spirit of <UnitLink id="M1.10" /> <Supplementary />.
+- Bagging a high-bias learner gains almost nothing; use boosting instead (<UnitLink id="M3.11" />).
+- Hoeffding's inequality, used in the majority-vote example, returns in PAC learning (<UnitLink id="M8.9" />), and the same majority-vote picture appears with weak learners (<UnitLink id="M8.12" />).
+
+</Layer>

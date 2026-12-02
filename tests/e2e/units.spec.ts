@@ -198,7 +198,19 @@ test('the shattering playground shows that five points defeat rectangles', async
   await expect(handle).toHaveAttribute('aria-valuetext', 'point 1 at (0.18, 0.50)');
 });
 
-for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/', 'm5/m5-0/', 'm5/m5-2/', 'm5/m5-4/', 'm5/m5-6/', 'm5/m5-7/', 'm5/m5-8/', 'm5/m5-10/', 'm5/m5-11/', 'm6/m6-1/', 'm6/m6-2/', 'm6/m6-3/', 'm6/m6-4/', 'm6/m6-5/', 'm6/m6-6/', ...Array.from({ length: 9 }, (_, k) => `m7/m7-${k}/`), ...Array.from({ length: 12 }, (_, k) => `m8/m8-${k + 1}/`)]) {
+test('the AdaBoost stepper fits the next stump and the previous one becomes a coin flip', async ({ page }) => {
+  await page.goto('m3/m3-11/');
+  const widget = page.locator('figure[data-widget]').first();
+  await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
+  await expect(widget.locator('figcaption')).toContainText('Round 1:');
+  await widget.getByRole('button', { name: 'Fit the next stump' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(widget.locator('figcaption')).toContainText('Round 2:');
+  await expect(widget.locator('figcaption')).toContainText('exactly ½');
+});
+
+for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm3/m3-9/', 'm3/m3-10/', 'm3/m3-11/', 'm1/m1-1/', 'm1/m1-5/', 'm1/m1-9/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/', 'm5/m5-0/', 'm5/m5-2/', 'm5/m5-4/', 'm5/m5-6/', 'm5/m5-7/', 'm5/m5-8/', 'm5/m5-10/', 'm5/m5-11/', 'm6/m6-1/', 'm6/m6-2/', 'm6/m6-3/', 'm6/m6-4/', 'm6/m6-5/', 'm6/m6-6/', ...Array.from({ length: 9 }, (_, k) => `m7/m7-${k}/`), ...Array.from({ length: 12 }, (_, k) => `m8/m8-${k + 1}/`)]) {
   test(`no serious accessibility violations on a widget page /${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('radio', { name: 'Everything' }).click();
@@ -212,7 +224,7 @@ for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm1/m1-1/', 'm1/m1-5/', 
 const WRITTEN = [
   ...Array.from({ length: 14 }, (_, k) => `m1/m1-${k + 1}/`),
   ...Array.from({ length: 11 }, (_, k) => `m2/m2-${k + 1}/`),
-  ...Array.from({ length: 8 }, (_, k) => `m3/m3-${k + 1}/`),
+  ...Array.from({ length: 11 }, (_, k) => `m3/m3-${k + 1}/`),
   ...Array.from({ length: 13 }, (_, k) => `m4/m4-${k}/`),
   ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11].map((k) => `m5/m5-${k}/`),
   ...Array.from({ length: 6 }, (_, k) => `m6/m6-${k + 1}/`),
