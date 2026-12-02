@@ -1,0 +1,85 @@
+---
+/**
+ * M1.4: why β is called the inverse temperature. One landscape (energy in physics, risk for us) at
+ * three temperatures; 40 particles are placed where the Boltzmann/Gibbs distribution exp(−E/T)
+ * puts its mass (deterministic quantiles, stacked where they meet). Hot: everywhere; cold: in the
+ * deepest valley. Static SVG; posterior colour for the particles.
+ */
+const W = 220;
+const N = 40;
+const R = 3.6;
+/** the landscape on u ∈ [0, 1]: a shallow valley at 0.27, the deepest at 0.7 */
+const E = (u: number) => 3.6 - 2.3 * Math.exp(-(((u - 0.27) / 0.09) ** 2)) - 3.1 * Math.exp(-(((u - 0.7) / 0.08) ** 2)) + 0.8 * (u - 0.5) ** 2;
+const ux = (u: number) => 10 + u * (W - 20);
+const ey = (e: number) => 150 - e * 30;
+const grid = Array.from({ length: 401 }, (_, i) => i / 400);
+
+function particles(T: number) {
+  const w = grid.map((u) => Math.exp(-E(u) / T));
+  const total = w.reduce((s, v) => s + v, 0);
+  const cdf: number[] = [];
+  w.reduce((s, v, i) => ((cdf[i] = (s + v) / total), s + v), 0);
+  const us = Array.from({ length: N }, (_, k) => grid[cdf.findIndex((c) => c >= (k + 0.5) / N)]!);
+  // let each particle settle like a ball: near its target position, at the lowest spot that does
+  // not overlap the ground or a particle placed before it
+  const placed: { x: number; y: number }[] = [];
+  const groundY = (x: number) => {
+    let y = Infinity;
+    for (let d = -R; d <= R; d += 0.5) {
+      const u = (x + d - 10) / (W - 20);
+      if (u < 0 || u > 1) continue;
+      y = Math.min(y, ey(E(u)) - Math.sqrt(R * R - d * d));
+    }
+    return y;
+  };
+  for (const u of us) {
+    const target = ux(u);
+    let best = { x: target, y: -Infinity, dist: 0 };
+    for (let dx = -3 * R; dx <= 3 * R; dx += 0.5) {
+      const x = target + dx;
+      if (x < 10 + R || x > W - 10 - R) continue;
+      let y = groundY(x);
+      for (const q of placed) {
+        const gap = Math.abs(q.x - x);
+        if (gap < 2 * R) y = Math.min(y, q.y - Math.sqrt(4 * R * R - gap * gap));
+      }
+      if (y > best.y + 0.01 || (Math.abs(y - best.y) <= 0.01 && Math.abs(dx) < best.dist)) best = { x, y, dist: Math.abs(dx) };
+    }
+    placed.push({ x: best.x, y: best.y });
+  }
+  return placed;
+}
+const panels = [
+  { T: 5, name: 'hot', sub: 'T = 5, β = 0.2' },
+  { T: 1, name: 'warm', sub: 'T = 1, β = 1' },
+  { T: 0.2, name: 'cold', sub: 'T = 0.2, β = 5' },
+].map((p) => ({ ...p, pts: particles(p.T) }));
+const land = `M${grid.map((u) => `${ux(u).toFixed(1)} ${ey(E(u)).toFixed(1)}`).join(' L')}`;
+const fill = `${land} L${ux(1)} 170 L${ux(0)} 170 Z`;
+---
+
+<figure class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
+  <p class="mb-2 text-sm font-semibold">Where the name comes from: particles in a landscape at three temperatures</p>
+  <div class="grid gap-3 sm:grid-cols-3">
+    {
+      panels.map((p) => (
+        <div class="rounded-lg bg-bg p-2">
+          <p class="text-center text-sm font-semibold">{p.name}</p>
+          <p class="text-center text-xs text-muted">{p.sub}</p>
+          <svg viewBox={`0 0 ${W} 172`} class="w-full" role="img" aria-label={`${p.name} (${p.sub}): ${p.T > 2 ? 'the particles are spread over the whole landscape' : p.T > 0.5 ? 'most particles sit in the two valleys, more in the deeper one' : 'almost all particles sit at the bottom of the deepest valley'}`}>
+            <path d={fill} fill="var(--surface-2)" />
+            <path d={land} fill="none" stroke="var(--text)" stroke-width="2" />
+            {p.pts.map((q) => (
+              <circle cx={q.x.toFixed(1)} cy={q.y.toFixed(1)} r={R} fill="var(--c-post)" stroke="var(--surface)" stroke-width="0.8" />
+            ))}
+          </svg>
+        </div>
+      ))
+    }
+  </div>
+  <figcaption class="mt-2 text-sm text-muted">
+    In physics, the curve is the energy of each position and the dots are particles. Hot particles have energy to spare and end up
+    everywhere, even on the hills. Cold particles settle where the energy is lowest. The physicists’ distribution is
+    e<sup>−energy / T</sup>. Read energy as risk and position as hypothesis, and it is the Gibbs posterior, with β = 1/T.
+  </figcaption>
+</figure>

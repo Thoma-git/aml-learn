@@ -1,0 +1,154 @@
+---
+/**
+ * M1.4: why β is needed. The same 24 items measured twice (X′, X″) give two risk curves whose
+ * minimisers differ. With β = ∞ the two posteriors sit on different thresholds and do not overlap;
+ * with β = 1 both spread over the near-best thresholds and agree. Static SVG, computed at build time
+ * with the same threshold classifier as the widget below. Posterior = vermilion; X′ solid, X″ dashed.
+ */
+import { gibbs, thresholdErrors, twoClassSample } from '../../lib/math/inference';
+
+const H = Array.from({ length: 61 }, (_, i) => -3 + i * 0.1);
+const risks = (seed: number) => {
+  const d = twoClassSample(24, seed);
+  return H.map((h) => thresholdErrors(d.x, d.y, h));
+};
+const argmins = (r: number[]) => {
+  const m = Math.min(...r);
+  return H.filter((_, i) => r[i] === m);
+};
+// two genuine measurements of the same items: the first seeded pair whose best thresholds lie clearly apart
+let seed = 1;
+for (; seed < 200; seed++) {
+  const a = argmins(risks(seed));
+  const b = argmins(risks(seed + 500));
+  if (Math.min(...b) - Math.max(...a) >= 0.6 || Math.min(...a) - Math.max(...b) >= 0.6) break;
+}
+const rA = risks(seed);
+const rB = risks(seed + 500);
+const hard = (r: number[]) => {
+  const m = Math.min(...r);
+  const k = r.filter((v) => v === m).length;
+  return r.map((v) => (v === m ? 1 / k : 0));
+};
+const BETA = 0.3;
+const soft = (r: number[]) => gibbs(r, BETA).p;
+const agree = (p: number[], q: number[]) => p.reduce((s, v, i) => s + v * q[i]!, 0);
+const hardA = hard(rA);
+const hardB = hard(rB);
+const softA = soft(rA);
+const softB = soft(rB);
+
+const f = (v: number) => +v.toFixed(1);
+// top panel
+const tx = (h: number) => 70 + ((h + 3) / 6) * 470;
+const ty = (r: number) => 150 - (r / 16) * 118;
+const stepPath = (r: number[], X: (h: number) => number, Y: (v: number) => number) =>
+  'M' + r.map((v, i) => `${f(X(H[i]! - 0.05))} ${f(Y(v))} L${f(X(H[i]! + 0.05))} ${f(Y(v))}`).join(' L');
+// bottom panels: two posteriors as bars (X′) and a dashed outline (X″)
+const panels = [
+  { x0: 70, title: 'β = ∞: only the best threshold counts', a: hardA, b: hardB },
+  { x0: 420, title: `β = ${BETA}: near-best thresholds count too`, a: softA, b: softB },
+];
+const bw = 300 / 61;
+const px = (x0: number, i: number) => x0 + i * bw;
+const pmax = (p: number[], q: number[]) => Math.max(...p, ...q);
+const minA = argmins(rA);
+const minB = argmins(rB);
+const mid = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
+---
+
+<figure class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
+  <p class="mb-2 text-sm font-semibold">Why not simply take the hypothesis with the smallest risk?</p>
+  <svg
+    viewBox="0 0 760 360"
+    class="mx-auto block w-full max-w-4xl"
+    role="img"
+    aria-label={`Top: the risk of every threshold on two measurements of the same 24 items; the best thresholds differ (${mid(minA).toFixed(1)} and ${mid(minB).toFixed(1)}). Bottom left: with beta infinite the two posteriors sit on different thresholds and do not overlap. Bottom right: with beta 0.3 both spread over the near-best thresholds and overlap.`}
+  >
+    <defs>
+      <pattern id="rn-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <path d="M0 0 L0 5" stroke="var(--text)" stroke-width="1.6"></path>
+      </pattern>
+    </defs>
+    <!-- top: two risk curves -->
+    <text x="70" y="18" class="rn-head">risk R(X, h): misclassified points, for every threshold h</text>
+    <path d="M70 150 L542 150 M70 26 L70 150" stroke="var(--text-muted)" stroke-width="1" fill="none" />
+    {[0, 4, 8, 12, 16].map((r) => <text x="62" y={ty(r) + 4} text-anchor="end" class="rn-tick">{r}</text>)}
+    {[-3, -2, -1, 0, 1, 2, 3].map((h) => <text x={tx(h)} y="166" text-anchor="middle" class="rn-tick">{h}</text>)}
+    <path d={stepPath(rA, tx, ty)} stroke="var(--text)" stroke-width="2.2" fill="none" />
+    <path d={stepPath(rB, tx, ty)} stroke="var(--text)" stroke-width="2.2" stroke-dasharray="6 4" fill="none" />
+    <path d={`M${f(tx(mid(minA)))} ${f(ty(Math.min(...rA)) + 6)} l-6 10 l12 0 z`} fill="var(--text)" />
+    <path d={`M${f(tx(mid(minB)))} ${f(ty(Math.min(...rB)) + 6)} l-6 10 l12 0 z`} fill="var(--bg)" stroke="var(--text)" stroke-width="1.5" />
+    <path d="M566 52 L600 52" stroke="var(--text)" stroke-width="2.2" />
+    <text x="608" y="56" class="rn-lab">measurement X′</text>
+    <path d="M566 76 L600 76" stroke="var(--text)" stroke-width="2.2" stroke-dasharray="6 4" />
+    <text x="608" y="80" class="rn-lab">measurement X″</text>
+    <text x="566" y="104" class="rn-small">same 24 items, new noise</text>
+    <text x="566" y="128" class="rn-small">▲ ▵ the best threshold</text>
+    <text x="566" y="144" class="rn-small">of each measurement</text>
+
+    <!-- bottom: two posteriors, without and with a finite β -->
+    {
+      panels.map((pn) => {
+        const top = 212;
+        const base = 316;
+        const s = (base - top - 6) / pmax(pn.a, pn.b);
+        return (
+          <g>
+            <text x={pn.x0} y="200" class="rn-head">
+              {pn.title}
+            </text>
+            <path
+              d={`M${pn.x0} ${base} L` + pn.a.map((p, i) => `${f(px(pn.x0, i))} ${f(base - s * p)} L${f(px(pn.x0, i) + bw)} ${f(base - s * p)}`).join(' L') + ` L${pn.x0 + 300} ${base} Z`}
+              fill="var(--c-post)"
+              opacity="0.55"
+            />
+            <path
+              d={'M' + pn.b.map((p, i) => `${f(px(pn.x0, i))} ${f(base - s * p)} L${f(px(pn.x0, i) + bw)} ${f(base - s * p)}`).join(' L')}
+              stroke="var(--c-post)"
+              stroke-width="2"
+              stroke-dasharray="5 3"
+              fill="none"
+            />
+            <path d={`M${pn.x0} ${base} L${pn.x0 + 300} ${base}`} stroke="var(--text-muted)" stroke-width="1" />
+            <text x={pn.x0 + 150} y={base + 16} text-anchor="middle" class="rn-tick">
+              threshold h
+            </text>
+            <path
+              d={`M${pn.x0} ${base} L` + pn.a.map((p, i) => { const m = Math.min(p, pn.b[i]!); return `${f(px(pn.x0, i))} ${f(base - s * m)} L${f(px(pn.x0, i) + bw)} ${f(base - s * m)}`; }).join(' L') + ` L${pn.x0 + 300} ${base} Z`}
+              fill="url(#rn-hatch)"
+            />
+            <text x={pn.x0 + 300} y={base + 36} text-anchor="end" class="rn-lab">
+              {agree(pn.a, pn.b) === 0 ? 'no overlap: the two answers disagree' : 'hatched: where both put probability'}
+            </text>
+          </g>
+        );
+      })
+    }
+  </svg>
+  <figcaption class="mt-2 text-sm text-muted">
+    The same items, measured twice. Each measurement has its own best threshold, partly because of its own noise. Trusting only the
+    minimum (β = ∞) gives two answers that do not overlap at all. A finite β also keeps the near-best thresholds, and the two
+    posteriors overlap on a common range. Filled: posterior from X′; dashed outline: posterior from X″.
+  </figcaption>
+</figure>
+
+<style>
+  text {
+    font-family: var(--font-sans);
+  }
+  .rn-head {
+    fill: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .rn-lab {
+    fill: var(--text);
+    font-size: 12.5px;
+  }
+  .rn-small,
+  .rn-tick {
+    fill: var(--text-muted);
+    font-size: 11.5px;
+  }
+</style>
