@@ -17,10 +17,46 @@ import ExperimentGraph from '~/components/content/ExperimentGraph.astro';
 import Measurements from '~/components/widgets/m1/Measurements.svelte';
 
 <Symbols items={[
-  { tex: '\\mu', meaning: 'signal (or drift)', concept: 'truth' },
-  { tex: '\\sigma', meaning: 'noise level (or diffusion)' },
-  { tex: '\\mathcal E', meaning: 'the experiment' },
-  { tex: "X', X''", meaning: 'training and test measurement', concept: 'data' },
+  { id: 'mu', tex: '\\mu_i', meaning: 'signal of item i', concept: 'truth', sketch: 'signal',
+    detail: 'What item $i$ really is: the value every measurement would show if there were no noise. It stays the same from one measurement to the next.',
+    example: 'The patient’s actual body temperature, say 36.6 °C – which no single reading shows exactly.' },
+  { id: 'sigma', tex: '\\sigma', meaning: 'noise level', sketch: 'noise-level',
+    detail: 'How far measurements typically scatter around the signal. With $\\sigma = 0$ every measurement equals $\\mu_i$; doubling $\\sigma$ doubles the typical error.',
+    example: 'A cheap thermometer might have $\\sigma = 0.3$ °C, a clinical one $\\sigma = 0.05$ °C.' },
+  { id: 'E', tex: '\\mathcal E', meaning: 'the experiment', sketch: 'experiment',
+    detail: 'The fixed set-up that produces the data: which items, how they are measured, under which conditions. Everything the two measurements have in common comes from here.',
+    example: 'Measuring the same 30 patients with the same thermometer.' },
+  { id: 'Xtrain', tex: "X'", meaning: 'training measurement', concept: 'data', sketch: 'two-draws',
+    detail: 'The first measurement of the experiment: the data the algorithm learns from.',
+    example: 'One round of readings of the 30 patients.' },
+  { id: 'Xtest', tex: "X''", meaning: 'test measurement', concept: 'data', sketch: 'two-draws',
+    detail: 'A second, fresh measurement of the same experiment, used only to judge what was learned from $X\'$. It differs from $X\'$ only by its own noise.',
+    example: 'A second round of readings, a minute later, of the same patients with the same thermometer.' },
+  { id: 'X', tex: 'X_i', meaning: 'measurement of item i', strip: false, sketch: 'measurements',
+    detail: 'The number we read off when we measure item $i$ once. Measure again and we get a different number: $X_i$ is a random variable.',
+    example: 'Item $i$ is a patient, $X_i$ one thermometer reading: 36.4 °C.' },
+  { id: 'xi', tex: '\\xi_i', meaning: 'standard noise', strip: false, sketch: 'std-normal',
+    detail: 'A fresh random number for every measurement, drawn from the standard normal distribution: centred on 0, mostly between −2 and 2. Multiplied by $\\sigma$ it becomes the error of this measurement.',
+    example: '$\\xi_i = -0.7$ with $\\sigma = 0.3$ °C gives a reading 0.21 °C below the signal.' },
+  { id: 'normal', tex: '\\mathcal N(0,1)', meaning: 'standard normal distribution', strip: false, sketch: 'std-normal',
+    detail: 'The bell curve with mean 0 and standard deviation 1. About 68 % of draws fall between −1 and 1, about 95 % between −2 and 2.' },
+  { id: 'dX', tex: 'dX_{it}', meaning: 'change of the measurement', strip: false, sketch: 'drift',
+    detail: 'How much the measured value of item $i$ changes in a very short time $dt$ after time $t$. The equation splits this change into a predictable part and a random part.',
+    example: 'How much a battery’s measured charge changes in the next second.' },
+  { id: 'drift', tex: '\\mu', meaning: 'drift', concept: 'truth', strip: false, sketch: 'drift',
+    detail: 'The predictable part of the change: how fast the value moves on average, per unit of time. It plays the role of the signal for an evolving item.',
+    example: 'A battery that loses 2 % per hour on average: $\\mu = -2$ % per hour.' },
+  { id: 'dt', tex: 'dt', meaning: 'a short time step', strip: false, sketch: 'increment',
+    detail: 'An infinitesimally short time interval. The equation describes the change over one such step; adding up the steps gives the whole path.' },
+  { id: 'diff', tex: '\\sigma', meaning: 'diffusion', strip: false, sketch: 'spread',
+    detail: 'How strongly random shocks shake the value. Without drift, after a time $t$ the value has typically wandered about $\\sigma\\sqrt t$ away from where it started – the spread grows with the square root of time.',
+    example: 'Two batteries of the same type, charged equally, read differently by evening.' },
+  { id: 'dW', tex: 'dW_{it}', meaning: 'random kick (Wiener increment)', strip: false, sketch: 'increment',
+    detail: 'The random part of the change in the step $dt$: a normal random number with mean 0 and variance $dt$, independent of all earlier kicks. Adding up the kicks gives the Wiener process $W$, a random walk.' },
+  { id: 'P', tex: 'P(A \\mid \\mathcal E)', meaning: 'probability given the experiment', strip: false, sketch: 'experiment',
+    detail: 'The probability of $A$ once the experiment $\\mathcal E$ is fixed. The equation says that, given $\\mathcal E$, the probability of both measurements is the product of the single ones: knowing $X\'$ tells us nothing extra about $X\'\'$.' },
+  { id: 'h', tex: 'h', meaning: 'hypothesis', concept: 'est', strip: false,
+    detail: 'What the algorithm learned from the training data: $h = \\mathcal A(X\')$ (see M1.2).' },
 ]} />
 
 <Layer kind="L1">
@@ -42,19 +78,19 @@ The core question of learning can then be phrased in information terms: how much
 **Static item** (measured repeatedly):
 
 $$
-\text{static item: } X_i = \htmlClass{c-truth}{\mu_i} + \sigma\,\xi_i,\quad \xi_i \sim \mathcal N(0,1)
+\text{static item: } \sym{X}{X_i} = \htmlClass{c-truth}{\sym{mu}{\mu_i}} + \sym{sigma}{\sigma}\,\sym{xi}{\xi_i},\quad \sym{xi}{\xi_i} \sim \sym{normal}{\mathcal N(0,1)}
 $$
 
 **Evolving item** (a stochastic differential equation):
 
 $$
-\text{evolving item: } dX_{it} = \htmlClass{c-truth}{\mu}\,dt + \sigma\,dW_{it}\quad (\mu:\ \text{signal/drift},\ \sigma:\ \text{noise/diffusion},\ W:\ \text{Wiener process})
+\text{evolving item: } \sym{dX}{dX_{it}} = \htmlClass{c-truth}{\sym{drift}{\mu}}\,\sym{dt}{dt} + \sym{diff}{\sigma}\,\sym{dW}{dW_{it}}\quad (\mu:\ \text{signal/drift},\ \sigma:\ \text{noise/diffusion},\ W:\ \text{Wiener process})
 $$
 
 **Two measurements of one experiment** are conditionally independent:
 
 $$
-P(X', X'' \mid \mathcal E) = P(X' \mid \mathcal E)\,P(X'' \mid \mathcal E)\quad (X':\ \text{training},\ X'':\ \text{test measurement})
+\sym{P}{P}(\sym{Xtrain}{X'}, \sym{Xtest}{X''} \mid \sym{E}{\mathcal E}) = \sym{P}{P}(\sym{Xtrain}{X'} \mid \sym{E}{\mathcal E})\,\sym{P}{P}(\sym{Xtest}{X''} \mid \sym{E}{\mathcal E})\quad (X':\ \text{training},\ X'':\ \text{test measurement})
 $$
 
 </Layer>
@@ -63,7 +99,7 @@ $$
 
 <InsightCard question="In the graphical model, why must the test set not influence h?">
 
-It would break the conditional independence that makes the test error an honest estimate: if $h$ depended on $X''$, then $X''$ would no longer be a fresh measurement for $h$, and the test error would come out too optimistic (<UnitLink id="M1.10" />, <UnitLink id="M1.11" />).
+It would break the conditional independence that makes the test error an honest estimate: if $\sym{h}{h}$ depended on $\sym{Xtest}{X''}$, then $\sym{Xtest}{X''}$ would no longer be a fresh measurement for $\sym{h}{h}$, and the test error would come out too optimistic (<UnitLink id="M1.10" />, <UnitLink id="M1.11" />).
 
 </InsightCard>
 

@@ -60,6 +60,14 @@ describe('unit files', () => {
     expect(new Set(path).size).toBe(path.length);
     expect(path.length).toBe(units.filter((u) => moduleOf(u.id) !== 'M0').length);
   });
+  it('link every \\sym{id}{…} in a formula to a symbol card of the same unit', () => {
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8');
+      const used = new Set([...text.matchAll(/\\sym\{([^}]+)\}/g)].map((m) => m[1]!));
+      const defined = new Set([...text.matchAll(/\bid: '([^']+)'/g)].map((m) => m[1]!));
+      for (const id of used) expect(defined, `${relative(ROOT, f)}: \\sym{${id}} has no card`).toContain(id);
+    }
+  });
   it('never cite slides or exercise sheets', () => {
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
