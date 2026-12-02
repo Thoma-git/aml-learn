@@ -63,6 +63,9 @@ import {
   type Net,
 } from '../../src/lib/math/nn';
 import { EN6, FLOW_SEED, XOR, deadReluSetup } from '../../src/lib/data/m10';
+import { chordGap, deriv2, eventProb, gaussCharFn, gaussCharFnNumeric, heads, isMetric, isUltrametric, sequences, tangentGap, treeDistance, triangleFromSides } from '../../src/lib/math/foundations';
+import { EVENTS, FUNCS, LEAVES, MERGES } from '../../src/lib/data/m0';
+import { Matrix, inverse } from 'ml-matrix';
 import {
   attention,
   avgTwo,
@@ -1217,4 +1220,102 @@ describe('M11: attention and transformers', () => {
 function matMulT(X: number[][], W: number[][]) {
   return X.map((row) => W[0]!.map((_, j) => row.reduce((s, v, k) => s + v * W[k]![j]!, 0)));
 }
+
+describe('M0: refreshers', () => {
+  it('a hierarchy gives an ultrametric, and its triangles are isosceles with the two longest sides equal', () => {
+    const D = LEAVES.map((a) => LEAVES.map((b) => treeDistance(MERGES, a, b)));
+    expect(isMetric(D)).toBe(true);
+    expect(isUltrametric(D)).toBe(true);
+    for (let i = 0; i < 6; i++)
+      for (let j = i + 1; j < 6; j++)
+        for (let k = j + 1; k < 6; k++) {
+          const s = [D[i]![j]!, D[j]![k]!, D[k]![i]!].sort((x, y) => x - y);
+          expect(s[1]).toBe(s[2]);
+        }
+    // Euclidean distances of three points in general position are a metric but not an ultrametric
+    const P = [[0, 0], [3, 0], [0, 4]];
+    const E = P.map((a) => P.map((b) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!)));
+    expect(isMetric(E)).toBe(true);
+    expect(isUltrametric(E)).toBe(false);
+    const t = triangleFromSides(5, 5, 3);
+    close(Math.hypot(t[2]![0] - t[1]![0], t[2]![1] - t[1]![1]), 5, 1e-12);
+    close(Math.hypot(t[2]![0], t[2]![1]), 5, 1e-12);
+  });
+
+  it('coin flips: 2ⁿ elementary events, event probabilities as sums of weights', () => {
+    expect(sequences(6).length).toBe(64);
+    const many = EVENTS.find((e) => e.id === 'many')!;
+    // more than (n/2)(1 + ε) heads with n = 6, ε = 0.3: more than 3.9, i.e. 4, 5 or 6 heads: (15 + 6 + 1)/64
+    close(eventProb(6, (s) => many.test(s, 6, 0.3)), 22 / 64, 1e-12);
+    close(eventProb(5, (s) => s[0] === 1, 0.3), 0.3, 1e-12);
+    // complement and union rules
+    const A = (s: number[]) => heads(s) % 2 === 0;
+    const B = (s: number[]) => s[0] === 1;
+    close(eventProb(7, (s) => !A(s), 0.4), 1 - eventProb(7, A, 0.4), 1e-12);
+    close(eventProb(7, (s) => A(s) || B(s), 0.4), eventProb(7, A, 0.4) + eventProb(7, B, 0.4) - eventProb(7, (s) => A(s) && B(s), 0.4), 1e-12);
+    close(eventProb(10, () => true, 0.37), 1, 1e-12);
+  });
+
+  it('convexity: the three tests agree on the lab functions', () => {
+    for (const g of FUNCS) {
+      const [lo, hi] = g.dom;
+      const grid = Array.from({ length: 21 }, (_, k) => lo + ((hi - lo) * k) / 20);
+      const chordsOk = grid.every((a) => grid.every((b) => a >= b || chordGap(g.f, a, b, 60) <= 1e-9));
+      const tangentsOk = grid.slice(1, -1).every((x) => tangentGap(g.f, x, lo, hi, 200) <= 1e-6);
+      const curvOk = grid.every((x) => deriv2(g.f, x) >= -1e-4);
+      expect([chordsOk, tangentsOk, curvOk]).toEqual([g.convex, g.convex, g.convex]);
+    }
+    // (t log t)'' = 1/t and (a²/x)'' = 2a²/x³
+    close(deriv2((t) => t * Math.log(t), 0.5), 2, 1e-4);
+    close(deriv2((x) => 9 / x, 1.5), (2 * 9) / 1.5 ** 3, 1e-3);
+  });
+
+  it('E1.1 part 1: gradients of aᵀx, xᵀAx and ‖y − Xβ‖² by finite differences', () => {
+    const r = rng(3);
+    const d = 4;
+    const a = Array.from({ length: d }, () => r.normal());
+    const A = Array.from({ length: d }, () => Array.from({ length: d }, () => r.normal()));
+    const x = Array.from({ length: d }, () => r.normal());
+    const X = Array.from({ length: 6 }, () => Array.from({ length: d }, () => r.normal()));
+    const y = Array.from({ length: 6 }, () => r.normal());
+    const quad = (v: number[]) => v.reduce((s, vi, i) => s + vi * A[i]!.reduce((t, aij, j) => t + aij * v[j]!, 0), 0);
+    const rss = (b: number[]) => X.reduce((s, row, i) => s + (y[i]! - row.reduce((t, xij, j) => t + xij * b[j]!, 0)) ** 2, 0);
+    const h = 1e-6;
+    for (let k = 0; k < d; k++) {
+      const up = [...x];
+      const dn = [...x];
+      up[k]! += h;
+      dn[k]! -= h;
+      close((up.reduce((s, v, i) => s + v * a[i]!, 0) - dn.reduce((s, v, i) => s + v * a[i]!, 0)) / (2 * h), a[k]!, 1e-7);
+      const ApAT = A[k]!.reduce((s, akj, j) => s + akj * x[j]!, 0) + A.reduce((s, row, i) => s + row[k]! * x[i]!, 0);
+      close((quad(up) - quad(dn)) / (2 * h), ApAT, 1e-6);
+      const res = X.map((row, i) => row.reduce((t, xij, j) => t + xij * x[j]!, 0) - y[i]!);
+      const grad = 2 * X.reduce((s, row, i) => s + row[k]! * res[i]!, 0);
+      close((rss(up) - rss(dn)) / (2 * h), grad, 1e-5);
+    }
+    // XᵀX is symmetric and vᵀXᵀXv = ‖Xv‖² ≥ 0
+    const XtX = Array.from({ length: d }, (_, i) => Array.from({ length: d }, (_, j) => X.reduce((s, row) => s + row[i]! * row[j]!, 0)));
+    XtX.forEach((row, i) => row.forEach((v, j) => close(v, XtX[j]![i]!, 1e-12)));
+    const v = a;
+    const Xv = X.map((row) => row.reduce((s, xij, j) => s + xij * v[j]!, 0));
+    close(v.reduce((s, vi, i) => s + vi * XtX[i]!.reduce((t, m, j) => t + m * v[j]!, 0), 0), Xv.reduce((s, t) => s + t * t, 0), 1e-9);
+  });
+
+  it('linear algebra: push-through identity and the cost of a product', () => {
+    const r = rng(8);
+    const A = new Matrix(Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => r.normal())));
+    const lam = 0.7;
+    const left = A.transpose().mmul(inverse(A.mmul(A.transpose()).add(Matrix.eye(3).mul(lam))));
+    const right = inverse(A.transpose().mmul(A).add(Matrix.eye(5).mul(lam))).mmul(A.transpose());
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) close(left.get(i, j), right.get(i, j), 1e-10);
+  });
+
+  it('Fourier: the characteristic function of a Gaussian, and the addition theorems', () => {
+    for (const s of [0.5, 1, 2]) for (const w of [0, 0.7, 1.9]) close(gaussCharFnNumeric(w, s), gaussCharFn(w, s), 1e-6);
+    for (const [a, b] of [[0.3, 1.1], [2.5, -0.8]]) {
+      close(Math.sin(a + b), Math.sin(a) * Math.cos(b) + Math.cos(a) * Math.sin(b), 1e-12);
+      close(Math.cos(a - b), Math.cos(a) * Math.cos(b) + Math.sin(a) * Math.sin(b), 1e-12);
+    }
+  });
+});
 

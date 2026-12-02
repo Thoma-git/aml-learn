@@ -2,10 +2,168 @@
 id: "M0.5"
 title: "Calculus and optimisation refresher"
 kind: refresher
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "F"
-contribution: "Calculus and optimisation refresher"
-summary: "Calculus and optimisation refresher"
+contribution: "Calculus and convexity toolkit"
+summary: "Gradients, Hessians, Taylor expansions and the chain rule, and convexity: chords above the graph, tangents below, a positive semi-definite Hessian – so every stationary point is a global minimum."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import ConvexityLab from '~/components/widgets/m0/ConvexityLab.svelte';
+
+<Symbols items={[
+  { tex: '\\nabla f(x)', meaning: 'gradient, a column vector' },
+  { tex: '\\nabla^2 f(x)', meaning: 'Hessian, the matrix of second derivatives' },
+  { tex: '\\succeq 0', meaning: 'positive semi-definite' },
+  { tex: '\\frac{\\delta J}{\\delta p}', meaning: 'functional derivative' },
+  { tex: '\\odot', meaning: 'entry-by-entry product' },
+]} />
+
+<Layer kind="L1">
+
+This card collects the calculus and optimisation the course uses without teaching it: gradients and Hessians, Taylor expansions, the chain rule for vector functions, and – above all – convexity.
+
+A function is **convex** if every chord lies on or above its graph. For a smooth function this is the same as saying that every tangent lies on or below the graph, and that the slope only increases along any line. So a convex function cannot have a dip that is not the global minimum: a point where the gradient vanishes is already the best point. That is why convex problems – logistic regression, the SVM, maximum entropy – can be solved reliably, and neural networks cannot (<UnitLink id="M10.4" />).
+
+<ConvexityLab client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Gradients and Hessians.** Gradients are column vectors, $(\nabla_xf)_k = \partial f/\partial x_k$, and $(\nabla^2f)_{kl} = \partial^2f/\partial x_k\partial x_l$. A minimum of a differentiable $f$ has $\nabla f = 0$. The second-order Taylor expansion (<UnitLink id="M2.8" />):
+
+$$
+f(x+h) = f(x) + \nabla f(x)^\top h + \tfrac12\,h^\top\nabla^2f(x)\,h + o\big(\lVert h\rVert^2\big)
+$$
+
+**Useful gradients** (worked example below):
+
+$$
+\nabla_x(a^\top x) = a,\qquad \nabla_x(x^\top Ax) = (A+A^\top)x,\qquad \nabla_\beta\|y-X\beta\|^2 = 2X^\top(X\beta-y),\qquad \nabla_\beta\,\lambda\|\beta\|^2 = 2\lambda\beta
+$$
+
+**Chain rule** for vector functions: $\partial(g \circ f)/\partial x = (\partial g/\partial f)(\partial f/\partial x)$, a product of Jacobians. A function applied entry by entry has a diagonal Jacobian, so its factor becomes an entry-by-entry product $\odot$ (<UnitLink id="M10.3" />).
+
+**Convexity.** For a differentiable (and, for the last condition, twice differentiable) $f : \mathbb R^d \to \mathbb R$, these are equivalent:
+
+$$
+f(\lambda x+(1-\lambda)y)\le\lambda f(x)+(1-\lambda)f(y)\ \iff\ f(y)\ge f(x)+\nabla f(x)^\top(y-x)\ \iff\ \big(\nabla f(y)-\nabla f(x)\big)^\top(y-x)\ge 0\ \iff\ \nabla^2f(x)\succeq 0
+$$
+
+for all $x, y$ and $\lambda \in (0, 1)$: chords above, tangents below, monotone gradients, curvature never negative. The worked example proves the forward directions; the converses hold as well <Supplementary />.
+
+**Consequences** used in <UnitLink id="M5.2" /> and after: a stationary point of a convex function is a global minimum; maximising a concave function (such as the entropy, <UnitLink id="M6.4" />) over a convex set is a convex problem; a pointwise infimum of affine functions is concave (the dual function, <UnitLink id="M5.3" />).
+
+**Three more tools.** The logarithm is increasing, so the maximiser of a likelihood is the maximiser of the log-likelihood (<UnitLink id="M2.4" />). The exponential series $e^x = \sum_{k\ge0}x^k/k!$ (<UnitLink id="M4.4" />). The functional derivative $\delta J/\delta p$ is the gradient of a functional $J$ with respect to a whole function $p$: perturb $p$ by $\varepsilon\eta$ and read off the term linear in $\varepsilon$, $J[p + \varepsilon\eta] = J[p] + \varepsilon\int\frac{\delta J}{\delta p}(x)\,\eta(x)\,dx + o(\varepsilon)$ (<UnitLink id="M6.5" />).
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Checking convexity.**
+
+1. One variable: $f'' \ge 0$ on a convex domain. For example $(a^2/x)'' = 2a^2/x^3 \gt 0$ for $x \gt 0$, and $(t\log t)'' = 1/t \gt 0$.
+2. Several variables: Hessian $\succeq 0$. For example $\frac12\lVert w\rVert^2$ has Hessian $I \succ 0$, and $\frac12x^\top Ax$ with $A \succ 0$ has Hessian $A$.
+3. Otherwise build $f$ from known pieces: sums and positive multiples of convex functions, norms, a norm of an affine map ($\sqrt{x_1^2 + 1} = \lVert(x_1, 1)\rVert_2$), plus affine terms.
+4. For a convex *problem* also check: the objective and the inequality-constraint functions are convex, the equality constraints are affine, and the domain is convex.
+
+Two convexity checks of this kind start the budget-allocation and strong-duality examples in <UnitLink id="M5.4" />.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="gradients written out by components">
+<Fragment slot="statement">
+
+Let $a, x, \beta \in \mathbb R^d$, $A \in \mathbb R^{d\times d}$, $X \in \mathbb R^{n\times d}$, $y \in \mathbb R^n$; gradients are column vectors, $(\nabla_xf)_k = \partial f/\partial x_k$. By writing out components, compute $\nabla_x(a^\top x)$, $\nabla_x(x^\top Ax)$ for general and for symmetric $A$, $\nabla_\beta\lVert y - X\beta\rVert^2$ and $\nabla_\beta(\lambda\lVert\beta\rVert^2)$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Only the $k$-th summand of $a^\top x = \sum_ia_ix_i$ contains $x_k$, so $\nabla_x(a^\top x) = a$ – the vector form of $(ax)' = a$.</Step>
+<Step>In $x^\top Ax = \sum_{ij}a_{ij}x_ix_j$, $x_k$ occurs once as the row index and once as the column index: $\partial/\partial x_k = (Ax)_k + (A^\top x)_k$ (the diagonal term $a_{kk}x_k^2$ contributes to both sums). Hence $\nabla_x(x^\top Ax) = (A + A^\top)x$, which is $2Ax$ for symmetric $A$ – the vector form of $(ax^2)' = 2ax$.</Step>
+<Step>Expand $\lVert y - X\beta\rVert^2 = y^\top y - 2y^\top X\beta + \beta^\top X^\top X\beta$ (the two cross terms are the same number), then use the first two results with $a = X^\top y$ and the symmetric matrix $X^\top X$.</Step>
+<Step>
+
+$\lambda\lVert\beta\rVert^2 = \beta^\top(\lambda I)\beta$ is a quadratic form with the symmetric matrix $\lambda I$. Altogether:
+
+$$
+\nabla_x(a^\top x) = a,\qquad \nabla_x(x^\top Ax) = (A+A^\top)x,\qquad \nabla_\beta\|y-X\beta\|^2 = 2X^\top(X\beta-y),\qquad \nabla_\beta\,\lambda\|\beta\|^2 = 2\lambda\beta
+$$
+
+</Step>
+</Derivation>
+<Fragment slot="takeaway">matrix gradients are ordinary derivatives done coordinate by coordinate; aᵀx and xᵀAx behave like ax and ax².</Fragment>
+</WorkedExample>
+
+<WorkedExample title="convexity: tangents below the graph, and a positive semi-definite Hessian">
+<Fragment slot="statement">
+
+Let $f : \mathbb R^d \to \mathbb R$ be twice differentiable and convex: $f(\lambda x + (1 - \lambda)y) \le \lambda f(x) + (1 - \lambda)f(y)$ for all $\lambda \in (0, 1)$ and $x, y \in \mathbb R^d$.
+
+1. First-order condition: prove $f(y) \ge f(x) + \nabla f(x)^\top(y - x)$ for all $x, y$.
+2. Second-order condition: prove $\nabla^2f(x) \succeq 0$ for all $x$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. Write the convex combination as a step from $x$ towards $y$: for $\lambda \in (0, 1)$,
+
+$$
+f\big(x+\lambda(y-x)\big) = f\big((1-\lambda)x+\lambda y\big)\le(1-\lambda)f(x)+\lambda f(y) = f(x)+\lambda\big(f(y)-f(x)\big)
+$$
+
+</Step>
+<Step>Subtract $f(x)$ and divide by $\lambda \gt 0$: $f(y) - f(x) \ge [f(x + \lambda(y - x)) - f(x)]/\lambda$ for every $\lambda \in (0, 1)$.</Step>
+<Step>
+
+The right-hand side is a difference quotient of $f$ in the direction $y - x$. Letting $\lambda \to 0^+$ keeps the inequality and, by differentiability, turns the quotient into the directional derivative:
+
+$$
+f(y)-f(x)\ \ge\ \lim_{\lambda\to0^+}\frac{f\big(x+\lambda(y-x)\big)-f(x)}{\lambda} = \nabla f(x)^\top(y-x)
+$$
+
+</Step>
+<Step>
+
+Part 2. Apply part 1 twice, with $x$ and $y$ swapped: $f(y) \ge f(x) + \nabla f(x)^\top(y - x)$ and $f(x) \ge f(y) + \nabla f(y)^\top(x - y)$. Adding them gives monotone gradients:
+
+$$
+\big(\nabla f(y)-\nabla f(x)\big)^\top(y-x)\ \ge\ 0\qquad\text{for all }x,y
+$$
+
+</Step>
+<Step>Restrict $f$ to a line: $h(\lambda) = f(x + \lambda v)$ with $v$ arbitrary. Then $h'(\lambda) = \nabla f(x + \lambda v)^\top v$ and $h''(\lambda) = v^\top\nabla^2f(x + \lambda v)\,v$, so it suffices to show $h''(0) = v^\top\nabla^2f(x)\,v \ge 0$ for every $v$.</Step>
+<Step>
+
+By monotone gradients, applied to the points $x$ and $x + \lambda v$:
+
+$$
+\frac{h'(\lambda)-h'(0)}{\lambda} = \frac{\big(\nabla f(x+\lambda v)-\nabla f(x)\big)^\top v}{\lambda} = \frac{\big(\nabla f(x+\lambda v)-\nabla f(x)\big)^\top(\lambda v)}{\lambda^2}\ \ge\ 0
+$$
+
+<Correction>The course's solution leaves out the factor $v$ in $h'(\lambda) = \nabla f(x + \lambda v)^\top v$ and in the first difference quotient. Without it the two sides are vectors and the inequality has no meaning; the version shown keeps $v$.</Correction>
+
+</Step>
+<Step>Letting $\lambda \to 0$ gives $h''(0) = v^\top\nabla^2f(x)\,v \ge 0$. Since $v$ is arbitrary, $\nabla^2f(x) \succeq 0$.</Step>
+</Derivation>
+<Fragment slot="takeaway">for a smooth convex function, chords above, tangents below, monotone gradients and a positive semi-definite Hessian are the same property seen at different orders; the tangent inequality is the one the KKT sufficiency proof uses.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+Used by: <UnitLink id="M2.4" /> to <UnitLink id="M2.8" />, <UnitLink id="M3.2" />, module M5 (from <UnitLink id="M5.2" />), module M6 (from <UnitLink id="M6.1" />) and module M10 (from <UnitLink id="M10.1" />).
+
+</Layer>

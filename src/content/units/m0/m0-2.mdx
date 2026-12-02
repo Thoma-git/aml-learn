@@ -2,10 +2,65 @@
 id: "M0.2"
 title: "Probability spaces"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "F"
 contribution: "Probability spaces behind every random measurement"
-summary: "Probability spaces behind every random measurement"
+summary: "A probability space lists every possible outcome, the events we may ask about and the weight of each outcome; the probability of an event is the total weight of its outcomes."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import CoinSpace from '~/components/widgets/m0/CoinSpace.svelte';
+
+<Symbols items={[
+  { tex: '\\omega', meaning: 'elementary event: one possible outcome' },
+  { tex: '\\Omega', meaning: 'sample space: all outcomes' },
+  { tex: 'A \\subset \\Omega', meaning: 'event' },
+  { tex: '\\mathcal A', meaning: 'algebra of events' },
+  { tex: 'P', meaning: 'probability' },
+]} />
+
+<Layer kind="L1">
+
+Every random measurement in this course – a training set, a test error, a label – rests on a **probability space**: a list of everything that can happen, a family of questions we may ask about it, and how likely each answer is.
+
+Take $n$ coin flips. One **elementary event** $\omega$ is one complete sequence of heads and tails; the **sample space** $\Omega$ holds all $2^n$ of them. An **event** $A$ is a set of sequences described by a property, such as "more heads than tails". After the experiment the result $\omega$ is either in $A$ or not.
+
+The events we may ask about form an **algebra**: combining events with "or", "and" and "but not" gives events again. The probability of an event is the total weight of its elements.
+
+<CoinSpace client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Sample space.** Elementary events $\omega_1, \dots, \omega_N$ and $\Omega = \lbrace\omega_1, \dots, \omega_N\rbrace$. For $n$ coin flips,
+
+$$
+\Omega = \big\lbrace(a_1,\dots,a_n) : a_i\in\lbrace\text{head},\text{tail}\rbrace\big\rbrace,\qquad |\Omega| = 2^n
+$$
+
+**Events.** An event is a subset $A \subset \Omega$; an experiment's result satisfies $\omega \in A$ or $\omega \notin A$. Example: all sequences of $n$ flips with more than $\frac n2(1 + \varepsilon)$ heads.
+
+**Algebra of events** $\mathcal A$: it contains $\Omega$ and is closed under union, intersection and difference – if $A, B \in \mathcal A$, then $A \cup B$, $A \cap B$ and $A \setminus B$ are in $\mathcal A$.
+
+**Probability.** Weights $p(\omega_i)$ with
+
+$$
+0\le p(\omega_i)\le 1,\qquad \sum_{i=1}^Np(\omega_i) = 1,\qquad P(A) = \sum_{i:\ \omega_i\in A}p(\omega_i)
+$$
+
+The triple $(\Omega, \mathcal A, P)$ is a **probability space** (probability model). For a fair coin every sequence has weight $2^{-n}$, so $P(A) = |A|/2^n$.
+
+</Layer>
+
+<Layer kind="L4">
+
+- For infinite sample spaces – real-valued measurements – the algebra must also be closed under countable unions (a σ-algebra), and probabilities come from densities rather than sums <Supplementary />.
+- The event "more than $\frac n2(1 + \varepsilon)$ heads" is a large deviation of the average; how fast its probability shrinks with $n$ is the subject of Hoeffding's inequality (<UnitLink id="M0.3" />) and of PAC learning (<UnitLink id="M8.1" />).
+- Random data lead to random hypotheses (<UnitLink id="M1.2" />): the probability space is where that randomness lives.
+
+</Layer>

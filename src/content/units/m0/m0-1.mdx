@@ -2,7 +2,7 @@
 id: "M0.1"
 title: "Mathematical spaces: topological, metric, ultrametric, Euclidean"
 kind: lecture
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "F"
@@ -10,3 +10,77 @@ stage:
 contribution: "The kinds of space data can live in (topological to Euclidean)"
 summary: "The space we put data in decides what \"close\" and \"distance\" mean; the hierarchy is topological ⊃ metrizable ⊃ metric ⊃ Euclidean."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import SpacesLab from '~/components/widgets/m0/SpacesLab.svelte';
+
+<Symbols items={[
+  { tex: '\\mathcal X', meaning: 'the set the data live in' },
+  { tex: '\\mathcal J', meaning: 'topology: the collection of open sets' },
+  { tex: 'd(x, y)', meaning: 'distance (metric)' },
+  { tex: '\\varphi(x, y)', meaning: 'scalar product' },
+  { tex: '\\lVert x\\rVert', meaning: 'norm, length of x' },
+]} />
+
+<Layer kind="L1">
+
+Mathematics studies patterns, and it builds everything on sets: we need elements, and a rule that says which elements belong. Before we can learn from data, we have to decide what kind of set the data live in – because that decides what "close" and "far" can mean.
+
+There is a ladder of structure:
+
+- A **topological space** only knows *neighbourhoods*: which points are close to which, and therefore what continuity means – but not *how* close.
+- A **metrizable space** is a topological space whose neighbourhoods can be produced by some distance, although no particular distance is fixed.
+- A **metric space** has a distance $d$: it says how far apart two points are.
+- A **Euclidean space** has a scalar product: it adds angles and lengths, and the distance $\lVert x - y\rVert$ comes with it.
+
+Each rung is a special case of the one above: topological $\supset$ metrizable $\supset$ metric $\supset$ Euclidean.
+
+For machine learning this is a practical question: how precisely can we actually measure distances in an application? Sometimes only "these two are similar" is trustworthy (topological information); sometimes real distances, or even angles, are. The answer suggests which space to model the data in.
+
+<SpacesLab client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Topological space** $(\mathcal X, \mathcal J)$. $\mathcal J$ is a collection of subsets of $\mathcal X$ (the open sets) with
+
+1. $\mathcal X \in \mathcal J$ and $\emptyset \in \mathcal J$;
+2. the intersection of finitely many members of $\mathcal J$ is in $\mathcal J$;
+3. the union of any collection of members of $\mathcal J$ is in $\mathcal J$.
+
+This is enough to speak of neighbourhoods and continuity.
+
+**Metric space** $(\mathcal X, d)$. $d : \mathcal X \times \mathcal X \to \mathbb R$ with, for all $x, y, z$:
+
+$$
+d(x,y)\ge 0,\qquad d(x,y) = 0\iff x = y,\qquad d(x,y) = d(y,x),\qquad d(x,z)\le d(x,y)+d(y,z)
+$$
+
+Example: $(\mathbb R, |a - b|)$. An **ultrametric** satisfies the stronger triangle inequality
+
+$$
+d(x,z)\le\max\big\lbrace d(x,y),\,d(y,z)\big\rbrace
+$$
+
+Examples: distances in a hierarchy or tree (the height at which two leaves first meet), the discrete metric (0 for equal points, 1 otherwise), the $p$-adic numbers. In an ultrametric every triangle is isosceles, with its two longest sides equal.
+
+**Euclidean vector space.** A vector space $V = (\mathcal X, +, \cdot)$ with a scalar product $\varphi : \mathcal X \times \mathcal X \to \mathbb R$ that is, for all $x, x_1, x_2, y$ and scalars $\alpha$,
+
+$$
+\varphi(x_1+x_2,y) = \varphi(x_1,y)+\varphi(x_2,y),\qquad \varphi(x,y) = \varphi(y,x),\qquad \varphi(\alpha x,y) = \alpha\,\varphi(x,y),\qquad \varphi(x,x)\gt 0\ \ (x\ne0)
+$$
+
+It gives a norm and a distance: $\lVert x\rVert = \sqrt{\varphi(x, x)}$ and $d(x, y) = \lVert x - y\rVert$. Every metric space is in turn a topological space – its open sets are the unions of open balls $\lbrace y : d(x, y) \lt r\rbrace$ – which is why the ladder is nested.
+
+</Layer>
+
+<Layer kind="L4">
+
+- Kernels (<UnitLink id="M4.7" />) are scalar products in feature spaces that are never written down explicitly.
+- Ultrametrics are what hierarchical clustering produces: the merge height of a dendrogram is an ultrametric distance <Supplementary />.
+- Distances drive nearest-neighbour methods and the maximum mean discrepancy (<UnitLink id="M7.7" />); scalar products drive everything from least squares to attention (<UnitLink id="M11.1" />).
+
+</Layer>

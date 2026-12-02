@@ -2,10 +2,97 @@
 id: "M0.3"
 title: "Probability and statistics refresher"
 kind: refresher
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "F"
-contribution: "Statistics refresher"
-summary: "Statistics refresher"
+contribution: "Probability and statistics toolkit: moments, Gaussians, limit theorems, Hoeffding, KL"
+summary: "Random variables and their moments, conditioning and Bayes' rule, the Gaussian family, the law of large numbers and the central limit theorem, Hoeffding's inequality and the KL divergence."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+
+<Symbols items={[
+  { tex: '\\mathbb E,\\ \\operatorname{Var},\\ \\operatorname{Cov}', meaning: 'expectation, variance, covariance' },
+  { tex: '\\mathcal N(\\mu, \\Sigma)', meaning: 'Gaussian with mean μ, covariance Σ' },
+  { tex: 'X \\indep Y \\mid Z', meaning: 'X and Y independent given Z' },
+  { tex: '\\operatorname{KL}(p\\,\\|\\,q)', meaning: 'Kullback–Leibler divergence' },
+  { tex: '\\bar X_n', meaning: 'average of n draws' },
+]} />
+
+<Layer kind="L1">
+
+This card collects the probability and statistics the course uses without teaching it. Each block says where it is needed; open it when a unit points here.
+
+The common thread: data are random variables, estimators are functions of them, and the question is always how an average of many random things behaves – its mean, its spread, and how fast it settles down.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Moments.** For random variables $X, Y$:
+
+$$
+\operatorname{Var}X = \mathbb E\big[(X-\mathbb EX)^2\big],\quad \operatorname{Cov}(X,Y) = \mathbb E\big[(X-\mathbb EX)(Y-\mathbb EY)\big],\quad \operatorname{Corr}(X,Y) = \frac{\operatorname{Cov}(X,Y)}{\sqrt{\operatorname{Var}X}\,\sqrt{\operatorname{Var}Y}}
+$$
+
+$$
+\operatorname{Var}\Big(\sum_iX_i\Big) = \sum_i\operatorname{Var}X_i + 2\sum_{i\lt j}\operatorname{Cov}(X_i,X_j)
+$$
+
+The variance of a sum is what limits averaging correlated models (<UnitLink id="M3.9" />).
+
+**Conditioning.** $P(A \mid B) = P(A \cap B)/P(B)$ for $P(B) \gt 0$. Independence: $p(x, y) = p(x)\,p(y)$. Conditional independence: $X \indep Y \mid Z$ when $p(x, y \mid z) = p(x \mid z)\,p(y \mid z)$ (<UnitLink id="M7.5" />). **Bayes' rule**:
+
+$$
+p(\theta\mid\mathcal D) = \frac{p(\mathcal D\mid\theta)\,p(\theta)}{p(\mathcal D)},\qquad p(\mathcal D) = \int p(\mathcal D\mid\theta)\,p(\theta)\,d\theta
+$$
+
+**Distributions.** Bernoulli: $P(X = 1) = p$, mean $p$, variance $p(1 - p)$. Exponential: $\lambda e^{-\lambda x}$ for $x \ge 0$, mean $1/\lambda$. Laplace: $\frac1{2b}e^{-|x-\mu|/b}$, mean $\mu$, variance $2b^2$. The multivariate Gaussian in $d$ dimensions:
+
+$$
+\mathcal N(x;\mu,\Sigma) = \frac{1}{(2\pi)^{d/2}|\Sigma|^{1/2}}\exp\Big(-\tfrac12(x-\mu)^\top\Sigma^{-1}(x-\mu)\Big)
+$$
+
+Gaussians stay Gaussian under linear maps, marginals and conditionals. With $x = (x_a, x_b)$ split into two blocks:
+
+$$
+X\sim\mathcal N(\mu,\Sigma)\Rightarrow AX+b\sim\mathcal N(A\mu+b,\ A\Sigma A^\top),\qquad x_a\sim\mathcal N(\mu_a,\Sigma_{aa}),\qquad x_a\mid x_b\sim\mathcal N\big(\mu_a+\Sigma_{ab}\Sigma_{bb}^{-1}(x_b-\mu_b),\ \Sigma_{aa}-\Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}\big)
+$$
+
+The conditional formula is derived in <UnitLink id="M4.9" />, where it becomes the Gaussian-process posterior.
+
+**Limit theorems.** For i.i.d. $X_i$ with mean $\mu$ and variance $\sigma^2$, and $\bar X_n = \frac1n\sum_{i\le n}X_i$:
+
+$$
+\bar X_n\to\mu\ \ \text{(law of large numbers)},\qquad \sqrt n\,\big(\bar X_n-\mu\big)\ \xrightarrow{\ d\ }\ \mathcal N(0,\sigma^2)\ \ \text{(central limit theorem)}
+$$
+
+Convergence in probability means $P(|X_n - X| \gt \varepsilon) \to 0$ for every $\varepsilon \gt 0$; convergence in distribution means the distribution functions converge wherever the limit is continuous (<UnitLink id="M2.5" />, <UnitLink id="M2.8" />). The law of large numbers also makes random features work (<UnitLink id="M4.5" />).
+
+**Hoeffding's inequality.** For independent $X_1, \dots, X_B \in [0, 1]$ with mean $p$ and every $t \gt 0$:
+
+$$
+P\Big(\frac1B\sum_{i\le B}X_i-p\ge t\Big)\le e^{-2Bt^2}
+$$
+
+It bounds majority votes (<UnitLink id="M3.10" />) and drives PAC learning (<UnitLink id="M8.9" />).
+
+**Kullback–Leibler divergence.**
+
+$$
+\operatorname{KL}(p\,\|\,q) = \mathbb E_p\Big[\log\frac{p(X)}{q(X)}\Big]\ \ge\ 0,\qquad \text{with equality exactly when } p = q
+$$
+
+It defines the best model $\theta_0$ when the model is wrong (<UnitLink id="M2.8" />).
+
+**Wiener process** $W_t$: $W_0 = 0$, independent increments, $W_t - W_s \sim \mathcal N(0, t - s)$ for $s \lt t$, and continuous paths – the random walk in the limit of tiny steps (<UnitLink id="M1.3" />).
+
+</Layer>
+
+<Layer kind="L4">
+
+Used by: <UnitLink id="M1.3" />, module M2 (from <UnitLink id="M2.1" />), <UnitLink id="M3.4" />, <UnitLink id="M3.9" />, <UnitLink id="M3.10" />, <UnitLink id="M4.5" />, <UnitLink id="M4.9" />, module M7 (from <UnitLink id="M7.1" />) and PAC learning (<UnitLink id="M8.9" />).
+
+</Layer>
