@@ -1,0 +1,104 @@
+---
+/**
+ * M1.1: the IT value chain data → information → knowledge → value as four boxes with arrows,
+ * followed by the same chain for three applications (a pre-sorted gallery). Static: no JavaScript.
+ */
+import PipelineSketch, { type PipelineExample } from './PipelineSketch.astro';
+
+const steps = [
+  { name: 'Data', my: 'my data', what: 'Raw measurements: many numbers, no meaning yet.' },
+  { name: 'Information', my: 'my information', what: 'What the measurements say: the patterns that stand out.' },
+  { name: 'Knowledge', my: 'my knowledge', what: 'How it works: a model that explains the patterns.' },
+  { name: 'Value', my: 'my value', what: 'A decision or action that helps someone.' },
+] as const;
+
+const examples: { id: Exclude<PipelineExample, 'generic'>; title: string; captions: [string, string, string, string] }[] = [
+  {
+    id: 'med',
+    title: 'Personalised medicine: a kidney tumour',
+    captions: [
+      'Molecular measurements of the patient’s tumour.',
+      'Which genes are more or less active than in healthy tissue.',
+      'The mTOR pathway is what drives the tumour’s growth.',
+      'A drug that blocks this pathway, chosen for this patient.',
+    ],
+  },
+  {
+    id: 'heart',
+    title: 'A personalised 4-D heart model',
+    captions: [
+      'Ultrasound, ECG and CT of one patient.',
+      'A mesh of this patient’s beating heart.',
+      'Where the infarct is.',
+      'A prediction of survival.',
+    ],
+  },
+  {
+    id: 'conn',
+    title: 'Connectomics: the brain’s wiring',
+    captions: [
+      'Diffusion MRI of one brain.',
+      'Diffusion tensors: the direction water moves most easily in each voxel.',
+      'Fibres traced along the tensors and clustered into bundles.',
+      'A connectivity matrix: which brain regions are wired to which.',
+    ],
+  },
+];
+const cols = 'md:grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_1.5rem_minmax(0,1fr)_1.5rem_minmax(0,1fr)]';
+---
+
+<figure class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
+  <p class="mb-3 text-sm font-semibold">From data to value</p>
+
+  <ol class={`grid grid-cols-1 gap-y-1 ${cols}`}>
+    {
+      steps.map((s, i) => (
+        <>
+          <li class="rounded-lg border-2 border-muted/40 bg-bg p-3">
+            <p class="flex items-center gap-2">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-text text-xs font-semibold text-bg">{i + 1}</span>
+              <span class="font-semibold">{s.name}</span>
+            </p>
+            <p class="mt-0.5 pl-8 text-xs text-muted italic">{s.my}</p>
+            <PipelineSketch example="generic" step={i as 0 | 1 | 2 | 3} class="mx-auto my-2 h-24 w-full max-w-48" />
+            <p class="text-sm">{s.what}</p>
+          </li>
+          {i < steps.length - 1 && (
+            <li aria-hidden="true" class="flex items-center justify-center text-muted">
+              <svg viewBox="0 0 24 24" class="h-6 w-6 rotate-90 md:rotate-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12 H20 M14 6 L20 12 L14 18" />
+              </svg>
+            </li>
+          )}
+        </>
+      ))
+    }
+  </ol>
+
+  <p class="mt-5 mb-2 text-sm font-semibold">The same chain in three applications</p>
+  <div class="space-y-4">
+    {
+      examples.map((ex) => (
+        <section aria-label={ex.title}>
+          <p class="mb-1 text-sm text-muted">{ex.title}</p>
+          <ol class={`grid grid-cols-2 gap-2 ${cols} md:gap-0`}>
+            {ex.captions.map((c, i) => (
+              <>
+                <li class="rounded-lg bg-bg p-2">
+                  <span class="sr-only">{steps[i]!.name}: </span>
+                  <PipelineSketch example={ex.id} step={i as 0 | 1 | 2 | 3} class="mx-auto h-20 w-full max-w-40" />
+                  <p class="mt-1 text-xs leading-snug">{c}</p>
+                </li>
+                {i < 3 && (
+                  <li aria-hidden="true" class="hidden items-center justify-center text-muted md:flex">
+                    →
+                  </li>
+                )}
+              </>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+</figure>

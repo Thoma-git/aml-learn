@@ -1,0 +1,255 @@
+---
+/**
+ * Small line drawings (120 × 72) for timelines and galleries. Static SVG, drawn in the current
+ * text colour; no concept colours, because a sketch illustrates an event, not a quantity.
+ */
+export type SketchName =
+  | 'ishango'
+  | 'alexandria'
+  | 'graunt'
+  | 'hilbert'
+  | 'turing'
+  | 'grand-challenge'
+  | 'go'
+  | 'alphafold'
+  | 'level3'
+  | 'nobel'
+  | 'risc-v';
+interface Props {
+  name: SketchName;
+  class?: string;
+}
+const { name, class: cls = '' } = Astro.props;
+
+/** straight arrow with an open head */
+const arrow = (x1: number, y1: number, x2: number, y2: number, h = 5) => {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const p = (da: number) => `${(x2 - h * Math.cos(a + da)).toFixed(1)} ${(y2 - h * Math.sin(a + da)).toFixed(1)}`;
+  return `M${x1} ${y1} L${x2} ${y2} M${p(0.5)} L${x2} ${y2} L${p(-0.5)}`;
+};
+
+// Ishango bone: tally marks in groups
+const tallies: number[] = [];
+{
+  let x = 28;
+  for (const g of [3, 5, 7, 4]) {
+    for (let i = 0; i < g; i++) tallies.push(x + 3 * i);
+    x += 3 * g + 5;
+  }
+}
+
+// AlphaFold: a helix as a prolate trochoid (loops seen from the side)
+const helix = Array.from({ length: 97 }, (_, i) => {
+  const s = (i / 96) * 4 * 2 * Math.PI;
+  return `${(66 + 1.15 * s - 4.5 * Math.sin(s)).toFixed(1)} ${(22 - 7 * Math.cos(s)).toFixed(1)}`;
+});
+
+const goBlack = [
+  [50, 24],
+  [60, 34],
+  [40, 44],
+  [70, 24],
+  [50, 54],
+];
+const goWhite = [
+  [60, 24],
+  [50, 34],
+  [70, 44],
+  [60, 44],
+];
+---
+
+<svg viewBox="0 0 120 72" class={`sketch ${cls}`} aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  {
+    name === 'ishango' && (
+      <g transform="translate(0 4)">
+        <path d="M22 24 L98 24 C102 14 114 16 110 26 C116 30 116 34 110 38 C114 48 102 50 98 40 L22 40 C18 50 6 48 10 38 C4 34 4 30 10 26 C6 16 18 14 22 24 Z" fill="var(--surface-2)" />
+        {tallies.map((x) => <path d={`M${x} 26.5 L${x} 37.5`} stroke-width="1.2" />)}
+        <text x="60" y="60" text-anchor="middle" class="sk-text">3 · 5 · 7 · 4</text>
+      </g>
+    )
+  }
+  {
+    name === 'alexandria' && (
+      <g>
+        <path d="M16 28 L60 10 L104 28 Z" fill="var(--surface-2)" />
+        <rect x="16" y="28" width="88" height="6" />
+        {[20, 42, 64, 86].map((x) => <rect x={x} y="34" width="14" height="22" />)}
+        {[38, 60, 82].flatMap((x) => [40, 47].map((y) => <circle cx={x} cy={y} r="2" fill="currentColor" stroke="none" opacity="0.55" />))}
+        <rect x="12" y="56" width="96" height="5" />
+        <rect x="8" y="61" width="104" height="5" />
+      </g>
+    )
+  }
+  {
+    name === 'graunt' && (
+      <g>
+        <rect x="10" y="6" width="58" height="60" rx="2" fill="var(--surface-2)" />
+        <text x="14" y="16" class="sk-text" text-anchor="start">
+          burials
+        </text>
+        <path d="M10 20 L68 20 M38 20 L38 66" stroke-width="1" />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <path d={`M14 ${28 + 8.5 * i} L32 ${28 + 8.5 * i} M43 ${28 + 8.5 * i} L${50 + ((i * 7) % 12)} ${28 + 8.5 * i}`} stroke-width="1.2" opacity="0.7" />
+        ))}
+        <path d={arrow(70, 40, 80, 40, 4)} stroke-width="1.2" />
+        <path d="M84 64 L114 64" />
+        {[18, 30, 22, 40].map((h, i) => (
+          <rect x={86 + 7 * i} y={64 - h} width="5" height={h} fill="currentColor" stroke="none" opacity="0.7" />
+        ))}
+      </g>
+    )
+  }
+  {
+    name === 'hilbert' && (
+      <g>
+        {['I', 'II', 'III', 'IV', 'V'].map((l, i) => (
+          <g>
+            <rect x="6" y={6 + 12 * i} width="26" height="10" rx="1.5" fill="var(--surface-2)" stroke-width="1" />
+            <text x="19" y={13.6 + 12 * i} text-anchor="middle" class="sk-text sk-small">
+              {l}
+            </text>
+          </g>
+        ))}
+        <path d={arrow(37, 36, 52, 36)} />
+        <path d="M58 58 L112 58 L80 16 Z" fill="var(--surface-2)" />
+        <path d="M65 58 A7 7 0 0 0 62.3 52.4" stroke-width="1.1" />
+        <path d="M105 58 A7 7 0 0 1 107.7 52.4" stroke-width="1.1" />
+        <path d="M77.2 21.8 A7 7 0 0 0 84.2 21.6" stroke-width="1.1" />
+        <text x="85" y="69" text-anchor="middle" class="sk-text sk-small">
+          α + β + γ = 180°
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'turing' && (
+      <g>
+        <rect x="48" y="4" width="24" height="13" rx="2" fill="var(--surface-2)" />
+        <text x="60" y="13.5" text-anchor="middle" class="sk-text">
+          q₁
+        </text>
+        <path d="M54 20 L66 20 L60 30 Z" fill="currentColor" />
+        {[1, 0, 1, 1, 0, 1, 0, 0, 1].map((v, i) => (
+          <g>
+            <rect x={6 + 12 * i} y="34" width="12" height="14" stroke-width="1.2" fill={i === 4 ? 'var(--surface-2)' : 'none'} />
+            <text x={12 + 12 * i} y="44.5" text-anchor="middle" class="sk-text">
+              {v}
+            </text>
+          </g>
+        ))}
+        <path d="M1 41 L4 41 M116 41 L119 41" stroke-dasharray="1 2" />
+        <path d={`${arrow(60, 60, 42, 60, 4)} ${arrow(60, 60, 78, 60, 4)}`} stroke-width="1.2" />
+      </g>
+    )
+  }
+  {
+    name === 'grand-challenge' && (
+      <g>
+        <circle cx="102" cy="12" r="6" stroke-width="1.2" />
+        <path d="M0 62 Q20 52 40 60 T80 58 T120 60" />
+        <path d="M74 54 Q96 50 116 42" stroke-dasharray="3 3" stroke-width="1.2" />
+        <path d="M28 52 L28 42 Q28 38 32 38 L38 38 L44 30 L60 30 L66 38 L70 38 Q74 38 74 42 L74 52 Z" fill="var(--surface-2)" />
+        <circle cx="37" cy="52" r="5" fill="var(--bg)" />
+        <circle cx="65" cy="52" r="5" fill="var(--bg)" />
+        <rect x="48" y="24" width="8" height="6" fill="currentColor" stroke="none" />
+        <path d="M58 26 L78 18 M58 27 L80 26 M58 28 L78 34" stroke-width="0.9" stroke-dasharray="2 2" />
+      </g>
+    )
+  }
+  {
+    name === 'go' && (
+      <g>
+        <rect x="30" y="4" width="60" height="60" fill="var(--surface-2)" />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <path d={`M${30 + 10 * i} 4 L${30 + 10 * i} 64 M30 ${4 + 10 * i} L90 ${4 + 10 * i}`} stroke-width="0.7" opacity="0.6" />
+        ))}
+        {goBlack.map(([x, y]) => <circle cx={x} cy={y} r="4.3" fill="currentColor" />)}
+        {goWhite.map(([x, y]) => <circle cx={x} cy={y} r="4.3" fill="var(--bg)" stroke-width="1.2" />)}
+      </g>
+    )
+  }
+  {
+    name === 'alphafold' && (
+      <g>
+        <path d="M6 60 L48 60" stroke-width="1" />
+        {[6, 14, 22, 30, 38, 46].map((x) => <circle cx={x} cy="60" r="3" fill="var(--bg)" stroke-width="1.2" />)}
+        <path d={arrow(52, 54, 62, 44)} stroke-width="1.2" />
+        <path d={`M${helix.join(' L')}`} stroke-width="1.6" />
+        <path d="M107 22 C116 26 116 40 104 42" />
+        <path d={`${arrow(104, 42, 72, 42, 5)} M72 50 L104 50 ${arrow(104, 58, 72, 58, 5)}`} stroke-width="1.6" />
+        <path d="M104 42 C110 44 110 48 104 50 M72 50 C66 52 66 56 72 58" stroke-width="1.2" />
+      </g>
+    )
+  }
+  {
+    name === 'level3' && (
+      <g>
+        <path d="M14 70 L50 10 M106 70 L70 10" />
+        <path d="M60 70 L60 10" stroke-dasharray="5 5" stroke-width="1" opacity="0.6" />
+        <path d="M40 40 L44 30 Q45 28 48 28 L72 28 Q75 28 76 30 L80 40" fill="var(--surface-2)" />
+        <rect x="36" y="40" width="48" height="16" rx="4" fill="var(--surface-2)" />
+        <rect x="40" y="44" width="8" height="4" rx="1" fill="currentColor" stroke="none" />
+        <rect x="72" y="44" width="8" height="4" rx="1" fill="currentColor" stroke="none" />
+        <rect x="39" y="56" width="7" height="6" rx="1" fill="currentColor" stroke="none" />
+        <rect x="74" y="56" width="7" height="6" rx="1" fill="currentColor" stroke="none" />
+        <circle cx="100" cy="18" r="11" fill="var(--bg)" />
+        <text x="100" y="22" text-anchor="middle" class="sk-text sk-bold">
+          L3
+        </text>
+      </g>
+    )
+  }
+  {
+    name === 'nobel' && (
+      <g>
+        <path d="M44 2 L52 2 L62 24 L55 27 Z M76 2 L68 2 L58 24 L65 27 Z" fill="var(--surface-2)" stroke-width="1.2" />
+        <circle cx="60" cy="46" r="22" fill="var(--surface-2)" />
+        <circle cx="60" cy="46" r="18" stroke-width="0.8" stroke-dasharray="2 2" />
+        {[38, 46, 54].flatMap((y1) => [42, 50].map((y2) => <path d={`M51 ${y1} L69 ${y2}`} stroke-width="0.8" />))}
+        {[38, 46, 54].map((y) => <circle cx="51" cy={y} r="3" fill="var(--bg)" stroke-width="1.2" />)}
+        {[42, 50].map((y) => <circle cx="69" cy={y} r="3" fill="currentColor" stroke-width="1.2" />)}
+      </g>
+    )
+  }
+  {
+    name === 'risc-v' && (
+      <g>
+        <path d="M10 8 L46 8 Q50 8 50 12 L50 36 Q50 40 46 40 L24 40 L14 50 L16 40 L10 40 Q6 40 6 36 L6 12 Q6 8 10 8 Z" fill="var(--surface-2)" />
+        {[16, 22, 28].map((y, i) => <path d={`M12 ${y} L${44 - 8 * (i % 2)} ${y}`} stroke-width="1" opacity="0.7" />)}
+        <text x="28" y="36.5" text-anchor="middle" class="sk-text sk-small">
+          219 words
+        </text>
+        <path d={arrow(55, 26, 69, 26)} />
+        <rect x="74" y="8" width="36" height="36" rx="2" fill="var(--surface-2)" />
+        <rect x="82" y="16" width="20" height="20" fill="currentColor" stroke="none" opacity="0.75" />
+        {[14, 22, 30, 38].map((t) => (
+          <path d={`M${t + 66} 4 L${t + 66} 8 M${t + 66} 44 L${t + 66} 48 M70 ${t - 4} L74 ${t - 4} M110 ${t - 4} L114 ${t - 4}`} stroke-width="1.2" />
+        ))}
+        <text x="92" y="62" text-anchor="middle" class="sk-text">
+          RISC-V
+        </text>
+      </g>
+    )
+  }
+</svg>
+
+<style>
+  .sketch {
+    display: block;
+    color: var(--text-muted);
+  }
+  .sketch :global(.sk-text) {
+    fill: var(--text);
+    stroke: none;
+    font-family: var(--font-sans);
+    font-size: 8.5px;
+  }
+  .sketch :global(.sk-small) {
+    font-size: 6.5px;
+  }
+  .sketch :global(.sk-bold) {
+    font-size: 10px;
+    font-weight: 700;
+  }
+</style>
