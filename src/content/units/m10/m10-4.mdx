@@ -2,10 +2,170 @@
 id: "M10.4"
 title: "Training by gradient descent"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M10.3"]
 stage:
   primary: "4"
 contribution: "Gradient-descent training on a non-convex loss; initialisation, local minima"
 summary: "Training repeats forward pass, backward pass and a small step against the gradient, θ ← θ − η∇ℒ; the loss of a network is non-convex, so where training ends depends on where it starts."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Correction from '~/components/content/Correction.astro';
+import BackpropStepper from '~/components/widgets/m10/BackpropStepper.svelte';
+import LossLandscape from '~/components/widgets/m10/LossLandscape.svelte';
+
+<Symbols items={[
+  { tex: '\\theta', meaning: 'all weights and biases' },
+  { tex: '\\eta', meaning: 'learning rate (step size)' },
+  { tex: '\\nabla_\\theta\\mathcal L', meaning: 'gradient, from backpropagation', concept: 'lik' },
+  { tex: 'T', meaning: 'annealing temperature' },
+  { tex: '\\Delta\\mathcal L', meaning: 'change of the loss caused by a proposed step' },
+]} />
+
+<Layer kind="L1">
+
+Training repeats three things: a forward pass, a backward pass (<UnitLink id="M10.3" />), and a small step against the gradient, $\theta \leftarrow \theta - \eta\nabla\mathcal L$. The **learning rate** $\eta$ sets the step size.
+
+One step by hand on a 2–2–1 network with a ReLU hidden layer (worked example below) lowers the loss from 0.5 to 0.0136. One hidden unit has a negative pre-activation; it gets no gradient at all, so its incoming and outgoing weights stay where they are. Step through it here, then keep training:
+
+<BackpropStepper client:visible train />
+
+Unlike logistic regression or the SVM, the loss of a network is **non-convex**: it can have many valleys. Gradient descent only goes downhill, so it stops in the first local minimum it reaches, and where training ends depends on where it starts.
+
+**Simulated annealing** is one way out. It also accepts a step that *raises* the loss by $\Delta\mathcal L \gt 0$, with probability $e^{-\Delta\mathcal L/T}$, and lowers the temperature $T$ over time. Early on, when $T$ is large, the search can climb out of a shallow valley; later it behaves like descent.
+
+<LossLandscape client:visible />
+
+**Initialisation** matters for the same reason. The weights start *random*, so that the hidden units differ: if all weights were equal, every unit of a layer would compute the same value and receive the same update, and the symmetry would never break. And they start *small*, so that the units do not begin saturated (<UnitLink id="M10.5" />).
+
+</Layer>
+
+<Layer kind="L2">
+
+**Gradient descent.** Over a training set the loss is an average, and so is its gradient:
+
+$$
+\theta \leftarrow \theta - \eta\,\htmlClass{c-lik}{\nabla_\theta\mathcal L},\qquad \nabla_\theta\Big(\frac1n\sum_{i\le n}\mathcal L_i\Big) = \frac1n\sum_{i\le n}\nabla_\theta\mathcal L_i
+$$
+
+**Stochastic gradient descent (SGD)** applies the same update with the gradient of one example, or of a small batch of examples <Supplementary />, instead of the whole average.
+
+<Correction>One worked sheet in the course material writes the update with a plus sign, $W \leftarrow W + \eta\,\partial\mathcal L/\partial W$. That step goes uphill – gradient ascent – and raises the loss. The update is $\theta \leftarrow \theta - \eta\nabla\mathcal L$, as everywhere else in the course.</Correction>
+
+**Simulated annealing.**
+
+$$
+\text{accept a step with }\Delta\mathcal L\gt0\text{ with probability }e^{-\Delta\mathcal L/T},\quad T\ \text{lowered over time}
+$$
+
+Steps that lower the loss are always accepted.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="one training step by hand on a 2–2–1 ReLU network">
+<Fragment slot="statement">
+
+A 2–2–1 network has a ReLU hidden layer ($\phi_1 = \operatorname{ReLU}$), an identity output ($\phi_2(a) = a$) and the loss $\mathcal L = \frac12(z_2 - y)^2$. Input $x = (1, 2)^\top$, target $y = 1$,
+
+$$
+W_1 = \begin{pmatrix}1&-1\\0.5&1\end{pmatrix},\quad b_1 = \begin{pmatrix}0\\-1\end{pmatrix},\quad W_2 = (2,\ 1),\quad b_2 = 0.5,\quad \eta = 0.1 .
+$$
+
+Run one forward pass, one backward pass and one gradient step $\theta \leftarrow \theta - \eta\nabla\mathcal L$, then recompute the loss.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Forward pass. $\alpha_1 = W_1x + b_1 = (1 - 2 + 0,\ 0.5 + 2 - 1)^\top = (-1, 1.5)^\top$, so $z_1 = \operatorname{ReLU}(\alpha_1) = (0, 1.5)^\top$.</Step>
+<Step>$\alpha_2 = z_2 = W_2z_1 + b_2 = 2\cdot0 + 1\cdot1.5 + 0.5 = 2$ (identity output), and $\mathcal L = \frac12(2 - 1)^2 = 0.5$.</Step>
+<Step>Backward pass, output layer. $\delta_2 = \partial\mathcal L/\partial z_2\cdot\partial z_2/\partial\alpha_2 = (z_2 - y)\cdot1 = 1$. Hence $\partial\mathcal L/\partial W_2 = \delta_2z_1^\top = (0, 1.5)$ and $\partial\mathcal L/\partial b_2 = 1$.</Step>
+<Step>Hidden layer. $\delta_1 = \operatorname{ReLU}'(\alpha_1) \odot W_2^\top\delta_2 = (0, 1)^\top \odot (2, 1)^\top = (0, 1)^\top$.</Step>
+<Step>
+
+The hidden layer's gradients are error signal times input:
+
+$$
+\frac{\partial\mathcal L}{\partial W_1} = \delta_1x^\top = \begin{pmatrix}0&0\\1&2\end{pmatrix},\qquad \frac{\partial\mathcal L}{\partial b_1} = \delta_1 = \begin{pmatrix}0\\1\end{pmatrix}
+$$
+
+</Step>
+<Step>
+
+Gradient step with $\eta = 0.1$:
+
+$$
+W_1 \leftarrow \begin{pmatrix}1&-1\\0.4&0.8\end{pmatrix},\quad b_1 \leftarrow \begin{pmatrix}0\\-1.1\end{pmatrix},\quad W_2 \leftarrow (2,\ 0.85),\quad b_2 \leftarrow 0.4
+$$
+
+</Step>
+<Step>
+
+New forward pass: $\alpha_1 = (1 - 2 + 0,\ 0.4 + 1.6 - 1.1)^\top = (-1, 0.9)^\top$, $z_1 = (0, 0.9)^\top$, $z_2 = 0.85\cdot0.9 + 0.4 = 1.165$, so
+
+$$
+\mathcal L:\ 0.5\ \longrightarrow\ \tfrac12(0.165)^2 \approx 0.0136
+$$
+
+</Step>
+<Step>The inactive hidden unit ($\alpha_{1,1} = -1$) did not move. Its incoming weights got zero gradient because $\delta_{1,1} = 0$, and its outgoing weight $(W_2)_{11}$ got zero gradient because $z_{1,1} = 0$. A unit that is inactive on every training example never updates: a dead ReLU (<UnitLink id="M10.5" />). With a sigmoid hidden layer every unit would get a non-zero gradient, scaled by at most $\frac14$.</Step>
+</Derivation>
+<Fragment slot="takeaway">one forward pass, one backward pass and one step already cut the loss from 0.5 to 0.0136 – and only the active path moves.</Fragment>
+</WorkedExample>
+
+<WorkedExample title="old exam question: what is simulated annealing for?">
+<Fragment slot="statement">
+
+A network with a sigmoid output is trained by minimising a loss $L$ over its weights. Which issue does the simulated annealing procedure address?
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Local minima. The loss of a network is non-convex, and gradient descent stops in the first local minimum it reaches.</Step>
+<Step>Simulated annealing also accepts a step that increases the loss by $\Delta\mathcal L \gt 0$, with probability $e^{-\Delta\mathcal L/T}$, and lowers the temperature $T$ over time.</Step>
+<Step>Early on, with $T$ large, uphill steps are often accepted and the search can climb out of a local minimum; as $T \to 0$ they become rare and the procedure behaves like descent.</Step>
+</Derivation>
+<Fragment slot="takeaway">annealing trades a little early progress for the chance to leave a poor valley; it makes a good minimum likely, not certain.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="Which sign does the gradient step have?">
+
+Minus: $\theta \leftarrow \theta - \eta\nabla\mathcal L$. The gradient points in the direction of steepest *increase*, so a small step against it lowers the loss.
+
+<Fragment slot="trap">"Plus, to follow the gradient." That is gradient ascent; it maximises the loss.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why are the weights not all initialised to the same value?">
+
+Then all units of a layer would compute the same value, receive the same error signal and get the same update – forever. The symmetry never breaks, and the layer behaves like a single unit. Random initial weights make the units differ from the start.
+
+<Fragment slot="trap">"Equal weights are fine as long as they are small." Small is good (<UnitLink id="M10.5" />), but equal keeps the units identical however long we train.</Fragment>
+</InsightCard>
+
+<InsightCard question="Which problem does simulated annealing address?">
+
+Getting stuck in local minima of a non-convex loss. It accepts uphill moves with probability $e^{-\Delta\mathcal L/T}$ and cools $T$, so it can leave a shallow valley early and settle later.
+
+<Fragment slot="trap">"Vanishing gradients." Annealing only needs loss values, not gradients, and does nothing about how gradients flow through depth (<UnitLink id="M10.5" />).</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Convex objectives – logistic regression (<UnitLink id="M2.10" />), the SVM (<UnitLink id="M5.7" />) – guarantee that every stationary point is a global minimum; networks give no such guarantee.
+- The acceptance rule $e^{-\Delta\mathcal L/T}$ is the Metropolis rule for sampling the Gibbs distribution $\propto e^{-\mathcal L/T}$ (<UnitLink id="M1.4" />, <UnitLink id="M6.5" />): annealing samples ever more concentrated Gibbs distributions <Supplementary />.
+- Weight decay is ridge regression (<UnitLink id="M3.6" />).
+- Pitfall: the sign of the update – minus, not plus.
+
+</Layer>

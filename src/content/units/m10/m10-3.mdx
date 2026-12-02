@@ -2,10 +2,195 @@
 id: "M10.3"
 title: "Backpropagation"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M10.1", "M10.2", "M0.5"]
 stage:
   primary: "4"
 contribution: "All gradients in one backward pass (backpropagation)"
 summary: "Backpropagation computes the gradient of the loss with respect to every weight and bias in one backward sweep of the chain rule, reusing the error signal of each layer, for about the cost of one forward pass."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import BackpropStepper from '~/components/widgets/m10/BackpropStepper.svelte';
+
+<Symbols items={[
+  { tex: '\\delta_i', meaning: 'error signal of layer i: derivative of the loss in α_i', concept: 'lik' },
+  { tex: 'z_{i-1}', meaning: 'input of layer i (stored in the forward pass)', concept: 'est' },
+  { tex: '\\phi_i\'', meaning: 'derivative of the activation' },
+  { tex: 'W_{i+1}^\\top', meaning: 'weights, used backwards' },
+  { tex: '\\odot', meaning: 'entry-by-entry product' },
+]} />
+
+<Layer kind="L1">
+
+Training needs the gradient of the loss with respect to every weight and bias. **Backpropagation** gets all of them in one backward sweep of the chain rule.
+
+Start small: one neuron per layer, one example, loss $\mathcal L_0 = (z_L - y)^2$. The last weight $W_L$ reaches the loss along the chain $W_L \to \alpha_L \to z_L \to \mathcal L_0$. Its derivative is the product of three local derivatives, each read off one defining equation: $z_{L-1}\cdot\phi'(\alpha_L)\cdot2(z_L - y)$.
+
+The outer factors make sense. A weight matters more when the neuron feeding it is active ($z_{L-1}$ large), and the loss reacts more when the output is far from the target ($z_L - y$ large). For the bias the first factor is 1. For the previous activation $z_{L-1}$ it is $W_L$ – and $z_{L-1}$ is itself the end of the same kind of chain one layer down. So the computation repeats, from the output back to the input.
+
+With several neurons per layer, an activation feeds *every* neuron of the next layer and reaches the loss along several paths. The chain rule adds them up, and that sum is a product with $W^\top$.
+
+Collect the last two factors of each chain into the **error signal** $\delta_i = \partial\mathcal L/\partial\alpha_i$. Then backpropagation is a recursion: compute $\delta_L$ once, pass it back through $W^\top$ and $\phi'$ layer by layer, and read off every gradient as "error signal times input". The forward pass has to store the $\alpha_i$ and $z_i$, because the backward pass needs them.
+
+<BackpropStepper client:visible />
+
+Over $n$ examples the loss is an average, so its gradient is the average of the per-example gradients. The alternative, finite differences, needs one extra forward pass per parameter – about 80,000 passes for a small 784–100–10 image classifier, against about three for backpropagation.
+
+</Layer>
+
+<Layer kind="L2">
+
+**One neuron per layer, one example.** The three factors of the chain:
+
+$$
+\frac{\partial\mathcal L_0}{\partial W_L} = \underbrace{\frac{\partial\alpha_L}{\partial W_L}}_{z_{L-1}}\ \underbrace{\frac{\partial z_L}{\partial\alpha_L}}_{\phi'(\alpha_L)}\ \underbrace{\frac{\partial\mathcal L_0}{\partial z_L}}_{2(z_L-y)},\qquad \frac{\partial\mathcal L_0}{\partial b_L} = \phi'(\alpha_L)\,2(z_L-y),\qquad \frac{\partial\mathcal L_0}{\partial z_{L-1}} = W_L\,\phi'(\alpha_L)\,2(z_L-y)
+$$
+
+**Several neurons per layer.** Unit $k$ of layer $L - 1$ reaches the loss through every unit $j$ of layer $L$:
+
+$$
+\frac{\partial\mathcal L_0}{\partial(z_{L-1})_k} = \sum_j (W_L)_{jk}\,\phi'\big((\alpha_L)_j\big)\,\frac{\partial\mathcal L_0}{\partial(z_L)_j}
+$$
+
+**Error signals and gradients.**
+
+$$
+\htmlClass{c-lik}{\delta_i} := \frac{\partial\mathcal L}{\partial\alpha_i}\in\mathbb R^{d_i}:\qquad \delta_L = \phi_L'(\alpha_L)\odot\nabla_{z_L}\mathcal L,\qquad \delta_i = \phi_i'(\alpha_i)\odot\big(W_{i+1}^\top\delta_{i+1}\big),\qquad \frac{\partial\mathcal L}{\partial W_i} = \htmlClass{c-lik}{\delta_i}\,\htmlClass{c-est}{z_{i-1}^\top},\quad \frac{\partial\mathcal L}{\partial b_i} = \htmlClass{c-lik}{\delta_i}
+$$
+
+With sigmoid layers and the binary cross-entropy, $\delta_L = z_L - y$ and $\delta_i = z_i \odot (1 - z_i) \odot (W_{i+1}^\top\delta_{i+1})$. Here the $\alpha_i$ need not be stored, since $\sigma'(\alpha_i)$ is a function of $z_i$.
+
+**Cost.** The forward pass takes $\sum_id_id_{i-1}$ multiplications. The backward pass takes $\sum_id_id_{i-1}$ for the outer products and $\sum_{i\ge2}d_id_{i-1}$ for the products $W_i^\top\delta_i$: at most about twice the forward pass. The full gradient costs about three forward passes, whatever the number of parameters $\sum_id_i(d_{i-1} + 1)$.
+
+</Layer>
+
+<Layer kind="recipe">
+
+**Backpropagation for one example.**
+
+1. Forward pass, $i = 1, \dots, L$: compute and store $z_0, \dots, z_L$ (and $\alpha_1, \dots, \alpha_L$).
+2. Output layer: $\delta_L = \phi_L'(\alpha_L) \odot \nabla_{z_L}\mathcal L$ – for a matched output unit and loss, prediction minus target (<UnitLink id="M10.2" />).
+3. For $i = L, \dots, 1$: output $\partial\mathcal L/\partial W_i = \delta_iz_{i-1}^\top$ and $\partial\mathcal L/\partial b_i = \delta_i$; if $i \gt 1$, compute $\delta_{i-1} = \phi_{i-1}'(\alpha_{i-1}) \odot (W_i^\top\delta_i)$.
+4. Over a dataset, average the per-example gradients.
+
+</Layer>
+
+<Layer kind="L3">
+
+**Derivation of the recursion.**
+
+<Derivation>
+<Step>Output layer. $z_L = \phi_L(\alpha_L)$ acts entry by entry, so by the chain rule $\delta_L = \phi_L'(\alpha_L) \odot \nabla_{z_L}\mathcal L$.</Step>
+<Step>
+
+$\alpha_{i+1}$ depends on $\alpha_i$ only through $z_i$. Unit $k$ of layer $i$ feeds every unit $j$ of layer $i + 1$, with $\partial(\alpha_{i+1})_j/\partial(z_i)_k = (W_{i+1})_{jk}$. The chain rule sums over all these paths:
+
+$$
+\frac{\partial\mathcal L}{\partial(z_i)_k} = \sum_j (W_{i+1})_{jk}(\delta_{i+1})_j = \big(W_{i+1}^\top\delta_{i+1}\big)_k
+$$
+
+The sum runs down column $k$ of $W_{i+1}$, which is row $k$ of $W_{i+1}^\top$.
+
+</Step>
+<Step>$\phi_i$ acts entry by entry, so its Jacobian is diagonal (<UnitLink id="M0.5" />) and the matrix product becomes the entry-by-entry product: $(\delta_i)_k = \phi_i'((\alpha_i)_k)\,(W_{i+1}^\top\delta_{i+1})_k$, that is $\delta_i = \phi_i'(\alpha_i) \odot (W_{i+1}^\top\delta_{i+1})$.</Step>
+<Step>$\alpha_i$ is linear in $W_i$ and $b_i$: $(\alpha_i)_j = \sum_k(W_i)_{jk}(z_{i-1})_k + (b_i)_j$. So $\partial\mathcal L/\partial(W_i)_{jk} = (\delta_i)_j(z_{i-1})_k$, the outer product $\delta_iz_{i-1}^\top$ – the same shape $d_i \times d_{i-1}$ as $W_i$ – and $\partial\mathcal L/\partial b_i = \delta_i$.</Step>
+<Step>The full vector derivation for sigmoid units, with the operation count, is the worked example below; the same steps in numbers, on a 2–2–1 ReLU network, are in <UnitLink id="M10.4" />.</Step>
+</Derivation>
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="backpropagation in a sigmoid network">
+<Fragment slot="statement">
+
+A feed-forward network has $L$ layers; layer $i$ has $d_i$ units, weights $W_i \in \mathbb R^{d_i\times d_{i-1}}$ and biases $b_i \in \mathbb R^{d_i}$. For $x \in \mathbb R^{d_0}$: $z_0 = x$, $\alpha_i = W_iz_{i-1} + b_i$, $z_i = \sigma(\alpha_i)$ for $i = 1, \dots, L$, with the sigmoid $\sigma(a) = 1/(1 + e^{-a})$ applied entry by entry. $(z_i)_k$ is the activation of unit $k$ of layer $i$, and $(W_i)_{jk}$ the weight from unit $k$ of layer $i - 1$ to unit $j$ of layer $i$.
+
+Binary classification: $d_L = 1$, $z_L \in (0, 1)$ is the predicted probability of class 1, and the loss of one example with label $y \in \lbrace 0, 1\rbrace$ is $\mathcal L = -y\log z_L - (1 - y)\log(1 - z_L)$. The error signal is $\delta_i := \partial\mathcal L/\partial\alpha_i \in \mathbb R^{d_i}$; write results in vector form with matrix products and $\odot$.
+
+1. Express $\partial\mathcal L/\partial W_i$ and $\partial\mathcal L/\partial b_i$ through $\delta_i$ and $z_{i-1}$.
+2. Show $\sigma'(a) = \sigma(a)(1 - \sigma(a))$ and use it to show $\delta_L = z_L - y$.
+3. Show $\delta_i = z_i \odot (1 - z_i) \odot (W_{i+1}^\top\delta_{i+1})$ for $i \lt L$.
+4. Combine parts 1–3 into an algorithm for the gradient with respect to all parameters. Which quantities must be stored during the forward pass? Count the multiplications of one forward and one backward pass and compare.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. Entry by entry, $(\alpha_i)_j = \sum_k(W_i)_{jk}(z_{i-1})_k + (b_i)_j$, so $(W_i)_{jk}$ enters the loss only through $(\alpha_i)_j$, and $\partial\mathcal L/\partial(W_i)_{jk} = (\delta_i)_j(z_{i-1})_k$. Likewise $\partial(\alpha_i)_j/\partial(b_i)_j = 1$:
+
+$$
+\frac{\partial\mathcal L}{\partial W_i} = \delta_i\,z_{i-1}^\top\in\mathbb R^{d_i\times d_{i-1}},\qquad \frac{\partial\mathcal L}{\partial b_i} = \delta_i
+$$
+
+</Step>
+<Step>
+
+Part 2. $\sigma'(a) = e^{-a}/(1 + e^{-a})^2 = \frac{1}{1 + e^{-a}}\cdot\frac{e^{-a}}{1 + e^{-a}} = \sigma(a)(1 - \sigma(a))$. With $z_L = \sigma(\alpha_L)$, $\partial\mathcal L/\partial z_L = -y/z_L + (1 - y)/(1 - z_L) = (z_L - y)/(z_L(1 - z_L))$, so
+
+$$
+\delta_L = \frac{\partial\mathcal L}{\partial z_L}\,\sigma'(\alpha_L) = \frac{z_L-y}{z_L(1-z_L)}\,z_L(1-z_L) = z_L-y
+$$
+
+The factor $\sigma'(\alpha_L)$ cancels: the error signal is prediction minus target.
+
+</Step>
+<Step>Part 3. Fix unit $k$ of layer $i$; it feeds every unit $j = 1, \dots, d_{i+1}$ of layer $i + 1$ through $(W_{i+1})_{jk}$. Through the activation: $(\alpha_i)_k$ affects $\mathcal L$ only through $(z_i)_k = \sigma((\alpha_i)_k)$, so $(\delta_i)_k = \sigma'((\alpha_i)_k)\,\partial\mathcal L/\partial(z_i)_k$.</Step>
+<Step>Through the next layer: $\partial(\alpha_{i+1})_j/\partial(z_i)_k = (W_{i+1})_{jk}$, and the chain rule adds the $d_{i+1}$ paths: $\partial\mathcal L/\partial(z_i)_k = \sum_j(W_{i+1})_{jk}(\delta_{i+1})_j = (W_{i+1}^\top\delta_{i+1})_k$.</Step>
+<Step>
+
+In vector form, with $\sigma'((\alpha_i)_k) = (z_i)_k(1 - (z_i)_k)$ from part 2:
+
+$$
+\delta_i = z_i\odot(1-z_i)\odot\big(W_{i+1}^\top\delta_{i+1}\big),\qquad i\lt L
+$$
+
+</Step>
+<Step>Part 4, the algorithm. Forward pass: for $i = 1, \dots, L$ compute $\alpha_i$ and $z_i$; store $z_0, \dots, z_L$. Backward pass: $\delta_L = z_L - y$; for $i = L, \dots, 1$ output $\partial\mathcal L/\partial W_i = \delta_iz_{i-1}^\top$ and $\partial\mathcal L/\partial b_i = \delta_i$, and if $i \gt 1$ compute $\delta_{i-1} = z_{i-1} \odot (1 - z_{i-1}) \odot (W_i^\top\delta_i)$.</Step>
+<Step>Storage: every activation $z_i$ – for the outer products of part 1 and for $\sigma'$ in part 3. For the sigmoid the pre-activations need not be stored, since $\sigma'(\alpha_i)$ is a function of $z_i$.</Step>
+<Step>Cost. The forward pass does one matrix–vector product per layer: $\sum_id_id_{i-1}$ multiplications, plus $O(\sum_id_i)$ for biases and activations. The backward pass does one outer product per layer ($\sum_id_id_{i-1}$) and one product $W_i^\top\delta_i$ per layer $i \ge 2$ ($\sum_{i\ge2}d_id_{i-1}$), plus $O(\sum_id_i)$ entry-by-entry work: at most about twice the forward pass. The whole gradient costs about three forward passes, however many parameters there are. Finite differences would need one extra forward pass for each of the $\sum_id_i(d_{i-1} + 1)$ parameters.</Step>
+</Derivation>
+<Fragment slot="takeaway">one forward pass that stores the activations and one backward pass of error signals give every gradient at a small constant multiple of the cost of evaluating the network.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="How does backpropagation compute all the gradients of a network, and what does one backward pass cost compared with a forward pass?">
+
+By the chain rule, in one backward pass that reuses the error signals $\delta_i$; its cost is of the same order as one forward pass. The recursion $\delta_i = \phi_i'(\alpha_i) \odot (W_{i+1}^\top\delta_{i+1})$ needs one matrix–vector product per layer, and the gradients $\delta_iz_{i-1}^\top$ one outer product per layer: at most about twice the forward cost.
+
+<Fragment slot="trap">"One forward pass per weight." That is the cost of finite differences, which backpropagation avoids.</Fragment>
+</InsightCard>
+
+<InsightCard question="What must the forward pass store for backpropagation?">
+
+The activations $z_i$, and the pre-activations $\alpha_i$ unless $\phi'$ can be computed from $z_i$ – as for the sigmoid, where $\sigma' = z(1 - z)$. The gradients $\delta_iz_{i-1}^\top$ need the inputs $z_{i-1}$, and the recursion needs $\phi'(\alpha_i)$.
+
+<Fragment slot="trap">"Only the output and the loss." The backward pass needs every layer's input to form its weight gradient.</Fragment>
+</InsightCard>
+
+<InsightCard question="What is the gradient of the loss with respect to the weights W_i, in terms of the error signal?">
+
+$\partial\mathcal L/\partial W_i = \delta_iz_{i-1}^\top$: the error signal of layer $i$ times the input that layer received, an outer product with the shape of $W_i$. Entry $(j, k)$ is $(\delta_i)_j(z_{i-1})_k$ – a weight changes only if its input is active and its target unit has an error.
+
+<Fragment slot="trap">"$z_{i-1}\delta_i^\top$." That has the transposed shape $d_{i-1} \times d_i$, not the shape of $W_i$.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- For a matched output unit and loss the output error signal is prediction minus target (<UnitLink id="M10.2" />).
+- Unrolling the $\delta$ recursion shows when gradients vanish or explode (<UnitLink id="M10.5" />).
+- The same algorithm trains every architecture in this module and in the transformer units (<UnitLink id="M11.5" />).
+- Pitfall: forgetting that each activation reaches the loss along all its outgoing paths – the sum over $j$.
+
+</Layer>

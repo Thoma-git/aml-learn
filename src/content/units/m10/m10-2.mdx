@@ -2,10 +2,191 @@
 id: "M10.2"
 title: "Output units and loss functions from maximum likelihood"
 kind: recap
-status: stub
+status: draft
 prereqs: ["M2.4", "M2.10", "M3.2", "M10.1"]
 stage:
   primary: "3"
 contribution: "Output unit and loss as the negative log-likelihood of the noise model"
 summary: "The output unit and the loss come as a matched pair from the noise model: Gaussian → identity output and squared error, Bernoulli → sigmoid and binary cross-entropy, categorical → softmax and cross-entropy; each matched pair gives the output error signal \"prediction minus target\"."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import InsightCard from '~/components/content/InsightCard.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import OutputLoss from '~/components/widgets/m10/OutputLoss.svelte';
+
+<Symbols items={[
+  { tex: '\\alpha_L', meaning: 'pre-activation of the last layer' },
+  { tex: 'z,\\ p,\\ h', meaning: 'prediction of the output unit', concept: 'est' },
+  { tex: 'y', meaning: 'target', concept: 'truth' },
+  { tex: '\\mathcal L', meaning: 'loss = negative log-likelihood', concept: 'lik' },
+  { tex: '\\delta_L', meaning: 'output error signal, derivative of the loss in α_L', concept: 'lik' },
+  { tex: '\\sigma', meaning: 'sigmoid 1/(1 + e^(−a))' },
+]} />
+
+<Layer kind="L1">
+
+The last layer of a network produces a pre-activation $\alpha_L(x)$. The **output unit** turns it into a prediction, and the **loss** measures how far that prediction is from the target. Neither is a free design choice: both follow from the noise model we assume for $y$, because the loss is the negative log-likelihood of that model – the same principle as in <UnitLink id="M2.4" />, <UnitLink id="M2.10" /> and <UnitLink id="M3.2" />.
+
+- **Regression with Gaussian noise:** identity output and the sum-of-squares error, whatever the noise variance.
+- **Two classes:** a Bernoulli label with $P(y = 1 \mid x) = \sigma(\alpha_L)$ gives the binary cross-entropy.
+- **$K$ classes:** the softmax turns $K$ scores into probabilities, and the loss is $-\log$ of the probability of the true class.
+- **Labels $\pm1$ with an output in $[-1, 1]$:** rescale the Bernoulli case; the output unit becomes $\tanh(\alpha_L/2)$.
+
+The pairing matters for learning. With a matched pair, the logarithm in the loss undoes the exponential flattening of the output unit, and the **error signal** $\delta_L = \partial\mathcal L/\partial\alpha_L$ is simply prediction minus target – proportional to the size of the mistake.
+
+Put a squared loss on a sigmoid instead, and $\delta_L$ picks up the factor $\sigma' \le \frac14$. A confidently wrong prediction ($\alpha_L = -5$ for $y = 1$) then gets a gradient about 150 times smaller than with the cross-entropy: learning stalls exactly when the error is largest.
+
+<OutputLoss client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Gaussian noise** $y = \alpha_L(x) + \varepsilon$, $\varepsilon \sim \mathcal N(0, s^2I)$, $D$-dimensional outputs:
+
+$$
+-\log\prod_{n=1}^N p(y_n\mid x_n,\theta) = \frac{1}{2s^2}\sum_{n=1}^N\|y_n-\alpha_L(x_n)\|^2 + \frac{ND}{2}\log(2\pi s^2)
+$$
+
+**Bernoulli label**, $P(y = 1 \mid x) = \sigma(\alpha_L(x))$, with $\sigma_n = \sigma(\alpha_L(x_n))$:
+
+$$
+\mathcal L = -\sum_{n=1}^N\Big[y_n\log\sigma_n + (1-y_n)\log(1-\sigma_n)\Big]
+$$
+
+**Categorical label**, one-hot $y$, softmax output; $c$ is the true class:
+
+$$
+p = \operatorname{softmax}(\alpha_L),\ p_k = \frac{e^{(\alpha_L)_k}}{\sum_m e^{(\alpha_L)_m}}:\qquad \mathcal L = -\sum_k y_k\log p_k = -(\alpha_L)_c + \log\sum_m e^{(\alpha_L)_m},\qquad \htmlClass{c-lik}{\frac{\partial\mathcal L}{\partial\alpha_L}} = \htmlClass{c-est}{p}-\htmlClass{c-truth}{y}
+$$
+
+**Labels $\pm1$**, output $h \in [-1, 1]$:
+
+$$
+h = 2\sigma(\alpha_L)-1 = \tanh(\alpha_L/2),\qquad \mathcal L = -\frac12\sum_n\Big[(1+y_n)\log(1+h_n)+(1-y_n)\log(1-h_n)\Big] + N\log 2,\qquad \frac{\partial\mathcal L}{\partial\alpha_L} = \frac{h-y}{2}
+$$
+
+**Matched and mismatched**, one example, $z = \sigma(\alpha_L)$:
+
+$$
+\frac{\partial}{\partial\alpha_L}\text{BCE} = z-y,\qquad \frac{\partial}{\partial\alpha_L}\tfrac12(z-y)^2 = (z-y)\,z(1-z)
+$$
+
+| Noise model | Output unit | Loss | $\delta_L = \partial\mathcal L/\partial\alpha_L$ |
+|---|---|---|---|
+| Gaussian | identity | $\frac12\sum\lVert y - \alpha_L\rVert^2$ | $\alpha_L - y$ |
+| Bernoulli, $y \in \lbrace 0, 1\rbrace$ | sigmoid | binary cross-entropy | $\sigma(\alpha_L) - y$ |
+| Categorical, one-hot $y$ | softmax | cross-entropy | $p - y$ |
+| Bernoulli, $y \in \lbrace -1, 1\rbrace$ | $\tanh(\alpha_L/2)$ | rescaled cross-entropy | $(h - y)/2$ |
+
+The Gaussian row's error signal is for one example and the ½-scaled sum of squares <Supplementary />.
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="output units and loss functions">
+<Fragment slot="statement">
+
+A network with parameters $\theta$ maps $x$ to the pre-activation $\alpha_L(x)$ of its last layer; the output unit turns $\alpha_L$ into a prediction, and the loss is chosen to match. The data $\lbrace (x_n, y_n)\rbrace_{n=1}^N$ are i.i.d.
+
+1. Regression: $y = \alpha_L(x) + \varepsilon$, $\varepsilon \sim \mathcal N(0, s^2I)$. Show that maximising the likelihood of $\theta$ is equivalent to minimising $\frac12\sum_n\lVert y_n - \alpha_L(x_n)\rVert^2$.
+2. Binary classification: $y \in \lbrace 0, 1\rbrace$, $P(y = 1 \mid x) = \sigma(\alpha_L(x))$. Show that maximising the likelihood equals minimising the binary cross-entropy.
+3. Several classes: $y \in \lbrace 0, 1\rbrace^K$ one-hot, $P(y_k = 1 \mid x) = p_k$ with $p = \operatorname{softmax}(\alpha_L)$. Write the negative log-likelihood $\mathcal L$ of one example and show $\partial\mathcal L/\partial\alpha_L = p - y$.
+4. Labels $\pm1$ with an output $h \in [-1, 1]$: starting from part 2, find the output activation $h(\alpha_L)$ and the error function. Which familiar activation is $h$?
+5. For $y \in \lbrace 0, 1\rbrace$ and $z = \sigma(\alpha_L)$, compute $\partial\mathcal L/\partial\alpha_L$ for the binary cross-entropy and for the squared loss $\frac12(z - y)^2$. Evaluate both for $y = 1$, $\alpha_L = -5$, and explain why a sigmoid output trained with the squared loss learns slowly when it is confidently wrong.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>
+
+Part 1. $y_n \sim \mathcal N(\alpha_L(x_n), s^2I)$ in $D$ dimensions, so
+
+$$
+-\log\prod_{n=1}^N p(y_n\mid x_n,\theta) = \frac{1}{2s^2}\sum_{n=1}^N\|y_n-\alpha_L(x_n)\|^2 + \frac{ND}{2}\log(2\pi s^2)
+$$
+
+Only the first term depends on $\theta$, and it is the sum-of-squares error times the positive constant $1/s^2$: the same minimiser for every $s^2$. The output unit is the identity.
+
+</Step>
+<Step>Part 2. With $\sigma_n = \sigma(\alpha_L(x_n))$ the label is Bernoulli: $p(y_n \mid x_n, \theta) = \sigma_n^{y_n}(1 - \sigma_n)^{1-y_n}$. Hence $-\log\prod_np(y_n \mid x_n, \theta) = -\sum_n[y_n\log\sigma_n + (1 - y_n)\log(1 - \sigma_n)]$, the binary cross-entropy summed over the data.</Step>
+<Step>Part 3. $p(y \mid x, \theta) = \prod_kp_k^{y_k}$, so $\mathcal L = -\sum_ky_k\log p_k$. Only the true class $c$ (with $y_c = 1$) contributes: $\mathcal L = -\log p_c = -(\alpha_L)_c + \log\sum_me^{(\alpha_L)_m}$.</Step>
+<Step>
+
+Differentiate with respect to $(\alpha_L)_j$. The first term gives $-1$ if $j = c$ and 0 otherwise, that is $-y_j$. The second gives $e^{(\alpha_L)_j}/\sum_me^{(\alpha_L)_m} = p_j$. Together:
+
+$$
+\frac{\partial\mathcal L}{\partial\alpha_L} = p-y
+$$
+
+As for the sigmoid with binary cross-entropy, the error signal is prediction minus target.
+
+</Step>
+<Step>
+
+Part 4. A label $y \in \lbrace -1, 1\rbrace$ corresponds to $t = (1 + y)/2 \in \lbrace 0, 1\rbrace$, and an output $h \in [-1, 1]$ to the probability $(1 + h)/2$. Applying part 2 with $\sigma(\alpha_L) = (1 + h)/2$:
+
+$$
+h = 2\sigma(\alpha_L)-1 = \frac{1-e^{-\alpha_L}}{1+e^{-\alpha_L}} = \frac{e^{\alpha_L/2}-e^{-\alpha_L/2}}{e^{\alpha_L/2}+e^{-\alpha_L/2}} = \tanh(\alpha_L/2)
+$$
+
+</Step>
+<Step>
+
+The loss becomes
+
+$$
+\mathcal L = -\sum_n\Big[\frac{1+y_n}{2}\log\frac{1+h_n}{2} + \frac{1-y_n}{2}\log\frac{1-h_n}{2}\Big] = -\frac12\sum_n\Big[(1+y_n)\log(1+h_n)+(1-y_n)\log(1-h_n)\Big] + N\log 2
+$$
+
+The constant $N\log 2$ does not affect the minimisation. The output unit is a rescaled tanh, and again $\partial\mathcal L/\partial\alpha_L = (h - y)/2$ for one example: prediction minus target.
+
+</Step>
+<Step>Part 5. Cross-entropy: $\partial\mathcal L/\partial\alpha_L = z - y$ (the derivation is in <UnitLink id="M10.3" />). Squared loss: $\frac{\partial}{\partial\alpha_L}\frac12(z - y)^2 = (z - y)\sigma'(\alpha_L) = (z - y)z(1 - z)$.</Step>
+<Step>For $y = 1$, $\alpha_L = -5$: $z = \sigma(-5) \approx 0.0067$. The cross-entropy gives $z - y \approx -0.993$; the squared loss gives $-0.993 \cdot 0.0067 \cdot 0.993 \approx -0.0066$, about 150 times smaller.</Step>
+<Step>The squared loss carries $\sigma'(\alpha_L) \le \frac14$, almost 0 once the sigmoid saturates. A confidently wrong prediction sits on the flat part, so it produces almost no gradient, and every earlier layer receives the same tiny signal: learning stalls exactly when the error is largest. The logarithm in the cross-entropy cancels the exponential flattening of the sigmoid, so its error signal stays proportional to the size of the mistake.</Step>
+</Derivation>
+<Fragment slot="takeaway">derive the loss from the likelihood of the output unit's noise model; matched pairs give the error signal "prediction minus target", while a mismatched pair (sigmoid with squared loss) stalls on confident mistakes.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<InsightCard question="What is the output error signal of a softmax output trained with the cross-entropy?">
+
+$p - y$: the predicted probabilities minus the one-hot target. The $-\log$ of the softmax is $-(\alpha_L)_c + \log\sum_me^{(\alpha_L)_m}$, whose derivative is $-y_j + p_j$.
+
+<Fragment slot="trap">"$p(1 - p)$, the softmax derivative." The softmax's own derivative cancels against the logarithm in the loss; it never appears in $\delta_L$.</Fragment>
+</InsightCard>
+
+<InsightCard question="Why does a sigmoid output trained with the squared loss learn slowly when it is confidently wrong?">
+
+Its error signal $(z - y)\sigma'(\alpha_L)$ carries the sigmoid's derivative, which is almost 0 where the sigmoid saturates – exactly where a confident prediction sits. At $\alpha_L = -5$ with $y = 1$ the gradient is about 150 times smaller than with the cross-entropy.
+
+<Fragment slot="trap">"Because the squared loss is not convex in the prediction." It is convex in $z$; the problem is the flat sigmoid between $\alpha_L$ and $z$.</Fragment>
+</InsightCard>
+
+<InsightCard question="Which output unit and loss does Gaussian noise on the targets give?">
+
+The identity output and the sum-of-squares error. The negative log-likelihood of $\mathcal N(\alpha_L, s^2I)$ is $\frac{1}{2s^2}\sum\lVert y - \alpha_L\rVert^2$ plus a constant, so the noise variance only rescales the loss.
+
+<Fragment slot="trap">"A sigmoid output, to keep predictions bounded." Gaussian targets can take any real value; squashing them would bias the fit and add the stalling factor $\sigma'$.</Fragment>
+</InsightCard>
+
+</Layer>
+
+<Layer kind="L4">
+
+- Thread "loss = negative log-likelihood": <UnitLink id="M2.4" />, <UnitLink id="M2.10" />, <UnitLink id="M3.2" />, <UnitLink id="M3.5" />.
+- With linear hidden layers, a sigmoid output and the cross-entropy, a network is exactly logistic regression, and $\delta_L = z - y$ is the per-example form of the gradient $X^\top(\mu - y)$ of <UnitLink id="M2.10" />.
+- Labels $\pm1$ are those of AdaBoost (<UnitLink id="M3.11" />) and of SVMs (<UnitLink id="M5.1" />).
+- The squared loss in the hand-worked training step of <UnitLink id="M10.4" /> is harmless: its output unit is the identity.
+- Pitfall: a sigmoid output with the squared loss.
+
+</Layer>

@@ -40,7 +40,7 @@
 
 <figure class="m-0 font-sans">
   {#if title}<figcaption class="mb-1 text-center text-sm">{title}</figcaption>{/if}
-  <svg viewBox={`0 0 ${size + 46} ${size}`} class="block h-auto w-full" role="img" aria-label={label}>
+  <svg viewBox={`0 0 ${size + 52} ${size}`} class="block h-auto w-full" role="img" aria-label={label}>
     {#each matrix as row, i (i)}
       {#each row as v, j (j)}
         <rect x={j * cell} y={i * cell} width={cell + 0.4} height={cell + 0.4} fill={colour(v)} />
