@@ -33,6 +33,8 @@ import { logisticFit2 } from '../../src/lib/math/estimation';
 import { GRAPHS, MMD_PRESETS, PHOTOS, cowsCamels } from '../../src/lib/data/m7';
 import { Phi, agnosticSampleSize, binomTail, enclosingCircle, finiteSampleSize, majorityError, mass, rectSampleSize, sample2, shattered, strips, thresholdErrors, tightestRect, rectError, vcSampleSize } from '../../src/lib/math/pac';
 import { DISTS, TARGET } from '../../src/lib/data/m8';
+import { adaRound, avgVariance, bag, bootstrapCounts, bootstrapFractions, fitStump, growTree, optimalWeight, predictTree, stumpPredict, voteError, weightedVariance } from '../../src/lib/math/ensembles';
+import { discData, moons } from '../../src/lib/data/m3';
 
 const close = (a: number, b: number, tol = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(tol);
 
@@ -724,5 +726,69 @@ describe('M8: PAC learning', () => {
     close(c.r, 1, 1e-9);
     const d = enclosingCircle([[0, 0], [1, 0], [0.5, 0.8]])!;
     for (const p of [[0, 0], [1, 0], [0.5, 0.8]] as [number, number][]) expect(Math.hypot(p[0] - d.c[0], p[1] - d.c[1])).toBeLessThanOrEqual(d.r + 1e-9);
+  });
+});
+
+describe('Ensembles: averaging, bagging, boosting', () => {
+  it('variance of an average and the optimal weights of two estimators', () => {
+    close(avgVariance(10, 0.5), 0.55, 1e-12);
+    close(avgVariance(7, 0), 1 / 7, 1e-12);
+    close(avgVariance(7, 1), 1, 1e-12);
+    const o = optimalWeight(1, 4, 1.5);
+    close(o.v, 1.25, 1e-12);
+    close(o.V, 0.875, 1e-12);
+    close(weightedVariance(0.5, 1, 4, 1.5), 2, 1e-12);
+    close(weightedVariance(o.v, 1, 4, 1.5), 0.875, 1e-12);
+    const sym = optimalWeight(2, 2, 0.6);
+    close(sym.v, 0.5, 1e-12);
+    close(sym.V, avgVariance(2, 0.3, 2), 1e-12);
+  });
+
+  it('bootstrap fractions and the majority vote with correlated errors', () => {
+    const f = bootstrapFractions(1e6);
+    close(f.never, Math.exp(-1), 1e-6);
+    close(f.once, Math.exp(-1), 1e-6);
+    const c = bootstrapCounts(5000, rng(2));
+    close(c.reduce((a, b) => a + b, 0), 5000, 1e-12);
+    close(c.filter((v) => v === 0).length / 5000, Math.exp(-1), 0.02);
+    close(voteError(3, 0.2, 0), 0.104, 1e-12);
+    close(voteError(3, 0.2, 0.25), 0.128, 1e-12);
+    close(voteError(3, 0.2, 0.5), 0.152, 1e-12);
+    close(voteError(201, 0.2, 0.25), 0.05, 1e-6);
+  });
+
+  it('a full-depth tree fits separable data; bagging and forests vote', () => {
+    const d = moons(80, 0.03, 3);
+    const t = growTree(d.x, d.y, null, { maxDepth: 30 });
+    expect(d.x.every((p, i) => predictTree(t, p) === d.y[i])).toBe(true);
+    const bg = bag(d.x, d.y, 5, { maxDepth: 30, mtry: 1 }, rng(1));
+    expect(bg.trees).toHaveLength(5);
+    expect(bg.counts[0]!.reduce((a, b) => a + b, 0)).toBe(80);
+  });
+
+  it('AdaBoost: the coin-flip property, Z, the training-error bound and label noise', () => {
+    const d = discData(50, 0, 4);
+    let w = d.x.map(() => 1 / 50);
+    let prodZ = 1;
+    const F = d.x.map(() => 0);
+    for (let b = 0; b < 15; b++) {
+      const r = adaRound(d.x, d.y, w);
+      close(r.Z, 2 * Math.sqrt(r.eps * (1 - r.eps)), 1e-9);
+      const half = d.x.reduce((s, p, i) => s + (stumpPredict(r.stump, p) !== d.y[i] ? r.w[i]! : 0), 0);
+      close(half, 0.5, 1e-9);
+      prodZ *= r.Z;
+      d.x.forEach((p, i) => (F[i] = F[i]! + r.alpha * stumpPredict(r.stump, p)));
+      const err = F.filter((v, i) => Math.sign(v) !== d.y[i]).length / 50;
+      const expLoss = F.reduce((s, v, i) => s + Math.exp(-d.y[i]! * v), 0) / 50;
+      close(expLoss, prodZ, 1e-9);
+      expect(err).toBeLessThanOrEqual(prodZ + 1e-12);
+      w = r.w;
+    }
+    // label noise: five rounds with ε = 0.2 give a weight ratio 2^10
+    const a = 0.5 * Math.log(0.8 / 0.2);
+    close(Math.exp(2 * 5 * a), 1024, 1e-9);
+    // stump on a single threshold problem
+    const st = fitStump([[0.1, 0], [0.2, 0], [0.8, 0], [0.9, 0]], [-1, -1, 1, 1], [0.25, 0.25, 0.25, 0.25]);
+    close(st.err, 0, 1e-12);
   });
 });
