@@ -2,10 +2,74 @@
 id: "M0.6"
 title: "Fourier analysis refresher"
 kind: refresher
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "F"
-contribution: "Fourier refresher"
-summary: "Fourier refresher"
+contribution: "Fourier toolkit: Euler, rotations, the Gaussian pair"
+summary: "Euler's formula turns the addition theorems into rotations, and the characteristic function of a Gaussian is again a Gaussian – the facts behind random Fourier features and sinusoidal positions."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+import FourierPair from '~/components/widgets/m0/FourierPair.svelte';
+
+<Symbols items={[
+  { tex: 'e^{i\\theta}', meaning: 'the point at angle θ on the unit circle' },
+  { tex: '\\omega', meaning: 'frequency' },
+  { tex: '\\varphi_X(\\omega)', meaning: 'characteristic function of X' },
+  { tex: '\\hat f(\\omega)', meaning: 'Fourier transform of f' },
+  { tex: 'R(\\theta)', meaning: 'rotation by the angle θ' },
+]} />
+
+<Layer kind="L1">
+
+This card collects the bits of Fourier analysis the course uses. Two places need them: random Fourier features approximate a kernel by an average of cosines (<UnitLink id="M4.5" />), and transformers encode positions by sines and cosines that turn like clock hands (<UnitLink id="M11.4" />).
+
+Both rest on one picture: $e^{i\theta} = \cos\theta + i\sin\theta$ is the point at angle $\theta$ on the unit circle, and multiplying two such numbers adds their angles.
+
+<FourierPair client:visible />
+
+</Layer>
+
+<Layer kind="L2">
+
+**Euler's formula and the addition theorems.**
+
+$$
+e^{i\theta} = \cos\theta + i\sin\theta,\qquad e^{i(a+b)} = e^{ia}e^{ib}
+$$
+
+Comparing real and imaginary parts gives
+
+$$
+\sin(a+b) = \sin a\cos b+\cos a\sin b,\qquad \cos(a+b) = \cos a\cos b-\sin a\sin b,\qquad \cos(a-b) = \cos a\cos b+\sin a\sin b
+$$
+
+As a matrix acting on the row $(\sin a\ \ \cos a)$, a turn by $b$ is a rotation, the form used in <UnitLink id="M11.4" />:
+
+$$
+\big(\sin(a+b)\ \ \cos(a+b)\big) = \big(\sin a\ \ \cos a\big)\begin{pmatrix}\cos b & -\sin b\\ \sin b & \cos b\end{pmatrix}
+$$
+
+**Fourier transform and characteristic function.** The Fourier transform writes a function as a mixture of waves $e^{i\omega x}$; the characteristic function does the same for a distribution:
+
+$$
+\hat f(\omega) = \int f(x)\,e^{-i\omega x}\,dx,\qquad \varphi_X(\omega) = \mathbb E\big[e^{i\omega X}\big] = \int p(x)\,e^{i\omega x}\,dx
+$$
+
+**The Gaussian is its own pair.** For $X \sim \mathcal N(0, \sigma^2)$, and for the bell curve $e^{-x^2/2}$:
+
+$$
+\varphi_X(\omega) = e^{-\sigma^2\omega^2/2},\qquad \int e^{-x^2/2}\,e^{-i\omega x}\,dx = \sqrt{2\pi}\,e^{-\omega^2/2}
+$$
+
+A density of width $\sigma$ has a characteristic function of width $1/\sigma$. Read backwards, this is Bochner's theorem for the Gaussian kernel: $e^{-\delta^2/2} = \mathbb E_{\omega\sim\mathcal N(0,1)}[\cos(\omega\delta)]$ (<UnitLink id="M4.5" />).
+
+</Layer>
+
+<Layer kind="L4">
+
+Used by: <UnitLink id="M4.5" /> (random Fourier features), <UnitLink id="M3.8" /> and <UnitLink id="M11.4" /> (sinusoidal positions).
+
+</Layer>

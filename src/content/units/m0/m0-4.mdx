@@ -2,10 +2,92 @@
 id: "M0.4"
 title: "Linear algebra refresher"
 kind: refresher
-status: stub
+status: draft
 prereqs: []
 stage:
   primary: "F"
-contribution: "Linear algebra refresher"
-summary: "Linear algebra refresher"
+contribution: "Linear-algebra toolkit: PSD matrices, SVD, projections, identities"
+summary: "Products and inverses, the normal equations, positive semi-definite matrices, eigen- and singular value decompositions, projections and a few identities that keep returning."
 ---
+import Layer from '~/components/content/Layer.astro';
+import Symbols from '~/components/content/Symbols.astro';
+import Derivation from '~/components/content/Derivation.astro';
+import Step from '~/components/content/Step.astro';
+import WorkedExample from '~/components/content/WorkedExample.astro';
+import UnitLink from '~/components/content/UnitLink.astro';
+
+<Symbols items={[
+  { tex: 'X \\in \\mathbb R^{n\\times d}', meaning: 'data matrix: n rows, d features' },
+  { tex: 'K \\succeq 0', meaning: 'positive semi-definite matrix' },
+  { tex: 'X = UDV^\\top', meaning: 'singular value decomposition' },
+  { tex: '\\Pi', meaning: 'permutation matrix' },
+  { tex: '\\langle a, b\\rangle = a^\\top b', meaning: 'scalar product of vectors' },
+]} />
+
+<Layer kind="L1">
+
+This card collects the linear algebra the course uses without teaching it: products and inverses, the normal equations, positive semi-definite matrices, the eigen- and singular value decompositions, projections, and a handful of identities that keep reappearing. Each block says where it is needed.
+
+</Layer>
+
+<Layer kind="L2">
+
+**Products and inverses.** $(AB)^\top = B^\top A^\top$ and, for invertible square matrices, $(AB)^{-1} = B^{-1}A^{-1}$. An $(a \times b)(b \times c)$ product takes $abc$ multiplications (<UnitLink id="M11.3" />, <UnitLink id="M11.6" />).
+
+**Normal equations.** Least squares $\min_\beta\lVert y - X\beta\rVert^2$ is solved by every $\beta$ with $X^\top X\beta = X^\top y$ (<UnitLink id="M3.2" />).
+
+**Positive semi-definite matrices.** A symmetric $K$ is positive semi-definite, $K \succeq 0$, if $v^\top Kv \ge 0$ for every $v$ – equivalently, all its eigenvalues are $\ge 0$. Gram matrices of kernels are of this kind (<UnitLink id="M4.7" />).
+
+**Eigen- and singular value decompositions.** A symmetric $K$ factors as $K = Q\Lambda Q^\top$ with orthonormal eigenvectors in $Q$ and eigenvalues on the diagonal of $\Lambda$. Every $X$ factors as
+
+$$
+X = UDV^\top,\qquad U^\top U = I,\ \ V^\top V = I,\ \ D = \operatorname{diag}(d_1\ge d_2\ge\dots\ge0)
+$$
+
+with $X^\top X = VD^2V^\top$: the singular values are the square roots of the eigenvalues of $X^\top X$ (<UnitLink id="M3.6" />).
+
+**Orthogonal projection** of $x$ onto the line through $w$ (<UnitLink id="M5.5" />):
+
+$$
+\operatorname{proj}_wx = \frac{w^\top x}{\lVert w\rVert^2}\,w
+$$
+
+**Push-through identity** (<UnitLink id="M4.5" />), for any $A$ and $\lambda \gt 0$:
+
+$$
+A^\top(AA^\top+\lambda I)^{-1} = (A^\top A+\lambda I)^{-1}A^\top
+$$
+
+It follows from $A^\top(AA^\top + \lambda I) = (A^\top A + \lambda I)A^\top$ by multiplying with the two inverses.
+
+**Cauchy–Schwarz inequality** (<UnitLink id="M2.7" />, <UnitLink id="M7.7" />): $|\langle a, b\rangle| \le \lVert a\rVert\,\lVert b\rVert$.
+
+**Minimum-norm solution.** When $X^\top X$ is singular, the least-squares solutions form an affine subspace; the one of smallest norm is $\hat\beta = X^+y$ with the pseudo-inverse $X^+ = VD^+U^\top$ ($D^+$ inverts the non-zero singular values). For $d \gt n$ and rank $n$, $X^+ = X^\top(XX^\top)^{-1}$ (<UnitLink id="M4.4" />).
+
+**Permutation and block matrices.** A permutation matrix $\Pi$ reorders rows: $\Pi E$ holds the rows of $E$ in another order, $\Pi A\Pi^\top$ reorders the rows and columns of a square $A$ the same way, and $\Pi^\top\Pi = I$ (<UnitLink id="M11.4" />). Blocks placed side by side multiply blockwise: $(H_1\ \cdots\ H_h)\,W_O = \sum_jH_jW_O^{(j)}$, where $W_O^{(j)}$ is the $j$-th block of rows of $W_O$ (<UnitLink id="M11.3" />).
+
+</Layer>
+
+<Layer kind="examples">
+
+<WorkedExample title="the matrix XᵀX is positive semi-definite">
+<Fragment slot="statement">
+
+For a data matrix $X \in \mathbb R^{n\times d}$, show that $X^\top X$ is symmetric and that $v^\top X^\top Xv = \lVert Xv\rVert^2 \ge 0$ for every $v \in \mathbb R^d$.
+
+</Fragment>
+<Derivation label="Solution">
+<Step>Symmetry: $(X^\top X)^\top = X^\top(X^\top)^\top = X^\top X$.</Step>
+<Step>For any $v$: $v^\top X^\top Xv = (Xv)^\top(Xv) = \lVert Xv\rVert^2 \ge 0$, so $X^\top X \succeq 0$ – equivalently, all its eigenvalues are non-negative.</Step>
+<Step>The value is 0 exactly when $Xv = 0$: the directions in which $X^\top X$ is flat are the combinations of features that vanish on every data point. When there are none, $X^\top X$ is invertible (<UnitLink id="M3.2" />, <UnitLink id="M3.6" />).</Step>
+</Derivation>
+<Fragment slot="takeaway">XᵀX is always a "square of something", hence positive semi-definite; it is singular exactly when some combination of the features is zero on all the data.</Fragment>
+</WorkedExample>
+
+</Layer>
+
+<Layer kind="L4">
+
+Used by: <UnitLink id="M1.14" />, <UnitLink id="M2.10" />, module M3 (from <UnitLink id="M3.1" />), module M4 (from <UnitLink id="M4.1" />), module M5 (from <UnitLink id="M5.1" />) and module M11 (from <UnitLink id="M11.1" />).
+
+</Layer>
