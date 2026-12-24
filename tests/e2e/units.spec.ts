@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readdirSync } from 'node:fs';
+
+/** every unit page, from the unit files */
+const UNIT_PATHS = readdirSync('src/content/units', { recursive: true, encoding: 'utf8' })
+  .filter((f) => f.endsWith('.mdx'))
+  .map((f) => f.replace(/\.mdx$/, '/'))
+  .sort();
 
 test('derivation steps reveal one at a time, and "Show all" shows them all', async ({ page }) => {
   await page.goto('m3/m3-4/');
@@ -43,6 +50,7 @@ test('the bias–variance bars change the degree with the arrow keys', async ({ 
   await page.goto('m3/m3-4/');
   const widget = page.locator('figure[data-widget]').first();
   await widget.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(figure[data-widget])').first()).not.toHaveAttribute('ssr');
   await expect(widget.locator('figcaption')).toContainText('Degree 3:');
   await widget.locator('[role="button"][aria-pressed="true"]').focus();
   await page.keyboard.press('ArrowRight');
@@ -278,12 +286,16 @@ test('the convexity lab flags a chord that dips below the graph', async ({ page 
   await expect(end).toHaveAttribute('aria-valuetext', /chord end at x = /);
 });
 
-for (const path of ['m3/m3-2/', 'm3/m3-4/', 'm3/m3-7/', 'm3/m3-9/', 'm3/m3-10/', 'm3/m3-11/', 'm1/m1-1/', 'm1/m1-2/', 'm1/m1-3/', 'm1/m1-4/', 'm1/m1-5/', 'm1/m1-6/', 'm1/m1-9/', 'm1/m1-10/', 'm1/m1-11/', 'm1/m1-13/', 'm1/m1-14/', 'm2/m2-2/', 'm2/m2-3/', 'm2/m2-5/', 'm2/m2-8/', 'm2/m2-10/', 'm2/m2-11/', 'm4/m4-2/', 'm4/m4-4/', 'm4/m4-5/', 'm4/m4-7/', 'm4/m4-9/', 'm4/m4-10/', 'm4/m4-12/', 'm5/m5-0/', 'm5/m5-2/', 'm5/m5-4/', 'm5/m5-6/', 'm5/m5-7/', 'm5/m5-8/', 'm5/m5-10/', 'm5/m5-11/', 'm6/m6-1/', 'm6/m6-2/', 'm6/m6-3/', 'm6/m6-4/', 'm6/m6-5/', 'm6/m6-6/', ...Array.from({ length: 9 }, (_, k) => `m7/m7-${k}/`), ...Array.from({ length: 12 }, (_, k) => `m8/m8-${k + 1}/`), ...Array.from({ length: 6 }, (_, k) => `m10/m10-${k + 1}/`), ...Array.from({ length: 7 }, (_, k) => `m11/m11-${k + 1}/`), 'm0/m0-1/', 'm0/m0-2/', 'm0/m0-5/', 'm0/m0-6/']) {
-  test(`no serious accessibility violations on a widget page /${path}`, async ({ page }) => {
+for (const path of UNIT_PATHS) {
+  test(`no serious accessibility violations on unit page /${path}`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('radio', { name: 'Everything' }).click();
-    await page.locator('figure[data-widget]').first().scrollIntoViewIfNeeded();
-    const results = await new AxeBuilder({ page }).analyze();
+    // units without a widget still have figures, formulas and symbol cards to check
+    const widget = page.locator('figure[data-widget]').first();
+    if (await widget.count()) await widget.scrollIntoViewIfNeeded();
+    // only violations are read, and the site has no iframes: skipping the records of passing nodes and
+    // the extra page that merges frames gives the same verdict in less than half the time
+    const results = await new AxeBuilder({ page }).options({ resultTypes: ['violations'] }).setLegacyMode(true).analyze();
     const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')})`)).toEqual([]);
   });
@@ -314,6 +326,7 @@ test('the Gibbs builder: risks move with the arrow keys, and β = 0 gives every 
   await page.goto('m1/m1-4/');
   const bar = page.getByRole('slider', { name: 'risk of hypothesis h1' });
   await bar.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island').filter({ has: bar })).not.toHaveAttribute('ssr');
   await bar.focus();
   await expect(bar).toHaveAttribute('aria-valuenow', '3');
   await page.keyboard.press('Shift+ArrowDown');
@@ -325,26 +338,12 @@ test('the Gibbs builder: risks move with the arrow keys, and β = 0 gives every 
   await expect(trace).toContainText('P = 1.000 ÷ 5.000 = 0.200');
 });
 
-const WRITTEN = [
-  ...Array.from({ length: 14 }, (_, k) => `m1/m1-${k + 1}/`),
-  ...Array.from({ length: 11 }, (_, k) => `m2/m2-${k + 1}/`),
-  ...Array.from({ length: 11 }, (_, k) => `m3/m3-${k + 1}/`),
-  ...Array.from({ length: 13 }, (_, k) => `m4/m4-${k}/`),
-  ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11].map((k) => `m5/m5-${k}/`),
-  ...Array.from({ length: 6 }, (_, k) => `m6/m6-${k + 1}/`),
-  ...Array.from({ length: 9 }, (_, k) => `m7/m7-${k}/`),
-  ...Array.from({ length: 13 }, (_, k) => `m8/m8-${k}/`),
-  ...Array.from({ length: 6 }, (_, k) => `m10/m10-${k + 1}/`),
-  ...Array.from({ length: 7 }, (_, k) => `m11/m11-${k + 1}/`),
-  ...Array.from({ length: 6 }, (_, k) => `m0/m0-${k + 1}/`),
-];
-
-test('no written unit is wider than the screen (no sideways scrolling on phones)', async ({ page }) => {
-  // one test visits every written unit; the list grows with each module
-  test.setTimeout(120_000);
-  for (const path of WRITTEN) {
-    await page.goto(path);
-    const [inner, scroll] = await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
-    expect(scroll, path).toBeLessThanOrEqual(inner);
-  }
-});
+for (const module of new Set(UNIT_PATHS.map((p) => p.split('/')[0]!))) {
+  test(`no unit of ${module} is wider than the screen (no sideways scrolling on phones)`, async ({ page }) => {
+    for (const path of UNIT_PATHS.filter((p) => p.startsWith(`${module}/`))) {
+      await page.goto(path);
+      const [inner, scroll] = await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
+      expect(scroll, path).toBeLessThanOrEqual(inner);
+    }
+  });
+}

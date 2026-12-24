@@ -17,6 +17,7 @@ import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PCAExplorer from '~/components/widgets/m1/PCAExplorer.svelte';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
   { id: 'S', tex: 'S = \\tfrac1n X^\\top X', meaning: 'empirical covariance of centred data', sketch: 'cloud',
@@ -47,7 +48,11 @@ import PCAExplorer from '~/components/widgets/m1/PCAExplorer.svelte';
 
 Project every point onto a unit direction $\htmlClass{c-est}{\sym{w}{w}}$. The spread of the projections is $\htmlClass{c-est}{\sym{wSw}{w^\top S w}}$, so the covariance matrix $\sym{S}{S}$ answers "how much variance along $w$?" for every direction at once.
 
+**One matrix answers for every direction** <Supplementary />. Take $S = \begin{pmatrix}4 & 1.5\\ 1.5 & 1\end{pmatrix}$. Along the first axis, $w = (1, 0)$, the variance is the diagonal entry 4. Along the diagonal, $w = (1, 1)/\sqrt2$, it is $\frac12(4 + 2 \cdot 1.5 + 1) = 4$ as well. The best direction lies between the two and reaches $\lambda_1 = 4.62$. The total is $4 + 1 = 5$, so projecting on it keeps 92 % of the variance and loses the remaining $\lambda_2 = 0.38$.
+
 Keeping as much variance as possible and losing as little as possible are the **same goal**: the total variance $\sym{tr}{\operatorname{tr}(S)}$ is fixed, and what the projection keeps plus what it loses always adds up to it. The best directions are the top eigenvectors of $S$, and each eigenvalue says how much variance its direction carries.
+
+**Why eigenvectors?** Think of $S$ as a stretch: it moves most vectors to a new direction. At the best $w$, turning a little must not help any more, and that happens exactly when $Sw$ points along $w$ itself – which is the definition of an eigenvector. The derivation below makes this precise with a Lagrange multiplier.
 
 <PCAExplorer client:visible />
 

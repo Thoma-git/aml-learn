@@ -37,6 +37,19 @@ Two algorithms are trained on the same data and tested on the same test set. Com
 
 Pair the losses instead. On every test point compute the difference between the two losses, then average the differences. The shared per-example difficulty cancels, and the comparison becomes much sharper.
 
+**Five test points** <Supplementary />.
+
+| Test point | loss of $A_I$ | loss of $A_{II}$ | difference |
+| --- | --- | --- | --- |
+| 1 (easy) | 0.2 | 0.1 | 0.1 |
+| 2 (hard) | 0.9 | 0.7 | 0.2 |
+| 3 (easy) | 0.3 | 0.1 | 0.2 |
+| 4 (very hard) | 1.6 | 1.5 | 0.1 |
+| 5 (medium) | 0.5 | 0.4 | 0.1 |
+| **mean ± spread** | 0.70 ± 0.57 | 0.56 ± 0.58 | 0.14 ± 0.05 |
+
+Look at the two loss columns alone: the averages 0.70 and 0.56 differ by far less than the losses spread, so nothing seems certain. Look at the last column: $A_{II}$ is better on every single point, by 0.14 on average with a spread of only 0.05.
+
 <PairedComparison client:visible />
 
 </Layer>

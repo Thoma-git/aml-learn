@@ -1,0 +1,38 @@
+---
+/** M1.6: one cloud of points, four learning tasks. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { arrow, axes, cross, dot, ellipse, line, note, text, type Pt } from '../../../lib/draw';
+
+const g = rng(7);
+const pts = Array.from({ length: 26 }, (_, i) => {
+  const c = i % 2;
+  const u = (c ? 92 : 48) + 15 * g.normal();
+  return { p: [u, 118 - 0.62 * u + 9 * g.normal()] as Pt, c };
+});
+// principal direction of the cloud
+const m = pts.reduce((s, q) => [s[0] + q.p[0] / 26, s[1] + q.p[1] / 26] as const, [0, 0] as Pt);
+const cxx = pts.reduce((s, q) => s + (q.p[0] - m[0]) ** 2, 0);
+const cxy = pts.reduce((s, q) => s + (q.p[0] - m[0]) * (q.p[1] - m[1]), 0);
+const cyy = pts.reduce((s, q) => s + (q.p[1] - m[1]) ** 2, 0);
+const slope = cxy / cxx;
+const th = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+const d: Pt = [Math.cos(th), Math.sin(th)];
+const proj = (p: Pt): Pt => {
+  const t = (p[0] - m[0]) * d[0] + (p[1] - m[1]) * d[1];
+  return [m[0] + t * d[0], m[1] + t * d[1]];
+};
+const panel = (i: number, title: string, sub: string, body: string) =>
+  `<g transform="translate(${8 + i * 158} 0)">${text(4, 16, title, { b: true, size: 13 })}${axes(4, 140, 148, 26)}${body}${note(4, 157, sub, { size: 11 })}</g>`;
+const plain = pts.map((q) => dot(q.p[0], q.p[1], { r: 2.8 })).join('');
+const svg = [
+  panel(0, 'Classification', 'which group is a point in?', pts.map((q) => (q.c ? cross(q.p[0], q.p[1]) : dot(q.p[0], q.p[1], { fill: 'surface', r: 3.4 }))).join('') + line(m[0] + 56 * d[1], m[1] - 56 * d[0], m[0] - 56 * d[1], m[1] + 56 * d[0], { c: 'est', w: 2.4 })),
+  panel(1, 'Regression', 'feature 2 from feature 1', plain + line(10, m[1] + slope * (10 - m[0]), 140, m[1] + slope * (140 - m[0]), { c: 'est', w: 2.4 })),
+  panel(2, 'Density estimation', 'where do points occur?', [1, 2, 2.9].map((k) => ellipse(m[0], m[1], k * Math.sqrt((cxx * d[0] ** 2 + 2 * cxy * d[0] * d[1] + cyy * d[1] ** 2) / 26), k * 8.5, { c: 'est', w: 1.6, fill: 'est', fo: 0.12, rot: (th * 180) / Math.PI })).join('') + plain),
+  panel(3, 'Dimension reduction', 'one number per point', arrow(m[0] - 70 * d[0], m[1] - 70 * d[1], m[0] + 70 * d[0], m[1] + 70 * d[1], { c: 'est', w: 1.8, both: true }) + pts.map((q) => { const r = proj(q.p); return line(q.p[0], q.p[1], r[0], r[1], { w: 0.8 }) + dot(q.p[0], q.p[1], { r: 2.2, o: 0.45 }) + dot(r[0], r[1], { c: 'est', r: 2.6 }); }).join('')),
+].join('');
+---
+
+<Fig title="The same points, four different questions" size={[644, 164]} svg={svg} label="Four panels with the same cloud of points: a line separating two groups, a line predicting feature 2 from feature 1, nested ellipses describing where points occur, and points projected on one direction.">
+  Blue is what gets learned: a boundary, a function, a density, a direction. Only classification needs labels (disks and crosses).
+</Fig>

@@ -12,6 +12,7 @@ summary: "Data are measurements of objects; the chosen feature space fixes the m
 import Layer from '~/components/content/Layer.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Symbols from '~/components/content/Symbols.astro';
+import PixelsVsFeatures from '~/components/figures/m1/PixelsVsFeatures.astro';
 
 <Symbols items={[
   { id: 'Xspace', tex: '\\mathcal X', meaning: 'measurement space', strip: false, sketch: 'meas-spaces',
@@ -26,6 +27,8 @@ A **measurement** associates numbers with physical quantities by comparison with
 The goal is to represent **objects** so that we can detect, classify or abstract (compress) them. Handwritten digits are the objects; pixel intensities are the measurements.
 
 The choice of representation is the first big design decision: the feature space fixes what "close" means, and every later step inherits that metric.
+
+<PixelsVsFeatures />
 
 </Layer>
 

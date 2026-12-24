@@ -1,0 +1,36 @@
+---
+/** M1.10: distribution of the measured 0/1 test error for a classifier with true error 0.2 (exact binomial). */
+import Fig from '../Fig.astro';
+import { base, line, note, rect, scale, text } from '../../../lib/draw';
+
+const p = 0.2;
+const pmf = (m: number) => {
+  let v = (1 - p) ** m;
+  const out = [v];
+  for (let k = 0; k < m; k++) out.push((v *= ((m - k) / (k + 1)) * (p / (1 - p))));
+  return out;
+};
+const svg = [25, 100, 400]
+  .map((m, c) => {
+    const x0 = 14 + c * 212;
+    const X = scale(0, 0.45, x0, x0 + 186);
+    const q = pmf(m);
+    const top = Math.max(...q);
+    const w = Math.max(0.8, X(1 / m) - X(0) - 0.6);
+    const sd = Math.sqrt((p * (1 - p)) / m);
+    return [
+      text(x0, 14, `m = ${m} test points`, { b: true }),
+      ...q.map((v, k) => (v / top > 0.004 && k / m <= 0.45 ? rect(X(k / m) - w / 2, 112 - (72 * v) / top, w, (72 * v) / top, { w: 0, fill: 'est', fo: 0.75 }) : '')),
+      line(X(p), 30, X(p), 112, { c: 'truth', w: 2.2, dash: true }),
+      base(x0, x0 + 186, 112),
+      ...[0, 0.2, 0.4].map((t) => note(X(t), 126, String(t), { at: 'middle', size: 11 })),
+      note(x0, 146, `typical deviation ${sd.toFixed(2)}`, { size: 12 }),
+    ].join('');
+  })
+  .join('');
+---
+
+<Fig title="The test error is itself a random number" size={[640, 152]} svg={svg} label="Distribution of the measured test error of a classifier whose true error is 0.2, for 25, 100 and 400 test points. The typical deviation shrinks from 0.08 to 0.04 to 0.02.">
+  One classifier with a true error of 0.2 (green, dashed), tested again and again on fresh test sets of size m. Blue: how often each test
+  error comes out. Four times as many test points halve the typical deviation.
+</Fig>

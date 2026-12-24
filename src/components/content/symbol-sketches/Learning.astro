@@ -2,10 +2,10 @@
 /** Symbol-card pictures: functions, data, losses and risks, comparisons (M1.6–M1.13). See SymbolSketch.astro. */
 import { rng } from '../../../lib/math/rng';
 import { bump, curve } from '../../../lib/sketch';
-import type { SymbolSketchName } from '../../../lib/symbol-sketches';
+import type { GroupedSketchName } from '../../../lib/symbol-sketches';
 
 interface Props {
-  name: SymbolSketchName;
+  name: GroupedSketchName;
 }
 const { name } = Astro.props;
 const f = (v: number) => +v.toFixed(1);

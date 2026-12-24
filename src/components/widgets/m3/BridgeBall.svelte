@@ -67,7 +67,7 @@
         <button type="button" onclick={() => (q = v)} class="rounded border border-border px-2 py-0.5 text-sm hover:border-link" aria-pressed={Math.abs(q - v) < 1e-9}>q = {v}</button>
       {/each}
     </div>
-    <span class={`rounded-full px-2.5 py-0.5 text-sm font-medium ${q >= 1 ? 'bg-c-truth/15 text-c-truth' : 'bg-c-post/15 text-c-post'}`}>
+    <span class={`rounded-full px-2.5 py-0.5 text-sm font-medium ${q >= 1 ? 'bg-surface-2 text-c-truth' : 'bg-surface-2 text-c-post'}`}>
       {q >= 1 ? 'convex' : 'not convex'}
     </span>
   {/snippet}

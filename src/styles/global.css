@@ -305,6 +305,11 @@
   height: auto;
   color: var(--text-muted);
 }
+.fig-svg .ss-text {
+  stroke: none;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+}
 .sym-sketch .ss-text {
   fill: var(--text);
   stroke: none;

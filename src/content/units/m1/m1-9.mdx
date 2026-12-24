@@ -15,6 +15,7 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import ScaleInvariance from '~/components/widgets/m1/ScaleInvariance.svelte';
 import Symbols from '~/components/content/Symbols.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
   { id: 'f', tex: 'f', meaning: 'a change of scale', strip: false, sketch: 'scale-shift',
@@ -41,7 +42,19 @@ A number does not carry the same information on every scale. The **scale type** 
 
 <ScaleInvariance client:visible />
 
+**Why ratios of temperatures mean nothing** <Supplementary />. Is $20\,^\circ\mathrm C$ "twice as warm" as $10\,^\circ\mathrm C$? The same two temperatures are $68\,^\circ\mathrm F$ and $50\,^\circ\mathrm F$, and $68/50 = 1.36$. The factor 2 was a property of the Celsius zero, not of the weather. Ratios of *differences* do survive: the step from 10 to 20 °C is as large as the step from 20 to 30 °C, and in Fahrenheit both steps are 18 degrees.
+
 A practical consequence: when features come in different units, **whitening** – dividing each feature by its standard deviation – removes the arbitrary units. And treating data on the right scale can rescue a comparison: when 13 pathologists estimated the staining grade of 9 images, their raw estimates disagreed, but the distributions of their ranks agreed much better.
+
+**Units decide who your neighbour is** <Supplementary />. Take three people and ask who is most similar to Ada.
+
+| | height | weight | distance to Ada, height in m | distance to Ada, height in cm |
+| --- | --- | --- | --- | --- |
+| Ada | 1.70 m | 70 kg | – | – |
+| Ben | 1.90 m | 71 kg | **1.0** | 20.0 |
+| Cleo | 1.71 m | 75 kg | 5.0 | **5.1** |
+
+In metres Ben is closest, in centimetres Cleo is – and nobody grew. Any method built on distances inherits this arbitrariness, unless each feature is first divided by its own spread.
 
 </Layer>
 
