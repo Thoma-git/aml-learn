@@ -19,20 +19,31 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
 import BayesLab from '~/components/widgets/m8/BayesLab.svelte';
+import BayesByHand from '~/components/figures/m8/BayesByHand.astro';
 
 <Symbols items={[
-  { tex: '\\mathcal D \\text{ on } \\mathcal X \\times \\{0, 1\\}', meaning: 'joint distribution of features and labels' },
-  { tex: '\\eta(x) = P(y = 1 \\mid x)', meaning: 'probability of label 1 at x', concept: 'est' },
-  { tex: 'c^{Bayes}', meaning: 'Bayes classifier' },
-  { tex: '\\mathcal R^*', meaning: 'Bayes error: the floor', concept: 'post' },
-  { tex: '\\inf_{c\\in\\mathcal C}\\mathcal R(c)', meaning: 'best error in the class', concept: 'truth' },
+  { id: 'D', tex: '\\mathcal D \\text{ on } \\mathcal X \\times \\{0, 1\\}', meaning: 'joint distribution of features and labels', sketch: 'label-odds',
+    detail: 'Describes pairs: how often does an instance $x$ occur, and how often does it carry each label?' },
+  { id: 'eta', tex: '\\eta(x) = P(y = 1 \\mid x)', meaning: 'probability of label 1 at x', concept: 'est', sketch: 'label-odds',
+    detail: 'Among all instances that look like $x$, the share with label 1.',
+    example: '$\\eta(x) = 0.9$: nine of ten such patients recover.' },
+  { id: 'cb', tex: 'c^{Bayes}', meaning: 'Bayes classifier', sketch: 'label-odds',
+    detail: 'At each $x$ it says the more likely label. Nobody can do better with the same features.' },
+  { id: 'Rs', tex: '\\mathcal R^*', meaning: 'Bayes error: the floor', concept: 'post', sketch: 'error-floor',
+    detail: 'The error of the Bayes classifier: what remains when everything about $\\mathcal D$ is known.' },
+  { id: 'inf', tex: '\\inf_{c\\in\\mathcal C}\\mathcal R(c)', meaning: 'best error in the class', concept: 'truth', sketch: 'error-floor',
+    detail: 'The error of the best rule we are able to express.' },
+  { id: 'R', tex: '\\mathcal R(\\hat c)', meaning: 'our error', concept: 'est', strip: false, sketch: 'error-floor',
+    detail: 'How often our rule is wrong on a new pair.' },
 ]} />
 
 <Layer kind="L1">
 
-Two patients with very similar features may react differently to the same drug: the label is not a function of $x$. So we model the data by a joint distribution $\mathcal D$ of features and labels.
+Two patients with very similar features may react differently to the same drug: the label is not a function of $x$. So we model the data by a joint distribution $\sym{D}{\mathcal D}$ of features and labels.
 
 The best possible rule predicts, at every $x$, the more probable label: the **Bayes classifier**. What it still gets wrong is the **Bayes error**. The class we search may not contain the Bayes classifier, and then even its best member errs more. Perfection is impossible, so the target moves: be within $\epsilon$ of the best hypothesis in the class.
+
+<BayesByHand />
 
 <BayesLab client:visible />
 
@@ -40,30 +51,32 @@ The best possible rule predicts, at every $x$, the more probable label: the **Ba
 
 <Layer kind="L2">
 
-**Noisy setting.** The training sample $Z = \{(x_1, y_1), \dots, (x_n, y_n)\}$ is drawn from $\mathcal D$. The goal is $\hat c \in \mathcal H$ with small generalisation error
+**Noisy setting.** The training sample $Z = \{(x_1, y_1), \dots, (x_n, y_n)\}$ is drawn from $\sym{D}{\mathcal D}$. The goal is $\hat c \in \mathcal H$ with small generalisation error
 
 $$
-\mathcal R(\hat c) = \mathbf P_{x,y\sim\mathcal D}\big(\hat c(x)\neq y\big) = \mathbb E_{x,y\sim\mathcal D}\big[\mathbf 1_{\hat c(x)\neq y}\big]
+\sym{R}{\mathcal R(\hat c)} = \mathbf P_{x,y\sim\sym{D}{\mathcal D}}\big(\hat c(x)\neq y\big) = \mathbb E_{x,y\sim\sym{D}{\mathcal D}}\big[\mathbf 1_{\hat c(x)\neq y}\big]
 $$
 
 **Bayes error and Bayes classifier.**
 
 $$
-\mathcal R^* := \inf_f\mathcal R(f)\ \ \big(f:\mathcal X\to\{0,1\}\ \text{measurable}\big),\qquad \mathcal R\big(c^{Bayes}\big) = \mathcal R^*,\qquad c^{Bayes}(x) := \arg\max_{y\in\{0,1\}}\mathbf P(y\mid x)\ \ (0/1\ \text{loss})
+\sym{Rs}{\mathcal R^*} := \inf_f\mathcal R(f)\ \ \big(f:\mathcal X\to\{0,1\}\ \text{measurable}\big),\qquad \mathcal R\big(\sym{cb}{c^{Bayes}}\big) = \sym{Rs}{\mathcal R^*},\qquad \sym{cb}{c^{Bayes}(x)} := \arg\max_{y\in\{0,1\}}\mathbf P(y\mid x)\ \ (0/1\ \text{loss})
 $$
 
-The Bayes classifier is a measurable function, not necessarily in the concept or the hypothesis class. When the best error in the class is positive, $\mathcal R(\hat c) \le \epsilon$ for all $0 \lt \epsilon \le 1/2$ is impossible. Instead, aim for
+The Bayes classifier is a measurable function, not necessarily in the concept or the hypothesis class. When the best error in the class is positive, $\sym{R}{\mathcal R(\hat c)} \le \epsilon$ for all $0 \lt \epsilon \le 1/2$ is impossible. Instead, aim for
 
 $$
-\mathcal R(\hat c)-\inf_{c\in\mathcal C}\mathcal R(c)\ \le\ \epsilon
+\sym{R}{\mathcal R(\hat c)}-\sym{inf}{\inf_{c\in\mathcal C}\mathcal R(c)}\ \le\ \epsilon
 $$
 
-<Correction>The course material says the target $\mathcal R(\hat c) \le \epsilon$ is impossible "when the Bayes classifier is not in the class". The precise condition is that the best error in the class is positive, $\inf_{\mathcal C}\mathcal R \gt 0$. This also happens with noisy labels ($\mathcal R^* \gt 0$) when the Bayes classifier *is* in the class.</Correction>
+<Correction>The course material says the target $\sym{R}{\mathcal R(\hat c)} \le \epsilon$ is impossible "when the Bayes classifier is not in the class". The precise condition is that the best error in the class is positive, $\inf_{\mathcal C}\mathcal R \gt 0$. This also happens with noisy labels ($\sym{Rs}{\mathcal R^*} \gt 0$) when the Bayes classifier *is* in the class.</Correction>
 
-**Decomposition** <Supplementary />. With $\eta(x) := \mathbf P(y = 1 \mid x)$, the Bayes error is $\mathcal R^* = \mathbb E_x[\min(\eta(x), 1 - \eta(x))]$, and
+**Decomposition** <Supplementary />. With $\sym{eta}{\eta(x) := \mathbf P(y = 1 \mid x)}$, the Bayes error is $\sym{Rs}{\mathcal R^*} = \mathbb E_x[\min(\eta(x), 1 - \eta(x))]$, and
+
+**What each part tells you to do.** A large estimation error: collect more data or shrink the class. A large approximation error: use a richer class. If both are small and the error is still too high, the noise is in the labels, and only better features can help – with them, two patients who look alike today may turn out to be different.
 
 $$
-\mathcal R(\hat c)-\mathcal R^* = \underbrace{\Big(\mathcal R(\hat c)-\inf_{c\in\mathcal C}\mathcal R(c)\Big)}_{\text{estimation error}} + \underbrace{\Big(\inf_{c\in\mathcal C}\mathcal R(c)-\mathcal R^*\Big)}_{\text{approximation error}}
+\sym{R}{\mathcal R(\hat c)}-\sym{Rs}{\mathcal R^*} = \underbrace{\Big(\sym{R}{\mathcal R(\hat c)}-\sym{inf}{\inf_{c\in\mathcal C}\mathcal R(c)}\Big)}_{\text{estimation error}} + \underbrace{\Big(\sym{inf}{\inf_{c\in\mathcal C}\mathcal R(c)}-\sym{Rs}{\mathcal R^*}\Big)}_{\text{approximation error}}
 $$
 
 </Layer>
@@ -74,9 +87,9 @@ $$
 
 <Derivation>
 <Step>For any classifier $f$ and any $x$: $\mathbf P(f(x) \neq y \mid x) = 1 - \mathbf P(y = f(x) \mid x)$.</Step>
-<Step>$\mathbf P(y = f(x) \mid x) \le \max_y\mathbf P(y \mid x) = \mathbf P(y = c^{Bayes}(x) \mid x)$.</Step>
-<Step>Hence $\mathbf P(f(x) \neq y \mid x) \ge \mathbf P(c^{Bayes}(x) \neq y \mid x) = \min(\eta(x), 1 - \eta(x))$ for every $x$.</Step>
-<Step>Take the expectation over $x$: $\mathcal R(f) \ge \mathcal R(c^{Bayes})$ for every $f$, so $\mathcal R(c^{Bayes}) = \mathcal R^*$.</Step>
+<Step>$\mathbf P(y = f(x) \mid x) \le \max_y\mathbf P(y \mid x) = \mathbf P(y = \sym{cb}{c^{Bayes}(x)} \mid x)$.</Step>
+<Step>Hence $\mathbf P(f(x) \neq y \mid x) \ge \mathbf P(c^{Bayes}(x) \neq y \mid x) = \min(\sym{eta}{\eta(x)}, 1 - \eta(x))$ for every $x$.</Step>
+<Step>Take the expectation over $x$: $\mathcal R(f) \ge \mathcal R(c^{Bayes})$ for every $f$, so $\mathcal R(c^{Bayes}) = \sym{Rs}{\mathcal R^*}$.</Step>
 </Derivation>
 
 </Layer>
@@ -85,7 +98,7 @@ $$
 
 <InsightCard question="Can any classifier have an error below the Bayes error R*?">
 
-No. $\mathcal R^*$ is the infimum over all measurable classifiers, and the Bayes classifier attains it: at every $x$ it picks the more probable label, so no rule can be right more often there.
+No. $\sym{Rs}{\mathcal R^*}$ is the infimum over all measurable classifiers, and the Bayes classifier attains it: at every $x$ it picks the more probable label, so no rule can be right more often there.
 
 <Fragment slot="trap">"A flexible enough model can beat it." Flexibility can lower the approximation error to zero, never below the noise in the labels.</Fragment>
 </InsightCard>

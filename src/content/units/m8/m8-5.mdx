@@ -18,10 +18,18 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Memoriser from '~/components/widgets/m8/Memoriser.svelte';
+import UnseenLabels from '~/components/figures/m8/UnseenLabels.astro';
 
 <Symbols items={[
-  { tex: '\\mathcal X = \\{0, 1\\}^*', meaning: 'all finite binary strings' },
-  { tex: '\\mathcal C = 2^{\\mathcal X}', meaning: 'every subset is a concept' },
+  { id: 'X', tex: '\\mathcal X = \\{0, 1\\}^*', meaning: 'all finite binary strings', sketch: 'outcome-set',
+    detail: '0, 1, 00, 01, 10, 11, 000 and so on: every finite string of zeros and ones.' },
+  { id: 'C', tex: '\\mathcal C = 2^{\\mathcal X}', meaning: 'every subset is a concept', sketch: 'labellings',
+    detail: '$2^{\\mathcal X}$ is the set of all subsets. With $m$ instances there are $2^m$ of them, one per way of labelling.',
+    example: 'Three instances: $2^3 = 8$ concepts.' },
+  { id: 'd', tex: 'd', meaning: 'length of the strings', strip: false,
+    detail: 'There are $2^d$ strings of length $d$, and $2^{2^d}$ ways to label them. For $d = 5$ that is $2^{32}$, more than four billion.' },
+  { id: 'e', tex: '\\epsilon', meaning: 'allowed error', strip: false, sketch: 'error-tail',
+    detail: 'The accuracy we ask for.' },
 ]} />
 
 <Layer kind="L1">
@@ -29,6 +37,8 @@ import Memoriser from '~/components/widgets/m8/Memoriser.svelte';
 When every labelling is a possible concept, the labels you have seen say nothing about the points you have not. For any point outside the sample, both labels remain consistent with the data. A learner can only memorise.
 
 PAC demands one sample size for all distributions. So nature can spread $\mathcal D$ over far more points than any sample covers, and the error stays large <Supplementary />.
+
+<UnseenLabels />
 
 <Memoriser client:visible />
 
@@ -38,12 +48,12 @@ Learning therefore needs a restricted class – an **inductive bias**. The VC di
 
 <Layer kind="L2">
 
-**Theorem.** Let $\mathcal X = \{0, 1\}^*$ be the set of all finite binary sequences. The concept class $\mathcal C$ formed by all subsets of $\mathcal X$ is not PAC learnable from $\mathcal C$. The full proof is hard.
+**Theorem.** Let $\sym{X}{\mathcal X = \{0, 1\}^*}$ be the set of all finite binary sequences. The concept class $\sym{C}{\mathcal C}$ formed by all subsets of $\mathcal X$ is not PAC learnable from $\mathcal C$. The full proof is hard.
 
-**Finite version** <Supplementary />. On $\mathcal X_d = \{0, 1\}^d$ the class of all subsets has $2^{2^d}$ members. The finite-class bound (<UnitLink id="M8.6" />) then asks for
+**Finite version** <Supplementary />. On $\mathcal X_d = \sym{d}{\{0, 1\}^d}$ the class of all subsets has $\sym{C}{2^{2^d}}$ members. The finite-class bound (<UnitLink id="M8.6" />) then asks for
 
 $$
-n \ge \frac1\epsilon\Big(2^d\ln 2 + \ln\frac1\delta\Big),
+n \ge \sym{e}{\frac1\epsilon}\Big(\sym{d}{2^d\ln 2} + \ln\frac1\delta\Big),
 $$
 
 exponential in $d$, the size of one instance: no polynomial guarantee.
@@ -56,10 +66,10 @@ exponential in $d$, the size of one instance: no polynomial guarantee.
 
 <Derivation>
 <Step>Fix any $n$ and let $\mathcal D$ be uniform on $2n$ distinct instances.</Step>
-<Step>Let the target label these $2n$ points by fair coin flips. Every labelling is a concept in $\mathcal C$.</Step>
+<Step>Let the target label these $2n$ points by fair coin flips. Every labelling is a concept in $\sym{C}{\mathcal C}$.</Step>
 <Step>The sample shows at most $n$ of the points, so the unseen points carry mass at least $1/2$.</Step>
 <Step>On an unseen point the learner's prediction is independent of that point's coin, so it is wrong with probability $1/2$. Averaged over targets, $\mathbb E\,\mathcal R(\hat c) \ge 1/4$; hence some target has $\mathbb E\,\mathcal R(\hat c) \ge 1/4$.</Step>
-<Step>Since $\mathcal R \le 1$: $1/4 \le 1/8 + (7/8)\,\mathbf P(\mathcal R \gt 1/8)$, so $\mathbf P(\mathcal R(\hat c) \gt 1/8) \ge 1/7$. For $\epsilon = 1/8$ and $\delta \lt 1/7$, no sample size $n$ works.</Step>
+<Step>Since $\mathcal R \le 1$: $1/4 \le 1/8 + (7/8)\,\mathbf P(\mathcal R \gt 1/8)$, so $\mathbf P(\mathcal R(\hat c) \gt 1/8) \ge 1/7$. For $\sym{e}{\epsilon} = 1/8$ and $\delta \lt 1/7$, no sample size $n$ works.</Step>
 <Step>A rigorous proof must also handle $\mathrm{size}(c)$: the description of such a target grows with $n$, and PAC allows $n$ to grow polynomially in it. That is what makes the full proof hard.</Step>
 </Derivation>
 

@@ -1,0 +1,23 @@
+/** Symbol-card pictures for M8: PAC learning and the VC dimension. */
+import { arrow, axes, base, bump, cross, curve, dot, dots, line, note, rect, text } from '../draw';
+
+const P = [[70, 38], [92, 52], [84, 30], [108, 42]] as const;
+const N = [[30, 24], [40, 66], [150, 20], [160, 60], [100, 76]] as const;
+const cloud = () => dots(P) + N.map(([x, y]) => cross(x, y)).join('');
+
+export const M8 = {
+  'concept-shape': () => rect(56, 20, 66, 42, { c: 'truth', fill: 'truth', fo: 0.18, w: 2 }) + cloud() + note(110, 87, 'inside the shape: label 1', { at: 'middle' }),
+  'fitted-shape': () => rect(56, 20, 66, 42, { c: 'truth', w: 1.6, dash: true }) + rect(66, 26, 46, 30, { c: 'est', fill: 'est', fo: 0.18, w: 2 }) + cloud() + note(110, 87, 'dashed: truth, solid: ours', { at: 'middle' }),
+  'disagreement': () => rect(40, 18, 80, 48, { c: 'truth', fill: 'post', fo: 0.35, w: 2 }) + rect(62, 28, 80, 48, { c: 'est', fill: 'post', fo: 0.35, w: 2 }) + rect(62, 28, 58, 38, { c: 'surface', fill: 'surface', w: 0 }) + note(91, 50, 'agree', { at: 'middle' }) + text(150, 34, 'shaded:', { c: 'post' }) + text(150, 48, 'the error', { c: 'post' }),
+  'many-shapes': () => rect(30, 16, 40, 52, { w: 1.4 }) + rect(50, 30, 66, 26, { w: 1.4, dash: true }) + rect(84, 12, 34, 62, { w: 1.4 }) + rect(42, 44, 90, 22, { c: 'est', w: 1.8 }) + note(144, 40, 'every rectangle') + note(144, 52, 'is a candidate'),
+  'mistake-count': () => [0, 1, 0, 0, 1, 0, 0, 0].map((v, i) => rect(24 + i * 22, 30, 18, 22, { w: 1.2, rx: 3, ...(v ? { c: 'post' as const, fill: 'post' as const, fo: 0.25 } : {}) }) + text(33 + i * 22, 45, v ? '✗' : '✓', { at: 'middle', c: v ? 'post' : 'text' })).join('') + note(110, 74, '2 mistakes in 8: training error 0.25', { at: 'middle' }),
+  'error-tail': () => base(20, 206, 70) + curve((x) => 70 - 52 * ((x - 22) / 34) ** 1.4 * Math.exp(1.4 * (1 - (x - 22) / 34)), 23, 204, { c: 'est' }) + line(126, 14, 126, 74, { c: 'constraint', dash: true, w: 2 }) + text(126, 86, 'ε', { c: 'constraint', at: 'middle' }) + note(132, 24, 'too large:') + note(132, 36, 'at most δ') + note(74, 86, 'good enough', { at: 'middle' }),
+  'strips': () => rect(50, 12, 96, 62, { c: 'truth', w: 2 }) + rect(50, 12, 96, 12, { w: 1, c: 'constraint', fill: 'constraint', fo: 0.3 }) + rect(50, 62, 96, 12, { w: 1, c: 'constraint', fill: 'constraint', fo: 0.3 }) + rect(50, 12, 13, 62, { w: 1, c: 'constraint', fill: 'constraint', fo: 0.3 }) + rect(133, 12, 13, 62, { w: 1, c: 'constraint', fill: 'constraint', fo: 0.3 }) + note(154, 40, 'four strips,') + note(154, 52, 'ε/4 each'),
+  'label-odds': () => axes(20, 74, 206, 8) + curve((x) => 74 - 60 / (1 + Math.exp(-(x - 108) / 15)), 24, 202, { c: 'est' }) + line(20, 44, 206, 44, { dash: true, w: 1 }) + note(26, 40, '½') + note(150, 66, 'above ½: say 1') + note(204, 87, 'feature x', { at: 'end' }),
+  'error-floor': () => base(20, 120, 76) + rect(40, 46, 50, 30, { w: 0, fill: 'post', fo: 0.75 }) + rect(40, 30, 50, 16, { w: 0, fill: 'truth', fo: 0.6 }) + rect(40, 16, 50, 14, { w: 0, fill: 'est', fo: 0.6 }) + note(98, 26, 'finite sample') + note(98, 41, 'limited class') + note(98, 64, 'noise in the labels'),
+  'gap-bars': () => axes(20, 76, 206, 8) + curve((x) => 58 - 0.9 * Math.abs(x - 110) ** 0.8, 24, 202, { c: 'truth' }) + curve((x) => 58 - 0.9 * Math.abs(x - 110) ** 0.8 + 6 * Math.sin(x / 9), 24, 202, { c: 'est', dash: true }) + note(204, 88, 'solid: true error, dashed: measured', { at: 'end' }),
+  'labellings': () => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b], i) => rect(18 + i * 48, 26, 42, 30, { w: 1, rx: 3 }) + [a, b].map((v, j) => dot(31 + i * 48 + j * 17, 41, { r: 5, fill: v ? 'est' : 'surface', c: v ? 'est' : 'data' })).join('')).join('') + note(110, 74, 'two points: 4 labellings', { at: 'middle' }),
+  'poly-vs-exp': () => axes(20, 76, 206, 6) + curve((x) => Math.max(8, 77 - 1.4 * Math.exp((x - 24) / 27)), 24, 132, { w: 1.6, dash: true }) + curve((x) => 74 - ((x - 24) / 24) ** 2, 24, 202, { c: 'est' }) + note(134, 14, 'all labellings 2ⁿ') + note(204, 70, 'possible for the class', { at: 'end' }) + note(204, 88, 'points n', { at: 'end' }),
+  'edge': () => base(20, 200, 50) + line(110, 34, 110, 58, { w: 1.4 }) + note(110, 72, 'coin: ½', { at: 'middle' }) + dot(82, 50, { c: 'est', r: 5 }) + arrow(108, 24, 84, 24, { c: 'est' }) + text(96, 18, 'γ', { c: 'est', at: 'middle' }) + note(24, 72, 'error 0') + note(70, 86, 'weak learner', { at: 'middle' }),
+  'sample-dots': () => base(20, 200, 50) + dots([[34, 50], [52, 50], [58, 50], [90, 50], [118, 50], [146, 50], [152, 50], [186, 50]], { r: 4 }) + curve(bump(110, 60, 26, 50), 22, 198, { w: 1.4, dash: true }) + note(110, 74, 'drawn at random, one after the other', { at: 'middle' }),
+};

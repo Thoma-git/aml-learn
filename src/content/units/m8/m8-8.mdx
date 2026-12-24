@@ -18,13 +18,27 @@ import Correction from '~/components/content/Correction.astro';
 import NoisyThreshold from '~/components/widgets/m8/NoisyThreshold.svelte';
 
 <Symbols items={[
-  { tex: '\\mathcal R(\\hat c) - \\inf_{c\\in\\mathcal C}\\mathcal R(c)', meaning: 'excess risk over the best in class', concept: 'est' },
-  { tex: '\\epsilon,\\ \\delta', meaning: 'accuracy and confidence, as before' },
+  { id: 'ex', tex: '\\mathcal R(\\hat c) - \\inf_{c\\in\\mathcal C}\\mathcal R(c)', meaning: 'excess risk over the best in class', concept: 'est', sketch: 'error-floor',
+    detail: 'How much worse we are than the best rule of our class. This is the only part of the error that more data can remove.',
+    example: 'Our error 0.23, best in class 0.20: excess 0.03.' },
+  { id: 'ed', tex: '\\epsilon,\\ \\delta', meaning: 'accuracy and confidence, as before', sketch: 'error-tail',
+    detail: 'How much worse we may be, and how often the training may fail.' },
+  { id: 'D', tex: '\\mathcal D', meaning: 'joint distribution of features and labels', strip: false, sketch: 'label-odds',
+    detail: 'The same features may come with different labels, each with some probability.' },
+  { id: 'poly', tex: '\\mathrm{poly}(1/\\epsilon, 1/\\delta, \\mathrm{size}(c))', meaning: 'allowed sample size', strip: false, sketch: 'poly-vs-exp',
+    detail: 'It may grow like a power, but not exponentially.' },
 ]} />
 
 <Layer kind="L1">
 
 This is the same contract as <UnitLink id="M8.3" />, with two changes. Nature now picks a joint distribution of features and labels, so noise is allowed. And the yardstick moves from zero error to the best error achievable in the class.
+
+| | noise-free contract (M8.3) | general contract |
+| --- | --- | --- |
+| nature picks | a rule $c$ and a distribution of $x$ | a distribution of pairs $(x, y)$ |
+| perfect rule exists | yes, error 0 | usually not |
+| promise | error at most $\sym{ed}{\epsilon}$ | at most $\epsilon$ worse than the best rule of the class |
+| example: best rule errs 20 %, $\epsilon = 0.05$ | – | error at most 25 % |
 
 The guarantee is relative: a poor class can satisfy it and still classify badly. The standard name is **agnostic PAC learning** <Supplementary /> – the learner makes no assumption that the class contains a perfect rule.
 
@@ -36,16 +50,16 @@ The guarantee is relative: a poor class can satisfy it and still classify badly.
 
 **General PAC model.** $\mathcal A$ can learn a concept class $\mathcal C$ from $\mathcal H$ if there is a polynomial $\mathrm{poly}(\cdot, \cdot, \cdot)$ such that
 
-1. for any distribution $\mathcal D$ on $\mathcal X \times \{0, 1\}$, and
-2. for any $0 \lt \epsilon \lt 1/2$ and $0 \lt \delta \lt 1/2$,
+1. for any distribution $\sym{D}{\mathcal D}$ on $\mathcal X \times \{0, 1\}$, and
+2. for any $0 \lt \sym{ed}{\epsilon} \lt 1/2$ and $0 \lt \delta \lt 1/2$,
 
-if $\mathcal A$ receives a sample $Z$ of size $n \ge \mathrm{poly}(1/\epsilon, 1/\delta, \mathrm{size}(c))$, it outputs $\hat c \in \mathcal H$ with
+if $\mathcal A$ receives a sample $Z$ of size $n \ge \sym{poly}{\mathrm{poly}(1/\epsilon, 1/\delta, \mathrm{size}(c))}$, it outputs $\hat c \in \mathcal H$ with
 
 $$
-\mathbf P_{\mathcal Z\sim\mathcal D^n}\Big(\mathcal R(\hat c)-\inf_{c\in\mathcal C}\mathcal R(c)\le\epsilon\Big)\ \ge\ 1-\delta
+\mathbf P_{\mathcal Z\sim\mathcal D^n}\Big(\sym{ex}{\mathcal R(\hat c)-\inf_{c\in\mathcal C}\mathcal R(c)}\le\sym{ed}{\epsilon}\Big)\ \ge\ 1-\sym{ed}{\delta}
 $$
 
-If $\mathcal A$ runs in time polynomial in $1/\epsilon$ and $1/\delta$, it is an efficient PAC learning algorithm.
+If $\mathcal A$ runs in time polynomial in $1/\sym{ed}{\epsilon}$ and $1/\delta$, it is an efficient PAC learning algorithm.
 
 <Correction>The course material keeps $\mathrm{size}(c)$ in the sample-size polynomial, although with noisy labels there is no single target concept any more. Read it as the representation size of the concepts in $\mathcal C$.</Correction>
 
@@ -64,7 +78,7 @@ The excess risk over the best hypothesis in the class, $\mathcal R(\hat c) - \in
 
 <InsightCard question="When does the general model reduce to the noise-free one?">
 
-When some $c \in \mathcal C$ labels every example correctly – $\mathcal D$ puts all its mass on pairs $(x, c(x))$. Then $\inf_{\mathcal C}\mathcal R = 0$ and the excess risk is the error itself. In the figure: flip rate 0.
+When some $c \in \mathcal C$ labels every example correctly – $\sym{D}{\mathcal D}$ puts all its mass on pairs $(x, c(x))$. Then $\inf_{\mathcal C}\mathcal R = 0$ and the excess risk is the error itself. In the figure: flip rate 0.
 
 <Fragment slot="trap">"When the Bayes error is zero." That is necessary but not sufficient: the perfect rule must also be in the class.</Fragment>
 </InsightCard>

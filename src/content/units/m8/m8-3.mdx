@@ -16,19 +16,35 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
 import PACCertificate from '~/components/widgets/m8/PACCertificate.svelte';
+import RepeatedCourses from '~/components/figures/m8/RepeatedCourses.astro';
 
 <Symbols items={[
-  { tex: '\\epsilon', meaning: 'accuracy: allowed error', concept: 'constraint' },
-  { tex: '\\delta', meaning: 'confidence: allowed failure probability' },
-  { tex: '\\mathrm{poly}(\\cdot)', meaning: 'a polynomial sample size' },
-  { tex: '\\mathrm{size}(c)', meaning: 'representation size of the concept' },
+  { id: 'e', tex: '\\epsilon', meaning: 'accuracy: allowed error', concept: 'constraint', sketch: 'error-tail',
+    detail: 'How large an error you are willing to accept.',
+    example: '$\\epsilon = 0.1$: at most 10 % of future instances mislabelled.' },
+  { id: 'd', tex: '\\delta', meaning: 'confidence: allowed failure probability', sketch: 'error-tail',
+    detail: 'How often the whole training may fail because of an unlucky sample.',
+    example: '$\\delta = 0.05$: at most one training run in twenty.' },
+  { id: 'poly', tex: '\\mathrm{poly}(\\cdot)', meaning: 'a polynomial sample size', sketch: 'poly-vs-exp',
+    detail: 'The demanded sample size may grow like a power of $1/\\epsilon$ and $1/\\delta$, but not exponentially.' },
+  { id: 'size', tex: '\\mathrm{size}(c)', meaning: 'representation size of the concept',
+    detail: 'How many numbers it takes to write the rule down.',
+    example: 'An axis-parallel rectangle: 4 coordinates.' },
+  { id: 'A', tex: '\\mathcal A', meaning: 'the learning algorithm', strip: false,
+    detail: 'Takes a labelled sample, returns a rule.' },
+  { id: 'P', tex: '\\mathbf P_{\\mathcal Z\\sim\\mathcal D^n}', meaning: 'probability over the sample', strip: false, sketch: 'sample-dots',
+    detail: 'The chance is about which $n$ examples we happen to draw, not about the next instance.' },
+  { id: 'R', tex: '\\mathcal R(\\hat c)', meaning: 'generalisation error', strip: false, sketch: 'disagreement',
+    detail: 'The probability that our rule is wrong on a new instance.' },
 ]} />
 
 <Layer kind="L1">
 
-**Approximately correct:** the error is at most $\epsilon$ – the accuracy. **Probably:** the sample is random, so an unlucky sample – all points in one corner, say – can always mislead. We only ask that this happens with probability at most $\delta$ – the confidence.
+**Approximately correct:** the error is at most $\sym{e}{\epsilon}$ – the accuracy. **Probably:** the sample is random, so an unlucky sample – all points in one corner, say – can always mislead. We only ask that this happens with probability at most $\sym{d}{\delta}$ – the confidence.
 
 The sample size must work **without knowing $\mathcal D$**: the guarantee is distribution-free, a worst case. It must be **polynomial**: neither more accuracy nor more confidence may cost exponentially many samples. And for **efficient** learning, the computing time must be polynomial as well.
+
+<RepeatedCourses />
 
 <PACCertificate client:visible />
 
@@ -38,28 +54,40 @@ The sample size must work **without knowing $\mathcal D$**: the guarantee is dis
 
 **Learning algorithm.** It receives a labelled sample $Z = \{(x_1, y_1), \dots, (x_n, y_n)\}$ with $y_i = c(x_i)$ for all $i$, and outputs a hypothesis $\hat c \in \mathcal H$.
 
-**Learning a concept.** $\mathcal A$ can learn a concept $c$ from $\mathcal C$ if there is a polynomial $\mathrm{poly}(\cdot, \cdot, \cdot)$ such that
+**Learning a concept.** $\sym{A}{\mathcal A}$ can learn a concept $c$ from $\mathcal C$ if there is a polynomial $\mathrm{poly}(\cdot, \cdot, \cdot)$ such that
 
 1. for any distribution $\mathcal D$ on $\mathcal X$, and
-2. for any $0 < \epsilon < 1/2$ and $0 < \delta < 1/2$,
+2. for any $\sym{e}{0 < \epsilon < 1/2}$ and $\sym{d}{0 < \delta < 1/2}$,
 
-if $\mathcal A$ receives a sample $Z$ of size $n \ge \mathrm{poly}(1/\epsilon, 1/\delta, \mathrm{size}(c))$, it outputs $\hat c$ with
+if $\sym{A}{\mathcal A}$ receives a sample $Z$ of size $n \ge \sym{poly}{\mathrm{poly}(1/\epsilon, 1/\delta, \mathrm{size}(c))}$, it outputs $\hat c$ with
 
 $$
-\mathbf P_{\mathcal Z\sim\mathcal D^n}\big(\mathcal R(\hat c)\le\epsilon\big)\ \ge\ 1-\delta
+\sym{P}{\mathbf P_{\mathcal Z\sim\mathcal D^n}}\big(\sym{R}{\mathcal R(\hat c)}\le\sym{e}{\epsilon}\big)\ \ge\ 1-\sym{d}{\delta}
 $$
 
-The probability is over the sample and any internal randomness of $\mathcal A$; $\mathrm{size}(c)$ is the size of the representation of $c$.
+The probability is over the sample and any internal randomness of $\sym{A}{\mathcal A}$; $\sym{size}{\mathrm{size}(c)}$ is the size of the representation of $c$.
 
-**PAC learnable.** $\mathcal C$ is PAC learnable from $\mathcal H$ if there is an algorithm that can learn any concept in $\mathcal C$. If $\mathcal A$ runs in time polynomial in $1/\epsilon$ and $1/\delta$, $\mathcal C$ is **efficiently** PAC learnable. $\epsilon$ is the error parameter, $\delta$ the confidence value, and no assumption on the distribution of instances is made.
+**PAC learnable.** $\mathcal C$ is PAC learnable from $\mathcal H$ if there is an algorithm that can learn any concept in $\mathcal C$. If $\sym{A}{\mathcal A}$ runs in time polynomial in $1/\sym{e}{\epsilon}$ and $1/\sym{d}{\delta}$, $\mathcal C$ is **efficiently** PAC learnable. $\epsilon$ is the error parameter, $\delta$ the confidence value, and no assumption on the distribution of instances is made.
 
 **All quantifiers in one line** <Supplementary />:
 
+**Reading it from left to right.** The order says who moves first.
+
+| Part | In words |
+| --- | --- |
+| $\exists\,\sym{A}{\mathcal A}\ \exists\,\mathrm{poly}$ | You fix one algorithm and one formula for the sample size. |
+| $\forall c\ \forall\mathcal D$ | Then an opponent picks the rule and the distribution, as nastily as possible. |
+| $\forall\sym{e}{\epsilon},\sym{d}{\delta}$ | A customer says how accurate and how reliable the result must be. |
+| $n \ge \mathrm{poly}(\dots)$ | You collect as many examples as your formula demands … |
+| $\mathbf P(\mathcal R \le \epsilon) \ge 1 - \delta$ | … and the promise must hold. |
+
+**Why two parameters?** Neither can be zero. An unlucky sample is always possible, so $\sym{d}{\delta} = 0$ cannot be promised; and a finite sample never shows every corner of the rule, so $\sym{e}{\epsilon} = 0$ cannot either.
+
 $$
-\exists\,\mathcal A\ \exists\,\mathrm{poly}\ \ \forall c\in\mathcal C\ \ \forall\mathcal D\ \ \forall\epsilon,\delta\in(0,\tfrac12):\quad n\ge\mathrm{poly}\big(\tfrac1\epsilon,\tfrac1\delta,\mathrm{size}(c)\big)\ \Rightarrow\ \mathbf P_{\mathcal Z\sim\mathcal D^n}\big(\mathcal R(\hat c)\le\epsilon\big)\ge1-\delta
+\exists\,\sym{A}{\mathcal A}\ \exists\,\mathrm{poly}\ \ \forall c\in\mathcal C\ \ \forall\mathcal D\ \ \forall\sym{e}{\epsilon},\sym{d}{\delta}\in(0,\tfrac12):\quad n\ge\sym{poly}{\mathrm{poly}\big(\tfrac1\epsilon,\tfrac1\delta,\mathrm{size}(c)\big)}\ \Rightarrow\ \sym{P}{\mathbf P_{\mathcal Z\sim\mathcal D^n}}\big(\sym{R}{\mathcal R(\hat c)}\le\sym{e}{\epsilon}\big)\ge1-\sym{d}{\delta}
 $$
 
-<Correction>The course material defines learning one concept and then calls a class learnable if an algorithm "can learn any concept in it". Read literally, each concept could get its own polynomial. The intended reading is one polynomial for the whole class – which is why $\mathrm{size}(c)$ is one of its arguments.</Correction>
+<Correction>The course material defines learning one concept and then calls a class learnable if an algorithm "can learn any concept in it". Read literally, each concept could get its own polynomial. The intended reading is one polynomial for the whole class – which is why $\sym{size}{\mathrm{size}(c)}$ is one of its arguments.</Correction>
 
 Complete proofs follow for rectangles (<UnitLink id="M8.4" />) and for every finite class (<UnitLink id="M8.6" />).
 
@@ -69,14 +97,14 @@ Complete proofs follow for rectangles (<UnitLink id="M8.4" />) and for every fin
 
 <InsightCard question="What do ε and δ bound?">
 
-$\epsilon$ bounds the error of the returned hypothesis; $\delta$ bounds the probability that this error bound fails, over the random sample. "With probability at least $1 - \delta$, the error is at most $\epsilon$."
+$\sym{e}{\epsilon}$ bounds the error of the returned hypothesis; $\sym{d}{\delta}$ bounds the probability that this error bound fails, over the random sample. "With probability at least $1 - \delta$, the error is at most $\epsilon$."
 
-<Fragment slot="trap">"$\delta$ is a second error tolerance." It is a probability over samples, not an error rate.</Fragment>
+<Fragment slot="trap">"$\sym{d}{\delta}$ is a second error tolerance." It is a probability over samples, not an error rate.</Fragment>
 </InsightCard>
 
 <InsightCard question="Why can PAC not demand error at most ε with certainty?">
 
-Every finite sample has positive probability of being unrepresentative – all points might fall where the concept is constant. No algorithm can rule that out, so the guarantee must allow a small failure probability $\delta$.
+Every finite sample has positive probability of being unrepresentative – all points might fall where the concept is constant. No algorithm can rule that out, so the guarantee must allow a small failure probability $\sym{d}{\delta}$.
 
 <Fragment slot="trap">"With a large enough sample it can." The probability of a misleading sample shrinks with $n$ but never reaches zero.</Fragment>
 </InsightCard>
