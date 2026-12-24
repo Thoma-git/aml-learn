@@ -10,5 +10,6 @@ import { M6 } from './m6';
 import { M7 } from './m7';
 import { M8 } from './m8';
 import { M10 } from './m10';
+import { M11 } from './m11';
 
-export const DRAWN = { ...M2, ...M3, ...M4, ...M5, ...M6, ...M7, ...M8, ...M10 } as const satisfies Record<string, () => string>;
+export const DRAWN = { ...M2, ...M3, ...M4, ...M5, ...M6, ...M7, ...M8, ...M10, ...M11 } as const satisfies Record<string, () => string>;

@@ -1,0 +1,20 @@
+---
+/** M11.4: three clock hands of different speed encode the position. */
+import Fig from '../Fig.astro';
+import { arrow, dot, note, rect, text } from '../../../lib/draw';
+
+const speeds = [{ w: 1, n: 'fast' }, { w: 1 / 4, n: 'medium' }, { w: 1 / 16, n: 'slow' }];
+const X = (i: number) => 122 + i * 66;
+const Y = (j: number) => 56 + j * 46;
+const svg = [
+  ...Array.from({ length: 8 }, (_, i) => text(X(i), 22, String(i), { at: 'middle', b: true })), note(14, 22, 'position', { size: 12 }),
+  ...[1, 4].map((i) => rect(X(i) - 26, 4, 184, 0, { w: 0 })),
+  ...speeds.flatMap((s, j) => [text(14, Y(j) + 4, s.n), ...Array.from({ length: 8 }, (_, i) => dot(X(i), Y(j), { r: 17, fill: 'surface', c: 'muted', w: 1 }) + arrow(X(i), Y(j), X(i) + 15 * Math.sin(i * s.w), Y(j) - 15 * Math.cos(i * s.w), { c: 'est', w: 2, h: 4 }))]),
+].join('');
+---
+
+<Fig title="A position is a set of clock hands" size={[640, 170]} svg={svg} label="Three rows of clocks for the positions 0 to 7. The fast hand turns by one radian per word, the medium one by a quarter, the slow one by a sixteenth.">
+  Read a column: that is the code of one position. The fast hand tells neighbours apart, the slow ones tell near from far, like the second,
+  minute and hour hand. Three words further on, every hand has turned by the same angle, wherever you start. (Speeds chosen for the
+  picture.)
+</Fig>

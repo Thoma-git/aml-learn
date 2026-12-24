@@ -1,0 +1,23 @@
+---
+/** M11.2: the matrices of one attention layer drawn to scale. */
+import Fig from '../Fig.astro';
+import { arrow, line, note, rect, text } from '../../../lib/draw';
+
+const u = 13;
+const M = (x: number, y: number, r: number, c: number, name: string, dim: string, col: 'muted' | 'est' | 'data' | 'constraint' = 'muted') =>
+  rect(x, y, c * u, r * u, { c: col, w: 1.6, fill: col, fo: 0.13 }) + Array.from({ length: r - 1 }, (_, i) => rect(x, y + (i + 1) * u, c * u, 0, { c: col, w: 0.5 })).join('') + text(x + (c * u) / 2, y - 7, name, { at: 'middle', b: true }) + note(x + (c * u) / 2, y + r * u + 15, dim, { at: 'middle', size: 11.5 });
+const svg = [
+  M(14, 58, 4, 6, 'E', 'n × d', 'data'), note(53, 28, 'one row per word', { at: 'middle', size: 11.5 }),
+  ...['Q', 'K', 'V'].map((name, i) => arrow(98, 84, 142, 38 + i * 46, { w: 1.2 }) + note(110, [44, 80, 128][i]!, 'W', { size: 11.5 }) + note(121, [44, 80, 128][i]! + 3, name!, { size: 8.5 })),
+  rect(148, 18, 2 * u, 4 * u - 12, { w: 1.6, fill: 'muted', fo: 0.13 }), text(161, 42, 'Q', { at: 'middle', b: true }), rect(148, 66, 2 * u, 4 * u - 12, { w: 1.6, fill: 'muted', fo: 0.13 }), text(161, 90, 'K', { at: 'middle', b: true }), rect(148, 114, 3 * u, 4 * u - 12, { w: 1.6, fill: 'muted', fo: 0.13 }), text(168, 138, 'V', { at: 'middle', b: true }),
+  note(180, 42, 'n × dₖ', { size: 11.5 }), note(180, 90, 'n × dₖ', { size: 11.5 }), note(194, 138, 'n × dᵥ', { size: 11.5 }),
+  arrow(222, 46, 272, 62), arrow(222, 84, 272, 74), note(250, 36, 'Q Kᵀ / √dₖ', { at: 'middle', size: 11.5 }),
+  M(282, 42, 4, 4, 'A', 'n × n scores'), arrow(342, 68, 392, 68), note(367, 58, 'softmax', { at: 'middle', size: 11.5 }), note(367, 84, 'per row', { at: 'middle', size: 11.5 }),
+  M(402, 42, 4, 4, 'S', 'n × n weights', 'est'), arrow(462, 68, 536, 68), line(238, 134, 566, 134, { w: 1.2 }), arrow(566, 134, 566, 114, { w: 1.2 }), note(500, 58, 'S V', { at: 'middle', size: 11.5 }), note(380, 150, 'the values are averaged with the weights', { at: 'middle', size: 11.5 }),
+  M(546, 42, 4, 3, 'O', 'n × dᵥ', 'est'),
+].join('');
+---
+
+<Fig title="Which matrix has which size" size={[640, 160]} svg={svg} label="E with n rows is multiplied by three weight matrices to give Q, K and V, each with n rows. Q times K transposed gives the n by n scores A, a softmax per row gives the weights S, and S times V gives the output O with n rows.">
+  Rows are always words. Only A and S are square in the number of words: they compare every word with every word.
+</Fig>

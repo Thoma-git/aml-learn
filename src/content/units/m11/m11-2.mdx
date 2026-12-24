@@ -19,22 +19,37 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import WhoReadsWhom from '~/components/widgets/m11/WhoReadsWhom.svelte';
+import AttentionShapes from '~/components/figures/m11/AttentionShapes.astro';
 
 <Symbols items={[
-  { tex: 'E', meaning: 'rows of the sentence, one per word', concept: 'data' },
-  { tex: 'W_Q,\\ W_K,\\ W_V', meaning: 'learned maps to queries, keys, values' },
-  { tex: 'A', meaning: 'score block QKᵀ/√d_k' },
-  { tex: 'S', meaning: 'weight block: who reads whom' },
-  { tex: 'O', meaning: 'new rows SV', concept: 'est' },
+  { id: 'E', tex: 'E', meaning: 'rows of the sentence, one per word', concept: 'data', sketch: 'sentence-rows',
+    detail: 'The sentence as numbers: row $i$ describes word $i$.' },
+  { id: 'W', tex: 'W_Q,\\ W_K,\\ W_V', meaning: 'learned maps to queries, keys, values', sketch: 'three-views',
+    detail: 'Three learned matrices. Each one produces its own view of every word: what it looks for, what it can be found by, what it passes on.' },
+  { id: 'A', tex: 'A', meaning: 'score block QKᵀ/√d_k', sketch: 'who-reads',
+    detail: 'All scores at once. Entry $a_{ij}$ says how well key $j$ fits query $i$.' },
+  { id: 'S', tex: 'S', meaning: 'weight block: who reads whom', sketch: 'who-reads',
+    detail: 'The scores after the softmax in each row. Row $i$ says how word $i$ spreads its attention.',
+    example: '$s_{23} = 0.7$: word 2 takes 70 % of its new row from word 3.' },
+  { id: 'O', tex: 'O', meaning: 'new rows SV', concept: 'est', sketch: 'value-blend',
+    detail: 'Row $i$ is the average of all value rows, weighted by row $i$ of $S$.' },
+  { id: 'Q', tex: 'Q,\\ K,\\ V', meaning: 'queries, keys, values of all words', strip: false, sketch: 'three-views',
+    detail: 'One row per word in each of them.' },
+  { id: 'n', tex: 'n,\\ m', meaning: 'sentence lengths', strip: false,
+    detail: '$n$ words read, $m$ words are being read. In self-attention they are the same words.' },
+  { id: 'd', tex: 'd,\\ d_k,\\ d_v', meaning: 'widths', strip: false,
+    detail: 'How many numbers describe a word ($d$), a query or key ($d_k$), a value ($d_v$).' },
 ]} />
 
 <Layer kind="L1">
 
-One attention layer turns the $n$ rows of a sentence into $n$ new rows, all at once. Every word is a row $e_i$ of a matrix $E$: a row of an embedding table, plus its position (<UnitLink id="M11.4" />).
+One attention layer turns the $n$ rows of a sentence into $n$ new rows, all at once. Every word is a row $e_i$ of a matrix $\sym{E}{E}$: a row of an embedding table, plus its position (<UnitLink id="M11.4" />).
 
-Three learned matrices give every row a query, a key and a value: $Q = EW_Q$, $K = EW_K$, $V = EW_V$. The score block $A$ collects all query–key products at once, the softmax runs along each row, and $O = SV$ gives every word its weighted average. The weight block $S$ says who reads whom.
+Three learned matrices give every row a query, a key and a value: $\sym{Q}{Q} = \sym{E}{E}\sym{W}{W_Q}$, $K = EW_K$, $V = EW_V$. The score block $\sym{A}{A}$ collects all query–key products at once, the softmax runs along each row, and $\sym{O}{O} = \sym{S}{S}V$ gives every word its weighted average. The weight block $S$ says who reads whom.
 
-The same three matrices serve every word and every sentence length. So the number of weights depends only on the widths; only the blocks $Q$, $K$, $V$, $A$, $S$ and $O$ change size with the lengths.
+<AttentionShapes />
+
+The same three matrices serve every word and every sentence length. So the number of weights depends only on the widths; only the blocks $\sym{Q}{Q}$, $K$, $V$, $\sym{A}{A}$, $\sym{S}{S}$ and $\sym{O}{O}$ change size with the lengths.
 
 **Self-attention** takes queries, keys and values from the same sentence. **Cross-attention** is the same layer with two inputs: in translation, each German word (a query) reads the English sentence (keys and values); in a text-to-image diffusion model, each image position reads the prompt. Its score block is $n \times m$: it grows with the product of the two lengths, linearly in each.
 
@@ -44,21 +59,25 @@ The same three matrices serve every word and every sentence length. So the numbe
 
 <Layer kind="L2">
 
-**The layer.** $E \in \mathbb R^{n\times d}$, $W_Q, W_K \in \mathbb R^{d\times d_k}$, $W_V \in \mathbb R^{d\times d_v}$:
+**The layer.** $\sym{E}{E} \in \mathbb R^{n\times d}$, $\sym{W}{W_Q}, W_{\sym{Q}{K}} \in \mathbb R^{d\times \sym{d}{d_k}}$, $W_V \in \mathbb R^{d\times d_v}$:
 
 $$
-Q = EW_Q,\quad K = EW_K,\quad V = EW_V,\qquad A = \frac{QK^\top}{\sqrt{d_k}},\qquad S = \operatorname{softmax}(A)\ \text{(in every row)},\qquad \htmlClass{c-est}{O} = SV
+\sym{Q}{Q} = \sym{E}{E}\sym{W}{W_Q},\quad \sym{Q}{K} = \sym{E}{E}\sym{W}{W_K},\quad \sym{Q}{V} = \sym{E}{E}\sym{W}{W_V},\qquad \sym{A}{A} = \frac{\sym{Q}{Q}\sym{Q}{K}^\top}{\sqrt{\sym{d}{d_k}}},\qquad \sym{S}{S} = \operatorname{softmax}(\sym{A}{A})\ \text{(in every row)},\qquad \htmlClass{c-est}{\sym{O}{O}} = \sym{S}{S}\sym{Q}{V}
 $$
 
-Row by row, with rows $e_i, q_i, k_i, v_i, o_i$: $a_{ij} = q_ik_j^\top/\sqrt{d_k}$ and $o_i = \sum_js_{ij}v_j$.
+Row by row, with rows $e_i, q_i, k_i, v_i, \sym{O}{o_i}$: $\sym{A}{a_{ij}} = q_ik_j^\top/\sqrt{\sym{d}{d_k}}$ and $o_i = \sum_j\sym{S}{s_{ij}}v_j$.
+
+**Reading one entry.** $\sym{A}{a_{ij}}$ belongs to a pair: row $i$ is the word that reads, column $j$ the word being read. The softmax runs along row $i$, because each reader divides *its own* attention, 100 % of it, among all words. A column need not sum to 1: a popular word may be read by everybody.
+
+**Counting** <Supplementary />. With $d = 512$ and $\sym{d}{d_k} = d_v = 64$ the three maps hold $3 \cdot 512 \cdot 64 = 98\,304$ weights, for a sentence of 5 words as well as for 5000. The score block has 25 entries in the first case and 25 million in the second.
 
 **Cross-attention** from $n$ German rows to $m$ English rows:
 
 $$
-Q = E_{\mathrm{de}}W_Q\in\mathbb R^{n\times d_k},\ \ K = E_{\mathrm{en}}W_K\in\mathbb R^{m\times d_k},\ \ V = E_{\mathrm{en}}W_V\in\mathbb R^{m\times d_v},\ \ A,\,S\in\mathbb R^{n\times m},\ \ O\in\mathbb R^{n\times d_v}
+\sym{Q}{Q} = \sym{E}{E_{\mathrm{de}}}\sym{W}{W_Q}\in\mathbb R^{n\times \sym{d}{d_k}},\ \ \sym{Q}{K} = \sym{E}{E_{\mathrm{en}}}\sym{W}{W_K}\in\mathbb R^{m\times \sym{d}{d_k}},\ \ \sym{Q}{V} = \sym{E}{E_{\mathrm{en}}}\sym{W}{W_V}\in\mathbb R^{m\times \sym{d}{d_v}},\ \ \sym{A}{A},\,\sym{S}{S}\in\mathbb R^{\sym{n}{n\times m}},\ \ \sym{O}{O}\in\mathbb R^{n\times \sym{d}{d_v}}
 $$
 
-Row $i$ of $S$ holds the weights of German word $i$ on the $m$ English words: positive and summing to 1. There are $2dd_k + dd_v$ weights, independent of $n$ and $m$. With $E_{\mathrm{en}} = E_{\mathrm{de}}$ (so $m = n$) the layer is self-attention.
+Row $i$ of $\sym{S}{S}$ holds the weights of German word $i$ on the $m$ English words: positive and summing to 1. There are $2d\sym{d}{d_k} + dd_v$ weights, independent of $n$ and $m$. With $\sym{E}{E_{\mathrm{en}}} = E_{\mathrm{de}}$ (so $m = n$) the layer is self-attention.
 
 **Score count.** Self-attention computes $n^2$ scores, cross-attention $n\cdot m$. An image of $64 \times 64 = 4096$ positions reading a 77-row prompt needs $4096 \cdot 77 = 315{,}392$ scores; self-attention among the positions would need $4096^2 = 16{,}777{,}216$, about 53 times as many.
 
@@ -69,7 +88,7 @@ Row $i$ of $S$ holds the weights of German word $i$ on the $m$ English words: po
 **The score is a bilinear form** <Supplementary />.
 
 <Derivation>
-<Step>$a_{ij} = q_ik_j^\top/\sqrt{d_k} = e_iW_Q\,(e_jW_K)^\top/\sqrt{d_k} = e_i\,W_QW_K^\top\,e_j^\top/\sqrt{d_k}$.</Step>
+<Step>$\sym{A}{a_{ij}} = q_ik_j^\top/\sqrt{\sym{d}{d_k}} = e_i\sym{W}{W_Q}\,(e_jW_{\sym{Q}{K}})^\top/\sqrt{d_k} = e_i\,W_QW_K^\top\,e_j^\top/\sqrt{d_k}$.</Step>
 <Step>The $d \times d$ matrix $W_QW_K^\top$ has rank at most $d_k$: the layer compares rows only through a $d_k$-dimensional view of them.</Step>
 <Step>$W_QW_K^\top$ is in general not symmetric, so "$i$ reads $j$" and "$j$ reads $i$" get different scores – which is what lets a word look for something different from what it offers.</Step>
 </Derivation>
@@ -104,23 +123,23 @@ One attention layer maps rows to new rows: $Q = EW_Q$, $K = EW_K$, $V = EW_V$, $
 
 <InsightCard question="What size is the score block A in cross-attention from n German words to m English words?">
 
-$n \times m$: one row per German word (a query), one column per English word (a key). Each row of $S = \operatorname{softmax}(A)$ is that German word's distribution over the English words.
+$n \times m$: one row per German word (a query), one column per English word (a key). Each row of $\sym{S}{S} = \operatorname{softmax}(\sym{A}{A})$ is that German word's distribution over the English words.
 
 <Fragment slot="trap">"$n \times n$." That is self-attention, where queries and keys come from the same sentence.</Fragment>
 </InsightCard>
 
 <InsightCard question="Does the number of weights of an attention layer grow with the sentence length?">
 
-No: it is $2dd_k + dd_v$, fixed by the widths. The same $W_Q$, $W_K$, $W_V$ are applied to every row, so a longer sentence only makes the computed blocks $Q, K, V, A, S, O$ larger.
+No: it is $2d\sym{d}{d_k} + dd_v$, fixed by the widths. The same $\sym{W}{W_Q}$, $W_{\sym{Q}{K}}$, $W_V$ are applied to every row, so a longer sentence only makes the computed blocks $Q, K, V, \sym{A}{A}, \sym{S}{S}, \sym{O}{O}$ larger.
 
-<Fragment slot="trap">"Yes, because A grows with n." $A$ is computed for each sentence, not learned; it holds no weights.</Fragment>
+<Fragment slot="trap">"Yes, because A grows with n." $\sym{A}{A}$ is computed for each sentence, not learned; it holds no weights.</Fragment>
 </InsightCard>
 
 <InsightCard question="When is cross-attention the same as self-attention?">
 
-When both inputs are the same rows, $E_{\mathrm{en}} = E_{\mathrm{de}}$: then queries, keys and values all come from one sentence and $m = n$.
+When both inputs are the same rows, $\sym{E}{E_{\mathrm{en}}} = E_{\mathrm{de}}$: then queries, keys and values all come from one sentence and $m = n$.
 
-<Fragment slot="trap">"When $W_Q = W_K$." Equal maps make the scores symmetric, but the queries and keys still come from two different sentences.</Fragment>
+<Fragment slot="trap">"When $\sym{W}{W_Q} = W_{\sym{Q}{K}}$." Equal maps make the scores symmetric, but the queries and keys still come from two different sentences.</Fragment>
 </InsightCard>
 
 </Layer>

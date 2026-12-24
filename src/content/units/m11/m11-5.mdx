@@ -19,18 +19,32 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import CausalMask from '~/components/widgets/m11/CausalMask.svelte';
+import MaskToWeights from '~/components/figures/m11/MaskToWeights.astro';
 
 <Symbols items={[
-  { tex: 'M', meaning: 'mask: 0 on and below the diagonal, −∞ above' },
-  { tex: 'X_\\ell', meaning: 'rows after block ℓ' },
-  { tex: 'L', meaning: 'number of blocks' },
-  { tex: 'w_{i+1}', meaning: 'the next word, which row i predicts', concept: 'truth' },
-  { tex: '\\mathcal L', meaning: 'next-word cross-entropy', concept: 'lik' },
+  { id: 'M', tex: 'M', meaning: 'mask: 0 on and below the diagonal, −∞ above', sketch: 'causal-triangle',
+    detail: 'Added to the scores. A 0 leaves a score as it is, $-\\infty$ makes the weight 0.' },
+  { id: 'X', tex: 'X_\\ell', meaning: 'rows after block ℓ', sketch: 'block-stack',
+    detail: 'One row per word, refined block by block. $X_0$ holds words and positions, $X_L$ is used for the predictions.' },
+  { id: 'L', tex: 'L', meaning: 'number of blocks', sketch: 'block-stack',
+    detail: 'How many blocks are stacked.' },
+  { id: 'w', tex: 'w_{i+1}', meaning: 'the next word, which row i predicts', concept: 'truth', sketch: 'next-word',
+    detail: 'The word that really follows in the training text. No labelling is needed: the text itself is the answer.' },
+  { id: 'Lo', tex: '\\mathcal L', meaning: 'next-word cross-entropy', concept: 'lik', sketch: 'loss-of-prob',
+    detail: 'Minus the logarithm of the probability given to the word that really came next, added over all positions.' },
+  { id: 's', tex: 's_{ij}', meaning: 'weight of word j for reader i', strip: false, sketch: 'who-reads',
+    detail: 'Zero whenever $j$ comes after $i$.' },
+  { id: 'H', tex: 'H_\\ell', meaning: 'rows after the attention half of block ℓ', strip: false, sketch: 'skip-connection',
+    detail: 'The input rows plus what attention collected.' },
+  { id: 'F', tex: '\\operatorname{MHA},\\ \\operatorname{FFN}', meaning: 'multi-head attention, feed-forward network', strip: false,
+    detail: 'MHA mixes rows. FFN treats every row on its own.' },
 ]} />
 
 <Layer kind="L1">
 
 **Why a mask.** A language model predicts each next word from the words before it: in a transformer, row $i$ of the last block predicts word $i + 1$. If row $i$ could read word $i + 1$, it would simply copy it (<UnitLink id="M11.1" />). The training loss would fall to 0, and the model would learn nothing about the next word. The **causal mask** forbids this: it sets the scores of all later words to $-\infty$, so they get the weight $e^{-\infty} = 0$.
+
+<MaskToWeights />
 
 **The transformer block.** Masked multi-head attention, then a feed-forward network applied to every row on its own; each is wrapped in a residual connection that adds the input row to the output row (<UnitLink id="M10.6" />).
 
@@ -48,20 +62,24 @@ import CausalMask from '~/components/widgets/m11/CausalMask.svelte';
 
 **Masked attention.**
 
+**Why $-\infty$ and not 0?** The mask is added to the *scores*, before the exponential. A score of 0 would become $e^0 = 1$, a perfectly ordinary weight. Only $e^{-\infty} = 0$ removes the word, and because the division by the sum happens afterwards, the remaining weights still sum to 1.
+
 $$
-M_{ij} = \begin{cases}0, & j\le i\\ -\infty, & j\gt i\end{cases},\qquad S = \operatorname{softmax}\Big(\frac{QK^\top}{\sqrt{d_k}} + M\Big):\quad s_{ij} = \frac{e^{a_{ij}}}{\sum_{l\le i}e^{a_{il}}}\ (j\le i),\quad s_{ij} = 0\ (j\gt i),\qquad o_i = \sum_{j\le i}s_{ij}\,v_j
+\sym{M}{M_{ij}} = \begin{cases}0, & j\le i\\ -\infty, & j\gt i\end{cases},\qquad S = \operatorname{softmax}\Big(\frac{QK^\top}{\sqrt{d_k}} + \sym{M}{M}\Big):\quad \sym{s}{s_{ij}} = \frac{e^{a_{ij}}}{\sum_{l\le i}e^{a_{il}}}\ (j\le i),\quad \sym{s}{s_{ij}} = 0\ (j\gt i),\qquad o_i = \sum_{j\le i}\sym{s}{s_{ij}}\,v_j
 $$
 
 **A stack of $L$ blocks**, written out <Supplementary />, with $E$ the word rows and $P$ the positions (<UnitLink id="M11.4" />):
 
-$$
-X_0 = E + P,\qquad H_\ell = X_{\ell-1} + \operatorname{MHA}_{\text{masked}}(X_{\ell-1}),\qquad X_\ell = H_\ell + \operatorname{FFN}(H_\ell)\ \ (\text{row by row}),\qquad \ell = 1,\dots,L
-$$
-
-After the last block, a final layer with a softmax over the vocabulary turns row $i$ of $X_L$ into the chances of word $i + 1$. The training loss is the next-word cross-entropy (<UnitLink id="M10.2" />), summed over the positions <Supplementary />:
+**What the two halves do.** Attention lets a word collect information *from other words*. The feed-forward network then works on each row alone and turns what was collected into something useful. In both halves the input is added back, so a block only computes a change (<UnitLink id="M10.6" />).
 
 $$
-\htmlClass{c-lik}{\mathcal L} = -\sum_{i=1}^{n-1}\log P\big(\htmlClass{c-truth}{w_{i+1}}\mid w_1,\dots,w_i\big)
+\sym{X}{X_0} = E + P,\qquad \sym{H}{H_\ell} = \sym{X}{X_{\ell-1}} + \sym{F}{\operatorname{MHA}_{\text{masked}}}(\sym{X}{X_{\ell-1}}),\qquad \sym{X}{X_\ell} = \sym{H}{H_\ell} + \sym{F}{\operatorname{FFN}}(\sym{H}{H_\ell})\ \ (\text{row by row}),\qquad \sym{L}{\ell = 1,\dots,L}
+$$
+
+After the last block, a final layer with a softmax over the vocabulary turns row $i$ of $\sym{X}{X_L}$ into the chances of word $i + 1$. The training loss is the next-word cross-entropy (<UnitLink id="M10.2" />), summed over the positions <Supplementary />:
+
+$$
+\htmlClass{c-lik}{\sym{Lo}{\mathcal L}} = -\sum_{i=1}^{n-1}\log P\big(\htmlClass{c-truth}{\sym{w}{w_{i+1}}}\mid w_1,\dots,w_i\big)
 $$
 
 **Decoder block** for translation: masked self-attention on the German rows, then cross-attention (queries from the German rows, keys and values from the English rows), then a feed-forward network <Supplementary />.

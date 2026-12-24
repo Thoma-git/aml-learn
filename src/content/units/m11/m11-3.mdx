@@ -19,56 +19,76 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import HeadsWidget from '~/components/widgets/m11/HeadsWidget.svelte';
+import TwoSmallSoftmaxes from '~/components/figures/m11/TwoSmallSoftmaxes.astro';
 
 <Symbols items={[
-  { tex: 'h', meaning: 'number of heads' },
-  { tex: 'd_k = d_v = d/h', meaning: 'width of each head' },
-  { tex: '\\mathrm{head}_j', meaning: 'output block of head j' },
-  { tex: 'W_O', meaning: 'mixes the heads back to width d' },
-  { tex: '\\lambda', meaning: 'length of the key of word a' },
+  { id: 'h', tex: 'h', meaning: 'number of heads', sketch: 'heads-side-by-side',
+    detail: 'How many separate lookups the layer does at the same time.',
+    example: '$h = 8$ in the original transformer.' },
+  { id: 'dk', tex: 'd_k = d_v = d/h', meaning: 'width of each head', sketch: 'heads-side-by-side',
+    detail: 'Each head works with a narrower view, so that all heads together cost as much as one wide head.',
+    example: '$512 / 8 = 64$.' },
+  { id: 'hd', tex: '\\mathrm{head}_j', meaning: 'output block of head j', sketch: 'value-blend',
+    detail: 'What head $j$ found: one row per word, $d/h$ numbers wide.' },
+  { id: 'WO', tex: 'W_O', meaning: 'mixes the heads back to width d', sketch: 'heads-side-by-side',
+    detail: 'A learned matrix that combines the findings of all heads into one row of width $d$.' },
+  { id: 'l', tex: '\\lambda', meaning: 'length of the key of word a',
+    detail: 'A key of length $\\lambda$ gives a score $\\lambda$ times as large. It stands for "how strongly $a$ happens to match" in this sentence.' },
+  { id: 'n', tex: 'n', meaning: 'number of words', strip: false,
+    detail: 'The score blocks have $n^2$ entries per head.' },
+  { id: 'b', tex: '\\beta', meaning: 'query scale', strip: false, sketch: 'sharp-or-flat',
+    detail: 'How decided the lookup is.' },
+  { id: 'WQ', tex: 'W_Q^{(j)},\\ W_K^{(j)},\\ W_V^{(j)}', meaning: 'maps of head j', strip: false, sketch: 'three-views',
+    detail: 'Every head has its own three matrices, so every head can look for something else.' },
 ]} />
 
 <Layer kind="L1">
 
-Instead of one wide attention, **multi-head attention** runs $h$ narrow heads side by side. Each head has its own query, key and value maps, and a final matrix $W_O$ mixes their outputs. Each head can look for one thing.
+Instead of one wide attention, **multi-head attention** runs $h$ narrow heads side by side. Each head has its own query, key and value maps, and a final matrix $\sym{WO}{W_O}$ mixes their outputs. Each head can look for one thing.
 
-**One head with a combined task.** Suppose a word should read words $a$ and $b$ equally. A single head must do this inside one softmax, so $a$ and $b$ compete. To silence the other words its scores must be large (<UnitLink id="M11.1" />). Then any small change in how well $a$ matches – here the length $\lambda$ of $a$'s key – is magnified into the factor $e^{\beta(\lambda - 1)}$, and the output jumps between $v_a$ and $v_b$ from one sentence to the next.
+**One head with a combined task.** Suppose a word should read words $a$ and $b$ equally. A single head must do this inside one softmax, so $a$ and $b$ compete. To silence the other words its scores must be large (<UnitLink id="M11.1" />). Then any small change in how well $a$ matches – here the length $\sym{l}{\lambda}$ of $a$'s key – is magnified into the factor $e^{\sym{b}{\beta}(\lambda - 1)}$, and the output jumps between $v_a$ and $v_b$ from one sentence to the next.
 
-**Two heads split the task.** Head 1 finds $a$, head 2 finds $b$, each in its own softmax, and $W_O$ averages the two results. The length of $a$'s key now only decides how sharply head 1 finds $a$.
+<TwoSmallSoftmaxes />
+
+**Two heads split the task.** Head 1 finds $a$, head 2 finds $b$, each in its own softmax, and $\sym{WO}{W_O}$ averages the two results. The length of $a$'s key now only decides how sharply head 1 finds $a$.
 
 <HeadsWidget client:visible />
 
-**Splitting costs nothing.** Width $d$ split into $h$ heads of width $d/h$ has the same weights and the same multiplications as one head.
+**Splitting costs nothing.** Width $d$ split into $h$ heads of width $\sym{h}{d/h}$ has the same weights and the same multiplications as one head.
 
-**Where the cost goes.** The products with the weight matrices grow like $nd^2$; the $n \times n$ blocks $A$ and $S$ grow like $n^2d$ and dominate once $n \gt 2d$. Short sentences pay for the weights, long texts for the score blocks.
+**Where the cost goes.** The products with the weight matrices grow like $nd^2$; the $n \times n$ blocks $A$ and $S$ grow like $\sym{n}{n^2d}$ and dominate once $n \gt 2d$. Short sentences pay for the weights, long texts for the score blocks.
 
 </Layer>
 
 <Layer kind="L2">
 
-**Multi-head attention.** $W_Q^{(j)}, W_K^{(j)} \in \mathbb R^{d\times d_k}$, $W_V^{(j)} \in \mathbb R^{d\times d_v}$, $W_O \in \mathbb R^{hd_v\times d}$, and $d_k = d_v = d/h$ as in Vaswani et al. (2017):
+**Multi-head attention.** $\sym{WQ}{W_Q^{(j)}}, W_K^{(j)} \in \mathbb R^{d\times \sym{dk}{d_k}}$, $W_V^{(j)} \in \mathbb R^{d\times d_v}$, $\sym{WO}{W_O} \in \mathbb R^{hd_v\times d}$, and $d_k = d_v = \sym{h}{d/h}$ as in Vaswani et al. (2017):
 
 $$
-\mathrm{head}_j = \operatorname{softmax}\Big(\frac{Q^{(j)}K^{(j)\top}}{\sqrt{d_k}}\Big)V^{(j)},\quad Q^{(j)} = EW_Q^{(j)},\ K^{(j)} = EW_K^{(j)},\ V^{(j)} = EW_V^{(j)},\qquad O = \big(\mathrm{head}_1\ \cdots\ \mathrm{head}_h\big)\,W_O
+\sym{hd}{\mathrm{head}_j} = \operatorname{softmax}\Big(\frac{Q^{(j)}K^{(j)\top}}{\sqrt{\sym{dk}{d_k}}}\Big)V^{(j)},\quad Q^{(j)} = E\sym{WQ}{W_Q^{(j)}},\ K^{(j)} = E\sym{WQ}{W_K^{(j)}},\ V^{(j)} = E\sym{WQ}{W_V^{(j)}},\qquad O = \big(\sym{hd}{\mathrm{head}_1}\ \cdots\ \sym{hd}{\mathrm{head}_h}\big)\,\sym{WO}{W_O}
 $$
 
-The heads' outputs are placed side by side, an $n \times hd_v$ block, before $W_O$.
+The heads' outputs are placed side by side, an $n \times h\sym{dk}{d_v}$ block, before $\sym{WO}{W_O}$.
 
-**Weights and multiplications** (softmax and the division by $\sqrt{d_k}$ not counted, biases left out):
+**Following the widths.** With $d = 512$ and $h = 8$, each head projects the 512 numbers of a word down to 64, does its own attention with them, and returns 64 numbers. Side by side the eight results have width 512 again. Up to here no head knows anything of the others; $\sym{WO}{W_O}$ is where their findings are combined.
+
+**Why is it not more expensive?** Eight heads mean eight times as many projections, but each is only an eighth as wide. The two factors cancel.
+
+**Weights and multiplications** (softmax and the division by $\sqrt{\sym{dk}{d_k}}$ not counted, biases left out):
 
 $$
-\#\text{weights} = h\Big(2d\,\frac dh + d\,\frac dh\Big) + d^2 = 4d^2,\qquad \#\text{mult.} = \underbrace{3nd^2}_{Q,K,V} + \underbrace{n^2d}_{QK^\top} + \underbrace{n^2d}_{SV} + \underbrace{nd^2}_{W_O} = 4nd^2 + 2n^2d
+\#\text{weights} = h\Big(2d\,\sym{h}{\frac dh} + d\,\sym{h}{\frac dh}\Big) + d^2 = 4d^2,\qquad \#\text{mult.} = \underbrace{3nd^2}_{Q,K,V} + \underbrace{\sym{n}{n^2d}}_{QK^\top} + \underbrace{\sym{n}{n^2d}}_{SV} + \underbrace{nd^2}_{\sym{WO}{W_O}} = 4nd^2 + 2\sym{n}{n^2d}
 $$
 
-For $d = 512$ that is $4\cdot512^2 = 1{,}048{,}576$ weights. The $n^2$ part is larger when $2n^2d \gt 4nd^2$, i.e. $n \gt 2d$ – more than 1024 words for $d = 512$.
+For $d = 512$ that is $4\cdot512^2 = 1{,}048{,}576$ weights. The $n^2$ part is larger when $2\sym{n}{n^2d} \gt 4nd^2$, i.e. $n \gt 2d$ – more than 1024 words for $d = 512$.
 
 **One head against two**, $n = 10$ words with orthonormal directions $u_j$:
 
 $$
-\text{one head: } q = \beta(u_a+u_b),\ k_a = \lambda u_a\ \Rightarrow\ \frac{s_a}{s_b} = e^{\beta(\lambda-1)};\qquad \text{two heads:}\ s_a^{(1)} = \frac{e^{\beta\lambda}}{e^{\beta\lambda}+9},\ \ s_b^{(2)} = \frac{e^{\beta}}{e^{\beta}+9},\qquad W_O = \frac12\begin{pmatrix}I_d\\ I_d\end{pmatrix}
+\text{one head: } q = \sym{b}{\beta}(u_a+u_b),\ k_a = \sym{l}{\lambda} u_a\ \Rightarrow\ \frac{s_a}{s_b} = e^{\sym{b}{\beta}(\sym{l}{\lambda}-1)};\qquad \text{two heads:}\ s_a^{(1)} = \frac{e^{\sym{b}{\beta}\sym{l}{\lambda}}}{e^{\sym{b}{\beta}\sym{l}{\lambda}}+9},\ \ s_b^{(2)} = \frac{e^{\sym{b}{\beta}}}{e^{\sym{b}{\beta}}+9},\qquad \sym{WO}{W_O} = \frac12\begin{pmatrix}I_d\\ I_d\end{pmatrix}
 $$
 
-| $\lambda$ ($\beta = 10$) | one head $s_a$ | one head $s_b$ | one head $o \approx$ | two heads $s_a^{(1)}$ | two heads $s_b^{(2)}$ | two heads $o \approx$ |
+| $\sym{l}{\lambda}$ ($\sym{b}{\beta} = 10$) | one head $s_a$ | one head $s_b$ | one head $o \approx$ | two heads $s_a^{(1)}$ | two heads $s_b^{(2)}$ | two heads $o \approx$ |
 |---|---|---|---|---|---|---|
 | 0.5 | 0.007 | 0.993 | $v_b$ | 0.943 | 0.9996 | $\frac12(v_a + v_b)$ |
 | 1 | 0.500 | 0.500 | $\frac12(v_a + v_b)$ | 0.9996 | 0.9996 | $\frac12(v_a + v_b)$ |
@@ -151,23 +171,23 @@ No term depends on $h$: one head with $d_k = d_v = d$ takes exactly as many. The
 
 <InsightCard question="Does changing the number of heads h at a fixed width d change the number of weights?">
 
-No: always $4d^2$. Each of the $h$ heads has $3d\cdot(d/h)$ weights for its query, key and value maps, $3d^2$ together, and $W_O$ adds $d^2$.
+No: always $4d^2$. Each of the $h$ heads has $3d\cdot(\sym{h}{d/h})$ weights for its query, key and value maps, $3d^2$ together, and $\sym{WO}{W_O}$ adds $d^2$.
 
-<Fragment slot="trap">"Yes, h times as many." Only if every head kept the full width $d$; with $d_k = d_v = d/h$ the heads share the width.</Fragment>
+<Fragment slot="trap">"Yes, h times as many." Only if every head kept the full width $d$; with $\sym{dk}{d_k} = d_v = \sym{h}{d/h}$ the heads share the width.</Fragment>
 </InsightCard>
 
 <InsightCard question="For which sentence lengths do the score blocks dominate the cost of a layer?">
 
-For $n \gt 2d$. The score and mixing blocks cost $2n^2d$, the products with the weights $4nd^2$; the first is larger exactly when $n \gt 2d$ – beyond 1024 words for $d = 512$.
+For $n \gt 2d$. The score and mixing blocks cost $2\sym{n}{n^2d}$, the products with the weights $4nd^2$; the first is larger exactly when $n \gt 2d$ – beyond 1024 words for $d = 512$.
 
 <Fragment slot="trap">"Always, because attention is quadratic." For sentences shorter than $2d$ the weight products cost more.</Fragment>
 </InsightCard>
 
 <InsightCard question="Why does a single head jump between v_a and v_b when the key of a changes slightly?">
 
-Its weights satisfy $s_a/s_b = e^{\beta(\lambda - 1)}$, and $\beta$ must be large to silence the other words. At $\beta = 10$, $\lambda = 0.5$ or 1.5 gives the factor $e^{\mp5}$, about 1/148 or 148: one word takes almost all the weight.
+Its weights satisfy $s_a/s_b = e^{\sym{b}{\beta}(\sym{l}{\lambda} - 1)}$, and $\beta$ must be large to silence the other words. At $\beta = 10$, $\lambda = 0.5$ or 1.5 gives the factor $e^{\mp5}$, about 1/148 or 148: one word takes almost all the weight.
 
-<Fragment slot="trap">"Because the softmax is not continuous." It is smooth; the steep factor $e^{\beta(\lambda - 1)}$ makes it change fast.</Fragment>
+<Fragment slot="trap">"Because the softmax is not continuous." It is smooth; the steep factor $e^{\sym{b}{\beta}(\sym{l}{\lambda} - 1)}$ makes it change fast.</Fragment>
 </InsightCard>
 
 </Layer>

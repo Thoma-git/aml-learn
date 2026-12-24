@@ -1,0 +1,22 @@
+---
+/** M11.7: one changed word moves an average by 1/T. */
+import Fig from '../Fig.astro';
+import { base, line, note, rect, text } from '../../../lib/draw';
+
+const svg = [4, 16, 64].flatMap((T, k) => {
+  const x = 14 + k * 214;
+  const cols = Math.sqrt(T) * (k === 2 ? 2 : k === 1 ? 2 : 1);
+  const n = Math.max(cols, 4);
+  const s = Math.min(22, 176 / n);
+  const nots = T / 2;
+  const id = 1;
+  const X = (v: number) => x + v * 176;
+  return [text(x, 16, `${T} words`, { b: true }), ...Array.from({ length: T }, (_, i) => rect(x + (i % n) * s, 28 + Math.floor(i / n) * s * 0.9, s - 2, s * 0.9 - 2, { w: i === id ? 2 : 0.6, c: i === id ? 'post' : 'muted', fill: i % 2 ? 'est' : 'surface', fo: i % 2 ? 0.5 : 1 })),
+    base(x, x + 176, 134), note(x, 150, '0', { size: 11 }), note(x + 176, 150, '1', { at: 'end', size: 11 }), line(X(nots / T), 122, X(nots / T), 144, { c: 'est', w: 3 }), line(X((nots - 1) / T), 122, X((nots - 1) / T), 144, { c: 'post', w: 3 }), text(x, 174, `average moves by 1/${T} = ${(1 / T).toFixed(T > 16 ? 3 : T > 4 ? 2 : 2)}`, { c: 'post' })];
+}).join('');
+---
+
+<Fig title="Change one word and look at the average" size={[640, 184]} svg={svg} label="Sentences with 4, 16 and 64 words, half of them 'not'. Removing one 'not' moves the average by one quarter, by 0.06 and by 0.016.">
+  Blue cells: “not” (value 1), others 0. Framed: the one word that is changed. The parity flips every time, but the average, all that the
+  next layer sees, moves less and less.
+</Fig>

@@ -1,0 +1,25 @@
+---
+/** M11.1: one lookup with numbers, for three query scales. */
+import Fig from '../Fig.astro';
+import { arrow, note, rect, text } from '../../../lib/draw';
+
+const words = [{ w: 'river', a: 2, v: 10 }, { w: 'the', a: 0, v: 2 }, { w: 'bank', a: 1, v: 6 }];
+const run = (b: number) => { const e = words.map((k) => Math.exp(b * k.a)); const Z = e.reduce((s, x) => s + x, 0); return e.map((x) => x / Z); };
+const cols = [0, 1, 5].map((b) => ({ b, s: run(b) }));
+const Y = (i: number) => 70 + i * 28;
+const svg = [
+  text(14, 40, 'word', { b: true }), text(96, 40, 'score', { b: true, at: 'middle' }), text(154, 40, 'value', { b: true, at: 'middle' }),
+  ...words.flatMap((k, i) => [text(14, Y(i), k.w), text(96, Y(i), String(k.a), { at: 'middle' }), text(154, Y(i), String(k.v), { at: 'middle' })]),
+  ...cols.flatMap(({ b, s }, j) => {
+    const x = 212 + j * 146;
+    const o = s.reduce((t, v, i) => t + v * words[i]!.v, 0);
+    return [text(x, 18, `β = ${b}`, { b: true }), note(x + 44, 18, ['averages', 'blends', 'copies'][j]!, { size: 12 }), text(x, 40, 'weight', { size: 12 }), ...s.flatMap((v, i) => [rect(x, Y(i) - 14, v * 84, 19, { w: 0, fill: 'est', fo: 0.35 }), text(x + v * 84 + 5, Y(i), v < 0.005 ? '0.00' : v.toFixed(2), { size: 12 })]), text(x, 160, `output ${o.toFixed(2)}`, { c: 'est', b: true })];
+  }),
+  arrow(174, 98, 202, 98),
+].join('');
+---
+
+<Fig title="One lookup, three query scales" size={[640, 170]} svg={svg} label="Three words with scores 2, 0 and 1 and values 10, 2 and 6. With scale 0 all weights are one third and the output is 6. With scale 1 the weights are 0.67, 0.09 and 0.24 and the output is 8.30. With scale 5 the first word gets 0.99 and the output is 9.97.">
+  The word “bank” reads the sentence to find out which kind of bank it is. Its new row is the weighted average of the values: between a
+  plain mean and a copy of the best match.
+</Fig>
