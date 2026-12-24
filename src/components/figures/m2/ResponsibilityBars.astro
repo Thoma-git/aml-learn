@@ -22,7 +22,7 @@ const svg = [
     const y = 34 + i * 27;
     return text(400, y + 14, 'abcd'[i]!) + rect(418, y, 150, 18, { c: 'text', w: 1, fill: 'surface' }) + rect(418, y, 150 * g(x), 18, { w: 0, fill: 'text' }) + text(578, y + 14, g(x).toFixed(2));
   }),
-  note(400, 150, 'black bar ÷ (black + white bar)', { size: 11.5 }),
+  note(400, 150, 'filled bar ÷ (filled + hollow bar)', { size: 11.5 }),
 ].join('');
 ---
 
