@@ -17,12 +17,29 @@ import WorkedExample from '~/components/content/WorkedExample.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import EstimatorRace from '~/components/widgets/m2/EstimatorRace.svelte';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: '\\hat\\theta_n', meaning: 'estimator from n observations (a random variable)', concept: 'est' },
-  { tex: '\\theta', meaning: 'true parameter', concept: 'truth' },
-  { tex: '\\operatorname{bias}(\\hat\\theta_n)', meaning: 'systematic error 𝔼[θ̂ₙ] − θ' },
-  { tex: 'g(\\theta)', meaning: 'a reparametrisation' },
+  { id: 'th', tex: '\\hat\\theta_n', meaning: 'estimator from n observations (a random variable)', concept: 'est', sketch: 'sampling-dist',
+    detail: 'A recipe that turns $n$ data points into a guess. The data are random, so the guess is too: it has a distribution of its own.',
+    example: 'The mean, the median, or simply the first of the ten answers.' },
+  { id: 't', tex: '\\theta', meaning: 'true parameter', concept: 'truth', sketch: 'sampling-dist',
+    detail: 'The fixed, unknown value we try to hit.' },
+  { id: 'bias', tex: '\\operatorname{bias}(\\hat\\theta_n)', meaning: 'systematic error 𝔼[θ̂ₙ] − θ', sketch: 'bias-shift',
+    detail: 'The distance between the average estimate over many repetitions and the truth. It says nothing about how much single estimates scatter.' },
+  { id: 'g', tex: 'g(\\theta)', meaning: 'a reparametrisation', sketch: 'reparam',
+    detail: 'Another way to express the same parameter.',
+    example: 'Variance to standard deviation: $g(\\theta) = \\sqrt\\theta$.' },
+  { id: 'E', tex: '\\mathbb E[\\hat\\theta_n]', meaning: 'average estimate over repeated samples', strip: false, sketch: 'sampling-dist',
+    detail: 'The centre of the sampling distribution: repeat the survey very often and average the results.' },
+  { id: 'eps', tex: '\\epsilon', meaning: 'tolerance', strip: false, sketch: 'narrowing',
+    detail: 'How large an error we are willing to accept. Consistency must hold for every $\\epsilon$, however small.' },
+  { id: 'tau', tex: '\\tau', meaning: 'the parameter in the new parametrisation', strip: false, sketch: 'reparam',
+    detail: '$\\tau = g(\\theta)$.' },
+  { id: 'tauhat', tex: '\\hat\\tau_n', meaning: 'the MLE of the new parameter', concept: 'est', strip: false, sketch: 'reparam',
+    detail: 'The value of $\\tau$ with the highest likelihood. The proof shows that it is $g(\\hat\\theta_n)$.' },
+  { id: 'Lt', tex: 'L(\\tau)', meaning: 'likelihood in the new parametrisation', concept: 'lik', strip: false, sketch: 'loglik-peak',
+    detail: 'The same likelihood values, only labelled by $\\tau$ instead of $\\theta$.' },
 ]} />
 
 <Layer kind="L1">
@@ -35,34 +52,45 @@ An estimator is a random variable: ask ten other neighbours and you get another 
 
 All three histograms are centred on the truth, but only the sample mean and the median **narrow** as $n$ grows. Melchor's $y_1$ stays $\mathcal N(\theta_0, 1)$ for every $n$: it is unbiased but not **consistent**. The MLE is consistent, asymptotically normal and asymptotically efficient – it narrows as fast as any estimator can (<UnitLink id="M2.7" />, <UnitLink id="M2.8" />).
 
+**Unbiased and consistent are different questions.** Unbiased asks: do repeated surveys hit the truth *on average*? Consistent asks: does *one* survey get close when it is large? All four combinations exist <Supplementary />:
+
+| | consistent: error vanishes for large $n$ | not consistent |
+| --- | --- | --- |
+| **unbiased** | the sample mean $\bar Y$ | Melchor's $y_1$ |
+| **biased** | $\bar Y + 1/n$ | always answering 42 |
+
+So a bias is harmless as long as it fades with $n$, and unbiasedness is worth little if the spread never shrinks.
+
 </Layer>
 
 <Layer kind="L2">
 
-- **Bias:** $\operatorname{bias}(\hat\theta_n) = \mathbb E[\hat\theta_n] - \theta$. Unbiasedness is not sacred: Stein showed that a biased estimator can beat every unbiased one in squared error (<UnitLink id="M2.9" />).
-- **Consistency:** $\hat\theta_n \to \theta$ in probability, i.e. for all $\epsilon > 0$, $P\{|\hat\theta_n - \theta| > \epsilon\} \to 0$ as $n \to \infty$.
-- **Equivariance:** if $\hat\theta_n$ is the MLE of $\theta$, then $g(\hat\theta_n)$ is the MLE of $g(\theta)$.
+- **Bias:** $\sym{bias}{\operatorname{bias}(\hat\theta_n)} = \sym{E}{\mathbb E[\hat\theta_n]} - \sym{t}{\theta}$. Unbiasedness is not sacred: Stein showed that a biased estimator can beat every unbiased one in squared error (<UnitLink id="M2.9" />).
+- **Consistency:** $\sym{th}{\hat\theta_n} \to \theta$ in probability, i.e. for all $\sym{eps}{\epsilon} > 0$, $P\{|\hat\theta_n - \theta| > \epsilon\} \to 0$ as $n \to \infty$.
+- **Equivariance:** if $\hat\theta_n$ is the MLE of $\theta$, then $g(\hat\theta_n)$ is the MLE of $\sym{g}{g(\theta)}$.
 
 Equivariance means the MLE does not care how we parametrise the model: the MLE of the standard deviation is the square root of the MLE of the variance.
+
+For example, if the MLE of the variance is 4, the MLE of the standard deviation is 2 – no new calculation needed. Unbiasedness does not have this property: the square root of an unbiased variance estimate is a biased estimate of the standard deviation <Supplementary />.
 
 </Layer>
 
 <Layer kind="L3">
 
-**Proof of equivariance.** Let $\tau = g(\theta)$ and $h = g^{-1}$, so that $\hat\theta_n = h(\hat\tau_n)$.
+**Proof of equivariance.** Let $\sym{tau}{\tau} = \sym{g}{g(\theta)}$ and $h = g^{-1}$, so that $\sym{th}{\hat\theta_n} = h(\sym{tauhat}{\hat\tau_n})$.
 
 <Derivation>
-<Step>Write the likelihood in the new parameter: for any $\tau$, $L(\tau) = \prod_i f(x_i \mid h(\tau)) = \prod_i f(x_i \mid \theta) = L(\theta)$ with $\theta = h(\tau)$.</Step>
+<Step>Write the likelihood in the new parameter: for any $\sym{tau}{\tau}$, $\sym{Lt}{L(\tau)} = \prod_i f(x_i \mid h(\tau)) = \prod_i f(x_i \mid \sym{t}{\theta}) = L(\theta)$ with $\theta = h(\tau)$.</Step>
 <Step>
 
-$\hat\theta_n$ maximises the likelihood in $\theta$, so
+$\sym{th}{\hat\theta_n}$ maximises the likelihood in $\sym{t}{\theta}$, so
 
 $$
-L(\tau) = L(\theta) \le L_n(\hat\theta) = L_n(\hat\tau) .
+\sym{Lt}{L(\tau)} = L(\sym{t}{\theta}) \le L_n(\hat\theta) = L_n(\hat\tau) .
 $$
 
 </Step>
-<Step>No $\tau$ does better than $\hat\tau_n = g(\hat\theta_n)$: it is the MLE of $\tau = g(\theta)$.</Step>
+<Step>No $\sym{tau}{\tau}$ does better than $\sym{tauhat}{\hat\tau_n} = g(\sym{th}{\hat\theta_n})$: it is the MLE of $\tau = \sym{g}{g(\theta)}$.</Step>
 </Derivation>
 
 </Layer>
@@ -116,7 +144,7 @@ $$
 
 <InsightCard question="Melchor's estimator y₁ – is it unbiased? Is it consistent?">
 
-Unbiased: yes, $\mathbb E[y_1] = \theta_0$. Consistent: no – its distribution is $\mathcal N(\theta_0, 1)$ for every $n$, so the probability of missing by more than $\epsilon$ never shrinks.
+Unbiased: yes, $\mathbb E[y_1] = \theta_0$. Consistent: no – its distribution is $\mathcal N(\theta_0, 1)$ for every $n$, so the probability of missing by more than $\sym{eps}{\epsilon}$ never shrinks.
 
 <Fragment slot="trap">"unbiased, so it converges to the truth" – unbiasedness is about the average over repetitions, consistency about the spread shrinking with $n$; $y_1$ has the first and not the second.</Fragment>
 </InsightCard>

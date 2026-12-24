@@ -16,20 +16,46 @@ import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import BayesLines from '~/components/widgets/m2/BayesLines.svelte';
+import Supplementary from '~/components/content/Supplementary.astro';
+import WeightSpace from '~/components/figures/m2/WeightSpace.astro';
 
 <Symbols items={[
-  { tex: 'w', meaning: 'weights of the linear model' },
-  { tex: '\\mathcal N(w \\mid 0, \\alpha^{-1} I)', meaning: 'prior: precision α', concept: 'prior' },
-  { tex: '\\sigma^2', meaning: 'noise variance' },
-  { tex: '\\mathcal N(w \\mid m, S)', meaning: 'posterior: mean m, covariance S', concept: 'post' },
-  { tex: '\\lambda', meaning: 'ridge penalty', concept: 'est' },
+  { id: 'w', tex: 'w', meaning: 'weights of the linear model', sketch: 'line-weights',
+    detail: 'The numbers the features are multiplied with. Two weights describe a line: its height at $x = 0$ and its slope.',
+    example: '$w = (0.2, 0.7)$: one more unit of study time raises the predicted grade by 0.7.' },
+  { id: 'prior', tex: '\\mathcal N(w \\mid 0, \\alpha^{-1} I)', meaning: 'prior: precision α', concept: 'prior', sketch: 'prior-belief',
+    detail: 'Before seeing data every weight is probably small: centred at 0 with variance $1/\\alpha$. The precision $\\alpha$ is the inverse of the variance.' },
+  { id: 's2', tex: '\\sigma^2', meaning: 'noise variance', sketch: 'noise-level',
+    detail: 'How much grades scatter around the line. Large noise makes every single observation less convincing.' },
+  { id: 'post', tex: '\\mathcal N(w \\mid m, S)', meaning: 'posterior: mean m, covariance S', concept: 'post', sketch: 'weight-space',
+    detail: 'What we believe about the weights after seeing the data: a Gaussian with centre $m$ and spread $S$.' },
+  { id: 'lam', tex: '\\lambda', meaning: 'ridge penalty', concept: 'est', sketch: 'penalty-shrink',
+    detail: 'The price of large weights in ridge regression. Here it is not a free knob: $\\lambda = \\sigma^2\\alpha$.' },
+  { id: 'alpha', tex: '\\alpha', meaning: 'precision of the prior', concept: 'prior', strip: false, sketch: 'prior-belief',
+    detail: 'One over the prior variance. Large $\\alpha$: a narrow prior, strong belief in small weights.' },
+  { id: 'lik', tex: '\\mathcal N(y_i \\mid w^\\top x_i, \\sigma^2)', meaning: 'likelihood of one grade', concept: 'lik', strip: false, sketch: 'noisy-function',
+    detail: 'A grade scatters around the line\'s prediction $w^\\top x_i$ with variance $\\sigma^2$.' },
+  { id: 'mub', tex: '\\mu_\\beta', meaning: 'posterior mean of the coefficients', concept: 'post', strip: false, sketch: 'weight-space',
+    detail: 'The centre of the posterior. It is the ridge solution.' },
+  { id: 'Sb', tex: '\\Sigma_\\beta', meaning: 'posterior covariance', concept: 'post', strip: false, sketch: 'error-ellipse',
+    detail: 'How uncertain the coefficients still are, and which combinations of them the data leave open.' },
+  { id: 'L', tex: '\\Lambda', meaning: 'prior precision matrix', concept: 'prior', strip: false, sketch: 'prior-belief',
+    detail: 'The general form of $\\alpha I$: it may trust some coefficients to be small more than others.' },
+  { id: 'X', tex: 'X^\\top X', meaning: 'how much the data say about each direction', concept: 'data', strip: false, sketch: 'cloud',
+    detail: 'Large in directions in which the inputs vary a lot. There the data outweigh the prior.' },
 ]} />
 
 <Layer kind="L1">
 
-Bob predicts his grade $y$ from a feature vector $x$ with a linear model $y \approx w^\top x$. As a Bayesian he first states what he believes about the weights before seeing any colleague: probably small, centred at zero – a Gaussian prior.
+Bob predicts his grade $y$ from a feature vector $x$ with a linear model $y \approx \sym{w}{w}^\top x$. As a Bayesian he first states what he believes about the weights before seeing any colleague: probably small, centred at zero – a Gaussian prior.
 
-Each colleague's grade then reshapes that belief. The posterior over $w$ is again Gaussian, and its most probable value is exactly the **ridge regression** solution: least squares plus a penalty on $\|w\|^2$. The prior's width sets the strength of the penalty – a narrow prior means strong regularisation.
+Each colleague's grade then reshapes that belief. The posterior over $\sym{w}{w}$ is again Gaussian, and its most probable value is exactly the **ridge regression** solution: least squares plus a penalty on $\|w\|^2$. The prior's width sets the strength of the penalty – a narrow prior means strong regularisation.
+
+<WeightSpace />
+
+**Why the penalty is $\sym{lam}{\lambda} = \sym{s2}{\sigma^2}\sym{alpha}{\alpha}$.** Two dials decide how much Bob trusts his data. Noisy grades (large $\sigma^2$) make each colleague less convincing; a firm prior (large precision $\alpha$) makes "small weights" harder to give up. Either one should pull the answer towards zero, and the penalty is their product.
+
+**One weight, by hand** <Supplementary />. Take a model without intercept, $y \approx \sym{w}{w}x$, and data with $\sum_i x_i^2 = 10$ and $\sum_i x_iy_i = 8$. Least squares gives $w = 8/10 = 0.8$. With $\sym{lam}{\lambda} = 2$ the solution becomes $w = 8/(10 + 2) = 0.67$: the penalty adds to the denominator and shrinks the weight. Ten times the data would make it $80/102 = 0.78$ – the same prior matters less and less.
 
 <BayesLines client:visible />
 
@@ -39,21 +65,23 @@ Unlike ridge, the Bayesian answer comes with uncertainty: the spread of the samp
 
 <Layer kind="L2">
 
-**Bob's model.** Prior $\htmlClass{c-prior}{P(w) = \mathcal N(w \mid 0, \alpha^{-1}I)}$; likelihood $\htmlClass{c-lik}{\prod_i \mathcal N(y_i \mid w^\top x_i, \sigma^2)}\,P(x_i)$, where $P(x_i)$ does not depend on $w$. The posterior is Gaussian, $\htmlClass{c-post}{P(w \mid \text{data}) = \mathcal N(w \mid m, S)}$, with
+**Bob's model.** Prior $\htmlClass{c-prior}{\sym{prior}{P(w) = \mathcal N(w \mid 0, \alpha^{-1}I)}}$; likelihood $\htmlClass{c-lik}{\prod_i \sym{lik}{\mathcal N(y_i \mid w^\top x_i, \sigma^2)}}\,P(x_i)$, where $P(x_i)$ does not depend on $\sym{w}{w}$. The posterior is Gaussian, $\htmlClass{c-post}{\sym{post}{P(w \mid \text{data}) = \mathcal N(w \mid m, S)}}$, with
 
 $$
-\log \htmlClass{c-post}{P(w \mid (x_1,y_1),\dots,(x_n,y_n))} = -\frac{1}{2\sigma^2}\sum_{i\le n}(y_i - w^\top x_i)^2 - \frac{\alpha}{2}w^\top w + \text{const}
+\log \htmlClass{c-post}{\sym{post}{P(w \mid (x_1,y_1),\dots,(x_n,y_n))}} = -\frac{1}{\sym{s2}{2\sigma^2}}\sum_{i\le n}(y_i - \sym{w}{w}^\top x_i)^2 - \frac{\sym{alpha}{\alpha}}{2}\sym{w}{w}^\top \sym{w}{w} + \text{const}
 $$
 
-Multiplied by $-2\sigma^2$, maximising this is minimising $\sum_i (y_i - w^\top x_i)^2 + \sigma^2\alpha\,\|w\|^2$: ridge regression with $\htmlClass{c-est}{\lambda} = \sigma^2\alpha$.
+Multiplied by $-\sym{s2}{2\sigma^2}$, maximising this is minimising $\sum_i (y_i - \sym{w}{w}^\top x_i)^2 + \sigma^2\sym{alpha}{\alpha}\,\|w\|^2$: ridge regression with $\htmlClass{c-est}{\sym{lam}{\lambda}} = \sigma^2\alpha$.
 
-**Posterior moments.** With a general prior $\mathcal N(\beta \mid 0, \Lambda^{-1})$ on the coefficients $\beta$,
+Reading the log-posterior term by term: the first sum is the log-likelihood (how badly the line misses the grades), the second is the log-prior (how large the weights are). A product of two exponentials becomes a sum of two costs.
+
+**Posterior moments.** With a general prior $\mathcal N(\beta \mid 0, \sym{L}{\Lambda}^{-1})$ on the coefficients $\beta$,
 
 $$
-\mu_\beta = (X^\top X + \sigma^2\Lambda)^{-1}X^\top y,\qquad \Sigma_\beta = \sigma^2 (X^\top X + \sigma^2\Lambda)^{-1}
+\sym{mub}{\mu_\beta} = (\sym{X}{X^\top X} + \sym{s2}{\sigma^2}\sym{L}{\Lambda})^{-1}X^\top y,\qquad \sym{Sb}{\Sigma_\beta} = \sym{s2}{\sigma^2} (\sym{X}{X^\top X} + \sym{s2}{\sigma^2}\sym{L}{\Lambda})^{-1}
 $$
 
-This is ridge regression for $\Lambda = \lambda I_d$ and $\sigma = 1$.
+This is ridge regression for $\sym{L}{\Lambda} = \sym{lam}{\lambda} I_d$ and $\sigma = 1$.
 
 </Layer>
 

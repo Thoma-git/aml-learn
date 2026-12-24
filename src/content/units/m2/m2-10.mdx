@@ -18,24 +18,54 @@ import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import LogisticFit from '~/components/widgets/m2/LogisticFit.svelte';
 import GaussianBoundary from '~/components/widgets/m2/GaussianBoundary.svelte';
+import LogisticSteps from '~/components/figures/m2/LogisticSteps.astro';
 
 <Symbols items={[
-  { tex: '\\sigma(t) = \\frac{1}{1+e^{-t}}', meaning: 'sigmoid' },
-  { tex: '\\mu_i = \\sigma(w^\\top x_i)', meaning: 'predicted probability of label 1', concept: 'est' },
-  { tex: 'L(w)', meaning: 'negative log-likelihood (cross-entropy)', concept: 'lik' },
-  { tex: 'R = \\operatorname{diag}(\\mu_i(1-\\mu_i))', meaning: 'weights of the Hessian' },
-  { tex: '\\lambda', meaning: 'L2 penalty = Gaussian prior precision', concept: 'prior' },
+  { id: 'sig', tex: '\\sigma(t) = \\frac{1}{1+e^{-t}}', meaning: 'sigmoid', sketch: 'sigmoid',
+    detail: 'Squeezes any real number into the interval from 0 to 1.',
+    example: '$\\sigma(0) = 0.5$, $\\sigma(3) = 0.95$, $\\sigma(-2) = 0.12$.' },
+  { id: 'mu', tex: '\\mu_i = \\sigma(w^\\top x_i)', meaning: 'predicted probability of label 1', concept: 'est', sketch: 'sigmoid',
+    detail: 'What the model predicts for point $i$: the probability that its label is 1.' },
+  { id: 'L', tex: 'L(w)', meaning: 'negative log-likelihood (cross-entropy)', concept: 'lik', sketch: 'log-loss',
+    detail: 'The sum over all points of $-\\log$(probability given to the label we observed). Also called cross-entropy.',
+    example: 'Label 1 predicted with probability 0.95 costs 0.05; with probability 0.12 it costs 2.13.' },
+  { id: 'R', tex: 'R = \\operatorname{diag}(\\mu_i(1-\\mu_i))', meaning: 'weights of the Hessian', sketch: 'mu-weights',
+    detail: 'A diagonal matrix with one weight per point: large where the model is undecided, small where it is sure.' },
+  { id: 'lam', tex: '\\lambda', meaning: 'L2 penalty = Gaussian prior precision', concept: 'prior', sketch: 'penalty-shrink',
+    detail: 'The price of large weights. It keeps the solution finite even when the classes can be separated perfectly.' },
+  { id: 'w', tex: 'w', meaning: 'weights', concept: 'est', strip: false, sketch: 'line-weights',
+    detail: 'The numbers the features are multiplied with; $w^\\top x$ is the score of a point.' },
+  { id: 'y', tex: 'y_i', meaning: 'label of point i', concept: 'data', strip: false, sketch: 'two-gauss-boundary',
+    detail: '0 or 1. In the formula it switches on exactly one of the two logarithms.' },
+  { id: 'grad', tex: '\\nabla L', meaning: 'gradient of the loss', concept: 'lik', strip: false, sketch: 'score-slope',
+    detail: 'The direction in which the loss rises fastest: the features, weighted by prediction minus label.' },
+  { id: 'hess', tex: '\\nabla^2L', meaning: 'Hessian: curvature of the loss', concept: 'lik', strip: false, sketch: 'mu-weights',
+    detail: 'The matrix of second derivatives. Here it is never negative in any direction, so the loss has no false minima.' },
+  { id: 'mk', tex: '\\mu_k', meaning: 'mean of class k', strip: false, sketch: 'two-gauss-boundary',
+    detail: 'In the generative view: the centre of the point cloud of class $k$. Not to be confused with the predicted probability $\\mu_i$.' },
+  { id: 'Sig', tex: '\\Sigma', meaning: 'covariance shared by both classes', strip: false, sketch: 'two-gauss-boundary',
+    detail: 'The common shape of the two point clouds. If it is shared, the quadratic terms cancel and the boundary is a straight line.' },
+  { id: 'pi', tex: '\\pi', meaning: 'share of class 1', concept: 'prior', strip: false,
+    detail: 'How common label 1 is before looking at $x$. It only moves the boundary, it does not turn it.' },
 ]} />
 
 <Layer kind="L1">
 
-Each label $y \in \{0, 1\}$ is a coin flip whose bias depends on $x$ through the sigmoid: $P(y = 1 \mid x) = \sigma(w^\top x)$. The loss charges $-\log$ of the probability the model gave to the observed label – close to zero when the model is confident and right, large when it is confident and wrong.
+**What we need.** A linear score $\sym{w}{w}^\top x$ can be any number, but a probability must lie between 0 and 1. The sigmoid does the translation: score 0 becomes ½, large positive scores approach 1, large negative ones approach 0. Then the loss compares that probability with the label we saw.
 
-The gradient has the same form as for least squares – prediction minus label, weighted by the features – but $w$ sits *inside* $\sigma$, so no single matrix inverse solves the stationarity equation. We iterate instead: gradient descent, or Newton's method, which here is **iteratively reweighted least squares**. Convexity guarantees there are no bad local minima.
+<LogisticSteps />
+
+**Why the sigmoid and not another S-curve?** Solve $p = \sym{sig}{\sigma(t)}$ for $t$ and you get $t = \log\frac{p}{1-p}$, the **log-odds**. So logistic regression says: the log-odds of label 1 are linear in the features. One more unit of $\sym{w}{w}^\top x$ always multiplies the odds by $e \approx 2.7$.
+
+Each label $y \in \{0, 1\}$ is a coin flip whose bias depends on $x$ through the sigmoid: $P(y = 1 \mid x) = \sym{sig}{\sigma}(\sym{w}{w}^\top x)$. The loss charges $-\log$ of the probability the model gave to the observed label – close to zero when the model is confident and right, large when it is confident and wrong.
+
+The gradient has the same form as for least squares – prediction minus label, weighted by the features – but $\sym{w}{w}$ sits *inside* $\sym{sig}{\sigma}$, so no single matrix inverse solves the stationarity equation. We iterate instead: gradient descent, or Newton's method, which here is **iteratively reweighted least squares**. Convexity guarantees there are no bad local minima.
+
+**What "reweighted" means.** Newton's method solves a least-squares problem in each step, in which point $i$ counts with weight $\sym{mu}{\mu_i}(1 - \mu_i)$. An undecided point ($\mu_i = 0.5$) has weight 0.25; a point the model is sure about ($\mu_i = 0.95$) has only 0.05. After each step the probabilities change, so the weights do too.
 
 <LogisticFit client:visible />
 
-If a hyperplane separates the classes perfectly, scaling $w$ up always lowers the loss: the weights run off to infinity and the predicted probabilities become 0 or 1 – overconfident. An L2 penalty, i.e. a Gaussian prior and the MAP estimate, restores a unique, finite solution.
+If a hyperplane separates the classes perfectly, scaling $\sym{w}{w}$ up always lowers the loss: the weights run off to infinity and the predicted probabilities become 0 or 1 – overconfident. An L2 penalty, i.e. a Gaussian prior and the MAP estimate, restores a unique, finite solution.
 
 Seen generatively, Gaussian classes with a shared covariance give exactly this model, with a linear boundary.
 
@@ -44,18 +74,20 @@ Seen generatively, Gaussian classes with a shared covariance give exactly this m
 <Layer kind="L2">
 
 $$
-P(y=1\mid x) = \sigma(w^\top x),\quad \sigma(t) = \frac{1}{1+e^{-t}},\quad \sigma'(t) = \sigma(t)\big(1-\sigma(t)\big),\quad 1-\sigma(t) = \sigma(-t)
+P(y=1\mid x) = \sym{sig}{\sigma}(\sym{w}{w}^\top x),\quad \sym{sig}{\sigma(t)} = \frac{1}{1+e^{-t}},\quad \sigma'(t) = \sym{sig}{\sigma(t)}\big(1-\sym{sig}{\sigma(t)}\big),\quad 1-\sym{sig}{\sigma(t)} = \sym{sig}{\sigma}(-t)
 $$
 
 $$
-\htmlClass{c-lik}{L(w)} = -\sum_{i\le n}\Big[y_i\log\mu_i + (1-y_i)\log(1-\mu_i)\Big],\ \ \mu_i = \sigma(w^\top x_i),\qquad \nabla L = X^\top(\mu-y),\quad \nabla^2L = X^\top RX,\ \ R = \operatorname{diag}\big(\mu_i(1-\mu_i)\big)
+\htmlClass{c-lik}{\sym{L}{L(w)}} = -\sum_{i\le n}\Big[\sym{y}{y_i}\log\sym{mu}{\mu_i} + (1-\sym{y}{y_i})\log(1-\sym{mu}{\mu_i})\Big],\ \ \sym{mu}{\mu_i = \sigma(w^\top x_i)},\qquad \sym{grad}{\nabla L} = X^\top(\mu-y),\quad \sym{hess}{\nabla^2L} = X^\top \sym{R}{R}X,\ \ \sym{R}{R = \operatorname{diag}\big(\mu_i(1-\mu_i)\big)}
 $$
 
 $$
-L_\lambda(w) = L(w) + \tfrac\lambda2\|w\|^2:\quad \nabla^2L_\lambda \succeq \lambda I\ \Rightarrow\ \text{unique minimiser};\quad \text{prior } w\sim\mathcal N(0,\lambda^{-1}I)
+L_{\sym{lam}{\lambda}}(\sym{w}{w}) = \sym{L}{L(w)} + \sym{lam}{\tfrac\lambda2\|w\|^2}:\quad \nabla^2L_{\sym{lam}{\lambda}} \succeq \sym{lam}{\lambda} I\ \Rightarrow\ \text{unique minimiser};\quad \text{prior } \sym{w}{w}\sim\mathcal N(0,\sym{lam}{\lambda}^{-1}I)
 $$
 
-**Generative view (LDA / QDA).** With class prior $\pi$ and $x \mid y = k \sim \mathcal N(\mu_k, \Sigma)$, Bayes' rule gives $P(y = 1 \mid x) = \sigma(w^\top x + b)$ with $w = \Sigma^{-1}(\mu_1 - \mu_0)$ and $b = -\tfrac12\mu_1^\top\Sigma^{-1}\mu_1 + \tfrac12\mu_0^\top\Sigma^{-1}\mu_0 + \log(\pi/(1 - \pi))$: a linear boundary. With $\Sigma_0 \ne \Sigma_1$ the quadratic terms survive and the boundary is a quadric.
+Reading the three formulas: $\sym{L}{L}$ adds up the losses of all points; $\sym{grad}{\nabla L}$ adds up "prediction minus label" times the features, so points that are already predicted well hardly push; $\nabla^2 L$ is a sum of squares with positive weights, which is why $L$ is convex.
+
+**Generative view (LDA / QDA).** With class prior $\sym{pi}{\pi}$ and $x \mid y = k \sim \mathcal N(\sym{mk}{\mu_k}, \sym{Sig}{\Sigma})$, Bayes' rule gives $P(y = 1 \mid x) = \sym{sig}{\sigma}(\sym{w}{w}^\top x + b)$ with $w = \Sigma^{-1}(\mu_1 - \mu_0)$ and $b = -\tfrac12\mu_1^\top\Sigma^{-1}\mu_1 + \tfrac12\mu_0^\top\Sigma^{-1}\mu_0 + \log(\pi/(1 - \pi))$: a linear boundary. With $\Sigma_0 \ne \Sigma_1$ the quadratic terms survive and the boundary is a quadric.
 
 <GaussianBoundary client:visible />
 

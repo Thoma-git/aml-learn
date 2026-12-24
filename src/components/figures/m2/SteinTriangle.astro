@@ -1,0 +1,29 @@
+---
+/** M2.9: noise makes the observed vector too long, so pulling it back helps. Lengths for d = 10, ‖θ₀‖ = 2, σ = 1. */
+import Fig from '../Fig.astro';
+import { arrow, dot, line, note, path, text } from '../../../lib/draw';
+
+const U = 40;
+const O = [110, 150] as const;
+const T = [O[0] + 2 * U, O[1]] as const; // θ₀, length 2
+const Yv = [T[0], O[1] - Math.sqrt(10) * U] as const; // noise of length √10, to scale
+const s = 1 - 8 / 14;
+const J = [O[0] + s * (Yv[0] - O[0]), O[1] + s * (Yv[1] - O[1])] as const;
+const svg = [
+  arrow(O[0], O[1], T[0], T[1], { c: 'truth', w: 2.6 }), text(O[0], O[1] + 17, 'θ₀, length 2', { c: 'truth' }),
+  arrow(T[0], T[1] - 5, Yv[0], Yv[1] + 6, { w: 1.6, dash: true }), text(T[0] + 10, 92, 'noise ≈ √10 ≈ 3.2', { c: 'muted' }),
+  arrow(O[0], O[1], Yv[0], Yv[1], { c: 'data', w: 2 }), dot(Yv[0], Yv[1], { r: 4.5 }), text(Yv[0] + 9, Yv[1] + 5, 'y ≈ √14 ≈ 3.7'),
+  path(`M${T[0] - 12} ${T[1]} v-12 h12`, { w: 1 }),
+  dot(J[0], J[1], { c: 'est', r: 5.5 }), text(J[0] - 10, J[1] - 6, 'James–Stein', { c: 'est', at: 'end' }),
+  line(J[0], J[1], T[0], T[1], { c: 'est', dash: true }),
+  text(372, 40, 'squared distance to θ₀', { b: true }),
+  note(372, 64, 'from y (the MLE)', { size: 12 }), text(600, 64, '10', { at: 'end', b: true }),
+  note(372, 86, 'from the shrunk vector', { size: 12 }), text(600, 86, ((2 - 2 * s) ** 2 + 10 * s * s).toFixed(1), { at: 'end', b: true, c: 'est' }),
+  note(372, 116, 'The factor 1 − 8/14 ≈ 0.43 cuts the noise by', { size: 12 }), note(372, 133, 'more than it cuts the signal.', { size: 12 }),
+].join('');
+---
+
+<Fig title="The noisy vector is almost always too long (d = 10, σ = 1)" size={[640, 172]} svg={svg} label="A right triangle: the true vector of length 2, the noise of length about 3.2 at a right angle to it, and the observation as the longer hypotenuse, about 3.7. The James–Stein estimate lies on the hypotenuse, much closer to the truth: squared distance 3.1 instead of 10.">
+  In many dimensions the noise is nearly perpendicular to θ₀, so by Pythagoras it always adds length. The observed length therefore tells us
+  how much of y is noise – and how far to pull it back.
+</Fig>

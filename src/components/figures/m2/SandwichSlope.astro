@@ -1,0 +1,33 @@
+---
+/** M2.8: why the variance is I/J². The estimate is where the average score crosses zero: vertical noise ÷ slope. */
+import Fig from '../Fig.astro';
+import { arrow, dot, line, note, text } from '../../../lib/draw';
+
+const panel = (x0: number, slope: number, title: string) => {
+  const cx = x0 + 145;
+  const cy = 92;
+  const s = (dy: number, o: object) => {
+    const R = Math.min(128, (66 - Math.abs(dy)) / slope);
+    return line(cx - R, cy - slope * R - dy, cx + R, cy + slope * R - dy, o);
+  };
+  const v = 24;
+  const h = v / slope;
+  return [
+    text(x0, 16, title, { b: true }),
+    line(x0, cy, x0 + 292, cy, { w: 1 }),
+    s(0, { c: 'lik', w: 2.6 }), s(v, { c: 'lik', w: 1.4, dash: true }), s(-v, { c: 'lik', w: 1.4, dash: true }),
+    dot(cx, cy, { c: 'text', r: 4 }), text(cx + 5, cy - 8, 'θ₀'),
+    dot(cx - h, cy, { c: 'est', r: 4.5 }), dot(cx + h, cy, { c: 'est', r: 4.5 }),
+    arrow(cx - h, cy + 48, cx + h, cy + 48, { c: 'est', both: true, w: 2 }),
+    line(cx - h, cy, cx - h, cy + 48, { dash: true, w: 0.8 }), line(cx + h, cy, cx + h, cy + 48, { dash: true, w: 0.8 }),
+    text(cx, cy + 66, 'spread of the estimate', { c: 'est', at: 'middle' }),
+    arrow(x0 + 12, cy - v, x0 + 12, cy + v, { both: true }), note(x0 + 20, cy - 10, 'noise √I/√n', { size: 11.5 }),
+  ].join('');
+};
+const svg = panel(14, 1.3, 'Steep score (large J): small error') + panel(336, 0.42, 'Flat score (small J): same noise, large error');
+---
+
+<Fig title="Where the sandwich comes from" size={[640, 166]} svg={svg} label="The average score as a falling line that crosses zero at theta zero, with two dashed copies shifted up and down by the same noise. When the line is steep the crossings lie close together, when it is flat they lie far apart.">
+  Solid: the average score, which crosses zero at θ₀. Dashed: the score computed from two different samples – shifted up or down by the same
+  amount in both panels. The estimate is where the dashed line crosses zero. Error = vertical noise ÷ slope.
+</Fig>

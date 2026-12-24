@@ -1,0 +1,31 @@
+---
+/** M2.2: Bayes' rule for three candidate means after one answer of 44. All numbers computed. */
+import Fig from '../Fig.astro';
+import { arrow, bars, base, note, text } from '../../../lib/draw';
+import { normalPdf } from '../../../lib/math/estimation';
+
+const TH = [41, 42.5, 44];
+const prior = [0.3, 0.5, 0.2];
+const lik = TH.map((t) => normalPdf(44, t, 1));
+const prod = prior.map((p, i) => p * lik[i]!);
+const Z = prod.reduce((s, v) => s + v, 0);
+const post = prod.map((v) => v / Z);
+const col = (x: number, title: string, sub: string, v: number[], max: number, c: 'prior' | 'lik' | 'post' | 'text', d: number) =>
+  text(x, 16, title, { b: true }) + note(x, 32, sub, { size: 11.5 }) + base(x, x + 112, 126) + bars(x + 4, 28, 10, 126, v.map((h) => (72 * h) / max), { c }) +
+  v.map((h, i) => note(x + 18 + i * 38, 122 - (72 * h) / max, h.toFixed(d), { at: 'middle', size: 11, c: 'text' }) + note(x + 18 + i * 38, 141, String(TH[i]), { at: 'middle', size: 11 })).join('');
+const svg = [
+  col(12, '1 · prior', 'belief before', prior, 0.8, 'prior', 2),
+  col(174, '2 · likelihood', 'of the answer 44', lik, 0.45, 'lik', 3),
+  col(336, '3 · multiply', `total: ${Z.toFixed(3)}`, prod, 0.16, 'text', 3),
+  col(512, '4 · posterior', 'divide by the total', post, 0.8, 'post', 2),
+  text(149, 92, '×', { at: 'middle', size: 18 }),
+  text(311, 92, '=', { at: 'middle', size: 18 }),
+  arrow(464, 88, 494, 88),
+  note(12, 158, 'candidate mean shoe size θ', { size: 11.5 }),
+].join('');
+---
+
+<Fig title="Bayes' rule with three candidates and one answer" size={[640, 164]} svg={svg} label={`Prior ${prior.join(', ')} for the means 41, 42.5 and 44; likelihoods ${lik.map((v) => v.toFixed(3)).join(', ')} of the answer 44; their products add up to ${Z.toFixed(3)}; the posterior is ${post.map((v) => v.toFixed(2)).join(', ')}.`}>
+  One neighbour answers 44. The candidate 44 explains that best but started with little belief; 42.5 started ahead but explains it less
+  well. The posterior weighs both. The total in step 3 is the evidence P(data).
+</Fig>

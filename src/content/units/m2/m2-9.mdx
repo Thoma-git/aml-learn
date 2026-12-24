@@ -16,35 +16,55 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import SteinParadox from '~/components/widgets/m2/SteinParadox.svelte';
+import SteinTriangle from '~/components/figures/m2/SteinTriangle.astro';
 
 <Symbols items={[
-  { tex: 'y \\sim \\mathcal N(\\theta_0, \\sigma^2 I)', meaning: 'one observation in ℝᵈ', concept: 'data' },
-  { tex: '\\theta_0', meaning: 'true mean vector', concept: 'truth' },
-  { tex: '\\hat\\theta_{ML} = y', meaning: 'maximum likelihood estimate', concept: 'est' },
-  { tex: '\\hat\\theta_{JS}', meaning: 'James–Stein estimate', concept: 'est' },
+  { id: 'y', tex: 'y \\sim \\mathcal N(\\theta_0, \\sigma^2 I)', meaning: 'one observation in ℝᵈ', concept: 'data', sketch: 'shrink',
+    detail: 'A single measurement of all $d$ coordinates at once, each with its own independent noise.' },
+  { id: 't0', tex: '\\theta_0', meaning: 'true mean vector', concept: 'truth', sketch: 'shrink',
+    detail: 'The $d$ numbers we want to know. They need not have anything to do with each other.' },
+  { id: 'ml', tex: '\\hat\\theta_{ML} = y', meaning: 'maximum likelihood estimate', concept: 'est', sketch: 'shrink',
+    detail: 'Take the measurement at face value.' },
+  { id: 'js', tex: '\\hat\\theta_{JS}', meaning: 'James–Stein estimate', concept: 'est', sketch: 'shrink',
+    detail: 'The measurement pulled towards zero by a factor computed from its own length.',
+    example: '$d = 10$, $\\sigma = 1$, $\\|y\\|^2 = 14$: the factor is $1 - 8/14 = 0.43$.' },
+  { id: 'd', tex: 'd', meaning: 'number of coordinates', strip: false,
+    detail: 'The effect needs $d \\ge 3$ and grows with $d$.' },
+  { id: 's2', tex: '\\sigma^2', meaning: 'noise variance per coordinate', strip: false, sketch: 'noise-level',
+    detail: 'How much each measured coordinate scatters around its true value.' },
+  { id: 'n2', tex: '\\|y\\|^2', meaning: 'squared length of the observation', concept: 'data', strip: false, sketch: 'shrink',
+    detail: 'The sum of the squares of all coordinates. It tells us how much noise to expect relative to signal.' },
+  { id: 'mse', tex: '\\mathbb E\\big[\\|\\hat\\theta_{JS}-\\theta_0\\|^2\\big]', meaning: 'total squared error, on average', concept: 'est', strip: false, sketch: 'error-ellipse',
+    detail: 'Squared errors summed over all coordinates, averaged over the noise. A single coordinate may well get worse; the total never does.' },
 ]} />
 
 <Layer kind="L1">
 
-Suppose we observe one noisy measurement $y$ of a vector $\theta_0$ with $d$ unrelated coordinates – say, the mean shoe size in one town, the price of tea in another and the speed of light. The obvious estimate is $y$ itself: it is the MLE, it is unbiased, and each coordinate on its own cannot be improved.
+Suppose we observe one noisy measurement $\sym{y}{y}$ of a vector $\sym{t0}{\theta_0}$ with $\sym{d}{d}$ unrelated coordinates – say, the mean shoe size in one town, the price of tea in another and the speed of light. The obvious estimate is $y$ itself: it is the MLE, it is unbiased, and each coordinate on its own cannot be improved.
 
-And yet, in **three or more dimensions**, shrinking the whole vector towards zero – by an amount that depends on the length of $y$ – has a lower total squared error **for every possible $\theta_0$**. This is Stein's paradox. It shows that the MLE is not efficient for finite samples: the asymptotic optimality of <UnitLink id="M2.8" /> says nothing about one observation.
+And yet, in **three or more dimensions**, shrinking the whole vector towards zero – by an amount that depends on the length of $\sym{y}{y}$ – has a lower total squared error **for every possible $\sym{t0}{\theta_0}$**. This is Stein's paradox. It shows that the MLE is not efficient for finite samples: the asymptotic optimality of <UnitLink id="M2.8" /> says nothing about one observation.
+
+**Where the improvement comes from** <Supplementary />. Noise in many dimensions almost never points along $\sym{t0}{\theta_0}$; it is nearly perpendicular to it. So by Pythagoras the observation is *longer* than the truth: on average $\sym{n2}{\|y\|^2} = \|\theta_0\|^2 + \sym{d}{d}\sym{s2}{\sigma^2}$. Shortening $\sym{y}{y}$ removes a bit of signal but a lot of noise.
+
+<SteinTriangle />
 
 <SteinParadox client:visible />
 
-The trick is a trade: the shrinkage adds a little bias but removes more variance. It helps most when $\theta_0$ is near the point we shrink towards, but – this is the surprise – it never hurts. Nothing is special about zero: shrinking towards any fixed point works.
+The trick is a trade: the shrinkage adds a little bias but removes more variance. It helps most when $\sym{t0}{\theta_0}$ is near the point we shrink towards, but – this is the surprise – it never hurts. Nothing is special about zero: shrinking towards any fixed point works.
 
 </Layer>
 
 <Layer kind="L2">
 
-Let $y \sim \mathcal N(\theta_0, \sigma^2 I)$ in $\mathbb R^d$, $d \ge 3$, be a single sample, and $\htmlClass{c-est}{\hat\theta_{ML}} = y$. The James–Stein estimator
+Let $\sym{y}{y \sim \mathcal N(\theta_0, \sigma^2 I)}$ in $\mathbb R^{\sym{d}{d}}$, $d \ge 3$, be a single sample, and $\htmlClass{c-est}{\sym{ml}{\hat\theta_{ML}}} = y$. The James–Stein estimator
 
 $$
-\htmlClass{c-est}{\hat\theta_{JS}} := \Big(1 - \frac{(d-2)\,\sigma^2}{\|y\|^2}\Big)\,y,\qquad \mathbb E\big[\|\hat\theta_{JS}-\theta_0\|^2\big] \le \mathbb E\big[\|\hat\theta_{ML}-\theta_0\|^2\big]\ \ \forall\theta_0
+\htmlClass{c-est}{\sym{js}{\hat\theta_{JS}}} := \Big(1 - \frac{(\sym{d}{d}-2)\,\sym{s2}{\sigma^2}}{\sym{n2}{\|y\|^2}}\Big)\,\sym{y}{y},\qquad \sym{mse}{\mathbb E\big[\|\hat\theta_{JS}-\theta_0\|^2\big]} \le \sym{mse}{\mathbb E\big[\|\hat\theta_{ML}-\theta_0\|^2\big]}\ \ \forall\sym{t0}{\theta_0}
 $$
 
-with strict inequality for some $\theta_0$. The MLE's error is $d\sigma^2$, whatever $\theta_0$; at $\theta_0 = 0$ the James–Stein error is only $2\sigma^2$, whatever $d$ <Supplementary />.
+**Reading the factor.** $\sym{d}{d}\sym{s2}{\sigma^2}$ is about how much squared length the noise adds, so $(d-2)\sigma^2/\sym{n2}{\|y\|^2}$ is roughly the share of the observed squared length that is noise. If $\sym{y}{y}$ is short, most of it is noise and we shrink a lot. If $y$ is very long, the share is tiny and the estimate stays close to $y$. That is why the shrinkage does no harm when $\sym{t0}{\theta_0}$ is far from zero.
+
+The inequality above is strict for some $\sym{t0}{\theta_0}$. The MLE's error is $\sym{d}{d}\sym{s2}{\sigma^2}$, whatever $\theta_0$; at $\theta_0 = 0$ the James–Stein error is only $2\sigma^2$, whatever $d$ <Supplementary />.
 
 </Layer>
 
@@ -52,9 +72,9 @@ with strict inequality for some $\theta_0$. The MLE's error is $d\sigma^2$, what
 
 <InsightCard question="Why does d ≥ 3 matter for Stein's paradox?">
 
-For $d = 2$ the shrinkage factor $(d - 2)\sigma^2/\|y\|^2$ is zero and James–Stein is the MLE; for $d = 1$ the factor would *expand* $y$. In one and two dimensions the benefit vanishes, and the MLE is admissible there: no estimator beats it everywhere.
+For $\sym{d}{d} = 2$ the shrinkage factor $(d - 2)\sym{s2}{\sigma^2}/\sym{n2}{\|y\|^2}$ is zero and James–Stein is the MLE; for $d = 1$ the factor would *expand* $\sym{y}{y}$. In one and two dimensions the benefit vanishes, and the MLE is admissible there: no estimator beats it everywhere.
 
-<Fragment slot="trap">because the coordinates share information – they do not: the covariance is $\sigma^2 I$, the coordinates are independent, and the gain comes only from judging all of them by one total squared error.</Fragment>
+<Fragment slot="trap">because the coordinates share information – they do not: the covariance is $\sym{s2}{\sigma^2} I$, the coordinates are independent, and the gain comes only from judging all of them by one total squared error.</Fragment>
 </InsightCard>
 
 </Layer>

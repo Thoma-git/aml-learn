@@ -17,39 +17,59 @@ import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import EMMixture from '~/components/widgets/m2/EMMixture.svelte';
+import ResponsibilityBars from '~/components/figures/m2/ResponsibilityBars.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: 'p_\\theta(x)', meaning: 'mixture density', concept: 'est' },
-  { tex: '\\pi', meaning: 'weight of component 1' },
-  { tex: '\\mathcal N(x \\mid \\mu_k, \\sigma_k^2)', meaning: 'component k' },
-  { tex: '\\gamma_{i1}', meaning: 'responsibility of component 1 for point i' },
-  { tex: '\\ell(\\theta)', meaning: 'log-likelihood', concept: 'lik' },
+  { id: 'p', tex: 'p_\\theta(x)', meaning: 'mixture density', concept: 'est', sketch: 'two-components',
+    detail: 'The density of the whole population: the two bell curves, each scaled by its share, added up.' },
+  { id: 'pi', tex: '\\pi', meaning: 'weight of component 1', sketch: 'two-components',
+    detail: 'The probability that a point comes from component 1. The two shares $\\pi$ and $1 - \\pi$ add up to 1.',
+    example: '40 % of the insects belong to species 1: $\\pi = 0.4$.' },
+  { id: 'N', tex: '\\mathcal N(x \\mid \\mu_k, \\sigma_k^2)', meaning: 'component k', sketch: 'two-components',
+    detail: 'The bell curve of one source, with centre $\\mu_k$ and variance $\\sigma_k^2$.' },
+  { id: 'g', tex: '\\gamma_{i1}', meaning: 'responsibility of component 1 for point i', sketch: 'responsibility',
+    detail: 'How likely it is that component 1 produced point $i$: its share of the density at $x_i$. A number between 0 and 1.' },
+  { id: 'l', tex: '\\ell(\\theta)', meaning: 'log-likelihood', concept: 'lik', sketch: 'loglik-peak',
+    detail: 'The sum of the log-densities of all points. It has several local maxima and, because of the collapse, no global one.' },
+  { id: 'mu1', tex: '\\mu_1', meaning: 'centre of component 1', concept: 'est', strip: false, sketch: 'two-components',
+    detail: 'The mean of the points, each counted with its responsibility.' },
+  { id: 's1', tex: '\\sigma_1', meaning: 'width of component 1', concept: 'est', strip: false, sketch: 'noise-level',
+    detail: 'The standard deviation of component 1. When it goes to 0 on top of a data point, the density there explodes.' },
+  { id: 'theta', tex: '\\theta', meaning: 'all parameters together', strip: false,
+    detail: '$\\theta = (\\pi, \\mu_1, \\sigma_1^2, \\mu_2, \\sigma_2^2)$.' },
 ]} />
 
 <Layer kind="L1">
 
-Some data come from two sources mixed together – two species, two machines, two kinds of customer – and we do not know which point came from which. A **Gaussian mixture** models that: with probability $\pi$ a point comes from component 1, otherwise from component 2.
+Some data come from two sources mixed together – two species, two machines, two kinds of customer – and we do not know which point came from which. A **Gaussian mixture** models that: with probability $\sym{pi}{\pi}$ a point comes from component 1, otherwise from component 2.
 
-Each data point is explained partly by each component. Its **responsibility** $\gamma_{i1}$ is the posterior probability, by Bayes' rule, that component 1 produced it. Setting the derivative of the log-likelihood to zero gives a pleasing condition: $\mu_1$ is the responsibility-weighted mean of the data. But the weights depend on $\mu_1$ themselves, so the conditions are coupled. The way out is to alternate: compute responsibilities for fixed parameters (**E-step**), then re-estimate the parameters for fixed responsibilities (**M-step**). This is the **EM algorithm**.
+Each data point is explained partly by each component. Its **responsibility** $\sym{g}{\gamma_{i1}}$ is the posterior probability, by Bayes' rule, that component 1 produced it. Setting the derivative of the log-likelihood to zero gives a pleasing condition: $\sym{mu1}{\mu_1}$ is the responsibility-weighted mean of the data. But the weights depend on $\mu_1$ themselves, so the conditions are coupled. The way out is to alternate: compute responsibilities for fixed parameters (**E-step**), then re-estimate the parameters for fixed responsibilities (**M-step**). This is the **EM algorithm**.
+
+<ResponsibilityBars />
+
+**One round of EM by hand** <Supplementary />. Three points at 0, 1 and 4 have responsibilities 0.9, 0.7 and 0.1 for component 1. The M-step moves $\sym{mu1}{\mu_1}$ to their weighted mean, $(0.9 \cdot 0 + 0.7 \cdot 1 + 0.1 \cdot 4)/(0.9 + 0.7 + 0.1) = 0.65$. With the new $\mu_1$ the responsibilities change, and the next E-step computes them again. Each round raises the likelihood or leaves it unchanged, so the procedure settles.
 
 <EMMixture client:visible />
 
 And there is a worse problem. Put one component exactly on one data point and shrink its width: the density at that point, and with it the likelihood, grows without bound, while the other component still covers the rest. The global maximum likelihood estimate **does not exist**. In practice we look for a good local maximum, bound the variances from below, or put a prior on them and maximise the posterior.
+
+How bad does it get? The height of a Gaussian at its centre is $1/(\sqrt{2\sym{pi}{\pi}}\,\sigma) \approx 0.4/\sigma$: 4 for $\sigma = 0.1$, 400 for $\sigma = 0.001$, and so on without limit. A single Gaussian cannot play this trick, because a tiny width would make all the *other* points astronomically unlikely. In a mixture the second component protects them.
 
 </Layer>
 
 <Layer kind="L2">
 
 $$
-\htmlClass{c-est}{p_\theta(x)} = \pi\,\mathcal N(x\mid\mu_1,\sigma_1^2) + (1-\pi)\,\mathcal N(x\mid\mu_2,\sigma_2^2),\qquad \htmlClass{c-lik}{\ell(\theta)} = \sum_{i\le n}\log p_\theta(x_i)
+\htmlClass{c-est}{\sym{p}{p_\theta(x)}} = \sym{pi}{\pi}\,\sym{N}{\mathcal N(x\mid\mu_1,\sigma_1^2)} + (1-\sym{pi}{\pi})\,\sym{N}{\mathcal N(x\mid\mu_2,\sigma_2^2)},\qquad \htmlClass{c-lik}{\sym{l}{\ell(\theta)}} = \sum_{i\le n}\log \sym{p}{p_\theta(x_i)}
 $$
 
 $$
-\frac{\partial\ell}{\partial\mu_1} = \frac{1}{\sigma_1^2}\sum_{i\le n}\gamma_{i1}(x_i-\mu_1) = 0 \iff \mu_1 = \frac{\sum_i\gamma_{i1}x_i}{\sum_i\gamma_{i1}},\qquad \gamma_{i1} = \frac{\pi\,\mathcal N(x_i\mid\mu_1,\sigma_1^2)}{p_\theta(x_i)}
+\frac{\partial\sym{l}{\ell}}{\partial\sym{mu1}{\mu_1}} = \frac{1}{\sym{s1}{\sigma_1^2}}\sum_{i\le n}\sym{g}{\gamma_{i1}}(x_i-\sym{mu1}{\mu_1}) = 0 \iff \sym{mu1}{\mu_1} = \frac{\sum_i\sym{g}{\gamma_{i1}}x_i}{\sum_i\sym{g}{\gamma_{i1}}},\qquad \sym{g}{\gamma_{i1}} = \frac{\sym{pi}{\pi}\,\sym{N}{\mathcal N(x_i\mid\mu_1,\sigma_1^2)}}{\sym{p}{p_\theta(x_i)}}
 $$
 
 $$
-\mu_1 = x_1:\quad p_\theta(x_1) \ge \frac{\pi}{\sqrt{2\pi}\,\sigma_1}\xrightarrow{\ \sigma_1\to0\ }\infty\ \ \Rightarrow\ \ \sup_\theta\ell(\theta) = +\infty
+\sym{mu1}{\mu_1} = x_1:\quad \sym{p}{p_\theta(x_1)} \ge \frac{\sym{pi}{\pi}}{\sqrt{2\sym{pi}{\pi}}\,\sym{s1}{\sigma_1}}\xrightarrow{\ \sym{s1}{\sigma_1}\to0\ }\infty\ \ \Rightarrow\ \ \sup_{\sym{theta}{\theta}}\sym{l}{\ell(\theta)} = +\infty
 $$
 
 </Layer>

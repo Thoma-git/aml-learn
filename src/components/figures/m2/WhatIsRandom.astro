@@ -1,0 +1,30 @@
+---
+/** M2.1: which quantity varies? Frequentist: the data (and so the estimate). Bayesian: our belief about θ. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { base, bump, curve, dot, dots, line, note, text } from '../../../lib/draw';
+
+const g = rng(3);
+const rows = [0, 1, 2].map((r) => {
+  const xs = Array.from({ length: 10 }, () => 150 + 34 * g.normal());
+  return { y: 62 + r * 32, xs, m: xs.reduce((s, v) => s + v, 0) / 10 };
+});
+const xs = rows[0]!.xs;
+const svg = [
+  text(16, 16, 'Frequentist: θ is fixed, the data vary', { b: true }),
+  line(150, 34, 150, 140, { c: 'truth', w: 2.4, dash: true }), text(156, 38, 'the one true θ', { c: 'truth' }),
+  ...rows.map((r, i) => note(16, r.y + 4, `survey ${i + 1}`, { size: 11.5 }) + base(70, 300, r.y) + dots(r.xs.map((x) => [x, r.y] as const), { r: 2.6, o: 0.65 }) + dot(r.m, r.y, { c: 'est', r: 5 })),
+  note(16, 158, 'blue: each survey gives another estimate', { size: 11.5 }),
+  text(344, 16, 'Bayesian: the data are fixed, θ is uncertain', { b: true }),
+  base(360, 624, 118),
+  dots(xs.map((x) => [x + 340, 118] as const), { r: 2.6, o: 0.65 }),
+  curve(bump(430, 46, 26, 118), 362, 622, { c: 'prior', dash: true }), text(372, 82, 'before', { c: 'prior' }),
+  curve(bump(rows[0]!.m + 336, 14, 78, 118), 362, 622, { c: 'post' }), text(rows[0]!.m + 358, 54, 'after', { c: 'post' }),
+  note(344, 158, 'one survey, and a belief about θ', { size: 11.5 }),
+].join('');
+---
+
+<Fig title="What is random?" size={[640, 164]} svg={svg} label="Left: one fixed true parameter and three repeated surveys whose estimates scatter around it. Right: a single survey with a broad prior and a narrow posterior distribution over the parameter.">
+  The two schools use the same formula for the data given θ. They disagree about what may be called random: the data we might have seen, or
+  the parameter we do not know.
+</Fig>

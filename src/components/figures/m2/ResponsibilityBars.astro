@@ -1,0 +1,32 @@
+---
+/** M2.11: responsibilities as shares of the mixture density at a point; the M-step uses them as weights. */
+import Fig from '../Fig.astro';
+import { base, curve, dot, note, rect, scale, text } from '../../../lib/draw';
+import { normalPdf } from '../../../lib/math/estimation';
+
+const pi = 0.4;
+const f1 = (x: number) => pi * normalPdf(x, -1.2, 0.6);
+const f2 = (x: number) => (1 - pi) * normalPdf(x, 1.3, 1);
+const X = scale(-3.6, 4.2, 14, 366);
+const inv = (p: number) => -3.6 + ((p - 14) / 352) * 7.8;
+const Y = (v: number) => 118 - 340 * v;
+const P = [-1.6, 0, 0.35, 2];
+const g = (x: number) => f1(x) / (f1(x) + f2(x));
+const svg = [
+  base(14, 366, 118),
+  curve((p) => Y(f1(inv(p))), 14, 366, { c: 'est', w: 2 }), curve((p) => Y(f2(inv(p))), 14, 366, { c: 'est', w: 2, dash: true }),
+  text(X(-1.2), Y(f1(-1.2)) - 7, 'component 1', { c: 'est', at: 'middle' }), text(X(1.5), Y(f2(1.3)) - 7, 'component 2 (dashed)', { c: 'est', at: 'middle' }),
+  ...P.map((x, i) => rect(X(x) - 6, Y(f1(x)), 5, 118 - Y(f1(x)), { w: 0, fill: 'text' }) + rect(X(x) + 1, Y(f2(x)), 5, 118 - Y(f2(x)), { w: 1, c: 'text', fill: 'surface' }) + dot(X(x), 126, { r: 3.4 }) + text(X(x), 146, 'abcd'[i]!, { at: 'middle' })),
+  text(400, 20, 'share of component 1, γ', { b: true }),
+  ...P.map((x, i) => {
+    const y = 34 + i * 27;
+    return text(400, y + 14, 'abcd'[i]!) + rect(418, y, 150, 18, { c: 'text', w: 1, fill: 'surface' }) + rect(418, y, 150 * g(x), 18, { w: 0, fill: 'text' }) + text(578, y + 14, g(x).toFixed(2));
+  }),
+  note(400, 150, 'black bar ÷ (black + white bar)', { size: 11.5 }),
+].join('');
+---
+
+<Fig title="E-step: who made this point?" size={[640, 156]} svg={svg} label={`Two weighted Gaussian components and four points. The share of component 1 is ${P.map((x) => g(x).toFixed(2)).join(', ')} for the points a to d.`}>
+  At each point compare the heights of the two weighted components. Point a belongs almost entirely to component 1, d to component 2; b and
+  c are shared. The M-step then averages the points with these shares as weights.
+</Fig>
