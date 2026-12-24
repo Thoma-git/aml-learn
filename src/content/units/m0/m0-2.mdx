@@ -16,18 +16,27 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import CoinSpace from '~/components/widgets/m0/CoinSpace.svelte';
 
 <Symbols items={[
-  { tex: '\\omega', meaning: 'elementary event: one possible outcome' },
-  { tex: '\\Omega', meaning: 'sample space: all outcomes' },
-  { tex: 'A \\subset \\Omega', meaning: 'event' },
-  { tex: '\\mathcal A', meaning: 'algebra of events' },
-  { tex: 'P', meaning: 'probability' },
+  { id: 'w', tex: '\\omega', meaning: 'elementary event: one possible outcome', sketch: 'one-outcome',
+    detail: 'One complete result of the experiment, not one single flip.',
+    example: 'Three flips: $\\omega = (\\text{head}, \\text{tail}, \\text{head})$.' },
+  { id: 'O', tex: '\\Omega', meaning: 'sample space: all outcomes', sketch: 'event-subset',
+    detail: 'The list of everything that can happen.',
+    example: 'Three flips: $2^3 = 8$ outcomes.' },
+  { id: 'A', tex: 'A \\subset \\Omega', meaning: 'event', sketch: 'event-subset',
+    detail: 'All outcomes with a certain property. The event "happens" when the result is one of them.',
+    example: '"Exactly two heads" in three flips has 3 outcomes.' },
+  { id: 'al', tex: '\\mathcal A', meaning: 'algebra of events', sketch: 'event-subset',
+    detail: 'All events we may ask about. Combining them with "or", "and", "but not" never leads outside.' },
+  { id: 'P', tex: 'P', meaning: 'probability', sketch: 'prob-bars',
+    detail: 'The total weight of the outcomes in an event.',
+    example: 'Fair coin: $P(\\text{exactly two heads}) = 3/8$.' },
 ]} />
 
 <Layer kind="L1">
 
 Every random measurement in this course – a training set, a test error, a label – rests on a **probability space**: a list of everything that can happen, a family of questions we may ask about it, and how likely each answer is.
 
-Take $n$ coin flips. One **elementary event** $\omega$ is one complete sequence of heads and tails; the **sample space** $\Omega$ holds all $2^n$ of them. An **event** $A$ is a set of sequences described by a property, such as "more heads than tails". After the experiment the result $\omega$ is either in $A$ or not.
+Take $n$ coin flips. One **elementary event** $\omega$ is one complete sequence of heads and tails; the **sample space** $\sym{O}{\Omega}$ holds all $2^n$ of them. An **event** $A$ is a set of sequences described by a property, such as "more heads than tails". After the experiment the result $\omega$ is either in $A$ or not.
 
 The events we may ask about form an **algebra**: combining events with "or", "and" and "but not" gives events again. The probability of an event is the total weight of its elements.
 
@@ -37,23 +46,23 @@ The events we may ask about form an **algebra**: combining events with "or", "an
 
 <Layer kind="L2">
 
-**Sample space.** Elementary events $\omega_1, \dots, \omega_N$ and $\Omega = \lbrace\omega_1, \dots, \omega_N\rbrace$. For $n$ coin flips,
+**Sample space.** Elementary events $\omega_1, \dots, \omega_N$ and $\sym{O}{\Omega} = \lbrace\omega_1, \dots, \omega_N\rbrace$. For $n$ coin flips,
 
 $$
-\Omega = \big\lbrace(a_1,\dots,a_n) : a_i\in\lbrace\text{head},\text{tail}\rbrace\big\rbrace,\qquad |\Omega| = 2^n
+\sym{O}{\Omega} = \big\lbrace(a_1,\dots,a_n) : a_i\in\lbrace\text{head},\text{tail}\rbrace\big\rbrace,\qquad |\sym{O}{\Omega}| = 2^n
 $$
 
-**Events.** An event is a subset $A \subset \Omega$; an experiment's result satisfies $\omega \in A$ or $\omega \notin A$. Example: all sequences of $n$ flips with more than $\frac n2(1 + \varepsilon)$ heads.
+**Events.** An event is a subset $\sym{A}{A \subset \Omega}$; an experiment's result satisfies $\sym{w}{\omega \in A}$ or $\omega \notin A$. Example: all sequences of $n$ flips with more than $\frac n2(1 + \varepsilon)$ heads.
 
-**Algebra of events** $\mathcal A$: it contains $\Omega$ and is closed under union, intersection and difference – if $A, B \in \mathcal A$, then $A \cup B$, $A \cap B$ and $A \setminus B$ are in $\mathcal A$.
+**Algebra of events** $\sym{al}{\mathcal A}$: it contains $\sym{O}{\Omega}$ and is closed under union, intersection and difference – if $A, B \in \mathcal A$, then $A \cup B$, $A \cap B$ and $A \setminus B$ are in $\mathcal A$.
 
-**Probability.** Weights $p(\omega_i)$ with
+**Probability.** Weights $p(\sym{w}{\omega_i})$ with
 
 $$
-0\le p(\omega_i)\le 1,\qquad \sum_{i=1}^Np(\omega_i) = 1,\qquad P(A) = \sum_{i:\ \omega_i\in A}p(\omega_i)
+0\le p(\sym{w}{\omega_i})\le 1,\qquad \sum_{i=1}^Np(\sym{w}{\omega_i}) = 1,\qquad \sym{P}{P(A)} = \sum_{i:\ \sym{w}{\omega_i}\in A}p(\sym{w}{\omega_i})
 $$
 
-The triple $(\Omega, \mathcal A, P)$ is a **probability space** (probability model). For a fair coin every sequence has weight $2^{-n}$, so $P(A) = |A|/2^n$.
+The triple $(\sym{O}{\Omega}, \sym{al}{\mathcal A}, P)$ is a **probability space** (probability model). For a fair coin every sequence has weight $2^{-n}$, so $\sym{P}{P(A)} = \sym{A}{|A|}/2^n$.
 
 </Layer>
 

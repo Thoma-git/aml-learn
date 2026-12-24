@@ -18,13 +18,27 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
 import ConvexityLab from '~/components/widgets/m0/ConvexityLab.svelte';
+import SlopeAndBend from '~/components/figures/m0/SlopeAndBend.astro';
 
 <Symbols items={[
-  { tex: '\\nabla f(x)', meaning: 'gradient, a column vector' },
-  { tex: '\\nabla^2 f(x)', meaning: 'Hessian, the matrix of second derivatives' },
-  { tex: '\\succeq 0', meaning: 'positive semi-definite' },
-  { tex: '\\frac{\\delta J}{\\delta p}', meaning: 'functional derivative' },
-  { tex: '\\odot', meaning: 'entry-by-entry product' },
+  { id: 'g', tex: '\\nabla f(x)', meaning: 'gradient, a column vector', sketch: 'steepest-arrow',
+    detail: 'All partial derivatives in one vector. It points where $f$ rises fastest, and its length says how fast.',
+    example: '$f(x) = x_1^2 + 3x_2$ at $(1, 0)$: $\\nabla f = (2, 3)^\\top$.' },
+  { id: 'H', tex: '\\nabla^2 f(x)', meaning: 'Hessian, the matrix of second derivatives', sketch: 'bowl-curvature',
+    detail: 'How the slope itself changes: the bend of $f$ in every direction.',
+    example: '$f(x) = x_1^2 + 3x_2^2$: $\\nabla^2f = \\begin{pmatrix}2&0\\\\0&6\\end{pmatrix}$.' },
+  { id: 'p', tex: '\\succeq 0', meaning: 'positive semi-definite', sketch: 'bowl-not-saddle',
+    detail: 'The bend is never downwards, in no direction.' },
+  { id: 'F', tex: '\\frac{\\delta J}{\\delta p}', meaning: 'functional derivative', sketch: 'bend-a-function',
+    detail: 'The gradient when the variable is a whole function: how much $J$ changes if $p$ is raised a little near the point $x$.',
+    example: '$J[p] = \\int p(x)^2dx$: $\\frac{\\delta J}{\\delta p}(x) = 2p(x)$.' },
+  { id: 'o', tex: '\\odot', meaning: 'entry-by-entry product',
+    detail: 'Multiply entry by entry, do not add.',
+    example: '$(1, 2) \\odot (3, 4) = (3, 8)$.' },
+  { id: 'h', tex: 'h', meaning: 'small step', strip: false,
+    detail: 'How far we move away from the point $x$.' },
+  { id: 'l', tex: '\\lambda', meaning: 'mixing weight', strip: false, sketch: 'segment',
+    detail: 'Between 0 and 1. $\\lambda x + (1 - \\lambda)y$ runs along the straight line from $y$ to $x$.' },
 ]} />
 
 <Layer kind="L1">
@@ -39,11 +53,13 @@ A function is **convex** if every chord lies on or above its graph. For a smooth
 
 <Layer kind="L2">
 
-**Gradients and Hessians.** Gradients are column vectors, $(\nabla_xf)_k = \partial f/\partial x_k$, and $(\nabla^2f)_{kl} = \partial^2f/\partial x_k\partial x_l$. A minimum of a differentiable $f$ has $\nabla f = 0$. The second-order Taylor expansion (<UnitLink id="M2.8" />):
+**Gradients and Hessians.** Gradients are column vectors, $(\nabla_xf)_k = \partial f/\partial x_k$, and $(\nabla^2f)_{kl} = \partial^2f/\partial x_k\partial x_l$. A minimum of a differentiable $f$ has $\sym{g}{\nabla f = 0}$. The second-order Taylor expansion (<UnitLink id="M2.8" />):
 
 $$
-f(x+h) = f(x) + \nabla f(x)^\top h + \tfrac12\,h^\top\nabla^2f(x)\,h + o\big(\lVert h\rVert^2\big)
+f(x+h) = f(x) + \sym{g}{\nabla f(x)^\top} h + \sym{h}{\tfrac12\,h^\top}\sym{H}{\nabla^2f(x)}\,h + o\big(\lVert h\rVert^2\big)
 $$
+
+<SlopeAndBend />
 
 **Useful gradients** (worked example below):
 
@@ -51,19 +67,19 @@ $$
 \nabla_x(a^\top x) = a,\qquad \nabla_x(x^\top Ax) = (A+A^\top)x,\qquad \nabla_\beta\|y-X\beta\|^2 = 2X^\top(X\beta-y),\qquad \nabla_\beta\,\lambda\|\beta\|^2 = 2\lambda\beta
 $$
 
-**Chain rule** for vector functions: $\partial(g \circ f)/\partial x = (\partial g/\partial f)(\partial f/\partial x)$, a product of Jacobians. A function applied entry by entry has a diagonal Jacobian, so its factor becomes an entry-by-entry product $\odot$ (<UnitLink id="M10.3" />).
+**Chain rule** for vector functions: $\partial(g \circ f)/\partial x = (\partial g/\partial f)(\partial f/\partial x)$, a product of Jacobians. A function applied entry by entry has a diagonal Jacobian, so its factor becomes an entry-by-entry product $\sym{o}{\odot}$ (<UnitLink id="M10.3" />).
 
 **Convexity.** For a differentiable (and, for the last condition, twice differentiable) $f : \mathbb R^d \to \mathbb R$, these are equivalent:
 
 $$
-f(\lambda x+(1-\lambda)y)\le\lambda f(x)+(1-\lambda)f(y)\ \iff\ f(y)\ge f(x)+\nabla f(x)^\top(y-x)\ \iff\ \big(\nabla f(y)-\nabla f(x)\big)^\top(y-x)\ge 0\ \iff\ \nabla^2f(x)\succeq 0
+\sym{l}{f(\lambda x+(1-\lambda)y)}\le\lambda f(x)+(1-\lambda)f(y)\ \iff\ f(y)\ge f(x)+\sym{g}{\nabla f(x)^\top}(y-x)\ \iff\ \big(\sym{g}{\nabla f(y)}-\nabla f(x)\big)^\top(y-x)\ge 0\ \iff\ \sym{H}{\nabla^2f(x)}\sym{p}{\succeq 0}
 $$
 
 for all $x, y$ and $\lambda \in (0, 1)$: chords above, tangents below, monotone gradients, curvature never negative. The worked example proves the forward directions; the converses hold as well <Supplementary />.
 
 **Consequences** used in <UnitLink id="M5.2" /> and after: a stationary point of a convex function is a global minimum; maximising a concave function (such as the entropy, <UnitLink id="M6.4" />) over a convex set is a convex problem; a pointwise infimum of affine functions is concave (the dual function, <UnitLink id="M5.3" />).
 
-**Three more tools.** The logarithm is increasing, so the maximiser of a likelihood is the maximiser of the log-likelihood (<UnitLink id="M2.4" />). The exponential series $e^x = \sum_{k\ge0}x^k/k!$ (<UnitLink id="M4.4" />). The functional derivative $\delta J/\delta p$ is the gradient of a functional $J$ with respect to a whole function $p$: perturb $p$ by $\varepsilon\eta$ and read off the term linear in $\varepsilon$, $J[p + \varepsilon\eta] = J[p] + \varepsilon\int\frac{\delta J}{\delta p}(x)\,\eta(x)\,dx + o(\varepsilon)$ (<UnitLink id="M6.5" />).
+**Three more tools.** The logarithm is increasing, so the maximiser of a likelihood is the maximiser of the log-likelihood (<UnitLink id="M2.4" />). The exponential series $e^x = \sum_{k\ge0}x^k/k!$ (<UnitLink id="M4.4" />). The functional derivative $\sym{F}{\delta J/\delta p}$ is the gradient of a functional $J$ with respect to a whole function $p$: perturb $p$ by $\varepsilon\eta$ and read off the term linear in $\varepsilon$, $J[p + \varepsilon\eta] = J[p] + \varepsilon\int\frac{\delta J}{\delta p}(x)\,\eta(x)\,dx + o(\varepsilon)$ (<UnitLink id="M6.5" />).
 
 </Layer>
 
@@ -72,7 +88,7 @@ for all $x, y$ and $\lambda \in (0, 1)$: chords above, tangents below, monotone 
 **Checking convexity.**
 
 1. One variable: $f'' \ge 0$ on a convex domain. For example $(a^2/x)'' = 2a^2/x^3 \gt 0$ for $x \gt 0$, and $(t\log t)'' = 1/t \gt 0$.
-2. Several variables: Hessian $\succeq 0$. For example $\frac12\lVert w\rVert^2$ has Hessian $I \succ 0$, and $\frac12x^\top Ax$ with $A \succ 0$ has Hessian $A$.
+2. Several variables: Hessian $\sym{p}{\succeq 0}$. For example $\frac12\lVert w\rVert^2$ has Hessian $I \succ 0$, and $\frac12x^\top Ax$ with $A \succ 0$ has Hessian $A$.
 3. Otherwise build $f$ from known pieces: sums and positive multiples of convex functions, norms, a norm of an affine map ($\sqrt{x_1^2 + 1} = \lVert(x_1, 1)\rVert_2$), plus affine terms.
 4. For a convex *problem* also check: the objective and the inequality-constraint functions are convex, the equality constraints are affine, and the domain is convex.
 
