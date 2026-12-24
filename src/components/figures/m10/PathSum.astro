@@ -1,0 +1,21 @@
+---
+/** M10.6: three blocks with derivative 0.2, plain and residual. */
+import Fig from '../Fig.astro';
+import { note, rect, text } from '../../../lib/draw';
+
+const J = 0.2;
+const parts = [{ v: 1, t: 'skip all', n: '1' }, { v: 3 * J, t: 'one block', n: '3 · 0.2' }, { v: 3 * J ** 2, t: 'two', n: '3 · 0.04' }, { v: J ** 3, t: 'all three', n: '0.008' }];
+const W = 212;
+let x = 168;
+const svg = [
+  text(14, 38, 'plain chain', { b: true }), rect(168, 24, J ** 3 * W, 22, { w: 0, fill: 'lik', fo: 0.8 }), text(180, 40, '0.2 · 0.2 · 0.2 = 0.008', { c: 'lik' }),
+  text(14, 94, 'with skip connections', { b: true }),
+  ...parts.map((p, i) => { const r = rect(x, 80, p.v * W, 22, { w: 0.8, c: 'bg', fill: i ? 'lik' : 'est', fo: i ? 0.8 - 0.2 * i : 0.45 }); const cx = x + (p.v * W) / 2; x += p.v * W; return r + (i < 2 ? text(cx, 122, p.t, { at: 'middle', size: 12 }) + note(cx, 138, p.n, { at: 'middle', size: 12 }) : ''); }),
+  text(168, 72, `1.2 · 1.2 · 1.2 = ${((1 + J) ** 3).toFixed(3)}`, { c: 'est' }), note(x + 10, 90, 'two: 3 · 0.04', { size: 11.5 }), note(x + 10, 104, 'three: 0.008', { size: 11.5 }),
+].join('');
+---
+
+<Fig title="A sum of paths cannot vanish as easily as a product" size={[640, 146]} svg={svg} label="Three layers with derivative 0.2 each. Chained, the derivative is 0.008. With skip connections it is 1.728, the sum of 1 for skipping everything, 0.6 for the three one-block paths, 0.12 for two blocks and 0.008 for all three.">
+  Each layer has derivative 0.2. The long path through all three blocks is as weak as before, but it is now only one term of a sum that
+  starts with 1.
+</Fig>

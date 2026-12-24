@@ -18,28 +18,43 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import OutputLoss from '~/components/widgets/m10/OutputLoss.svelte';
+import SoftmaxByHand from '~/components/figures/m10/SoftmaxByHand.astro';
 
 <Symbols items={[
-  { tex: '\\alpha_L', meaning: 'pre-activation of the last layer' },
-  { tex: 'z,\\ p,\\ h', meaning: 'prediction of the output unit', concept: 'est' },
-  { tex: 'y', meaning: 'target', concept: 'truth' },
-  { tex: '\\mathcal L', meaning: 'loss = negative log-likelihood', concept: 'lik' },
-  { tex: '\\delta_L', meaning: 'output error signal, derivative of the loss in α_L', concept: 'lik' },
-  { tex: '\\sigma', meaning: 'sigmoid 1/(1 + e^(−a))' },
+  { id: 'al', tex: '\\alpha_L', meaning: 'pre-activation of the last layer', sketch: 'score-to-prob',
+    detail: 'The raw score of the last layer. It can be any number and is not yet a prediction.' },
+  { id: 'p', tex: 'z,\\ p,\\ h', meaning: 'prediction of the output unit', concept: 'est', sketch: 'score-to-prob',
+    detail: 'The score, translated into the kind of answer we need: a probability for one class ($z$), for each of $K$ classes ($p$), or a number between −1 and 1 ($h$).' },
+  { id: 'y', tex: 'y', meaning: 'target', concept: 'truth',
+    detail: 'The correct answer in the training data. For $K$ classes it is "one-hot": 1 for the true class, 0 for the others.',
+    example: 'Second of three classes: $y = (0, 1, 0)$.' },
+  { id: 'L', tex: '\\mathcal L', meaning: 'loss = negative log-likelihood', concept: 'lik', sketch: 'loss-of-prob',
+    detail: 'How badly the prediction fits the target: minus the logarithm of the probability the model gave to what really happened.' },
+  { id: 'dL', tex: '\\delta_L', meaning: 'output error signal, derivative of the loss in α_L', concept: 'lik', sketch: 'prediction-gap',
+    detail: 'In which direction, and how urgently, the last score should change. For matched pairs it is prediction minus target.' },
+  { id: 's', tex: '\\sigma', meaning: 'sigmoid 1/(1 + e^(−a))', sketch: 'sigmoid',
+    detail: 'Squeezes any number into the range from 0 to 1.',
+    example: '$\\sigma(0) = 0.5$, $\\sigma(2) = 0.88$.' },
+  { id: 's2', tex: 's^2', meaning: 'noise variance', strip: false,
+    detail: 'How much the targets scatter around the prediction. It rescales the loss and adds a constant, so it does not change the best weights.' },
+  { id: 'c', tex: 'c', meaning: 'true class', concept: 'truth', strip: false,
+    detail: 'The position of the 1 in the one-hot target.' },
 ]} />
 
 <Layer kind="L1">
 
-The last layer of a network produces a pre-activation $\alpha_L(x)$. The **output unit** turns it into a prediction, and the **loss** measures how far that prediction is from the target. Neither is a free design choice: both follow from the noise model we assume for $y$, because the loss is the negative log-likelihood of that model – the same principle as in <UnitLink id="M2.4" />, <UnitLink id="M2.10" /> and <UnitLink id="M3.2" />.
+The last layer of a network produces a pre-activation $\sym{al}{\alpha_L(x)}$. The **output unit** turns it into a prediction, and the **loss** measures how far that prediction is from the target. Neither is a free design choice: both follow from the noise model we assume for $\sym{y}{y}$, because the loss is the negative log-likelihood of that model – the same principle as in <UnitLink id="M2.4" />, <UnitLink id="M2.10" /> and <UnitLink id="M3.2" />.
 
 - **Regression with Gaussian noise:** identity output and the sum-of-squares error, whatever the noise variance.
-- **Two classes:** a Bernoulli label with $P(y = 1 \mid x) = \sigma(\alpha_L)$ gives the binary cross-entropy.
+- **Two classes:** a Bernoulli label with $P(\sym{y}{y} = 1 \mid x) = \sym{s}{\sigma(\alpha_L)}$ gives the binary cross-entropy.
 - **$K$ classes:** the softmax turns $K$ scores into probabilities, and the loss is $-\log$ of the probability of the true class.
-- **Labels $\pm1$ with an output in $[-1, 1]$:** rescale the Bernoulli case; the output unit becomes $\tanh(\alpha_L/2)$.
+- **Labels $\pm1$ with an output in $[-1, 1]$:** rescale the Bernoulli case; the output unit becomes $\tanh(\sym{al}{\alpha_L}/2)$.
 
-The pairing matters for learning. With a matched pair, the logarithm in the loss undoes the exponential flattening of the output unit, and the **error signal** $\delta_L = \partial\mathcal L/\partial\alpha_L$ is simply prediction minus target – proportional to the size of the mistake.
+The pairing matters for learning. With a matched pair, the logarithm in the loss undoes the exponential flattening of the output unit, and the **error signal** $\delta_L = \partial\sym{L}{\mathcal L}/\partial\sym{al}{\alpha_L}$ is simply prediction minus target – proportional to the size of the mistake.
 
-Put a squared loss on a sigmoid instead, and $\delta_L$ picks up the factor $\sigma' \le \frac14$. A confidently wrong prediction ($\alpha_L = -5$ for $y = 1$) then gets a gradient about 150 times smaller than with the cross-entropy: learning stalls exactly when the error is largest.
+Put a squared loss on a sigmoid instead, and $\delta_L$ picks up the factor $\sigma' \le \frac14$. A confidently wrong prediction ($\sym{al}{\alpha_L} = -5$ for $\sym{y}{y} = 1$) then gets a gradient about 150 times smaller than with the cross-entropy: learning stalls exactly when the error is largest.
+
+<SoftmaxByHand />
 
 <OutputLoss client:visible />
 
@@ -47,40 +62,42 @@ Put a squared loss on a sigmoid instead, and $\delta_L$ picks up the factor $\si
 
 <Layer kind="L2">
 
-**Gaussian noise** $y = \alpha_L(x) + \varepsilon$, $\varepsilon \sim \mathcal N(0, s^2I)$, $D$-dimensional outputs:
+**Gaussian noise** $\sym{y}{y} = \sym{al}{\alpha_L(x)} + \varepsilon$, $\varepsilon \sim \mathcal N(0, \sym{s2}{s^2}I)$, $D$-dimensional outputs:
 
 $$
--\log\prod_{n=1}^N p(y_n\mid x_n,\theta) = \frac{1}{2s^2}\sum_{n=1}^N\|y_n-\alpha_L(x_n)\|^2 + \frac{ND}{2}\log(2\pi s^2)
+-\log\prod_{n=1}^N p(\sym{y}{y_n}\mid x_n,\theta) = \frac{1}{2\sym{s2}{s^2}}\sum_{n=1}^N\|\sym{y}{y_n}-\sym{al}{\alpha_L(x_n)}\|^2 + \frac{ND}{2}\log(2\pi \sym{s2}{s^2})
 $$
 
-**Bernoulli label**, $P(y = 1 \mid x) = \sigma(\alpha_L(x))$, with $\sigma_n = \sigma(\alpha_L(x_n))$:
+**Bernoulli label**, $P(\sym{y}{y} = 1 \mid x) = \sym{s}{\sigma(\alpha_L(x))}$, with $\sigma_n = \sigma(\sym{al}{\alpha_L(x_n)})$:
+
+**Why does the loss have two terms?** For each example only one of them counts: with $\sym{y}{y_n} = 1$ the second factor is 0 and $-\log\sym{s}{\sigma_n}$ remains; with $y_n = 0$ only $-\log(1-\sigma_n)$ remains. In both cases it is minus the logarithm of the probability given to what really happened. A prediction of 0.9 for the right label costs 0.11, a prediction of 0.01 costs 4.6.
 
 $$
-\mathcal L = -\sum_{n=1}^N\Big[y_n\log\sigma_n + (1-y_n)\log(1-\sigma_n)\Big]
+\sym{L}{\mathcal L} = -\sum_{n=1}^N\Big[\sym{y}{y_n}\log\sym{s}{\sigma_n} + (1-\sym{y}{y_n})\log(1-\sym{s}{\sigma_n})\Big]
 $$
 
-**Categorical label**, one-hot $y$, softmax output; $c$ is the true class:
+**Categorical label**, one-hot $\sym{y}{y}$, softmax output; $c$ is the true class:
 
 $$
-p = \operatorname{softmax}(\alpha_L),\ p_k = \frac{e^{(\alpha_L)_k}}{\sum_m e^{(\alpha_L)_m}}:\qquad \mathcal L = -\sum_k y_k\log p_k = -(\alpha_L)_c + \log\sum_m e^{(\alpha_L)_m},\qquad \htmlClass{c-lik}{\frac{\partial\mathcal L}{\partial\alpha_L}} = \htmlClass{c-est}{p}-\htmlClass{c-truth}{y}
+p = \sym{p}{\operatorname{softmax}(\alpha_L)},\ \sym{p}{p_k} = \frac{e^{(\sym{al}{\alpha_L})_k}}{\sum_m e^{(\sym{al}{\alpha_L})_m}}:\qquad \sym{L}{\mathcal L} = -\sum_k y_k\log \sym{p}{p_k} = -\sym{c}{(\alpha_L)_c} + \log\sum_m e^{(\sym{al}{\alpha_L})_m},\qquad \htmlClass{c-lik}{\sym{dL}{\frac{\partial\mathcal L}{\partial\alpha_L}}} = \htmlClass{c-est}{p}-\htmlClass{c-truth}{\sym{y}{y}}
 $$
 
 **Labels $\pm1$**, output $h \in [-1, 1]$:
 
 $$
-h = 2\sigma(\alpha_L)-1 = \tanh(\alpha_L/2),\qquad \mathcal L = -\frac12\sum_n\Big[(1+y_n)\log(1+h_n)+(1-y_n)\log(1-h_n)\Big] + N\log 2,\qquad \frac{\partial\mathcal L}{\partial\alpha_L} = \frac{h-y}{2}
+\sym{p}{h = 2\sigma(\alpha_L)-1} = \tanh(\sym{al}{\alpha_L}/2),\qquad \sym{L}{\mathcal L} = -\frac12\sum_n\Big[(1+\sym{y}{y_n})\log(1+\sym{p}{h_n})+(1-\sym{y}{y_n})\log(1-\sym{p}{h_n})\Big] + N\log 2,\qquad \sym{dL}{\frac{\partial\mathcal L}{\partial\alpha_L}} = \frac{h-\sym{y}{y}}{2}
 $$
 
-**Matched and mismatched**, one example, $z = \sigma(\alpha_L)$:
+**Matched and mismatched**, one example, $z = \sym{s}{\sigma(\alpha_L)}$:
 
 $$
-\frac{\partial}{\partial\alpha_L}\text{BCE} = z-y,\qquad \frac{\partial}{\partial\alpha_L}\tfrac12(z-y)^2 = (z-y)\,z(1-z)
+\frac{\partial}{\partial\sym{al}{\alpha_L}}\text{BCE} = z-\sym{y}{y},\qquad \frac{\partial}{\partial\sym{al}{\alpha_L}}\tfrac12(z-\sym{y}{y})^2 = (z-\sym{y}{y})\,z(1-z)
 $$
 
-| Noise model | Output unit | Loss | $\delta_L = \partial\mathcal L/\partial\alpha_L$ |
+| Noise model | Output unit | Loss | $\delta_L = \partial\sym{L}{\mathcal L}/\partial\sym{al}{\alpha_L}$ |
 |---|---|---|---|
-| Gaussian | identity | $\frac12\sum\lVert y - \alpha_L\rVert^2$ | $\alpha_L - y$ |
-| Bernoulli, $y \in \lbrace 0, 1\rbrace$ | sigmoid | binary cross-entropy | $\sigma(\alpha_L) - y$ |
+| Gaussian | identity | $\frac12\sum\lVert \sym{y}{y} - \alpha_L\rVert^2$ | $\alpha_L - y$ |
+| Bernoulli, $y \in \lbrace 0, 1\rbrace$ | sigmoid | binary cross-entropy | $\sym{s}{\sigma(\alpha_L)} - y$ |
 | Categorical, one-hot $y$ | softmax | cross-entropy | $p - y$ |
 | Bernoulli, $y \in \lbrace -1, 1\rbrace$ | $\tanh(\alpha_L/2)$ | rescaled cross-entropy | $(h - y)/2$ |
 
@@ -160,21 +177,21 @@ The constant $N\log 2$ does not affect the minimisation. The output unit is a re
 
 <InsightCard question="What is the output error signal of a softmax output trained with the cross-entropy?">
 
-$p - y$: the predicted probabilities minus the one-hot target. The $-\log$ of the softmax is $-(\alpha_L)_c + \log\sum_me^{(\alpha_L)_m}$, whose derivative is $-y_j + p_j$.
+$p - \sym{y}{y}$: the predicted probabilities minus the one-hot target. The $-\log$ of the softmax is $-\sym{c}{(\alpha_L)_c} + \log\sum_me^{(\sym{al}{\alpha_L})_m}$, whose derivative is $-y_j + p_j$.
 
 <Fragment slot="trap">"$p(1 - p)$, the softmax derivative." The softmax's own derivative cancels against the logarithm in the loss; it never appears in $\delta_L$.</Fragment>
 </InsightCard>
 
 <InsightCard question="Why does a sigmoid output trained with the squared loss learn slowly when it is confidently wrong?">
 
-Its error signal $(z - y)\sigma'(\alpha_L)$ carries the sigmoid's derivative, which is almost 0 where the sigmoid saturates – exactly where a confident prediction sits. At $\alpha_L = -5$ with $y = 1$ the gradient is about 150 times smaller than with the cross-entropy.
+Its error signal $(z - \sym{y}{y})\sigma'(\sym{al}{\alpha_L})$ carries the sigmoid's derivative, which is almost 0 where the sigmoid saturates – exactly where a confident prediction sits. At $\alpha_L = -5$ with $y = 1$ the gradient is about 150 times smaller than with the cross-entropy.
 
-<Fragment slot="trap">"Because the squared loss is not convex in the prediction." It is convex in $z$; the problem is the flat sigmoid between $\alpha_L$ and $z$.</Fragment>
+<Fragment slot="trap">"Because the squared loss is not convex in the prediction." It is convex in $z$; the problem is the flat sigmoid between $\sym{al}{\alpha_L}$ and $z$.</Fragment>
 </InsightCard>
 
 <InsightCard question="Which output unit and loss does Gaussian noise on the targets give?">
 
-The identity output and the sum-of-squares error. The negative log-likelihood of $\mathcal N(\alpha_L, s^2I)$ is $\frac{1}{2s^2}\sum\lVert y - \alpha_L\rVert^2$ plus a constant, so the noise variance only rescales the loss.
+The identity output and the sum-of-squares error. The negative log-likelihood of $\mathcal N(\sym{al}{\alpha_L}, \sym{s2}{s^2}I)$ is $\frac{1}{2s^2}\sum\lVert \sym{y}{y} - \alpha_L\rVert^2$ plus a constant, so the noise variance only rescales the loss.
 
 <Fragment slot="trap">"A sigmoid output, to keep predictions bounded." Gaussian targets can take any real value; squashing them would bias the fit and add the stalling factor $\sigma'$.</Fragment>
 </InsightCard>

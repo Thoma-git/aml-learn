@@ -1,0 +1,21 @@
+---
+/** M10.4: gradient descent on L = θ² with three learning rates. */
+import Fig from '../Fig.astro';
+import { base, curve, dot, line, note, text } from '../../../lib/draw';
+
+const runs = [{ eta: 0.05, t: 'too small', n: 'after 6 steps still far away', c: 'muted' }, { eta: 0.35, t: 'good', n: 'arrives in a few steps', c: 'truth' }, { eta: 1.05, t: 'too large', n: 'jumps over the valley and climbs', c: 'post' }] as const;
+const svg = runs.flatMap((r, i) => {
+  const x0 = 106 + i * 214;
+  const X = (t: number) => x0 + t * 46;
+  const Y = (t: number) => 136 - t * t * 30;
+  const th = [r.eta > 1 ? 1.05 : 1.6];
+  for (let k = 0; k < 6; k++) th.push(th[k]! * (1 - 2 * r.eta));
+  return [text(x0, 18, `η = ${r.eta}: ${r.t}`, { at: 'middle', b: true, c: r.c === 'muted' ? 'text' : r.c }), base(x0 - 88, x0 + 88, 138), curve((x) => Y((x - x0) / 46), X(-1.85), X(1.85), { w: 1.4 }),
+    ...th.slice(0, -1).map((t, k) => line(X(t), Y(t), X(th[k + 1]!), Y(th[k + 1]!), { c: 'est', w: 1.6 })), ...th.map((t, k) => dot(X(t), Y(t), { c: 'est', r: k ? 3 : 5, ...(k ? {} : { fill: 'surface' }) })), note(x0, 158, r.n, { at: 'middle', size: 12 })];
+}).join('');
+---
+
+<Fig title="The same valley with three learning rates" size={[640, 168]} svg={svg} label="Gradient descent on the loss theta squared. With learning rate 0.05 it creeps, with 0.35 it reaches the minimum, with 1.05 every step overshoots and the loss grows.">
+  Loss θ², gradient 2θ, hollow dot: start. Each step multiplies θ by 1 − 2η: by 0.9, by 0.3 and by −1.1. Only factors between −1 and 1
+  lead to the minimum.
+</Fig>

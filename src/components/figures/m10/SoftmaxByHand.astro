@@ -1,0 +1,28 @@
+---
+/** M10.2: softmax, cross-entropy and error signal for three scores. */
+import Fig from '../Fig.astro';
+import { arrow, note, rect, text } from '../../../lib/draw';
+
+const a = [2, 1, 0];
+const e = a.map(Math.exp);
+const Z = e.reduce((s, v) => s + v, 0);
+const p = e.map((v) => v / Z);
+const y = [1, 0, 0];
+const names = ['cat (true)', 'dog', 'fox'];
+const Y = (i: number) => 66 + i * 32;
+const f = (v: number, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const svg = [
+  ...[['score', 128], ['exp', 214], ['÷ sum = p', 326], ['target y', 446], ['p − y', 556]].map(([t, x]) => text(x as number, 32, t as string, { at: 'middle', b: true })),
+  ...a.flatMap((v, i) => [
+    text(14, Y(i), names[i]!, { ...(i ? {} : { c: 'truth', b: true }) }), text(128, Y(i), f(v, 0), { at: 'middle' }), text(214, Y(i), f(e[i]!), { at: 'middle' }),
+    rect(286, Y(i) - 15, p[i]! * 88, 21, { w: 0, fill: 'est', fo: 0.3 }), text(292, Y(i), f(p[i]!), { c: 'est' }), text(446, Y(i), String(y[i]), { at: 'middle', c: 'truth' }), text(556, Y(i), f(p[i]! - y[i]!), { at: 'middle', c: 'lik', b: true }),
+  ]),
+  arrow(150, 98, 184, 98), arrow(242, 98, 274, 98),
+  note(214, 158, `sum ${f(Z)}`, { at: 'middle', size: 12 }), text(286, 158, `loss = −ln ${f(p[0]!)} = ${f(-Math.log(p[0]!))}`, { c: 'lik' }), note(556, 158, 'sums to 0', { at: 'middle', size: 12 }),
+].join('');
+---
+
+<Fig title="From scores to the error signal" size={[640, 170]} svg={svg} label="Scores 2, 1 and 0 become exponentials 7.39, 2.72 and 1, probabilities 0.67, 0.24 and 0.09. With the first class true, the error signal is minus 0.33, 0.24 and 0.09.">
+  The exponential makes every score positive, the division makes them sum to 1. A step against the error signal raises the score of the true
+  class and lowers the others, each by its share of the blame.
+</Fig>
