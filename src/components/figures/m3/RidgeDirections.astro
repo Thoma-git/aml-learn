@@ -1,0 +1,38 @@
+---
+/** M3.6: strong and weak directions of the inputs, and what ridge keeps of each. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { arrow, axes, dot, note, rect, text } from '../../../lib/draw';
+
+const g = rng(8);
+const c = Math.cos(-0.45);
+const s = Math.sin(-0.45);
+const pts = Array.from({ length: 40 }, () => {
+  const u = 62 * g.normal() * 0.8;
+  const v = 9 * g.normal();
+  return [160 + c * u - s * v, 88 + s * u + c * v] as const;
+});
+const rows = [
+  { t: 'strong direction, d₁² = 100', y: 48, lam: 100 },
+  { t: 'weak direction, d₂² = 2', y: 104, lam: 2 },
+];
+const L = 10;
+const svg = [
+  text(14, 16, 'The inputs, seen from above', { b: true }),
+  axes(14, 160, 306, 28), ...pts.map(([x, y]) => dot(x, y, { r: 2.6, o: 0.6 })),
+  arrow(160, 88, 160 + 112 * c, 88 + 112 * s, { c: 'est', w: 2.6 }), arrow(160, 88, 160 - 34 * -s * -1, 88 - 34 * c, { c: 'est', w: 2.6 }),
+  text(196, 26, 'much variation', { c: 'est' }), text(76, 50, 'hardly any', { c: 'est' }),
+  note(14, 176, 'feature 1 across, feature 2 up', { size: 11.5 }),
+  text(340, 16, `What ridge keeps with λ = ${L}`, { b: true }),
+  ...rows.flatMap((r) => { const k = r.lam / (r.lam + L); return [
+    text(340, r.y - 8, r.t), rect(340, r.y, 200, 20, { c: 'est', w: 1.4, fill: 'surface' }), rect(340, r.y, 200 * k, 20, { w: 0, fill: 'est', fo: 0.8 }),
+    text(550, r.y + 15, `${r.lam}/${r.lam + L} = ${k.toFixed(2)}`),
+  ]; }),
+  note(340, 146, '0.91 + 0.17 = 1.08 effective degrees of freedom', { size: 12 }), note(340, 162, 'instead of 2 without a penalty', { size: 12 }),
+].join('');
+---
+
+<Fig title="Ridge trusts a direction as much as the data vary along it" size={[640, 182]} svg={svg} label="Left: an elongated cloud of inputs with a long and a short principal direction. Right: with lambda 10 ridge keeps 91 percent of the fit along the strong direction and 17 percent along the weak one.">
+  Along the long arrow the inputs vary a lot, so the effect on y can be measured. Along the short arrow they hardly vary: whatever
+  least squares reports there is mostly noise, and ridge removes most of it.
+</Fig>

@@ -16,19 +16,36 @@ import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import GaussMarkov from '~/components/widgets/m3/GaussMarkov.svelte';
+import LeverArm from '~/components/figures/m3/LeverArm.astro';
 
 <Symbols items={[
-  { tex: 'w^*', meaning: 'true weights (the truth is linear)', concept: 'truth' },
-  { tex: '\\hat w', meaning: 'OLSE from one dataset', concept: 'est' },
-  { tex: '\\tilde w = Cy', meaning: 'any other linear estimator' },
-  { tex: '\\sigma^2(X^\\top X)^{-1}', meaning: 'covariance of the OLSE' },
+  { id: 'ws', tex: 'w^*', meaning: 'true weights (the truth is linear)', concept: 'truth', sketch: 'cloud-of-estimates',
+    detail: 'The weights that really generated the data.' },
+  { id: 'wh', tex: '\\hat w', meaning: 'OLSE from one dataset', concept: 'est', sketch: 'cloud-of-estimates',
+    detail: 'The least-squares weights computed from one data set. A new data set gives a new $\\hat w$.' },
+  { id: 'wt', tex: '\\tilde w = Cy', meaning: 'any other linear estimator',
+    detail: 'Any other rule that computes the weights as weighted sums of the outputs. $C$ may depend on the inputs, but not on $y$.' },
+  { id: 'cov', tex: '\\sigma^2(X^\\top X)^{-1}', meaning: 'covariance of the OLSE', sketch: 'error-ellipse',
+    detail: 'The size and shape of the cloud of estimates: more noise makes it larger, more spread in the inputs smaller.' },
+  { id: 'eps', tex: '\\varepsilon_i', meaning: 'noise of example i', strip: false, sketch: 'noisy-function',
+    detail: 'Independent, with mean 0 and variance $\\sigma^2$.' },
+  { id: 'xs', tex: 'x^*', meaning: 'a new input', strip: false, sketch: 'line-weights',
+    detail: 'The point at which we want to predict. The theorem holds for every choice.' },
+  { id: 'E', tex: '\\mathbb E_{y\\mid X}', meaning: 'average over fresh noise, inputs fixed', strip: false, sketch: 'cloud-of-estimates',
+    detail: 'Keep the inputs, draw new outputs again and again, and average the results.' },
 ]} />
 
 <Layer kind="L1">
 
-Repeat the experiment many times: same inputs $X$, fresh noise each time. Each dataset gives its own least-squares estimate $\htmlClass{c-est}{\hat w}$, so the estimate is a random variable with a cloud of possible values.
+Repeat the experiment many times: same inputs $X$, fresh noise each time. Each dataset gives its own least-squares estimate $\htmlClass{c-est}{\sym{wh}{\hat w}}$, so the estimate is a random variable with a cloud of possible values.
 
-If the truth really is linear, the centre of that cloud sits exactly on the true weights $\htmlClass{c-truth}{w^*}$: the OLSE is **unbiased**. And among all estimators that are linear in $y$ and unbiased, its cloud is the tightest – the **Gauss–Markov theorem**: OLSE is the *best linear unbiased estimator* (BLUE). Least squares on only half the rows, for instance, is linear and unbiased too, but visibly wider.
+If the truth really is linear, the centre of that cloud sits exactly on the true weights $\htmlClass{c-truth}{\sym{ws}{w^*}}$: the OLSE is **unbiased**. And among all estimators that are linear in $y$ and unbiased, its cloud is the tightest – the **Gauss–Markov theorem**: OLSE is the *best linear unbiased estimator* (BLUE). Least squares on only half the rows, for instance, is linear and unbiased too, but visibly wider.
+
+**How wide is the cloud?** With one feature, centred at zero, the variance of the slope is $\sigma^2/\sum_i x_i^2$: noise divided by the spread of the inputs. Points far from the centre act like a long lever and fix the slope firmly. For several features the sum becomes the matrix $X^\top X$, and dividing becomes inverting – that is all $\sigma^2(X^\top X)^{-1}$ says.
+
+<LeverArm />
+
+**What "linear estimator" means.** The matrix $C$ turns the outputs into weights: every estimated weight is a weighted sum of the observed $y_i$. Least squares is one such recipe; using only half of the rows is another. The theorem says that no recipe of this kind that is right on average beats least squares.
 
 <GaussMarkov client:visible />
 
@@ -38,32 +55,32 @@ Both statements rest on the truth being linear. If $f^*$ is curved, the average 
 
 <Layer kind="L2">
 
-**Model.** $y_i = x_i^\top \htmlClass{c-truth}{w^*} + \varepsilon_i$ with $\varepsilon_i \sim \mathcal N(0, \sigma^2)$, $X$ fixed.
+**Model.** $y_i = x_i^\top \htmlClass{c-truth}{\sym{ws}{w^*}} + \sym{eps}{\varepsilon_i}$ with $\varepsilon_i \sim \mathcal N(0, \sigma^2)$, $X$ fixed.
 
-**Unbiasedness.** $\mathbb E_{y\mid X}[\htmlClass{c-est}{\hat w}] = \htmlClass{c-truth}{w^*}$.
+**Unbiasedness.** $\sym{E}{\mathbb E_{y\mid X}}[\htmlClass{c-est}{\sym{wh}{\hat w}}] = \htmlClass{c-truth}{\sym{ws}{w^*}}$.
 
-**Gauss–Markov.** For any unbiased estimator of the form $\tilde w = Cy$ and every input $x^*$,
+**Gauss–Markov.** For any unbiased estimator of the form $\sym{wt}{\tilde w = Cy}$ and every input $\sym{xs}{x^*}$,
 
 $$
-\operatorname{Var}[x^{*\top} \htmlClass{c-est}{\hat w}] \le \operatorname{Var}[x^{*\top} \tilde w] .
+\operatorname{Var}[\sym{xs}{x^{*\top}} \htmlClass{c-est}{\sym{wh}{\hat w}}] \le \operatorname{Var}[\sym{xs}{x^{*\top}} \sym{wt}{\tilde w}] .
 $$
 
-The covariance of the OLSE is $\operatorname{Cov}(\htmlClass{c-est}{\hat w}) = \sigma^2 (X^\top X)^{-1}$ – the ellipse in the figure.
+The covariance of the OLSE is $\operatorname{Cov}(\htmlClass{c-est}{\sym{wh}{\hat w}}) = \sym{cov}{\sigma^2 (X^\top X)^{-1}}$ – the ellipse in the figure.
 
 </Layer>
 
 <Layer kind="L3">
 
-Unbiasedness of the OLSE, assuming $y_i = x_i^\top w^* + \varepsilon_i$ with $\varepsilon_i \sim \mathcal N(0, \sigma^2)$:
+Unbiasedness of the OLSE, assuming $y_i = x_i^\top \sym{ws}{w^*} + \sym{eps}{\varepsilon_i}$ with $\varepsilon_i \sim \mathcal N(0, \sigma^2)$:
 
 <Derivation>
-<Step>The expected targets are $\mathbb E[y] = X\htmlClass{c-truth}{w^*}$, because the noise has mean zero.</Step>
+<Step>The expected targets are $\mathbb E[y] = X\htmlClass{c-truth}{\sym{ws}{w^*}}$, because the noise has mean zero.</Step>
 <Step>
 
 $(X^\top X)^{-1}X^\top$ is a fixed matrix, so it moves out of the expectation:
 
 $$
-\mathbb E_{y\mid X}[\htmlClass{c-est}{\hat w}] = \mathbb E\big[(X^\top X)^{-1}X^\top y\big] = (X^\top X)^{-1}X^\top X\,\htmlClass{c-truth}{w^*} = \htmlClass{c-truth}{w^*} .
+\sym{E}{\mathbb E_{y\mid X}}[\htmlClass{c-est}{\sym{wh}{\hat w}}] = \mathbb E\big[(X^\top X)^{-1}X^\top y\big] = (X^\top X)^{-1}X^\top X\,\htmlClass{c-truth}{\sym{ws}{w^*}} = \htmlClass{c-truth}{\sym{ws}{w^*}} .
 $$
 
 </Step>

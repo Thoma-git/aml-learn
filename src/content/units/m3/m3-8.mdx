@@ -16,16 +16,31 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import BridgeBall from '~/components/widgets/m3/BridgeBall.svelte';
 
 <Symbols items={[
-  { tex: 'q', meaning: 'exponent of the penalty', concept: 'constraint' },
-  { tex: '\\textstyle\\sum_j |\\beta_j|^q', meaning: 'bridge penalty', concept: 'constraint' },
-  { tex: '\\hat\\beta', meaning: 'penalised estimate', concept: 'est' },
+  { id: 'q', tex: 'q', meaning: 'exponent of the penalty', concept: 'constraint', sketch: 'budget-shapes',
+    detail: 'Decides the shape of the penalty: 2 is ridge, 1 is LASSO, below 1 the allowed region is a star.' },
+  { id: 'pen', tex: '\\textstyle\\sum_j |\\beta_j|^q', meaning: 'bridge penalty', concept: 'constraint', sketch: 'budget-shapes',
+    detail: 'Each coefficient\'s absolute value to the power $q$, added up.' },
+  { id: 'bh', tex: '\\hat\\beta', meaning: 'penalised estimate', concept: 'est', sketch: 'penalty-shrink',
+    detail: 'The coefficients with the smallest sum of squared error and penalty.' },
+  { id: 'lam', tex: '\\lambda', meaning: 'penalty strength', strip: false, sketch: 'cv-curve',
+    detail: 'How much the penalty counts compared with the fit.' },
 ]} />
 
 <Layer kind="L1">
 
-Ridge and LASSO are two members of one family: penalise $\sum_j |\beta_j|^q$. As $q$ changes, the set of allowed coefficients changes shape – a rounded square for $q = 4$, a circle for $q = 2$, a diamond for $q = 1$, and for $q < 1$ a star whose arms run along the axes, sharper the smaller $q$ gets.
+Ridge and LASSO are two members of one family: penalise $\sym{pen}{\sum_j |\beta_j|^q}$. As $\sym{q}{q}$ changes, the set of allowed coefficients changes shape – a rounded square for $q = 4$, a circle for $q = 2$, a diamond for $q = 1$, and for $q < 1$ a star whose arms run along the axes, sharper the smaller $q$ gets.
 
-Two things follow. The sharper the corners on the axes, the more often the solution lands on an axis: smaller $q$ means more exact zeros. But for $q < 1$ the set is no longer convex, so the optimisation problem can have many local minima. $q = 1$ is the smallest exponent that still gives a convex problem – one reason LASSO is so popular.
+Two things follow. The sharper the corners on the axes, the more often the solution lands on an axis: smaller $\sym{q}{q}$ means more exact zeros. But for $q < 1$ the set is no longer convex, so the optimisation problem can have many local minima. $q = 1$ is the smallest exponent that still gives a convex problem – one reason LASSO is so popular.
+
+**Why do small exponents prefer sparse solutions?** <Supplementary /> Compare two coefficient vectors of the same length, one spread out and one on an axis:
+
+| Penalty | $(1, 1)$ | $(1.41, 0)$ | cheaper |
+| --- | --- | --- | --- |
+| $\sym{q}{q} = 2$ | $1 + 1 = 2$ | $1.41^2 = 2$ | equal |
+| $q = 1$ | $1 + 1 = 2$ | $1.41$ | the sparse one |
+| $q = \frac12$ | $1 + 1 = 2$ | $\sqrt{1.41} = 1.19$ | the sparse one, clearly |
+
+Under ridge, direction does not matter, only length. The smaller $\sym{q}{q}$ is, the more it costs to use a *second* coefficient at all, compared with making the first one larger.
 
 <BridgeBall client:visible />
 
@@ -36,10 +51,10 @@ Why shrink at all? A heuristic: white noise raises all Fourier coefficients of a
 <Layer kind="L2">
 
 $$
-\htmlClass{c-est}{\hat\beta} = \arg\min_\beta\Big\{\sum_{i=1}^n\Big(y_i-\beta_0-\sum_{j=1}^d x_{ij}\beta_j\Big)^2 + \lambda\htmlClass{c-constraint}{\sum_{j=1}^d|\beta_j|^q}\Big\}
+\htmlClass{c-est}{\sym{bh}{\hat\beta}} = \arg\min_\beta\Big\{\sum_{i=1}^n\Big(y_i-\beta_0-\sum_{j=1}^d x_{ij}\beta_j\Big)^2 + \sym{lam}{\lambda}\htmlClass{c-constraint}{\sym{pen}{\sum_{j=1}^d|\beta_j|^q}}\Big\}
 $$
 
-The level sets of $\sum_j|\beta_j|^q$ for $q = 4, 2, 1, 0.5, 0.1$ morph from a rounded square to a circle to a diamond to a star. The penalty is convex for $q \ge 1$ and non-convex for $q < 1$. As $q \to 0$ the penalty approaches the number of non-zero coefficients, i.e. best-subset selection <Supplementary />.
+The level sets of $\sym{pen}{\sum_j|\beta_j|^q}$ for $\sym{q}{q} = 4, 2, 1, 0.5, 0.1$ morph from a rounded square to a circle to a diamond to a star. The penalty is convex for $q \ge 1$ and non-convex for $q < 1$. As $q \to 0$ the penalty approaches the number of non-zero coefficients, i.e. best-subset selection <Supplementary />.
 
 </Layer>
 

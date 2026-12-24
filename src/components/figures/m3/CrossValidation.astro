@@ -1,0 +1,27 @@
+---
+/** M3.5: five-fold cross-validation for choosing the penalty strength. */
+import Fig from '../Fig.astro';
+import { arrow, axes, dot, note, poly, rect, scale, text } from '../../../lib/draw';
+
+const err = [[-2, 3.9], [-1, 2.9], [0, 2.2], [1, 2.5], [2, 4.1]] as const;
+const X = scale(-2.4, 2.4, 420, 626);
+const Y = scale(1.6, 4.4, 146, 34);
+const svg = [
+  text(14, 16, 'For one λ: five rounds', { b: true }),
+  ...[0, 1, 2, 3, 4].flatMap((r) => [
+    note(14, 43 + r * 23, `round ${r + 1}`, { size: 11.5 }),
+    ...[0, 1, 2, 3, 4].map((k) => rect(66 + k * 48, 30 + r * 23, 45, 18, { c: 'data', w: 1.2, fill: k === r ? 'est' : 'data', fo: k === r ? 0.85 : 0.12, rx: 2 })),
+  ]),
+  note(66, 164, 'grey: train', { size: 12 }), text(140, 164, 'blue: measure the error', { c: 'est', size: 12 }),
+  arrow(318, 87, 384, 87), note(351, 76, 'average', { at: 'middle', size: 11.5 }),
+  text(410, 16, 'For all λ: take the lowest', { b: true }),
+  axes(416, 146, 632, 28), poly(err.map(([l, e]) => [X(l), Y(e)] as const), { c: 'est', w: 1.6 }),
+  ...err.map(([l, e]) => dot(X(l), Y(e), { c: 'est', r: l === 0 ? 6 : 3.6 }) + note(X(l), 161, ['0.01', '0.1', '1', '10', '100'][l + 2]!, { at: 'middle', size: 11.5 })),
+  note(422, 40, 'validation error', { size: 11.5 }),
+].join('');
+---
+
+<Fig title="Cross-validation: how λ is chosen" size={[640, 170]} svg={svg} label="Left: the data split into five blocks; in each of five rounds another block is used to measure the error and the other four to train. Right: the average error for five values of lambda, lowest at lambda equal to 1.">
+  Every point is used for measuring exactly once, and never by a model that was trained on it. The numbers on the right are an illustration:
+  too little penalty overfits, too much underfits.
+</Fig>

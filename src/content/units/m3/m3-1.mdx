@@ -19,18 +19,33 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import NoiseFloor from '~/components/widgets/m3/NoiseFloor.svelte';
 
 <Symbols items={[
-  { tex: 'f^*', meaning: 'the unknown true function', concept: 'truth' },
-  { tex: '\\hat f', meaning: 'our estimate, learned from data', concept: 'est' },
-  { tex: '(x_i, y_i)', meaning: 'training pairs', concept: 'data' },
-  { tex: '\\sigma^2', meaning: 'noise variance' },
-  { tex: 'R(\\hat f)', meaning: 'expected risk: error on future data' },
+  { id: 'fs', tex: 'f^*', meaning: 'the unknown true function', concept: 'truth', sketch: 'true-function',
+    detail: 'The systematic relation between inputs and outputs. It exists, but we only ever see noisy points around it.',
+    example: 'The average price of all houses with exactly these features.' },
+  { id: 'fh', tex: '\\hat f', meaning: 'our estimate, learned from data', concept: 'est', sketch: 'fit-vs-truth',
+    detail: 'The function our method returns after seeing the training data. Another training set would give another one.' },
+  { id: 'xy', tex: '(x_i, y_i)', meaning: 'training pairs', concept: 'data', sketch: 'noisy-function',
+    detail: 'One observed example: the features $x_i$ and the output $y_i$.',
+    example: 'House $i$: 120 m², built in 1995, sold for 840 000.' },
+  { id: 's2', tex: '\\sigma^2', meaning: 'noise variance', sketch: 'noise-level',
+    detail: 'How much outputs scatter around the truth at the same input. It is the smallest expected risk anyone can reach.' },
+  { id: 'R', tex: 'R(\\hat f)', meaning: 'expected risk: error on future data', sketch: 'expected-risk',
+    detail: 'The average squared error on pairs we have not seen yet. This is what we want to be small.' },
+  { id: 'eps', tex: '\\varepsilon^*_i', meaning: 'noise of example i', strip: false, sketch: 'noisy-function',
+    detail: 'The luck in one observation: what the features do not explain. It averages to zero.' },
+  { id: 'ps', tex: 'p^*', meaning: 'distribution of the data', strip: false, sketch: 'expected-risk',
+    detail: 'The unknown source of all examples, past and future.' },
+  { id: 'C', tex: '\\mathcal C', meaning: 'hypothesis class', strip: false, sketch: 'function-class',
+    detail: 'All functions the method may return, for example all straight lines.' },
 ]} />
 
 <Layer kind="L1">
 
-Think of predicting the price $y$ of a house from its features $x \in \mathbb R^d$. Somewhere there is a true relation $\htmlClass{c-truth}{f^*}$, but every price we observe is $\htmlClass{c-truth}{f^*}(x)$ plus a bit of luck – noise. We get a finite sample of such pairs and want an estimate $\htmlClass{c-est}{\hat f}$ that predicts prices of houses we have **not** seen.
+Think of predicting the price $y$ of a house from its features $x \in \mathbb R^d$. Somewhere there is a true relation $\htmlClass{c-truth}{\sym{fs}{f^*}}$, but every price we observe is $\htmlClass{c-truth}{f^*}(x)$ plus a bit of luck – noise. We get a finite sample of such pairs and want an estimate $\htmlClass{c-est}{\sym{fh}{\hat f}}$ that predicts prices of houses we have **not** seen.
 
-So the quantity that matters is not the error on the training data but the error on future data, averaged over everything the world can throw at us: the **expected risk**. With squared error it splits into two parts. The first is how far our estimate is from the truth. The second is the noise itself – and that part stays even if we knew $\htmlClass{c-truth}{f^*}$ exactly. At every input, future $y$ scatter around $\htmlClass{c-truth}{f^*}(x)$; no predictor can guess the scatter.
+So the quantity that matters is not the error on the training data but the error on future data, averaged over everything the world can throw at us: the **expected risk**. With squared error it splits into two parts. The first is how far our estimate is from the truth. The second is the noise itself – and that part stays even if we knew $\htmlClass{c-truth}{\sym{fs}{f^*}}$ exactly. At every input, future $y$ scatter around $\htmlClass{c-truth}{f^*}(x)$; no predictor can guess the scatter.
+
+**With numbers** <Supplementary />. House prices scatter around the true value with standard deviation 30 (thousand), so $\sym{s2}{\sigma^2} = 900$. An estimate that is off by 40 at a typical house has expected risk $40^2 + 900 = 2500$. A perfect estimate still has 900. If your measured error is already close to 900, a better model cannot help you any more; only better features can, because they turn part of the "luck" into something predictable.
 
 <NoiseFloor client:visible />
 
@@ -40,40 +55,40 @@ Two things stand in our way: we only ever see a finite training set, and we do n
 
 <Layer kind="L2">
 
-**Set-up.** An unknown function $\htmlClass{c-truth}{f^*} : \mathbb R^d \to \mathbb R$; a sample $\{(x_i, y_i)\}_{i\le n} \subseteq \mathbb R^d \times \mathbb R$ drawn from an unknown distribution $p^*$, with
+**Set-up.** An unknown function $\htmlClass{c-truth}{\sym{fs}{f^*}} : \mathbb R^d \to \mathbb R$; a sample $\sym{xy}{\{(x_i, y_i)\}_{i\le n}} \subseteq \mathbb R^d \times \mathbb R$ drawn from an unknown distribution $\sym{ps}{p^*}$, with
 
 $$
-y_i = \htmlClass{c-truth}{f^*}(x_i) + \varepsilon^*_i,\qquad \varepsilon^*_i \sim \mathcal N(0, \sigma^2).
+y_i = \htmlClass{c-truth}{\sym{fs}{f^*}}(x_i) + \sym{eps}{\varepsilon^*_i},\qquad \sym{eps}{\varepsilon^*_i} \sim \mathcal N(0, \sym{s2}{\sigma^2}).
 $$
 
-All four ingredients – $\htmlClass{c-truth}{f^*}$, $p^*$, the noise and $\sigma^2$ – are unknown. The goal is an $\htmlClass{c-est}{\hat f}$ with small error on any future sample $\{(x^*_i, y^*_i)\}_{i\le m}$, formally a small **expected risk**
+All four ingredients – $\htmlClass{c-truth}{\sym{fs}{f^*}}$, $\sym{ps}{p^*}$, the noise and $\sym{s2}{\sigma^2}$ – are unknown. The goal is an $\htmlClass{c-est}{\sym{fh}{\hat f}}$ with small error on any future sample $\{(x^*_i, y^*_i)\}_{i\le m}$, formally a small **expected risk**
 
 $$
-R(\htmlClass{c-est}{\hat f}) = \mathbb E_{(X,Y)\sim p^*}\big[(Y - \htmlClass{c-est}{\hat f}(X))^2\big] = \mathbb E\big[(\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))^2\big] + \sigma^2 .
+R(\htmlClass{c-est}{\sym{fh}{\hat f}}) = \mathbb E_{(X,Y)\sim \sym{ps}{p^*}}\big[(Y - \htmlClass{c-est}{\sym{fh}{\hat f}}(X))^2\big] = \mathbb E\big[(\htmlClass{c-est}{\sym{fh}{\hat f}}(X) - \htmlClass{c-truth}{\sym{fs}{f^*}}(X))^2\big] + \sym{s2}{\sigma^2} .
 $$
 
-The optimum is $\htmlClass{c-truth}{f^*}(x) = \mathbb E(Y \mid X = x)$, the conditional mean. Two problems remain: we only have a finite training set, and the right complexity of the hypothesis class $\mathcal C$ is unknown.
+The optimum is $\htmlClass{c-truth}{\sym{fs}{f^*}}(x) = \mathbb E(Y \mid X = x)$, the conditional mean. Two problems remain: we only have a finite training set, and the right complexity of the hypothesis class $\sym{C}{\mathcal C}$ is unknown.
 
 </Layer>
 
 <Layer kind="L3">
 
-Why the expected risk splits into distance-to-truth plus noise <Supplementary />. Here $\htmlClass{c-est}{\hat f}$ is fixed (already trained on separate data) and the noise has mean zero given $X$.
+Why the expected risk splits into distance-to-truth plus noise <Supplementary />. Here $\htmlClass{c-est}{\sym{fh}{\hat f}}$ is fixed (already trained on separate data) and the noise has mean zero given $X$.
 
 <Derivation>
-<Step>Write a future pair as $Y = \htmlClass{c-truth}{f^*}(X) + \varepsilon$ with $\mathbb E[\varepsilon \mid X] = 0$ and $\mathbb E[\varepsilon^2 \mid X] = \sigma^2$.</Step>
-<Step>Expand the error: $(Y - \htmlClass{c-est}{\hat f}(X))^2 = (\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))^2 - 2\,(\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))\,\varepsilon + \varepsilon^2$.</Step>
+<Step>Write a future pair as $Y = \htmlClass{c-truth}{\sym{fs}{f^*}}(X) + \sym{eps}{\varepsilon}$ with $\mathbb E[\varepsilon \mid X] = 0$ and $\mathbb E[\varepsilon^2 \mid X] = \sym{s2}{\sigma^2}$.</Step>
+<Step>Expand the error: $(Y - \htmlClass{c-est}{\sym{fh}{\hat f}}(X))^2 = (\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))^2 - 2\,(\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))\,\varepsilon + \varepsilon^2$.</Step>
 <Step>The cross term averages out: conditioning on $X$, the factor $\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X)$ is fixed and $\mathbb E[\varepsilon \mid X] = 0$.</Step>
 <Step>
 
-The last term averages to $\sigma^2$, which gives
+The last term averages to $\sym{s2}{\sigma^2}$, which gives
 
 $$
-R(\htmlClass{c-est}{\hat f}) = \mathbb E\big[(\htmlClass{c-est}{\hat f}(X) - \htmlClass{c-truth}{f^*}(X))^2\big] + \sigma^2 .
+R(\htmlClass{c-est}{\sym{fh}{\hat f}}) = \mathbb E\big[(\htmlClass{c-est}{\sym{fh}{\hat f}}(X) - \htmlClass{c-truth}{\sym{fs}{f^*}}(X))^2\big] + \sym{s2}{\sigma^2} .
 $$
 
 </Step>
-<Step>The first term is zero exactly when $\htmlClass{c-est}{\hat f} = \htmlClass{c-truth}{f^*}$, and $\htmlClass{c-truth}{f^*}(x) = \mathbb E(Y \mid X = x)$ because the noise has mean zero. So the conditional mean is the best possible predictor, and $\sigma^2$ is the floor.</Step>
+<Step>The first term is zero exactly when $\htmlClass{c-est}{\sym{fh}{\hat f}} = \htmlClass{c-truth}{\sym{fs}{f^*}}$, and $\htmlClass{c-truth}{f^*}(x) = \mathbb E(Y \mid X = x)$ because the noise has mean zero. So the conditional mean is the best possible predictor, and $\sym{s2}{\sigma^2}$ is the floor.</Step>
 </Derivation>
 
 </Layer>
