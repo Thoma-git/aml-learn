@@ -1,0 +1,17 @@
+---
+/** M6.3: two distributions of two coins with the same average share of heads. */
+import Fig from '../Fig.astro';
+import { base, note, rect, text } from '../../../lib/draw';
+
+const S = ['TT', 'TH', 'HT', 'HH'];
+const H = (p: number[]) => -p.reduce((s, v) => s + (v ? v * Math.log(v) : 0), 0);
+const panel = (x0: number, title: string, p: number[], frac: string[], foot: string, c: 'est' | 'muted') =>
+  text(x0, 16, title, { b: true }) + base(x0, x0 + 268, 122) + p.map((v, i) => rect(x0 + 14 + i * 64, 122 - v * 104, 44, v * 104, { w: 0, fill: c, fo: 0.8 }) + text(x0 + 36 + i * 64, 116 - v * 104, frac[i]!, { at: 'middle' }) + note(x0 + 36 + i * 64, 138, S[i]!, { at: 'middle', size: 12 })).join('') +
+  text(x0, 160, `share of heads ¼, entropy ${H(p).toFixed(2)}`, { b: c === 'est' }) + note(x0, 178, foot, { size: 12 });
+const svg = panel(14, 'Independent coins', [9 / 16, 3 / 16, 3 / 16, 1 / 16], ['9/16', '3/16', '3/16', '1/16'], 'claims nothing beyond the average', 'est') + panel(340, 'Coins glued together', [3 / 4, 0, 0, 1 / 4], ['3/4', '0', '0', '1/4'], 'claims that the coins always agree', 'muted');
+---
+
+<Fig title="Same measurement, two very different claims" size={[640, 186]} svg={svg} label="Two distributions over the outcomes of two coins, both with an average share of heads of one quarter. Independent coins: 9, 3, 3 and 1 sixteenths, entropy 1.12. Glued coins: three quarters both tails, one quarter both heads, entropy 0.56.">
+  H is heads, T is tails. Both distributions explain the measured average. The right one also says that mixed results never happen, which
+  nobody measured. Its lower entropy shows that extra claim.
+</Fig>

@@ -1,0 +1,21 @@
+---
+/** M6.1: entropy as the average number of yes/no questions, p = (½, ¼, ¼). */
+import Fig from '../Fig.astro';
+import { arrow, note, rect, text } from '../../../lib/draw';
+
+const leaf = (x: number, y: number, s: string, p: string) => rect(x - 26, y, 52, 28, { c: 'est', fill: 'est', fo: 0.18, rx: 5, w: 1.4 }) + text(x, y + 18, `${s}: ${p}`, { at: 'middle' });
+const ask = (x: number, y: number, s: string) => rect(x - 44, y, 88, 26, { w: 1.4, rx: 13 }) + text(x, y + 17, s, { at: 'middle' });
+const svg = [
+  text(14, 16, 'Ask the most useful question first', { b: true }),
+  ask(150, 30, 'Is it A?'), arrow(130, 58, 80, 88), arrow(172, 58, 216, 80), leaf(70, 92, 'A', '½'), ask(226, 84, 'Is it B?'), arrow(210, 112, 186, 136), arrow(242, 112, 268, 136), leaf(176, 140, 'B', '¼'), leaf(280, 140, 'C', '¼'),
+  note(88, 74, 'yes', { at: 'end', size: 12 }), note(204, 68, 'no', { size: 12 }),
+  text(360, 16, 'Questions needed = surprise', { b: true }), note(360, 40, 'outcome', { size: 12 }), note(440, 40, 'questions', { size: 12 }), note(520, 40, 'log₂(1/p)', { size: 12 }),
+  ...[['A', '1', 'log₂ 2 = 1'], ['B', '2', 'log₂ 4 = 2'], ['C', '2', 'log₂ 4 = 2']].map(([a, b, c], i) => text(360, 62 + i * 22, a!) + text(440, 62 + i * 22, b!) + text(520, 62 + i * 22, c!)).join(''),
+  text(360, 140, 'average: ½·1 + ¼·2 + ¼·2 = 1.5', { c: 'est', b: true }), note(360, 160, 'that is the entropy in bits (1.04 nats)', { size: 12 }),
+].join('');
+---
+
+<Fig title="Entropy counts yes/no questions" size={[640, 174]} svg={svg} label="A question tree for three outcomes with probabilities one half, one quarter and one quarter. The first outcome needs one question, the other two need two. The average is 1.5 questions, the entropy in bits.">
+  A likely outcome is found quickly, a rare one needs more questions. With probabilities ½ and ¼ the number of questions is exactly
+  log₂(1/p); the average over many games is the entropy.
+</Fig>

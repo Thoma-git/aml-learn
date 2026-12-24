@@ -1,0 +1,19 @@
+---
+/** M6.6: the constraint function is copied into the exponent. */
+import Fig from '../Fig.astro';
+import { arrow, axes, curve, note, scale, text } from '../../../lib/draw';
+
+const col = (x0: number, what: string, name: string, r: (x: number) => number, a: number, b: number) => {
+  const X = scale(a, b, x0, x0 + 180);
+  const inv = scale(x0, x0 + 180, a, b);
+  const top = scale(0, 4.5, 84, 32);
+  const bot = scale(0, 1, 186, 124);
+  return text(x0, 16, what, { b: true, c: 'constraint' }) + axes(x0, 84, x0 + 184, 28) + curve((p) => Math.max(28, top(r(inv(p)))), X(a), X(b), { c: 'constraint' }, 120) + arrow(x0 + 90, 92, x0 + 90, 112) + note(x0 + 98, 106, 'e to the minus this', { size: 11.5 }) + axes(x0, 186, x0 + 184, 120) + curve((p) => bot(Math.exp(-r(inv(p)))), X(a), X(b), { c: 'post' }, 120) + text(x0, 206, name, { b: true, c: 'post' });
+};
+const svg = col(14, 'fix the average of x', 'exponential', (x) => x, 0, 4.5) + col(228, 'fix the average of x²', 'Gaussian', (x) => x * x, -2.1, 2.1) + col(442, 'fix the average of |x|', 'Laplace', (x) => Math.abs(x), -4.5, 4.5);
+---
+
+<Fig title="The constraint writes the exponent" size={[640, 214]} svg={svg} label="Three columns. A straight line as constraint function gives an exponential density, a parabola gives a Gaussian, an absolute value gives a Laplace density.">
+  Above: the function whose average is fixed. Below: e to the minus that function, the maximum-entropy density. A penalty that grows slowly
+  far out (|x|) leaves room for outliers; one that grows fast (x²) forbids them.
+</Fig>

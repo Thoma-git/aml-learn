@@ -21,12 +21,21 @@ import Correction from '~/components/content/Correction.astro';
 import Timeline from '~/components/content/Timeline.astro';
 import DieEntropy from '~/components/widgets/m6/DieEntropy.svelte';
 import BernoulliEntropy from '~/components/widgets/m6/BernoulliEntropy.svelte';
+import QuestionTree from '~/components/figures/m6/QuestionTree.astro';
 
 <Symbols items={[
-  { tex: 'p(x)', meaning: 'probability of outcome x', concept: 'est' },
-  { tex: 's(p) = -\\log p', meaning: 'surprise of an outcome with probability p' },
-  { tex: 'H(p) = S(p)', meaning: 'entropy: expected surprise' },
-  { tex: '\\mathcal X,\\ N = |\\mathcal X|', meaning: 'set of outcomes and its size' },
+  { id: 'p', tex: 'p(x)', meaning: 'probability of outcome x', concept: 'est', sketch: 'prob-bars',
+    detail: 'How likely each outcome is. All values together add up to 1.' },
+  { id: 's', tex: 's(p) = -\\log p', meaning: 'surprise of an outcome with probability p', sketch: 'surprise-curve',
+    detail: 'How much an outcome tells you when it happens. A sure event tells you nothing.',
+    example: '$p = \\tfrac12$: 0.69 nats. $p = \\tfrac1{100}$: 4.6 nats.' },
+  { id: 'H', tex: 'H(p) = S(p)', meaning: 'entropy: expected surprise', sketch: 'entropy-levels',
+    detail: 'The surprise you can expect on average. Each outcome\'s surprise is weighted by how often you pay it. Physics writes $S$, information theory writes $H$.',
+    example: 'Fair die: $\\log 6 = 1.79$ nats.' },
+  { id: 'N', tex: '\\mathcal X,\\ N = |\\mathcal X|', meaning: 'set of outcomes and its size', sketch: 'outcome-set',
+    detail: 'The list of everything that can happen, and how many entries it has.' },
+  { id: 'S2', tex: 'S_N(p_1,\\dots,p_N)', meaning: 'information measure for N outcomes', strip: false, sketch: 'entropy-levels',
+    detail: 'Khinchin\'s name for the function we are looking for, before we know that it must be the entropy.' },
 ]} />
 
 <Layer kind="L1">
@@ -44,6 +53,10 @@ H = -(0.9\log0.9 + 5\cdot0.02\log0.02) \approx 0.095 + 0.391 = 0.486\ \text{nats
 $$
 
 In the right panel, each rare face is a tall but thin rectangle: its large surprise is rarely paid.
+
+**Another way to see it: count questions.** Someone draws an outcome and you find out which one by asking yes/no questions. How many do you need on average?
+
+<QuestionTree />
 
 **Four traditions** use the word entropy, and this module draws on all of them:
 
@@ -63,14 +76,18 @@ In the right panel, each rare face is a tall but thin rectangle: its large surpr
 1. *Certainty:* $s(1) = 0$. A sure event surprises nobody.
 2. *Anti-monotonicity:* $s(p) > s(q)$ if $p < q$. Rarer events surprise more.
 3. *Continuity:* small changes in $p$ change $s$ only a little.
-4. *Additivity:* $s(pq) = s(p) + s(q)$. The surprise of two independent events adds up.
+4. *Additivity:* $\sym{s}{s(pq) = s(p) + s(q)}$. The surprise of two independent events adds up.
 
-Together they force $s(p) = -\log p$, up to the choice of a positive scale (the base of the logarithm) <Supplementary />. We use the natural logarithm, so surprise and entropy are measured in **nats**.
+Together they force $\sym{s}{s(p) = -\log p}$, up to the choice of a positive scale (the base of the logarithm) <Supplementary />. We use the natural logarithm, so surprise and entropy are measured in **nats**.
+
+**Why a logarithm?** Requirement 4 decides it. Two independent coin flips have probability $\tfrac12 \cdot \tfrac12 = \tfrac14$, and we want their surprise to be twice that of one flip. Probabilities multiply, surprises should add – and the logarithm is the function that turns products into sums. The minus sign only makes the result positive, because $\log p \le 0$.
+
+**Nats and bits.** With the logarithm to base 2, one fair coin has surprise 1 *bit*: one yes/no question. With the natural logarithm the same surprise is $\log 2 = 0.69$ *nats*. Only the unit differs, like metres and feet.
 
 **Entropy** is the expected surprise:
 
 $$
-S(p) = H(p) = -\sum_{x\in\mathcal X}p(x)\log p(x),\qquad S(p) = -\int_{\mathcal X}p(x)\log p(x)\,dx\ \ (\text{differential entropy})
+\sym{H}{S(p) = H(p)} = -\sum_{x\in\sym{N}{\mathcal X}}\sym{p}{p(x)}\log \sym{p}{p(x)},\qquad S(p) = -\int_{\sym{N}{\mathcal X}}\sym{p}{p(x)}\log \sym{p}{p(x)}\,dx\ \ (\text{differential entropy})
 $$
 
 We use the convention $0\log0 = 0$: it is the limit of $t\log t$ as $t \downarrow 0$. Outcomes that cannot happen add nothing.
@@ -79,31 +96,31 @@ We use the convention $0\log0 = 0$: it is the limit of $t\log t$ as $t \downarro
 
 **Properties.** For a distribution on $N$ outcomes:
 
-- (A) $S \ge 0$, with $S = 0$ exactly when some $p(x) = 1$.
-- (B) $S \le \log N$, with equality exactly for the uniform distribution.
+- (A) $S \ge 0$, with $S = 0$ exactly when some $\sym{p}{p(x)} = 1$.
+- (B) $S \le \sym{N}{\log N}$, with equality exactly for the uniform distribution.
 - (C) For a coin (Bernoulli) with probability $p$: $S = -p\log p - (1 - p)\log(1 - p)$, at most $\log 2$, at $p = \tfrac12$.
 
 (A) holds because every term $-p\log p$ is non-negative on $[0, 1]$. (B) is proved twice in <UnitLink id="M6.4" />: once with the KKT conditions and once directly.
 
 **Uniqueness (Khinchin, 1953).** Entropy is not just one convenient choice. Up to scaling it is the only information measure with these properties:
 
-- normalisation, $S_2(\tfrac12, \tfrac12) = 1$;
+- normalisation, $\sym{S2}{S_2(\tfrac12, \tfrac12)} = 1$;
 - continuity of $S_2(p, 1 - p)$ in $p$;
 - grouping:
 
 $$
-S_N(p_1,\dots,p_N) = S_{N-1}(p_1+p_2, p_3,\dots,p_N) + (p_1+p_2)\,S_2\Big(\frac{p_1}{p_1+p_2},\frac{p_2}{p_1+p_2}\Big)
+\sym{S2}{S_N(p_1,\dots,p_N)} = S_{N-1}(p_1+p_2, p_3,\dots,p_N) + (p_1+p_2)\,S_2\Big(\frac{p_1}{p_1+p_2},\frac{p_2}{p_1+p_2}\Big)
 $$
 
 Grouping says you can learn an outcome in two stages. First ask whether it lies in the merged group. If it does, which happens with probability $p_1 + p_2$, ask which of the two it is. The two uncertainties add up.
 
-<Correction>The course material lists three axioms: normalisation, continuity and grouping. The uniqueness proof also needs symmetry: $S_N$ must not change when the $p_i$ are permuted. With symmetry added, this is the axiom set Faddeev (1956) gave for Khinchin's theorem. The normalisation $S_2(\tfrac12, \tfrac12) = 1$ fixes the logarithm to base 2 (bits); with natural logarithms, $S_2(\tfrac12, \tfrac12) = \log 2$.</Correction>
+<Correction>The course material lists three axioms: normalisation, continuity and grouping. The uniqueness proof also needs symmetry: $S_N$ must not change when the $p_i$ are permuted. With symmetry added, this is the axiom set Faddeev (1956) gave for Khinchin's theorem. The normalisation $\sym{S2}{S_2(\tfrac12, \tfrac12)} = 1$ fixes the logarithm to base 2 (bits); with natural logarithms, $S_2(\tfrac12, \tfrac12) = \log 2$.</Correction>
 
 </Layer>
 
 <Layer kind="L3">
 
-**$\log N$ is the most entropy $N$ outcomes can hold** (a short direct proof <Supplementary />; the KKT proof is in <UnitLink id="M6.4" />).
+**$\sym{N}{\log N}$ is the most entropy $N$ outcomes can hold** (a short direct proof <Supplementary />; the KKT proof is in <UnitLink id="M6.4" />).
 
 <Derivation>
 <Step>
@@ -111,20 +128,20 @@ Grouping says you can learn an outcome in two stages. First ask whether it lies 
 Compare $p$ with the uniform distribution $u(x) = 1/N$:
 
 $$
-\log N - H(p) = \sum_x p(x)\log N + \sum_x p(x)\log p(x) = \sum_x p(x)\log\frac{p(x)}{1/N}.
+\sym{N}{\log N} - \sym{H}{H(p)} = \sum_x \sym{p}{p(x)}\sym{N}{\log N} + \sum_x \sym{p}{p(x)}\log \sym{p}{p(x)} = \sum_x \sym{p}{p(x)}\log\frac{\sym{p}{p(x)}}{1/N}.
 $$
 
 </Step>
 <Step>
 
-$\log t \le t - 1$ for $t > 0$, with equality only at $t = 1$. Apply it to $t = u(x)/p(x)$ for each $x$ with $p(x) > 0$:
+$\log t \le t - 1$ for $t > 0$, with equality only at $t = 1$. Apply it to $t = u(x)/\sym{p}{p(x)}$ for each $x$ with $p(x) > 0$:
 
 $$
--\sum_x p(x)\log\frac{u(x)}{p(x)} \ \ge\ -\sum_x p(x)\Big(\frac{u(x)}{p(x)} - 1\Big) = -\sum_{x:\,p(x)>0}u(x) + 1 \ \ge\ 0.
+-\sum_x \sym{p}{p(x)}\log\frac{u(x)}{\sym{p}{p(x)}} \ \ge\ -\sum_x \sym{p}{p(x)}\Big(\frac{u(x)}{\sym{p}{p(x)}} - 1\Big) = -\sum_{x:\,\sym{p}{p(x)}>0}u(x) + 1 \ \ge\ 0.
 $$
 
 </Step>
-<Step>Hence $H(p) \le \log N$. Equality needs $u(x)/p(x) = 1$ wherever $p(x) > 0$, and every outcome must carry mass, so $p = u$. The left-hand side of the first step is the Kullback–Leibler divergence of $p$ from uniform.</Step>
+<Step>Hence $\sym{H}{H(p)} \le \sym{N}{\log N}$. Equality needs $u(x)/\sym{p}{p(x)} = 1$ wherever $p(x) > 0$, and every outcome must carry mass, so $p = u$. The left-hand side of the first step is the Kullback–Leibler divergence of $p$ from uniform.</Step>
 </Derivation>
 
 </Layer>
@@ -133,7 +150,7 @@ $$
 
 <InsightCard question="Which distribution on N outcomes has maximal entropy, and what is that entropy?">
 
-The uniform one, $p(x) = 1/N$, with $H = \log N$. It is the only maximiser: $\log N - H(p)$ is the Kullback–Leibler divergence from uniform, which is zero only when $p$ is uniform. For a die: $\log 6 \approx 1.79$ nats.
+The uniform one, $\sym{p}{p(x)} = 1/N$, with $H = \sym{N}{\log N}$. It is the only maximiser: $\log N - \sym{H}{H(p)}$ is the Kullback–Leibler divergence from uniform, which is zero only when $p$ is uniform. For a die: $\log 6 \approx 1.79$ nats.
 
 <Fragment slot="trap">"A distribution with one very rare outcome, because rare outcomes are very surprising." Their surprise is large, but it is weighted by their small probability, and $p\log(1/p) \to 0$ as $p \to 0$.</Fragment>
 </InsightCard>
