@@ -15,19 +15,36 @@ import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import TwoOutputs from '~/components/widgets/m4/TwoOutputs.svelte';
+import LinesToOutputs from '~/components/figures/m4/LinesToOutputs.astro';
 
 <Symbols items={[
-  { tex: '\\beta \\sim \\mathcal N(0, \\Lambda^{-1})', meaning: 'prior on the weights', concept: 'prior' },
-  { tex: '\\varepsilon \\sim \\mathcal N(0, \\sigma^2 I_n)', meaning: 'observation noise' },
-  { tex: 'y = X\\beta + \\varepsilon', meaning: 'outputs, linear in Gaussian quantities', concept: 'data' },
-  { tex: 'K_{ij} = k(x_i, x_j)', meaning: 'kernel = prior covariance of outputs' },
+  { id: 'b', tex: '\\beta \\sim \\mathcal N(0, \\Lambda^{-1})', meaning: 'prior on the weights', concept: 'prior', sketch: 'prior-belief',
+    detail: 'The weights before seeing data: centred at 0, with covariance $\\Lambda^{-1}$. A large precision $\\Lambda$ means small weights.' },
+  { id: 'e', tex: '\\varepsilon \\sim \\mathcal N(0, \\sigma^2 I_n)', meaning: 'observation noise', sketch: 'noise-level',
+    detail: 'The part of each output that is pure luck, independent for each measurement.' },
+  { id: 'y', tex: 'y = X\\beta + \\varepsilon', meaning: 'outputs, linear in Gaussian quantities', concept: 'data', sketch: 'tilted-ellipse',
+    detail: 'All outputs in one vector. Sums of Gaussian quantities are Gaussian, so $y$ is too.' },
+  { id: 'K', tex: 'K_{ij} = k(x_i, x_j)', meaning: 'kernel = prior covariance of outputs', sketch: 'tilted-ellipse',
+    detail: 'How strongly the outputs at $x_i$ and $x_j$ move together, before any data. Similar inputs get a large entry.' },
+  { id: 'L', tex: '\\Lambda', meaning: 'prior precision of the weights', concept: 'prior', strip: false, sketch: 'prior-belief',
+    detail: 'The inverse of the prior covariance.' },
+  { id: 's', tex: '\\sigma^2 I', meaning: 'noise on the diagonal', strip: false, sketch: 'noise-level',
+    detail: 'Each measurement has its own noise, so it appears only where an output meets itself.' },
+  { id: 'X', tex: 'X', meaning: 'design matrix', strip: false, sketch: 'design-matrix',
+    detail: 'One row per example.' },
 ]} />
 
 <Layer kind="L1">
 
-In Bayesian linear regression (<UnitLink id="M2.3" />) the weights are random. The outputs $y = X\beta + \varepsilon$ are then linear functions of Gaussian quantities, so they are **jointly Gaussian** – and their covariance is a kernel, $x_i^\top\Lambda^{-1}x_j$, plus noise.
+In Bayesian linear regression (<UnitLink id="M2.3" />) the weights are random. The outputs $\sym{y}{y} = \sym{X}{X\beta} + \sym{e}{\varepsilon}$ are then linear functions of Gaussian quantities, so they are **jointly Gaussian** – and their covariance is a kernel, $x_i^\top\sym{L}{\Lambda^{-1}}x_j$, plus noise.
 
 Now swap that kernel for any valid one. The result is a **Gaussian process (GP)**: a distribution over functions, in which any finite set of function values is jointly Gaussian with covariance given by the kernel. It is "kernelised linear regression".
+
+**From weights to outputs.** Why would two outputs be correlated at all, when the noise is independent? Because they share the same random line:
+
+<LinesToOutputs />
+
+**What we gain by dropping the weights.** For a prediction we never needed the weights, only how outputs vary together. A table of covariances says exactly that. So we may start from the table, and with a Gaussian kernel it describes curves that no finite list of weights could.
 
 Similar inputs get highly correlated outputs – a tilted ellipse in the joint density of two outputs; dissimilar inputs get almost independent ones – an axis-aligned ellipse. The kernel encodes assumptions such as smoothness. Unlike conventional regression, which fixes a model class and varies its coefficients, a GP is a **non-parametric** model.
 
@@ -37,12 +54,12 @@ Similar inputs get highly correlated outputs – a tilted ellipse in the joint d
 
 <Layer kind="L2">
 
-**Model.** $Y = X^\top\beta + \varepsilon$, $\varepsilon \sim \mathcal N(0, \sigma^2)$, i.e. $p(Y \mid X, \beta, \sigma) = \mathcal N(Y \mid X^\top\beta, \sigma^2) \propto \exp(-(Y - X^\top\beta)^2/(2\sigma^2))$; prior $\htmlClass{c-prior}{p(\beta \mid \Lambda) = \mathcal N_d(\beta \mid 0, \Lambda^{-1})} \propto \exp(-\beta^\top\Lambda\beta/2)$; posterior moments $\mu_\beta, \Sigma_\beta$ as in <UnitLink id="M2.3" />. In matrix form $y = X\beta + \varepsilon$, $\varepsilon \sim \mathcal N_n(0, \sigma^2I_n)$.
+**Model.** $Y = X^\top\sym{b}{\beta} + \sym{e}{\varepsilon}$, $\varepsilon \sim \mathcal N(0, \sigma^2)$, i.e. $p(Y \mid X, \beta, \sigma) = \mathcal N(Y \mid X^\top\beta, \sigma^2) \propto \exp(-(Y - X^\top\beta)^2/(2\sigma^2))$; prior $\htmlClass{c-prior}{p(\beta \mid \Lambda) = \mathcal N_d(\beta \mid 0, \sym{L}{\Lambda^{-1}})} \propto \exp(-\beta^\top\Lambda\beta/2)$; posterior moments $\mu_\beta, \Sigma_\beta$ as in <UnitLink id="M2.3" />. In matrix form $\sym{y}{y} = \sym{X}{X\beta} + \varepsilon$, $\varepsilon \sim \mathcal N_n(0, \sym{s}{\sigma^2I_n})$.
 
 **Gaussian process.**
 
 $$
-y \sim \mathcal N(0, K + \sigma^2I),\qquad K_{ij} = k(x_i, x_j) = x_i^\top\Lambda^{-1}x_j
+\sym{y}{y} \sim \mathcal N(0, \sym{K}{K} + \sym{s}{\sigma^2I}),\qquad \sym{K}{K_{ij}} = k(x_i, x_j) = x_i^\top\sym{L}{\Lambda^{-1}}x_j
 $$
 
 Replace this $k$ by any kernel – kernels have to be validated (<UnitLink id="M4.7" />).
@@ -56,23 +73,23 @@ Replace this $k$ by any kernel – kernels have to be validated (<UnitLink id="M
 <Derivation>
 <Step>
 
-The mean: both $\beta$ and $\varepsilon$ have mean zero,
+The mean: both $\sym{b}{\beta}$ and $\sym{e}{\varepsilon}$ have mean zero,
 
 $$
-\mathbb E_{\beta,\varepsilon}[y] = X\,\mathbb E[\beta] + \mathbb E[\varepsilon] = 0 .
+\mathbb E_{\sym{b}{\beta},\sym{e}{\varepsilon}}[\sym{y}{y}] = \sym{X}{X\,\mathbb E}[\sym{b}{\beta}] + \mathbb E[\sym{e}{\varepsilon}] = 0 .
 $$
 
 </Step>
 <Step>
 
-The covariance: expand $yy^\top$; the cross terms vanish because $\mathbb E[\beta] = \mathbb E[\varepsilon] = 0$ and $\beta$, $\varepsilon$ are independent,
+The covariance: expand $\sym{y}{y}y^\top$; the cross terms vanish because $\mathbb E[\sym{b}{\beta}] = \mathbb E[\sym{e}{\varepsilon}] = 0$ and $\beta$, $\varepsilon$ are independent,
 
 $$
-\mathrm{Cov}[y] = X\,\mathbb E[\beta\beta^\top]X^\top + \mathbb E[\varepsilon\varepsilon^\top] = X\Lambda^{-1}X^\top + \sigma^2I_n .
+\mathrm{Cov}[\sym{y}{y}] = \sym{X}{X\,\mathbb E}[\sym{b}{\beta}\sym{b}{\beta}^\top]X^\top + \mathbb E[\sym{e}{\varepsilon}\sym{e}{\varepsilon}^\top] = \sym{X}{X\Lambda^{-1}X^\top} + \sym{s}{\sigma^2I_n} .
 $$
 
 </Step>
-<Step>For $\Lambda = \lambda I_d$: $\mathrm{Cov}[y] = \lambda^{-1}(XX^\top + \lambda\sigma^2I_n)$ – the ridge matrix of <UnitLink id="M4.4" />, up to a factor.</Step>
+<Step>For $\Lambda = \lambda I_d$: $\mathrm{Cov}[\sym{y}{y}] = \lambda^{-1}(XX^\top + \lambda\sym{s}{\sigma^2I_n})$ – the ridge matrix of <UnitLink id="M4.4" />, up to a factor.</Step>
 </Derivation>
 
 </Layer>

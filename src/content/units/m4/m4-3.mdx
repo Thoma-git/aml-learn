@@ -13,19 +13,28 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import FeatureScaling from '~/components/widgets/m4/FeatureScaling.svelte';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: '\\varphi(x)', meaning: 'normalised feature vector' },
-  { tex: 'k!', meaning: 'factorial 1·2·…·k' },
-  { tex: '\\alpha! = \\prod_i \\alpha_i!', meaning: 'multi-index factorial' },
-  { tex: '\\theta', meaning: 'angle between two feature vectors' },
+  { id: 'phi', tex: '\\varphi(x)', meaning: 'normalised feature vector', sketch: 'factorial-race',
+    detail: 'The feature vector after both rescalings. Its length is exactly 1 for every input.' },
+  { id: 'k', tex: 'k!', meaning: 'factorial 1·2·…·k', sketch: 'factorial-race',
+    detail: 'The product of the first $k$ whole numbers. It grows faster than any power $x^k$.',
+    example: '$5! = 120$, $10! = 3\\,628\\,800$.' },
+  { id: 'a', tex: '\\alpha! = \\prod_i \\alpha_i!', meaning: 'multi-index factorial', sketch: 'index-grid',
+    detail: 'The factorials of all exponents, multiplied. It plays the role of $k!$ with several variables.',
+    example: '$\\alpha = (1, 2)$: $1! \\cdot 2! = 2$.' },
+  { id: 'th', tex: '\\theta', meaning: 'angle between two feature vectors', sketch: 'angle-sphere',
+    detail: 'How far apart two inputs are after the mapping. 0° means the same input; close to 90° means they have nothing in common.' },
+  { id: 'e', tex: 'e^{-x^2/2}', meaning: 'Gaussian bump: one over the length', strip: false, sketch: 'kernel-bump',
+    detail: 'Shrinks the whole vector to length 1. It is the same number for all entries.' },
 ]} />
 
 <Layer kind="L1">
 
 The raw feature vector $(1, x, x^2, \dots)$ is unusable: for $x = 1$ and $w = (1, 1, 1, \dots)$ the inner product is $1 + 1 + 1 + \dots = \infty$. High powers are far too large, and linear regression is built entirely from inner products.
 
-Two rescalings fix it. **Factorials beat powers:** dividing $x^k$ by $\sqrt{k!}$ makes the entries eventually fall for every $x$. A **Gaussian bump** $e^{-x^2/2}$ in front then tames the rest: every feature vector gets length exactly 1. Feature vectors live on the unit sphere, and the inner product of two of them is the cosine of the angle between them – an angle set by the distance between $x$ and $x'$.
+Two rescalings fix it. **Factorials beat powers:** dividing $x^k$ by $\sym{k}{\sqrt{k!}}$ makes the entries eventually fall for every $x$. A **Gaussian bump** $\sym{e}{e^{-x^2/2}}$ in front then tames the rest: every feature vector gets length exactly 1. Feature vectors live on the unit sphere, and the inner product of two of them is the cosine of the angle between them – an angle set by the distance between $x$ and $x'$.
 
 <FeatureScaling client:visible />
 
@@ -34,10 +43,22 @@ Two rescalings fix it. **Factorials beat powers:** dividing $x^k$ by $\sqrt{k!}$
 <Layer kind="L2">
 
 $$
-\varphi(x) = e^{-x^2/2}\Big[\frac{x^k}{\sqrt{k!}}\Big]_{k\in\mathbb N}\ (d=1),\qquad \varphi(x) = e^{-\|x\|^2/2}\Big[\frac{x^\alpha}{\sqrt{\alpha!}}\Big]_{\alpha\in\mathbb N^d},\quad \alpha! = \prod_{i\le d}\alpha_i!
+\sym{phi}{\varphi(x)} = \sym{e}{e^{-x^2/2}}\Big[\frac{x^k}{\sym{k}{\sqrt{k!}}}\Big]_{k\in\mathbb N}\ (d=1),\qquad \sym{phi}{\varphi(x)} = \sym{e}{e^{-\|x\|^2/2}}\Big[\frac{x^\alpha}{\sym{a}{\sqrt{\alpha!}}}\Big]_{\alpha\in\mathbb N^d},\quad \sym{a}{\alpha! = \prod_{i\le d}\alpha_i!}
 $$
 
 The rescaled family spans the same polynomials, so it is still a universal approximator (<UnitLink id="M4.1" />).
+
+**Why divide by $\sym{k}{\sqrt{k!}}$ and not by $k!$?** An inner product multiplies two feature vectors entry by entry, so every rescaling enters *twice*: $\sqrt{k!}\cdot\sqrt{k!} = k!$. The squared length of the rescaled vector is then
+
+$$
+\sum_{k\in\mathbb N}\Big(\frac{x^k}{\sym{k}{\sqrt{k!}}}\Big)^2 = \sum_{k\in\mathbb N}\frac{(x^2)^k}{k!} = e^{x^2},
+$$
+
+which is the exponential series – a sum everybody knows. That is the whole reason for the square root.
+
+**Why the bump $\sym{e}{e^{-x^2/2}}$?** We just found the length: $\sqrt{e^{x^2}} = e^{x^2/2}$. Dividing a vector by its own length makes it length 1, and dividing by $e^{x^2/2}$ means multiplying by $e^{-x^2/2}$. The bump is not an extra idea, it is the normalisation.
+
+**With numbers** <Supplementary />. For $x = 3$ the raw entries $1, 3, 9, 27, 81, \dots$ explode. Divided by $\sym{k}{\sqrt{k!}}$ they read $1,\ 3,\ 6.4,\ 11.0,\ 16.5,\ \dots$, peak at 32.7 for $k = 8$ and $k = 9$, and then fall for ever. Their length is $e^{4.5} \approx 90$; after dividing by 90 the largest entry is 0.36 and the vector has length 1.
 
 **Scale.** With $d = 100$ inputs and degree at most 5 there are already almost $10^8$ monomials; with no maximal degree there are infinitely many. Writing the features down is out of the question – <UnitLink id="M4.4" /> shows we never have to.
 

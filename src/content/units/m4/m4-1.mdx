@@ -13,17 +13,27 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PolyApprox from '~/components/widgets/m4/PolyApprox.svelte';
+import DeltaTube from '~/components/figures/m4/DeltaTube.astro';
 
 <Symbols items={[
-  { tex: '\\mathcal H', meaning: 'a class of functions (hypotheses)', concept: 'est' },
-  { tex: 'g', meaning: 'a continuous target function', concept: 'truth' },
-  { tex: 'B \\subset \\mathbb R^d', meaning: 'a closed, bounded region of inputs' },
-  { tex: '\\delta', meaning: 'tolerated error' },
+  { id: 'H', tex: '\\mathcal H', meaning: 'a class of functions (hypotheses)', concept: 'est', sketch: 'function-class',
+    detail: 'All functions the method may choose from.',
+    example: 'The polynomials of any degree.' },
+  { id: 'g', tex: 'g', meaning: 'a continuous target function', concept: 'truth', sketch: 'true-function',
+    detail: 'The function we would like to imitate. "Continuous" means it has no jumps.' },
+  { id: 'B', tex: 'B \\subset \\mathbb R^d', meaning: 'a closed, bounded region of inputs',
+    detail: 'The inputs we care about: a region with finite size that includes its border.',
+    example: 'In one dimension an interval such as $[-1, 1]$.' },
+  { id: 'd', tex: '\\delta', meaning: 'tolerated error', sketch: 'delta-tube',
+    detail: 'The largest gap we accept at any input. You may choose it as small as you like, but not zero.',
+    example: 'With $\\delta = 0.05$, every value of $f$ is within 0.05 of the target.' },
+  { id: 'f', tex: 'f', meaning: 'the approximating function', concept: 'est', strip: false, sketch: 'delta-tube',
+    detail: 'One member of the class. It may be a different one for each $\\delta$.' },
 ]} />
 
 <Layer kind="L1">
 
-A linear model $f(x) = w^\top x$ can only draw straight lines, planes and hyperplanes. However much data we collect, it cannot follow a curved relationship. What we would like is a class of functions rich enough to get as close as we like to *any* reasonable target – a **universal approximator**.
+A linear model $\sym{f}{f}(x) = w^\top x$ can only draw straight lines, planes and hyperplanes. However much data we collect, it cannot follow a curved relationship. What we would like is a class of functions rich enough to get as close as we like to *any* reasonable target – a **universal approximator**.
 
 Polynomials are such a class. Raise the degree and the best polynomial fit closes in on any continuous function on a bounded interval:
 
@@ -33,13 +43,19 @@ Polynomials are such a class. Raise the degree and the best polynomial fit close
 
 <Layer kind="L2">
 
-$\mathcal H$ is a **universal approximator** if for every closed, bounded $B \subset \mathbb R^d$, every continuous $g : B \to \mathbb R$ and every $\delta > 0$ there is an $f \in \mathcal H$ with
+$\sym{H}{\mathcal H}$ is a **universal approximator** if for every closed, bounded $\sym{B}{B \subset \mathbb R^d}$, every continuous $\sym{g}{g} : B \to \mathbb R$ and every $\sym{d}{\delta} > 0$ there is an $\sym{f}{f} \in \mathcal H$ with
 
 $$
-|f(x) - g(x)| < \delta \quad \text{for all } x \in B .
+|\sym{f}{f}(x) - \sym{g}{g}(x)| < \sym{d}{\delta} \quad \text{for all } x \in \sym{B}{B} .
 $$
 
-Weierstrass (1885), generalised by Stone (1948): the class $\mathcal H_p$ of polynomials is a universal approximator.
+Weierstrass (1885), generalised by Stone (1948): the class $\sym{H}{\mathcal H_p}$ of polynomials is a universal approximator.
+
+**Reading the definition.** The condition $|\sym{f}{f}(x) - \sym{g}{g}(x)| < \sym{d}{\delta}$ for all $x \in \sym{B}{B}$ draws a tube of half-width $\delta$ around the target and asks for one function that never leaves it. The order of the words matters: *you* pick the target and the tolerance first, then the class must have an answer. A single straight line passes for a wide tube and fails for a thin one; the class of all polynomials always has a member that fits.
+
+<DeltaTube />
+
+**Why a closed, bounded region?** Far enough out, every polynomial except a constant runs off to $\pm\infty$. No polynomial can stay close to, say, a sine on the whole real line, so the promise is made only for the region where we have inputs.
 
 The theorem says nothing about how many terms are needed, nor how to find them from noisy data – that is what the rest of the module is about: polynomials as linear regression on features (<UnitLink id="M4.2" />), and how to handle infinitely many of them (<UnitLink id="M4.3" />, <UnitLink id="M4.4" />).
 

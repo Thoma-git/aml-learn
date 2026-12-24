@@ -1,0 +1,30 @@
+---
+/** M4.1: what "universal approximator" promises: some polynomial fits into any tube around g. */
+import { Matrix, solve } from 'ml-matrix';
+import Fig from '../Fig.astro';
+import { axes, note, poly, scale, text, type Pt } from '../../../lib/draw';
+
+const g = (x: number) => 0.8 * Math.sin(5 * x) + 0.5 * Math.abs(x);
+const N = Array.from({ length: 121 }, (_, i) => -1 + i / 60);
+const fit = (deg: number) => {
+  const A = new Matrix(N.map((x) => Array.from({ length: deg + 1 }, (_, k) => x ** k)));
+  const w = solve(A.transpose().mmul(A), A.transpose().mmul(Matrix.columnVector(N.map(g)))).to1DArray();
+  return (x: number) => w.reduce((s, v, k) => s + v * x ** k, 0);
+};
+const worst = (f: (x: number) => number) => Math.max(...N.map((x) => Math.abs(f(x) - g(x))));
+const panel = (x0: number, delta: number, deg: number) => {
+  const X = scale(-1, 1, x0 + 4, x0 + 284);
+  const Y = scale(-1.3, 1.5, 150, 32);
+  const f = fit(deg);
+  const tube: Pt[] = [...N.map((x) => [X(x), Y(g(x) + delta)] as const), ...[...N].reverse().map((x) => [X(x), Y(g(x) - delta)] as const)];
+  return text(x0, 16, `δ = ${delta}: degree ${deg} fits inside`, { b: true }) + axes(x0, 154, x0 + 290, 28) + poly(tube, { w: 0, fill: 'truth', fo: 0.22 }, true) + poly(N.map((x) => [X(x), Y(g(x))] as const), { c: 'truth', w: 1.6 }) + poly(N.map((x) => [X(x), Y(f(x))] as const), { c: 'est', w: 2.4, dash: true }) + note(x0, 172, `largest gap ${worst(f).toFixed(2)}`, { size: 12 });
+};
+/** smallest degree whose least-squares polynomial stays inside the tube */
+const need = (delta: number) => Array.from({ length: 24 }, (_, i) => i + 1).find((d) => worst(fit(d)) < delta)!;
+const svg = panel(14, 0.4, need(0.4)) + panel(336, 0.12, need(0.12));
+---
+
+<Fig title="The promise: however thin the tube, some polynomial stays inside" size={[640, 178]} svg={svg} label="A green target curve with a kink, surrounded by a tube of half-width delta. For delta 0.4 a low-degree polynomial stays inside the tube; for delta 0.12 a higher degree is needed.">
+  Green: the target g and its tube g ± δ. Dashed: a polynomial that never leaves it. You choose δ first, then the theorem delivers a
+  polynomial – a thinner tube simply costs a higher degree.
+</Fig>

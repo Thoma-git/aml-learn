@@ -1,0 +1,31 @@
+---
+/** M4.9: the whole prediction with one observation, in numbers. */
+import Fig from '../Fig.astro';
+import { axes, dot, line, note, poly, scale, text, type Pt } from '../../../lib/draw';
+
+const y1 = 1.5;
+const sn2 = 0.25;
+const xs = 1;
+const k = (d: number) => Math.exp(-(d * d) / 2);
+const mu = (x: number) => (k(x) / (1 + sn2)) * y1;
+const v = (x: number) => 1 - k(x) ** 2 / (1 + sn2);
+const X = scale(-1.5, 4, 14, 330);
+const Y = scale(-1.4, 2.2, 160, 28);
+const T = Array.from({ length: 111 }, (_, i) => -1.5 + i * 0.05);
+const band: Pt[] = [...T.map((x) => [X(x), Y(mu(x) + Math.sqrt(v(x)))] as const), ...[...T].reverse().map((x) => [X(x), Y(mu(x) - Math.sqrt(v(x)))] as const)];
+const n = (z: number) => z.toFixed(2);
+const svg = [
+  text(14, 16, 'One observation: y = 1.5 at x = 0', { b: true }), axes(14, Y(0), 336, 28), poly(band, { w: 0, fill: 'post', fo: 0.2 }, true), poly(T.map((x) => [X(x), Y(mu(x))] as const), { c: 'post', w: 2.4 }),
+  dot(X(0), Y(y1), { r: 4.5 }), line(X(xs), Y(mu(xs) - Math.sqrt(v(xs))), X(xs), Y(mu(xs) + Math.sqrt(v(xs))), { c: 'post', w: 1.6 }), dot(X(xs), Y(mu(xs)), { c: 'post', r: 5 }),
+  text(X(xs), Y(-0.72), 'x* = 1', { at: 'middle' }), note(330, 36, 'far away: back to 0 ± 1', { at: 'end', size: 11.5 }),
+  text(360, 16, 'Prediction at x* = 1', { b: true }),
+  text(360, 44, `similarity  k = ${n(k(1))}`), text(360, 66, `gain  k / (1 + ${sn2}) = ${n(k(1) / 1.25)}`),
+  text(360, 94, `mean = ${n(k(1) / 1.25)} · 1.5 = ${n(mu(1))}`, { c: 'post', b: true }),
+  text(360, 122, `explained  k² / 1.25 = ${n(k(1) ** 2 / 1.25)}`), text(360, 144, `variance = 1 − ${n(k(1) ** 2 / 1.25)} = ${n(v(1))}`, { c: 'post', b: true }),
+].join('');
+---
+
+<Fig title="Both formulas with one data point" size={[640, 168]} svg={svg} label={`A Gaussian process with one observation 1.5 at x = 0. At x = 1 the similarity is ${n(k(1))}, the predictive mean ${n(mu(1))} and the variance ${n(v(1))}. Far from the observation the prediction returns to mean 0 and standard deviation 1.`}>
+  Kernel with ℓ = 1 and prior variance 1, noise variance 0.25; the band is mean ± one standard deviation of f. The mean hands on a share
+  of the observed value. The variance loses what the observation explains. The value 1.5 appears only in the mean.
+</Fig>

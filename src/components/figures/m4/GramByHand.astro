@@ -1,0 +1,34 @@
+---
+/** M4.4: kernel ridge regression on three points: Gram matrix, coefficients, and the fit as a sum of bumps. */
+import { Matrix, solve } from 'ml-matrix';
+import Fig from '../Fig.astro';
+import { axes, curve, dot, dots, note, rect, scale, text } from '../../../lib/draw';
+
+const xs = [0, 1, 3];
+const ys = [1, 2, 0];
+const k = (a: number, b: number) => Math.exp(-((a - b) ** 2) / 2);
+const K = xs.map((a) => xs.map((b) => k(a, b)));
+const alpha = solve(new Matrix(K).add(Matrix.eye(3).mul(0.1)), Matrix.columnVector(ys)).to1DArray();
+const X = scale(-1.5, 5, 352, 626);
+const Y = scale(-0.6, 2.3, 156, 30);
+const px = (f: (t: number) => number) => (p: number) => Y(f(-1.5 + ((p - 352) / 274) * 6.5));
+const fhat = (t: number) => xs.reduce((s, x, i) => s + alpha[i]! * k(t, x), 0);
+const n = (v: number) => v.toFixed(2).replace('-', '−');
+const svg = [
+  text(14, 16, '1 · Gram matrix K', { b: true }),
+  ...K.flatMap((r, i) => r.map((v, j) => rect(48 + j * 42, 46 + i * 30, 42, 30, { w: 0.6, fill: 'est', fo: +(0.55 * v).toFixed(2) }) + text(69 + j * 42, 65 + i * 30, n(v), { at: 'middle' }))),
+  ...xs.map((x, i) => note(69 + i * 42, 38, `x = ${x}`, { at: 'middle', size: 11 }) + note(42, 65 + i * 30, `x = ${x}`, { at: 'end', size: 11 })),
+  note(14, 156, 'similar inputs, large entry', { size: 12 }),
+  text(196, 16, '2 · solve for α', { b: true }), note(196, 38, '(K + 0.1 I) α = y', { size: 12 }),
+  ...xs.map((x, i) => text(196, 66 + i * 30, `y = ${ys[i]}`) + text(246, 66 + i * 30, `α = ${n(alpha[i]!)}`, { c: 'est', b: true })),
+  text(340, 16, '3 · add the bumps', { b: true }), axes(352, Y(0), 630, 28),
+  ...xs.map((x, i) => curve(px((t) => alpha[i]! * k(t, x)), 352, 626, { w: 1.4, dash: true })),
+  curve(px(fhat), 352, 626, { c: 'est', w: 2.6 }), dots(xs.map((x, i) => [X(x), Y(ys[i]!)] as const), { r: 4 }),
+  dot(X(2), Y(fhat(2)), { c: 'est', fill: 'surface', r: 5, w: 2 }), text(X(2) + 10, Y(fhat(2)) - 4, `at x = 2: ${n(fhat(2))}`, { c: 'est' }),
+].join('');
+---
+
+<Fig title="Kernel ridge regression on three points" size={[640, 164]} svg={svg} label={`Gram matrix of the inputs 0, 1 and 3; coefficients ${alpha.map(n).join(', ')}; the fitted curve as the sum of three weighted bumps, one centred at each training input, with value ${n(fhat(2))} at x = 2.`}>
+  Dashed: one Gaussian bump per training point, scaled by its α. Solid: their sum, the prediction. The point at x = 0 needs almost no
+  bump of its own, because the large bump of its neighbour already lifts the curve there.
+</Fig>

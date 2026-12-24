@@ -11,6 +11,7 @@ summary: "Linear, kernel and random-feature regression minimise the same loss; t
 ---
 import Layer from '~/components/content/Layer.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Layer kind="L1">
 
@@ -23,6 +24,16 @@ All three estimators minimise the same squared loss with a ridge penalty. They d
 | Random features (<UnitLink id="M4.5" />) | $\psi(x) \in \mathbb R^{2Q}$ | $O(nQd + nQ^2 + Q^3)$ |
 
 The kernel buys infinitely many features at a cubic price; random features buy them back at a linear one.
+
+**What the costs mean in practice** <Supplementary />. Take $n = 100\,000$ training points with $d = 10$ inputs, and $Q = 500$ random frequencies. Leading terms only, constants dropped:
+
+| Estimator | Leading term | Operations | What it can draw |
+| --- | --- | --- | --- |
+| Linear | $nd^2$ | $10^7$ | planes |
+| Kernel | $n^3$ | $10^{15}$ | any smooth surface |
+| Random features | $nQ^2$ | $2.5 \cdot 10^{10}$ | almost any smooth surface |
+
+With ten times more data, the first and third row grow tenfold; the kernel row grows a thousandfold. That is the difference between "linear" and "cubic in $n$".
 
 </Layer>
 

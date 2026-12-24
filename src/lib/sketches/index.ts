@@ -4,5 +4,6 @@
  */
 import { M2 } from './m2';
 import { M3 } from './m3';
+import { M4 } from './m4';
 
-export const DRAWN = { ...M2, ...M3 } as const satisfies Record<string, () => string>;
+export const DRAWN = { ...M2, ...M3, ...M4 } as const satisfies Record<string, () => string>;

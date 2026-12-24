@@ -14,12 +14,24 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import FeatureLift from '~/components/widgets/m4/FeatureLift.svelte';
+import MonomialTable from '~/components/figures/m4/MonomialTable.astro';
 
 <Symbols items={[
-  { tex: '\\tilde\\varphi(x)', meaning: 'feature vector of all monomials of x' },
-  { tex: 'w_f', meaning: 'weights that represent f', concept: 'est' },
-  { tex: '\\alpha \\in \\mathbb N^d', meaning: 'multi-index: one exponent per variable' },
-  { tex: 'x^\\alpha = \\prod_i x_i^{\\alpha_i}', meaning: 'monomial' },
+  { id: 'phi', tex: '\\tilde\\varphi(x)', meaning: 'feature vector of all monomials of x', sketch: 'curve-as-features',
+    detail: 'The input $x$ rewritten as a long list of numbers: 1, $x$, $x^2$ and so on. The tilde marks the raw version, before M4.3 rescales it.',
+    example: '$x = 2$ becomes $(1, 2, 4, 8, \\dots)$.' },
+  { id: 'w', tex: 'w_f', meaning: 'weights that represent f', concept: 'est',
+    detail: 'The coefficients of the polynomial, one per feature. Unused features have weight 0.',
+    example: '$1 - 2x + 5x^2$ has weights $(1, -2, 5, 0, 0, \\dots)$.' },
+  { id: 'a', tex: '\\alpha \\in \\mathbb N^d', meaning: 'multi-index: one exponent per variable', sketch: 'index-grid',
+    detail: 'A list that says how often each variable is multiplied. $\\mathbb N^d$: $d$ whole numbers, zero allowed.',
+    example: '$(1, 2)$ stands for $x_1x_2^2$.' },
+  { id: 'xa', tex: 'x^\\alpha = \\prod_i x_i^{\\alpha_i}', meaning: 'monomial', sketch: 'index-grid',
+    detail: 'The product of the variables, each to its own power.',
+    example: '$x = (3, 2)$ and $\\alpha = (1, 2)$: $3^1 \\cdot 2^2 = 12$.' },
+  { id: 'ip', tex: '\\langle w, \\tilde\\varphi(x)\\rangle', meaning: 'inner product', concept: '|', strip: false,
+    detail: 'Multiply matching entries and add up: the same as $w^\\top\\tilde\\varphi(x)$.',
+    example: '$(1, -2, 5)$ and $(1, 2, 4)$ give $1 - 4 + 20 = 17$.' },
 ]} />
 
 <Layer kind="L1">
@@ -38,17 +50,23 @@ So polynomial regression is ordinary linear regression – least squares, ridge,
 
 <Layer kind="L2">
 
-There is a feature map $\tilde\varphi : \mathbb R^d \to \mathbb R^\infty$ such that every $f \in \mathcal H_p$ has weights $w_f \in \mathbb R^\infty$ with $f(x) = w_f^\top\tilde\varphi(x)$ – infinitely many weights, of which a polynomial uses finitely many.
+There is a feature map $\sym{phi}{\tilde\varphi} : \mathbb R^d \to \mathbb R^\infty$ such that every $f \in \mathcal H_p$ has weights $\sym{w}{w_f} \in \mathbb R^\infty$ with $f(x) = w_f^\top\tilde\varphi(x)$ – infinitely many weights, of which a polynomial uses finitely many.
 
-**One variable:** $f(x) = \sum_{k\in\mathbb N} w_k x^k = \langle w, \tilde\varphi(x)\rangle$ with $\tilde\varphi(x) = (1, x, x^2, x^3, \dots)$.
+**One variable:** $f(x) = \sum_{k\in\mathbb N} \sym{w}{w_k} x^k = \sym{ip}{\langle w, \tilde\varphi(x)\rangle}$ with $\sym{phi}{\tilde\varphi(x)} = (1, x, x^2, x^3, \dots)$.
 
-**Several variables:** one exponent per variable, collected in a multi-index $\alpha \in \mathbb N^d$, with $x^\alpha = \prod_i x_i^{\alpha_i}$:
+**Several variables:** one exponent per variable, collected in a multi-index $\sym{a}{\alpha \in \mathbb N^d}$, with $\sym{xa}{x^\alpha = \prod_i x_i^{\alpha_i}}$:
 
 $$
-f(x_1,\dots,x_d) = \sum_{\alpha\in\mathbb N^d} w_\alpha x^\alpha = \langle w, \tilde\varphi(x)\rangle
+f(x_1,\dots,x_d) = \sum_{\sym{a}{\alpha\in\mathbb N^d}} \sym{w}{w_\alpha} \sym{xa}{x^\alpha} = \sym{ip}{\langle w, \tilde\varphi(x)\rangle}
 $$
 
 For two variables, picture an infinite table: cell $(\alpha_1, \alpha_2)$ holds $w_{\alpha_1\alpha_2}x_1^{\alpha_1}x_2^{\alpha_2}$, and $f$ is the sum of all cells.
+
+<MonomialTable />
+
+**Why this makes the problem easy again.** The curve is bent in $x$, but the unknowns are the weights, and those are only multiplied by known numbers and added up. For the input $x = 2$ the features are $(1, 2, 4, 8, \dots)$: plain numbers, as if someone had measured them. Least squares never notices that they all came from the same $x$.
+
+**Reading a multi-index.** $\alpha = (1, 2)$ means "$x_1$ once, $x_2$ twice", so $\sym{xa}{x^\alpha} = x_1x_2^2$. At $x = (3, 2)$ that is $3 \cdot 4 = 12$. The notation only saves us from writing one index per variable.
 
 </Layer>
 
