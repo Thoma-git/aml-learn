@@ -34,7 +34,10 @@ test('the pipeline bar persists across client-side navigation and follows the st
 
 test('marking a unit as understood shows on the map', async ({ page }) => {
   await page.goto('m1/m1-1/');
-  await page.getByRole('button', { name: 'I understand this' }).click();
+  const mark = page.getByRole('button', { name: 'I understand this' });
+  // the button is an island: a click before it has loaded does nothing
+  await expect(page.locator('astro-island[ssr]').filter({ has: mark })).toHaveCount(0);
+  await mark.click();
   await expect(page.getByRole('button', { name: 'Marked as understood' })).toHaveAttribute('aria-pressed', 'true');
   await page.goto('');
   await expect(page.locator('[data-map] [data-unit-id="M1.1"]')).toHaveAttribute('data-status', 'understood');
