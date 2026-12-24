@@ -1,0 +1,23 @@
+---
+/** M5.3: the dual by hand for min x² s.t. x ≥ 1: every price gives a lower bound. */
+import Fig from '../Fig.astro';
+import { axes, curve, dot, line, note, rect, scale, text } from '../../../lib/draw';
+
+const panel = (x0: number, a: number) => {
+  const X = scale(-0.4, 2.2, x0, x0 + 184);
+  const inv = scale(x0, x0 + 184, -0.4, 2.2);
+  const Y = scale(-0.4, 2.6, 142, 32);
+  const L = (x: number) => x * x + a * (1 - x);
+  const m = a / 2;
+  const clip = `pb-${a}`;
+  return `<clipPath id="${clip}"><rect x="${x0}" y="30" width="188" height="112"/></clipPath>` + text(x0, 16, `price α = ${a}`, { b: true }) + rect(x0, 30, X(1) - x0, 112, { w: 0, fill: 'constraint', fo: 0.16 }) + axes(x0, 142, x0 + 188, 30) +
+    `<g clip-path="url(#${clip})">` + curve((p) => Y(inv(p) ** 2), x0, x0 + 184, { w: 1.4, dash: true }) + curve((p) => Y(L(inv(p))), x0, x0 + 184, { c: 'lik', w: 2.4 }) + '</g>' +
+    line(x0, Y(1), x0 + 188, Y(1), { c: 'est', w: 1.2, dash: true }) + dot(X(1), Y(1), { c: 'est', r: 4.5 }) + dot(X(m), Y(L(m)), { c: 'lik', r: 4.5 }) + note(X(1), 156, 'x = 1', { at: 'middle', size: 11.5 }) + text(x0, 176, `lowest point θ = ${L(m)}`, { c: 'lik', b: a === 2 });
+};
+const svg = panel(14, 1) + panel(228, 2) + panel(442, 3);
+---
+
+<Fig title="Three prices for “x must be at least 1”" size={[640, 184]} svg={svg} label="Minimise x squared subject to x at least 1; the optimal value is 1. With price 1 the Lagrangian has its minimum 0.75 at 0.5; with price 2 minimum 1 at x = 1; with price 3 minimum 0.75 at 1.5.">
+  Dashed parabola: the cost x². Solid: cost plus fine α(1 − x). Shaded: forbidden, but now merely fined. Too low a price invites cheating,
+  too high a price overpays the discount. At α = 2 the best answer is honest, and the bound equals the true optimum 1.
+</Fig>

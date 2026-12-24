@@ -19,13 +19,29 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import DroneKKT from '~/components/widgets/m5/DroneKKT.svelte';
 import LevelLine from '~/components/widgets/m5/LevelLine.svelte';
+import WallForce from '~/components/figures/m5/WallForce.astro';
 
 <Symbols items={[
-  { tex: 'f(w)', meaning: 'objective', concept: 'est' },
-  { tex: 'g_i(w) = 0', meaning: 'equality constraints', concept: 'constraint' },
-  { tex: 'h_j(w) \\le 0', meaning: 'inequality constraints', concept: 'constraint' },
-  { tex: '\\lambda_i \\in \\mathbb R,\\ \\alpha_j \\ge 0', meaning: 'Lagrange multipliers' },
-  { tex: 'L(\\lambda, \\alpha, w)', meaning: 'Lagrangian' },
+  { id: 'f', tex: 'f(w)', meaning: 'objective', concept: 'est', sketch: 'objective-bowl',
+    detail: 'The quantity we want to make small.',
+    example: 'For the drone: the squared distance to it.' },
+  { id: 'g', tex: 'g_i(w) = 0', meaning: 'equality constraints', concept: 'constraint', sketch: 'constraint-line',
+    detail: 'A rule that must hold exactly. The allowed points form a line or surface, and we may only move along it.',
+    example: '$x + y - 1 = 0$: only points whose coordinates add up to 1.' },
+  { id: 'h', tex: 'h_j(w) \\le 0', meaning: 'inequality constraints', concept: 'constraint', sketch: 'feasible-region',
+    detail: 'A rule with room on one side. The allowed points form a region with a border.',
+    example: '$x - 1 \\le 0$: everything up to 1.' },
+  { id: 'm', tex: '\\lambda_i \\in \\mathbb R,\\ \\alpha_j \\ge 0', meaning: 'Lagrange multipliers', sketch: 'wall-force',
+    detail: 'One number per constraint: how strongly it pushes at the solution, and what loosening it would be worth.',
+    example: 'Minimising $(x - 3)^2$ with $x \\le 1$ gives $\\alpha = 4$.' },
+  { id: 'L', tex: 'L(\\lambda, \\alpha, w)', meaning: 'Lagrangian', sketch: 'touch-or-free',
+    detail: 'Cost plus fines: the objective with every constraint added, each multiplied by its price. At the solution its slope in $w$ is zero.' },
+  { id: 'ws', tex: 'w^*', meaning: 'the optimal point', concept: 'est', strip: false, sketch: 'constraint-line',
+    detail: 'The best among all allowed points.' },
+  { id: 'grad', tex: '\\nabla f', meaning: 'gradient', strip: false, sketch: 'objective-bowl',
+    detail: 'The direction in which $f$ grows fastest; its length is the slope.' },
+  { id: 'feps', tex: '\\frac{df^*}{d\\varepsilon}', meaning: 'value of loosening', strip: false, sketch: 'price-tag',
+    detail: 'How fast the best reachable cost changes when the constraint is loosened a little.' },
 ]} />
 
 <Layer kind="L1">
@@ -36,11 +52,17 @@ That balance is the whole idea of **Lagrange multipliers**: at a constrained opt
 
 <DroneKKT client:visible />
 
-**Walk along the constraint.** While a level curve of $f$ still crosses the constraint, you can go further downhill along it. You stop where a level curve only touches it. There the two curves are tangent, their normals $\nabla f$ and $\nabla g$ are parallel, and $\nabla f(w^*) = -\sum_i\lambda_i\nabla g_i(w^*)$: $\nabla f$ has no component along the constraint set.
+**Walk along the constraint.** While a level curve of $f$ still crosses the constraint, you can go further downhill along it. You stop where a level curve only touches it. There the two curves are tangent, their normals $\sym{grad}{\nabla f}$ and $\nabla g$ are parallel, and $\nabla f(\sym{ws}{w^*}) = -\sum_i\lambda_i\nabla g_i(w^*)$: $\nabla f$ has no component along the constraint set.
 
 <LevelLine client:visible />
 
 **The multiplier is a price.** A large $|\lambda|$ means the constraint is expensive: loosening it a little would improve the objective a lot. With inequalities, $\alpha_j$ is the force a wall exerts on you – and a wall you do not touch exerts no force.
+
+**Walls and forces in one dimension.** Take the smallest possible problem: minimise $(x - 3)^2$, but a wall forbids everything beyond it.
+
+<WallForce />
+
+The multiplier also answers "what would it be worth to move the wall?". Moving it from 1 to 1.1 lowers the cost from 4 to $1.9^2 = 3.61$, a gain of about $4 \cdot 0.1$: the multiplier times the shift.
 
 </Layer>
 
@@ -49,10 +71,10 @@ That balance is the whole idea of **Lagrange multipliers**: at a constrained opt
 **Constrained optimisation problem.**
 
 $$
-\min_{w\in\mathbb R^d} f(w)\quad \text{s.t.}\ g_i(w) = 0\ (i\le m),\quad h_j(w)\le 0\ (j\le n)
+\min_{w\in\mathbb R^d} \sym{f}{f(w)}\quad \text{s.t.}\ \sym{g}{g_i(w) = 0}\ (i\le m),\quad \sym{h}{h_j(w)\le 0}\ (j\le n)
 $$
 
-$w$ is **feasible** if it satisfies all constraints, and **optimal** if it is feasible with $f(w) \le f(w')$ for all feasible $w'$. It is a **convex optimisation problem** if $f, h_1, \dots, h_n$ are convex and $g_1, \dots, g_m$ are affine ($g_i(w) = a_i^\top w - b_i$); the feasible set is then convex.
+$w$ is **feasible** if it satisfies all constraints, and **optimal** if it is feasible with $\sym{f}{f(w)} \le f(w')$ for all feasible $w'$. It is a **convex optimisation problem** if $f, h_1, \dots, h_n$ are convex and $g_1, \dots, g_m$ are affine ($g_i(w) = a_i^\top w - b_i$); the feasible set is then convex.
 
 **The drone.** The drone hovers at $(x_0, y_0, z_0)$; the disk has radius $r$ and is centred at the origin:
 
@@ -60,35 +82,46 @@ $$
 \min_{(x,y,z)\in\mathbb R^3}\|(x,y,z)-(x_0,y_0,z_0)\|^2\ \ \text{s.t.}\ z = 0,\ \ x^2+y^2\le r^2
 $$
 
-$f = \|\cdot\|^2$, $g = z$, $h = x^2 + y^2 - r^2$; $\nabla f = 2(x - x_0, y - y_0, z - z_0)$, $\nabla g = (0, 0, 1)$ (perpendicular to the disk), $\nabla h = (2x, 2y, 0)$ (perpendicular to the edge, on the edge). Necessary conditions: (1) drone on the disk: $\nabla f = 0$; (2) drone above or below the disk, inside the cylinder: $\nabla f + \lambda\nabla g = 0$; (3) drone outside the cylinder: $\nabla f + \lambda\nabla g + \alpha\nabla h = 0$ with $\alpha > 0$ ($\lambda = 0$ exactly when the drone is at height 0). Unified: $\nabla_{x,y,z}(f + \lambda g + \alpha h) = 0$ with $\alpha \ge 0$ and $\alpha h = 0$.
+$f = \|\cdot\|^2$, $g = z$, $h = x^2 + y^2 - r^2$; $\sym{grad}{\nabla f} = 2(x - x_0, y - y_0, z - z_0)$, $\nabla g = (0, 0, 1)$ (perpendicular to the disk), $\nabla h = (2x, 2y, 0)$ (perpendicular to the edge, on the edge). Necessary conditions: (1) drone on the disk: $\nabla f = 0$; (2) drone above or below the disk, inside the cylinder: $\nabla f + \lambda\nabla g = 0$; (3) drone outside the cylinder: $\nabla f + \lambda\nabla g + \alpha\nabla h = 0$ with $\alpha > 0$ ($\lambda = 0$ exactly when the drone is at height 0). Unified: $\nabla_{x,y,z}(f + \lambda g + \alpha h) = 0$ with $\alpha \ge 0$ and $\alpha h = 0$.
 
 **Lagrangian.**
 
 $$
-L(\lambda,\alpha,w) = f(w) + \sum_{i\le m}\lambda_i g_i(w) + \sum_{j\le n}\alpha_j h_j(w)
+\sym{L}{L(\lambda,\alpha,w)} = \sym{f}{f(w)} + \sum_{i\le m}\lambda_i g_i(w) + \sum_{j\le n}\alpha_j h_j(w)
 $$
 
-**Lemma 1 (KKT conditions).** For a convex problem with differentiable functions satisfying Slater's condition (<UnitLink id="M5.4" />), every optimal $w^*$ has $\lambda \in \mathbb R^m$, $\alpha \in \mathbb R^n$ with
+**Lemma 1 (KKT conditions).** For a convex problem with differentiable functions satisfying Slater's condition (<UnitLink id="M5.4" />), every optimal $\sym{ws}{w^*}$ has $\lambda \in \mathbb R^m$, $\alpha \in \mathbb R^n$ with
 
 $$
-\nabla_w L(\lambda,\alpha,w^*) = 0,\quad g_i(w^*) = 0,\quad h_j(w^*)\le 0,\quad \alpha_j\ge 0,\quad \alpha_j h_j(w^*) = 0
+\nabla_w L(\lambda,\alpha,\sym{ws}{w^*}) = 0,\quad g_i(\sym{ws}{w^*}) = 0,\quad h_j(\sym{ws}{w^*})\le 0,\quad \sym{m}{\alpha_j\ge 0},\quad \alpha_j h_j(\sym{ws}{w^*}) = 0
 $$
 
 $\alpha_j > 0$ only if constraint $j$ is active (the person on the edge).
 
-**Both directions.** For a convex problem satisfying Slater's condition, $w^*$ is optimal if and only if there are $(\lambda, \alpha)$ with stationarity, primal feasibility, dual feasibility and complementary slackness. Lemma 1 is the direction ⇒; the direction ⇐ (sufficiency) needs only convexity and differentiability, no Slater <Supplementary />.
+**The conditions in plain words.**
 
-**Stationary points of the Lagrangian.** $\nabla_wL = 0$ (tangency) and $\partial L/\partial\lambda_i = g_i(w) = 0$ (feasibility): $d + m$ equations for the $d + m$ unknowns $(w, \lambda)$. They give candidates only – minima, maxima or saddle points of $f$ on the constraint set – which is why the recipe ends by comparing candidates. The condition holds at a regular local optimum, where the constraint gradients $\nabla g_i(w^*)$ are linearly independent; feasible points where they are not must be checked separately.
+| Condition | Name | What it says |
+| --- | --- | --- |
+| $\nabla_wL = 0$ | stationarity | all forces balance |
+| $g_i = 0$, $h_j \le 0$ | primal feasibility | you are in the allowed region |
+| $\alpha_j \ge 0$ | dual feasibility | walls push, they never pull |
+| $\alpha_jh_j = 0$ | complementary slackness | only a wall you touch pushes |
+
+**Why is $\lambda_i$ free but $\alpha_j \ge 0$?** An equality is a rail: it can push you to either side, so its multiplier may have either sign. An inequality is a wall: it can only push you back into the allowed region.
+
+**Both directions.** For a convex problem satisfying Slater's condition, $\sym{ws}{w^*}$ is optimal if and only if there are $(\lambda, \alpha)$ with stationarity, primal feasibility, dual feasibility and complementary slackness. Lemma 1 is the direction ⇒; the direction ⇐ (sufficiency) needs only convexity and differentiability, no Slater <Supplementary />.
+
+**Stationary points of the Lagrangian.** $\nabla_wL = 0$ (tangency) and $\partial L/\partial\lambda_i = \sym{g}{g_i(w) = 0}$ (feasibility): $d + m$ equations for the $d + m$ unknowns $(w, \lambda)$. They give candidates only – minima, maxima or saddle points of $f$ on the constraint set – which is why the recipe ends by comparing candidates. The condition holds at a regular local optimum, where the constraint gradients $\nabla g_i(\sym{ws}{w^*})$ are linearly independent; feasible points where they are not must be checked separately.
 
 **The multiplier is a price (envelope theorem).** Relaxing $g(w) = 0$ to $g(w) = \varepsilon$ changes the optimal value at rate
 
 $$
-\frac{df^*}{d\varepsilon}\Big|_{\varepsilon=0} = -\lambda^*\qquad(\text{differentiate the relaxed Lagrangian } f+\lambda(g-\varepsilon)\text{ in }\varepsilon)
+\sym{feps}{\frac{df^*}{d\varepsilon}}\Big|_{\varepsilon=0} = -\lambda^*\qquad(\text{differentiate the relaxed Lagrangian } f+\lambda(g-\varepsilon)\text{ in }\varepsilon)
 $$
 
 For an inequality $h_j \le 0$ relaxed to $h_j \le \varepsilon$ the rate is $-\alpha_j^* \le 0$: loosening never hurts <Supplementary />.
 
-**Geometry with inequalities.** At $w^*$ the objective's gradient is balanced by the forces of the active constraints, $\nabla f = -\sum_i\lambda_i\nabla g_i - \sum_{j\ \text{active}}\alpha_j\nabla h_j$.
+**Geometry with inequalities.** At $\sym{ws}{w^*}$ the objective's gradient is balanced by the forces of the active constraints, $\sym{grad}{\nabla f} = -\sum_i\lambda_i\nabla g_i - \sum_{j\ \text{active}}\alpha_j\nabla h_j$.
 
 </Layer>
 
@@ -96,7 +129,7 @@ For an inequality $h_j \le 0$ relaxed to $h_j \le \varepsilon$ the rate is $-\al
 
 **Lagrange multipliers** (equality constraints):
 
-1. Write the problem as min or max $f$ s.t. $g_i(w) = 0$.
+1. Write the problem as min or max $f$ s.t. $\sym{g}{g_i(w) = 0}$.
 2. Form $L = f + \sum_i\lambda_ig_i$.
 3. Solve $\nabla_wL = 0$ for $w$ in terms of $\lambda$.
 4. Plug $w(\lambda)$ into $g_i(w) = 0$ to fix $\lambda$.
@@ -125,10 +158,10 @@ With $k$ inequality constraints there are up to $2^k$ cases, but most die quickl
 For any feasible $w'$, the multiplier terms are $\lambda_ig_i(w') = 0$ and $\alpha_jh_j(w') \le 0$, so
 
 $$
-f(w') \ge L(\lambda, \alpha, w') \ge L(\lambda, \alpha, w) = f(w),
+f(w') \ge L(\lambda, \alpha, w') \ge L(\lambda, \alpha, w) = \sym{f}{f(w)},
 $$
 
-the last step by $g_i(w) = 0$ and $\alpha_jh_j(w) = 0$. No feasible point does better than $w$.
+the last step by $\sym{g}{g_i(w) = 0}$ and $\alpha_jh_j(w) = 0$. No feasible point does better than $w$.
 
 </Step>
 </Derivation>

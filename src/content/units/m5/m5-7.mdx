@@ -16,23 +16,40 @@ import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import SoftMargin from '~/components/widgets/m5/SoftMargin.svelte';
+import HingeZones from '~/components/figures/m5/HingeZones.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: '\\xi_i \\ge 0', meaning: 'slack: how far point i may cross its margin line', concept: 'post' },
-  { tex: 'C', meaning: 'price per unit of slack' },
-  { tex: 'f(x) = w^\\top x + w_0', meaning: 'decision function', concept: 'est' },
-  { tex: '\\max(0, 1 - y_if(x_i))', meaning: 'hinge loss' },
+  { id: 'xi', tex: '\\xi_i \\ge 0', meaning: 'slack: how far point i may cross its margin line', concept: 'post', sketch: 'slack-arrow',
+    detail: 'How much a point falls short of the edge of the street on its own side. Zero for well-behaved points.',
+    example: 'Output $y_if(x_i) = 0.4$ needs slack 0.6.' },
+  { id: 'C', tex: 'C', meaning: 'price per unit of slack', sketch: 'box-cap',
+    detail: 'What one unit of slack costs. In the dual it is the largest push a single point may have.' },
+  { id: 'f', tex: 'f(x) = w^\\top x + w_0', meaning: 'decision function', concept: 'est', sketch: 'street',
+    detail: 'The output before taking the sign. Its sign is the predicted class, its size says how far from the line.' },
+  { id: 'hinge', tex: '\\max(0, 1 - y_if(x_i))', meaning: 'hinge loss', sketch: 'hinge-loss',
+    detail: 'Zero if the point is correct and outside the street, otherwise the missing amount.' },
+  { id: 'a', tex: '\\alpha_i', meaning: 'push of point i', concept: 'lik', strip: false, sketch: 'box-cap',
+    detail: 'The multiplier of the point\'s margin constraint, now capped at $C$.' },
+  { id: 'mu', tex: '\\mu_i', meaning: 'multiplier of ξᵢ ≥ 0', strip: false, sketch: 'box-cap',
+    detail: 'What is left up to the cap: $\\mu_i = C - \\alpha_i$.' },
 ]} />
 
 <Layer kind="L1">
 
-When the classes overlap, no street is empty and the hard-margin problem has no feasible point. The **soft margin** lets each point cross its own margin line by $\xi_i$, at price $C$ per unit. $C$ is the exchange rate between a wide street and few violations.
+When the classes overlap, no street is empty and the hard-margin problem has no feasible point. The **soft margin** lets each point cross its own margin line by $\sym{xi}{\xi_i}$, at price $\sym{C}{C}$ per unit. $C$ is the exchange rate between a wide street and few violations.
 
-Small $C$: violations are cheap → a wide margin held by many support vectors → more bias. Large $C$: violations are expensive → a narrow margin with few violations → more variance. $C \to \infty$ recovers the hard margin; choose $C$ by cross-validation.
+Small $\sym{C}{C}$: violations are cheap → a wide margin held by many support vectors → more bias. Large $C$: violations are expensive → a narrow margin with few violations → more variance. $C \to \infty$ recovers the hard margin; choose $C$ by cross-validation.
+
+**What one unit of slack is.** Slack is measured on the output $y_i\sym{f}{f(x_i)}$, not in centimetres: 1 is the edge of the street, 0 the separating line.
+
+<HingeZones />
+
+**What $\sym{C}{C}$ does, in numbers** <Supplementary />. Suppose a wide street has $\tfrac12\|w\|^2 = 0.5$ and total slack 2.1, and a narrow one has $\tfrac12\|w\|^2 = 2$ and total slack 0.3. With $C = 0.1$ the costs are 0.71 against 2.03: the wide street wins. With $C = 10$ they are 21.5 against 5: the narrow one wins.
 
 <SoftMargin client:visible />
 
-In the push picture of <UnitLink id="M5.6" />, the only change in the dual is a cap: no point may push harder than $C$ – which is why outliers cannot dominate the solution.
+In the push picture of <UnitLink id="M5.6" />, the only change in the dual is a cap: no point may push harder than $\sym{C}{C}$ – which is why outliers cannot dominate the solution.
 
 </Layer>
 
@@ -41,24 +58,24 @@ In the push picture of <UnitLink id="M5.6" />, the only change in the dual is a 
 **Primal.**
 
 $$
-\min_{w,w_0,\xi}\ \tfrac12\|w\|^2 + C\sum_{i\le n}\xi_i\quad\text{s.t.}\ y_i(w^\top x_i + w_0)\ge 1-\xi_i,\ \ \xi_i\ge 0
+\min_{w,w_0,\xi}\ \tfrac12\|w\|^2 + \sym{C}{C\sum_{i\le n}}\sym{xi}{\xi_i}\quad\text{s.t.}\ y_i(w^\top x_i + w_0)\ge 1-\sym{xi}{\xi_i},\ \ \sym{xi}{\xi_i\ge 0}
 $$
 
-$\xi_i$ lowers the bar for each neglected example; $C$ is a trade-off hyperparameter.
+$\sym{xi}{\xi_i}$ lowers the bar for each neglected example; $\sym{C}{C}$ is a trade-off hyperparameter.
 
-**Dual.** The objective of <UnitLink id="M5.6" /> with **box constraints**: $\max_\alpha\sum_i\alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_jy_iy_jx_i^\top x_j$ s.t. $0 \le \alpha_i \le C$ and $\sum_i\alpha_iy_i = 0$.
+**Dual.** The objective of <UnitLink id="M5.6" /> with **box constraints**: $\max_\alpha\sum_i\sym{a}{\alpha_i} - \tfrac12\sum_{i,j}\alpha_i\alpha_jy_iy_jx_i^\top x_j$ s.t. $\sym{C}{0 \le \alpha_i \le C}$ and $\sum_i\alpha_iy_i = 0$.
 
-**Hinge-loss form.** Equivalently, the unconstrained problem $\min\tfrac12\|w\|^2 + C\sum_i\max(0, 1 - y_i(w^\top x_i + w_0))$: regularisation plus the hinge loss (derived below).
+**Hinge-loss form.** Equivalently, the unconstrained problem $\min\tfrac12\|w\|^2 + \sym{C}{C\sum_i}\sym{hinge}{\max(0, 1 - y_i(w^\top x_i + w_0))}$: regularisation plus the hinge loss (derived below).
 
-**Reading off the point type from $\alpha_i$.**
+**Reading off the point type from $\sym{a}{\alpha_i}$.**
 
 | Dual variable | Margin | Point |
 | --- | --- | --- |
-| $\alpha_i = 0$ | $y_if(x_i) \ge 1$ | outside the margin, $\xi_i = 0$ |
-| $0 < \alpha_i < C$ | $y_if(x_i) = 1$ | exactly on the margin: use these for $w_0$ |
+| $\sym{a}{\alpha_i} = 0$ | $y_i\sym{f}{f(x_i)} \ge 1$ | outside the margin, $\sym{xi}{\xi_i} = 0$ |
+| $0 < \alpha_i < \sym{C}{C}$ | $y_if(x_i) = 1$ | exactly on the margin: use these for $w_0$ |
 | $\alpha_i = C$ | $y_if(x_i) \le 1$ | inside the margin; wrong side if $\xi_i > 1$ |
 
-Why: $0 < \alpha_i < C$ means $\mu_i = C - \alpha_i > 0$, so $\xi_i = 0$ by complementary slackness for $\xi_i \ge 0$, and $\alpha_i > 0$ makes the margin constraint tight: $y_if(x_i) = 1$ exactly. Only these points give a clean equation for $w_0$.
+Why: $0 < \sym{a}{\alpha_i} < \sym{C}{C}$ means $\sym{mu}{\mu_i} = C - \alpha_i > 0$, so $\sym{xi}{\xi_i} = 0$ by complementary slackness for $\xi_i \ge 0$, and $\alpha_i > 0$ makes the margin constraint tight: $y_i\sym{f}{f(x_i)} = 1$ exactly. Only these points give a clean equation for $w_0$.
 
 </Layer>
 
@@ -67,8 +84,8 @@ Why: $0 < \alpha_i < C$ means $\mu_i = C - \alpha_i > 0$, so $\xi_i = 0$ by comp
 **From $\alpha^*$ to the soft-margin classifier.**
 
 1. $w^* = \sum_i\alpha_i^*y_ix_i$ over all $i$ with $\alpha_i^* > 0$ (margin points and violators).
-2. Pick the free support vectors $0 < \alpha_s^* < C$ and set $w_0^* = y_s - w^{*\top}x_s$ (average over them).
-3. Label the points: $\alpha_i^* = 0$ outside, $0 < \alpha_i^* < C$ on the margin, $\alpha_i^* = C$ margin violators (misclassified if $y_if(x_i) < 0$).
+2. Pick the free support vectors $0 < \alpha_s^* < \sym{C}{C}$ and set $w_0^* = y_s - w^{*\top}x_s$ (average over them).
+3. Label the points: $\alpha_i^* = 0$ outside, $0 < \alpha_i^* < C$ on the margin, $\alpha_i^* = C$ margin violators (misclassified if $y_i\sym{f}{f(x_i)} < 0$).
 4. Predict $\hat y(x) = \operatorname{sign}(w^{*\top}x + w_0^*)$.
 
 </Layer>
@@ -80,14 +97,14 @@ Why: $0 < \alpha_i < C$ means $\mu_i = C - \alpha_i > 0$, so $\xi_i = 0$ by comp
 <Derivation>
 <Step>
 
-For fixed $(w, w_0)$, each $\xi_i$ wants to be as small as possible subject to $\xi_i \ge 0$ and $\xi_i \ge 1 - y_if(x_i)$, so
+For fixed $(w, w_0)$, each $\sym{xi}{\xi_i}$ wants to be as small as possible subject to $\xi_i \ge 0$ and $\xi_i \ge 1 - y_i\sym{f}{f(x_i)}$, so
 
 $$
-\xi_i^* = \max\big(0,\ 1-y_i(w^\top x_i+w_0)\big)
+\sym{xi}{\xi_i^*} = \sym{hinge}{\max\big(0,\ 1-y_i(w^\top x_i+w_0)\big)}
 $$
 
 </Step>
-<Step>$\xi_i = 0$: correct and outside the margin; $0 < \xi_i \le 1$: inside the margin but on the correct side; $\xi_i > 1$: misclassified. Hence $\sum\xi_i \ge$ the number of training errors, and the soft-margin SVM is regularisation plus hinge loss.</Step>
+<Step>$\sym{xi}{\xi_i} = 0$: correct and outside the margin; $0 < \xi_i \le 1$: inside the margin but on the correct side; $\xi_i > 1$: misclassified. Hence $\sum\xi_i \ge$ the number of training errors, and the soft-margin SVM is regularisation plus hinge loss.</Step>
 </Derivation>
 
 **The dual.**
@@ -95,23 +112,23 @@ $$
 <Derivation>
 <Step>
 
-With $\alpha_i \ge 0$ for the margin constraints and $\mu_i \ge 0$ for $\xi_i \ge 0$:
+With $\sym{a}{\alpha_i} \ge 0$ for the margin constraints and $\sym{mu}{\mu_i} \ge 0$ for $\sym{xi}{\xi_i} \ge 0$:
 
 $$
-L = \tfrac12\|w\|^2 + C\sum_i\xi_i + \sum_i\alpha_i\big(1-\xi_i-y_i(w^\top x_i+w_0)\big) - \sum_i\mu_i\xi_i
+L = \tfrac12\|w\|^2 + \sym{C}{C\sum_i}\sym{xi}{\xi_i} + \sum_i\sym{a}{\alpha_i}\big(1-\sym{xi}{\xi_i}-y_i(w^\top x_i+w_0)\big) - \sum_i\sym{mu}{\mu_i}\sym{xi}{\xi_i}
 $$
 
 </Step>
 <Step>
 
-$L$ is linear in $\xi_i$; its coefficient must vanish:
+$L$ is linear in $\sym{xi}{\xi_i}$; its coefficient must vanish:
 
 $$
-\frac{\partial L}{\partial\xi_i} = C-\alpha_i-\mu_i = 0\ \Rightarrow\ \alpha_i = C-\mu_i\le C
+\frac{\partial L}{\partial\sym{xi}{\xi_i}} = \sym{C}{C}-\sym{a}{\alpha_i}-\sym{mu}{\mu_i} = 0\ \Rightarrow\ \sym{a}{\alpha_i} = \sym{C}{C}-\sym{mu}{\mu_i}\le \sym{C}{C}
 $$
 
 </Step>
-<Step>The $\xi$-terms then cancel, so $\theta(\alpha)$ is the hard-margin dual function of <UnitLink id="M5.6" />; the only change is the box constraint $0 \le \alpha_i \le C$.</Step>
+<Step>The $\xi$-terms then cancel, so $\theta(\alpha)$ is the hard-margin dual function of <UnitLink id="M5.6" />; the only change is the box constraint $\sym{C}{0 \le \alpha_i \le C}$.</Step>
 </Derivation>
 
 </Layer>

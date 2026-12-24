@@ -1,0 +1,22 @@
+---
+/** M5.6: support vectors as pushes that balance: + at (±1, 2), − at (0, 0). */
+import Fig from '../Fig.astro';
+import { arrow, cross, dot, line, note, text } from '../../../lib/draw';
+
+const X = (v: number) => 150 + v * 62;
+const Y = (v: number) => 142 - v * 46;
+const svg = [
+  text(14, 16, 'Three points hold the line', { b: true }),
+  line(20, Y(1), 288, Y(1), { c: 'est', w: 2.6 }), line(20, Y(2), 288, Y(2), { dash: true, w: 1 }), line(20, Y(0), 288, Y(0), { dash: true, w: 1 }),
+  dot(X(-1), Y(2), { r: 5 }), dot(X(1), Y(2), { r: 5 }), cross(X(0), Y(0), { r: 5.5 }), dot(X(2), Y(2.35), { r: 4, fill: 'surface' }), cross(X(-1.7), Y(-0.25), { r: 4, c: 'muted' }),
+  arrow(X(-1), Y(1.85), X(-1), Y(1.42), { c: 'lik', w: 2.4 }), arrow(X(1), Y(1.85), X(1), Y(1.42), { c: 'lik', w: 2.4 }), arrow(X(0), Y(0.16), X(0), Y(0.86), { c: 'lik', w: 3.6 }),
+  text(X(-1) + 8, Y(1.52), '¼', { c: 'lik', b: true }), text(X(1) + 8, Y(1.52), '¼', { c: 'lik', b: true }), text(X(0) + 9, Y(0.45), '½', { c: 'lik', b: true }), note(X(2) - 8, Y(2.35) + 4, 'α = 0', { at: 'end', size: 11.5 }),
+  text(340, 16, 'Read off the solution', { b: true }),
+  text(340, 46, 'balance:  ¼ + ¼ − ½ = 0'), text(340, 72, 'w = ¼(1, 2) + ¼(−1, 2) − ½(0, 0)'), text(340, 94, '   = (0, 1)', { c: 'est', b: true }), text(340, 120, 'w₀ = 1 − w·(1, 2) = −1'), text(340, 146, 'width 2/‖w‖ = 2', { c: 'post', b: true }),
+].join('');
+---
+
+<Fig title="The multipliers push from both sides" size={[640, 160]} svg={svg} label="Two positive points at (minus 1, 2) and (1, 2) push down on the separating line with one quarter each, one negative point at the origin pushes up with one half. The weights are (0, 1), the intercept is minus 1 and the street has width 2.">
+  The constraint Σαᵢyᵢ = 0 says that the pushes of the two classes cancel; otherwise the line would drift away. The hollow point behind the
+  street does not push at all, so removing it changes nothing.
+</Fig>

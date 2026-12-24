@@ -1,0 +1,25 @@
+---
+/** M5.1: why distance to the boundary is robustness: every point may be measured slightly wrongly. */
+import Fig from '../Fig.astro';
+import { cross, dot, ellipse, line, note, text } from '../../../lib/draw';
+
+const P = [[60, 44], [92, 74], [130, 40], [70, 96]] as const;
+const N = [[196, 84], [232, 118], [178, 128], [250, 76]] as const;
+type L = readonly [number, number, number, number];
+const dist = ([x1, y1, x2, y2]: L, [x, y]: readonly [number, number]) => Math.abs((y2 - y1) * x - (x2 - x1) * y + x2 * y1 - y2 * x1) / Math.hypot(x2 - x1, y2 - y1);
+const R = 20;
+const panel = (x0: number, title: string, l: L, foot: string) =>
+  text(x0, 16, title, { b: true }) +
+  [...P, ...N].map((p) => { const hit = dist(l, p) < R; return ellipse(x0 + p[0], p[1], R, R, { w: hit ? 2 : 0.8, c: hit ? 'post' : 'muted', dash: !hit, ...(hit ? { fill: 'post' as const, fo: 0.12 } : {}) }); }).join('') +
+  P.map(([x, y]) => dot(x0 + x, y, { r: 4 })).join('') + N.map(([x, y]) => cross(x0 + x, y, { r: 4.5 })).join('') +
+  line(x0 + l[0], l[1], x0 + l[2], l[3], { c: 'est', w: 2.6 }) + note(x0, 172, foot, { size: 12 });
+const bad: L = [152, 28, 104, 156];
+const good: L = [186, 28, 116, 156];
+const hits = (l: L) => [...P, ...N].filter((p) => dist(l, p) < R).length;
+const svg = panel(14, 'A line that just separates', bad, `patients who could flip: ${hits(bad)}`) + panel(336, 'The line with the widest street', good, `patients who could flip: ${hits(good)}`);
+---
+
+<Fig title="How far may a measurement be wrong before the diagnosis changes?" size={[640, 180]} svg={svg} label="The same eight patients twice, each with a circle of possible measurement error. Left, a line close to some patients cuts their circles. Right, the maximum-margin line stays clear of all circles.">
+  Circles: where a patient could end up with a slightly wrong thermometer. A line that cuts a circle (highlighted) may change its answer
+  for that patient. The wider the street, the larger the error it survives.
+</Fig>

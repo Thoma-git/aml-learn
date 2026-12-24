@@ -19,43 +19,55 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import KernelSVM from '~/components/widgets/m5/KernelSVM.svelte';
+import SimilarityVote from '~/components/figures/m5/SimilarityVote.astro';
 
 <Symbols items={[
-  { tex: '\\varphi : \\mathbb R^d \\to \\mathbb R^D', meaning: 'feature map (D > d, possibly ∞)' },
-  { tex: 'K(x, x\') = \\varphi(x)^\\top\\varphi(x\')', meaning: 'kernel' },
-  { tex: '\\gamma', meaning: 'RBF bandwidth: how fast similarity decays' },
-  { tex: '\\sum_i \\alpha_i^* y_i K(x_i, x) + w_0^*', meaning: 'decision function', concept: 'est' },
+  { id: 'phi', tex: '\\varphi : \\mathbb R^d \\to \\mathbb R^D', meaning: 'feature map (D > d, possibly ∞)', sketch: 'bent-boundary',
+    detail: 'Rewrites a point as a longer list of numbers in which a flat separator may exist.' },
+  { id: 'K', tex: 'K(x, x\') = \\varphi(x)^\\top\\varphi(x\')', meaning: 'kernel', sketch: 'kernel-bump',
+    detail: 'How alike two points are: the inner product of their features, computed without the features.' },
+  { id: 'g', tex: '\\gamma', meaning: 'RBF bandwidth: how fast similarity decays', sketch: 'rbf-widths',
+    detail: 'Large $\\gamma$: only very close points count as similar. It is $1/(2\\ell^2)$ for a lengthscale $\\ell$.',
+    example: 'At distance 1: $e^{-0.5} = 0.61$ for $\\gamma = 0.5$, and $e^{-10} = 0.00005$ for $\\gamma = 10$.' },
+  { id: 'f', tex: '\\sum_i \\alpha_i^* y_i K(x_i, x) + w_0^*', meaning: 'decision function', concept: 'est', sketch: 'bumps-sum',
+    detail: 'The sum of all votes plus an offset. Its sign is the predicted class.' },
+  { id: 'a', tex: '\\alpha_i', meaning: 'push, and weight of the vote', concept: 'lik', strip: false, sketch: 'point-pushes',
+    detail: 'Zero for every training point that is not a support vector.' },
 ]} />
 
 <Layer kind="L1">
 
-In the dual, data appear only as inner products $x_i^\top x_j$ – in training and in prediction. Replace each by a kernel $K(x_i, x_j)$, and the SVM works with a feature space it never constructs (<UnitLink id="M4.4" />).
+In the dual, data appear only as inner products $x_i^\top x_j$ – in training and in prediction. Replace each by a kernel $\sym{K}{K(x_i, x_j)}$, and the SVM works with a feature space it never constructs (<UnitLink id="M4.4" />).
 
-A kernel measures similarity. The prediction $\sum_{i\in SV}\alpha_i^*y_iK(x_i, x) + w_0^*$ is a **weighted vote of the support vectors**: each votes for its label with weight $\alpha_i^*$ times its similarity to $x$, so points that look like positive support vectors are classified positive. A straight separator $w^\top\varphi(x) + w_0 = 0$ in a richer space bends into a curve in input space – and $\varphi$ is never computed.
+A kernel measures similarity. The prediction $\sum_{i\in SV}\sym{a}{\alpha_i^*}y_iK(x_i, x) + w_0^*$ is a **weighted vote of the support vectors**: each votes for its label with weight $\alpha_i^*$ times its similarity to $x$, so points that look like positive support vectors are classified positive. A straight separator $w^\top\sym{phi}{\varphi(x)} + w_0 = 0$ in a richer space bends into a curve in input space – and $\varphi$ is never computed.
+
+**One vote, counted.**
+
+<SimilarityVote />
 
 <KernelSVM client:visible />
 
-**The RBF bandwidth γ** sets how fast similarity decays with distance. Small $\gamma$: every point resembles many others, the boundary is very smooth (risk of underfitting). Large $\gamma$: each point resembles only itself, and the SVM memorises the training set (overfitting).
+**The RBF bandwidth γ** sets how fast similarity decays with distance. Small $\sym{g}{\gamma}$: every point resembles many others, the boundary is very smooth (risk of underfitting). Large $\gamma$: each point resembles only itself, and the SVM memorises the training set (overfitting).
 
 </Layer>
 
 <Layer kind="L2">
 
-**Transformations.** Linear $w^\top x$; polynomial $w^\top\tilde\varphi(x)$ with $w, \tilde\varphi(x) \in \mathbb R^\infty$, $\tilde\varphi(x) = (1, x_1, \dots, x_d, x_1^2, \dots, x_ix_j, \dots, x_ix_jx_k, \dots)$; with rescaling, $\varphi(x)^\top\varphi(x') = K_{RBF}(x, x') = \exp(-\gamma\|x - x'\|^2)$, $\gamma > 0$.
+**Transformations.** Linear $w^\top x$; polynomial $w^\top\tilde\varphi(x)$ with $w, \tilde\varphi(x) \in \mathbb R^\infty$, $\tilde\varphi(x) = (1, x_1, \dots, x_d, x_1^2, \dots, x_ix_j, \dots, x_ix_jx_k, \dots)$; with rescaling, $\sym{phi}{\varphi(x)^\top}\varphi(x') = K_{RBF}(x, x') = \exp(-\sym{g}{\gamma}\|x - x'\|^2)$, $\gamma > 0$.
 
 **Training and classification.**
 
 $$
-\max_\alpha\ \sum_i\alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_j y_iy_j\,K(x_i,x_j)\ \ \text{s.t.}\ \alpha_i\ge 0,\ \sum_i\alpha_i y_i = 0;\qquad w^{*\top}\varphi(x_*) + w_0^* = \sum_i\alpha_i^* y_i K(x_i,x_*) + w_0^*
+\max_\alpha\ \sum_i\sym{a}{\alpha_i} - \tfrac12\sum_{i,j}\sym{a}{\alpha_i}\alpha_j y_iy_j\,\sym{K}{K(x_i,x_j)}\ \ \text{s.t.}\ \sym{a}{\alpha_i}\ge 0,\ \sum_i\sym{a}{\alpha_i} y_i = 0;\qquad w^{*\top}\varphi(x_*) + w_0^* = \sym{f}{\sum_i\alpha_i^* y_i K(x_i,x_*) + w_0^*}
 $$
 
-(With a soft margin, $0 \le \alpha_i \le C$.)
+(With a soft margin, $0 \le \sym{a}{\alpha_i} \le C$.)
 
 **Kernels.**
 
-| Kernel | $K(x, x')$ | Parameters |
+| Kernel | $\sym{K}{K(x, x')}$ | Parameters |
 | --- | --- | --- |
-| Radial basis | $\exp(-\gamma\|x - x'\|^2)$ | $\gamma > 0$ |
+| Radial basis | $\exp(-\sym{g}{\gamma}\|x - x'\|^2)$ | $\gamma > 0$ |
 | Sigmoid | $\tanh(\gamma x^\top x' + r)$ | $\gamma, r \in \mathbb R$ (not a kernel for every $\gamma, r$) |
 | Polynomial | $(\gamma x^\top x' + r)^d$ | $\gamma > 0$, $r \ge 0$, $d \in \mathbb N$ |
 | Linear | $x^\top x'$ | – |
@@ -63,10 +75,12 @@ $$
 **Example in $\mathbb R^2$.**
 
 $$
-(x^\top x')^2 = x_1^2x_1'^2 + 2x_1x_2x_1'x_2' + x_2^2x_2'^2 = \varphi(x)^\top\varphi(x'),\qquad \varphi(x) = \big(x_1^2,\ \sqrt2\,x_1x_2,\ x_2^2\big)
+(x^\top x')^2 = x_1^2x_1'^2 + 2x_1x_2x_1'x_2' + x_2^2x_2'^2 = \sym{phi}{\varphi(x)^\top}\varphi(x'),\qquad \sym{phi}{\varphi(x)} = \big(x_1^2,\ \sqrt2\,x_1x_2,\ x_2^2\big)
 $$
 
 Evaluating the kernel costs one inner product in $\mathbb R^2$; for degree $d$ in $\mathbb R^p$ the explicit feature space of $(x^\top x')^d$ has $\binom{p + d - 1}{d}$ dimensions.
+
+**Check it with numbers** <Supplementary />. For $x = (1, 2)$ and $x' = (3, 1)$ the kernel gives $(3 + 2)^2 = 25$. The features are $\sym{phi}{\varphi(x)} = (1, 2\sqrt2, 4)$ and $\varphi(x') = (9, 3\sqrt2, 1)$, with inner product $9 + 12 + 4 = 25$. The factor $\sqrt2$ is there because the mixed term appears twice in the square, and each side contributes one root of it.
 
 </Layer>
 
@@ -74,12 +88,12 @@ Evaluating the kernel costs one inner product in $\mathbb R^2$; for degree $d$ i
 
 **Is $K$ a valid kernel?**
 
-1. Valid ⟺ $K$ is symmetric and every Gram matrix $[K(x_i, x_j)]_{ij}$ is PSD, i.e. $c^\top Gc \ge 0$ for all $c \in \mathbb R^n$ (Mercer).
+1. Valid ⟺ $K$ is symmetric and every Gram matrix $[\sym{K}{K(x_i, x_j)}]_{ij}$ is PSD, i.e. $c^\top Gc \ge 0$ for all $c \in \mathbb R^n$ (Mercer).
 2. Prove it by finding $\varphi$ explicitly (expand, match terms), or
 3. build it from known kernels: $K_1 + K_2$, $cK_1$ ($c > 0$), $K_1K_2$, $\exp(K_1)$, $f(x)K_1(x, x')f(x')$ are valid.
 4. Disprove it: exhibit a Gram matrix with a negative eigenvalue (or a negative diagonal entry $K(x, x) < 0$).
 
-Typical non-kernels: $K_1 - K_2$ in general; $K(x, x') = \|x - x'\|^2$ – for two distinct points with $a = \|x_1 - x_2\|^2 > 0$ the Gram matrix $((0, a), (a, 0))$ has eigenvalue $-a < 0$; the sigmoid kernel for some $\gamma, r$. More in <UnitLink id="M4.7" />.
+Typical non-kernels: $K_1 - K_2$ in general; $\sym{K}{K(x, x')} = \|x - x'\|^2$ – for two distinct points with $a = \|x_1 - x_2\|^2 > 0$ the Gram matrix $((0, a), (a, 0))$ has eigenvalue $-a < 0$; the sigmoid kernel for some $\sym{g}{\gamma}, r$. More in <UnitLink id="M4.7" />.
 
 </Layer>
 
@@ -138,7 +152,7 @@ with $K_C(z, x_i) = \prod_k(1 + z_kx_{ik})$. $b$ depends on the training data on
 
 <InsightCard question="In kernel SVM prediction, which training points contribute?">
 
-Only those with $\alpha_i > 0$ – the support vectors. All other terms of $\sum_i\alpha_i^*y_iK(x_i, x)$ vanish, so prediction costs one kernel evaluation per support vector.
+Only those with $\sym{a}{\alpha_i} > 0$ – the support vectors. All other terms of $\sum_i\alpha_i^*y_iK(x_i, x)$ vanish, so prediction costs one kernel evaluation per support vector.
 
 </InsightCard>
 
