@@ -1,0 +1,16 @@
+---
+/** M7.4: selection creates dependence: four equally likely types, one is filtered out. */
+import Fig from '../Fig.astro';
+import { arrow, note, rect, text } from '../../../lib/draw';
+
+const panel = (x0: number, title: string, kept: (l: number, s: number) => boolean, lines: [string, string]) =>
+  text(x0, 16, title, { b: true }) + [1, 0].map((l, c) => note(x0 + 128 + c * 74, 38, l ? 'looks good' : 'plain', { at: 'middle', size: 12 })).join('') +
+  [1, 0].map((s, r) => note(x0 + 84, 66 + r * 40, s ? 'successful' : 'not', { at: 'end', size: 12 }) + [1, 0].map((l, c) => rect(x0 + 92 + c * 74, 44 + r * 40, 72, 38, { w: 1, ...(kept(l, s) ? { fill: 'est' as const, fo: 0.25 } : {}), dash: !kept(l, s) }) + text(x0 + 128 + c * 74, 68 + r * 40, kept(l, s) ? '25 people' : 'missing', { at: 'middle', c: kept(l, s) ? 'text' : 'muted' })).join('')).join('') +
+  text(x0, 148, lines[0]) + text(x0, 168, lines[1]);
+const svg = panel(14, 'Everybody', () => true, ['successful among good-looking: 25 of 50 = ½', 'successful among plain: 25 of 50 = ½']) + arrow(284, 84, 326, 84) + panel(344, 'Mary’s contacts', (l, s) => l + s > 0, ['successful among good-looking: 25 of 50 = ½', 'successful among plain: 25 of 25 = 1']);
+---
+
+<Fig title="A filter creates a link that does not exist" size={[640, 178]} svg={svg} label="A table of 100 people, 25 in each combination of looks and success. Among everybody, success does not depend on looks. If plain and unsuccessful people are missing, every plain person that remains is successful.">
+  Nobody changed. One cell is missing, and suddenly looking plain “predicts” success. Any data set collected through a filter on two
+  properties carries such a link.
+</Fig>

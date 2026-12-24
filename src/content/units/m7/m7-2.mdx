@@ -14,12 +14,20 @@ import Symbols from '~/components/content/Symbols.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import ShortcutToy from '~/components/widgets/m7/ShortcutToy.svelte';
+import AucPairs from '~/components/figures/m7/AucPairs.astro';
 
 <Symbols items={[
-  { tex: 'p_{\\text{train}},\\ p_{\\text{test}}', meaning: 'training and test distributions' },
-  { tex: 'W', meaning: 'environment: what should not matter' },
-  { tex: 'Y', meaning: 'label' },
-  { tex: 'X', meaning: 'features (image, report, …)', concept: 'data' },
+  { id: 'p', tex: 'p_{\\text{train}},\\ p_{\\text{test}}', meaning: 'training and test distributions', sketch: 'two-domains',
+    detail: 'Where the training examples come from, and where the examples come from on which the model is used.',
+    example: 'X-rays of one hospital, and X-rays of all others.' },
+  { id: 'W', tex: 'W', meaning: 'environment: what should not matter', sketch: 'environment-switch',
+    detail: 'The circumstances of the measurement. A good model gives the same answer when only these change.',
+    example: 'Scanner, hospital, background.' },
+  { id: 'Y', tex: 'Y', meaning: 'label',
+    detail: 'What we want to predict.',
+    example: 'Cow or camel; fracture or none.' },
+  { id: 'X', tex: 'X', meaning: 'features (image, report, …)', concept: 'data', sketch: 'feature-parts',
+    detail: 'Everything the model gets to see: the relevant part and the accidental part together.' },
 ]} />
 
 <Layer kind="L1">
@@ -46,19 +54,25 @@ In the figure the horizontal axis is the animal's shape (the cause) and the vert
 
 **AUC.** Pick one positive and one negative example at random. The **area under the ROC curve** is the probability that the classifier gives the positive one the higher score: 0.5 is guessing, 1 is perfect.
 
+<AucPairs />
+
+So the hip-fracture model with 0.78 orders 78 of 100 such pairs correctly, and a model with 0.48 is no better than a coin.
+
 **Definitions.**
 
-- **Domain shift:** test samples are drawn from $p_{\text{test}} \ne p_{\text{train}}$.
+- **Domain shift:** test samples are drawn from $\sym{p}{p_{\text{test}} \ne p_{\text{train}}}$.
 - **Causal feature:** makes the label what it is (the animal's shape).
 - **Non-causal feature:** merely co-occurs with the label in this dataset (the background).
 - **Shortcut learning:** the training data contain a spurious correlation between causal and non-causal features, and the estimator uses the non-causal ones at test time.
 
-**Environment and invariant representation.** Call the variable that should not matter the **environment** $W$: the scanner, the hospital, the background, the source tag. An encoder is **invariant** if changing only $W$ – the same animal, moved from grass to desert – never changes its features.
+**Why does the training not prevent it?** Training only rewards a low error on the training photos. There, "green background" predicts "cow" as well as the shape does, so both get credit. Nothing in the data says which of the two is the reason. That information has to come from us: from new environments, or from knowledge about how the data arose.
+
+**Environment and invariant representation.** Call the variable that should not matter the **environment** $\sym{W}{W}$: the scanner, the hospital, the background, the source tag. An encoder is **invariant** if changing only $W$ – the same animal, moved from grass to desert – never changes its features.
 
 - Invariant features: the shape of the animal, facial features.
 - Non-invariant features: soil colour, background, surrounding objects.
 
-A high score on a test set drawn from $p_{\text{train}}$ cannot tell a shortcut from the cause. Both fit the training environments equally well; they part only where the environments change. <UnitLink id="M1.10" /> measured generalisation within one distribution; here the distribution itself moves.
+A high score on a test set drawn from $\sym{p}{p_{\text{train}}}$ cannot tell a shortcut from the cause. Both fit the training environments equally well; they part only where the environments change. <UnitLink id="M1.10" /> measured generalisation within one distribution; here the distribution itself moves.
 
 </Layer>
 

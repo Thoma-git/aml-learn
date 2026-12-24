@@ -1,0 +1,28 @@
+---
+/** M7.5: the three triples, with and without observing the middle node. */
+import Fig from '../Fig.astro';
+import { arrow, dot, line, text, type Ink } from '../../../lib/draw';
+
+const node = (x: number, y: number, s: string, seen: boolean) => dot(x, y, { r: 13, c: 'data', fill: seen ? 'data' : 'surface', w: 1.6 }) + text(x, y + 4, s, { at: 'middle', c: seen ? 'bg' : 'text' });
+type K = 'chain' | 'fork' | 'collider';
+const triple = (x: number, y: number, k: K, seen: boolean) => {
+  const [a, b, c] = [x + 14, x + 84, x + 154];
+  const open = (k === 'collider') === seen;
+  const col: Ink = open ? 'truth' : 'muted';
+  const e = (p: number, q: number) => arrow(p + Math.sign(q - p) * 16, y, q - Math.sign(q - p) * 16, y, { w: 2, c: col });
+  return node(a, y, 'A', false) + node(b, y, 'B', seen) + node(c, y, 'C', false) + (k === 'fork' ? e(b, a) : e(a, b)) + (k === 'collider' ? e(c, b) : e(b, c)) +
+    text(b, y + 34, open ? 'open: A tells about C' : 'blocked', { at: 'middle', c: open ? 'truth' : 'text', b: open }) + (open ? '' : line(b - 8, y - 24, b + 8, y - 16, { c: 'post', w: 2.4 }) + line(b - 8, y - 16, b + 8, y - 24, { c: 'post', w: 2.4 }));
+};
+const cols: K[] = ['chain', 'fork', 'collider'];
+const names = { chain: 'Chain', fork: 'Fork', collider: 'Collider' };
+const svg = [
+  ...cols.map((k, i) => text(110 + i * 180 + 84, 16, names[k], { b: true, at: 'middle' })),
+  text(14, 60, 'B unknown'), text(14, 138, 'B known'),
+  ...cols.flatMap((k, i) => [triple(110 + i * 180, 56, k, false), triple(110 + i * 180, 134, k, true)]),
+].join('');
+---
+
+<Fig title="Six valves are all you need" size={[640, 178]} svg={svg} label="Chain and fork: open when the middle node is unknown, blocked when it is known. Collider: blocked when the middle node is unknown, open when it is known.">
+  Filled node: observed. A longer path is open only if every triple on it is open. The collider behaves the other way round, and that is
+  the whole difficulty of the topic.
+</Fig>

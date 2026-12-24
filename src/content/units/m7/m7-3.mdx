@@ -17,13 +17,20 @@ import WorkedExample from '~/components/content/WorkedExample.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import CounterfactualGrid from '~/components/widgets/m7/CounterfactualGrid.svelte';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: 'X', meaning: 'features', concept: 'data' },
-  { tex: 'Y', meaning: 'target' },
-  { tex: 'f(X)', meaning: 'estimator of Y from X', concept: 'est' },
-  { tex: 'W', meaning: 'environment: shapes X, must not reach f(X)' },
-  { tex: 'X(w)', meaning: 'X had we forced W = w (counterfactual)' },
+  { id: 'X', tex: 'X', meaning: 'features', concept: 'data', sketch: 'feature-parts',
+    detail: 'What the model gets to see.' },
+  { id: 'Y', tex: 'Y', meaning: 'target',
+    detail: 'What we want to predict.' },
+  { id: 'f', tex: 'f(X)', meaning: 'estimator of Y from X', concept: 'est', sketch: 'fit-vs-truth',
+    detail: 'The model. It may only use what is written in $X$.' },
+  { id: 'W', tex: 'W', meaning: 'environment: shapes X, must not reach f(X)', sketch: 'environment-switch',
+    detail: 'The circumstances. They influence the picture, but they should not influence the answer.' },
+  { id: 'Xw', tex: 'X(w)', meaning: 'X had we forced W = w (counterfactual)', sketch: 'twin-photo',
+    detail: 'The same unit, in a world where $W$ had been $w$. For all but one $w$, nobody ever sees it.',
+    example: 'This very cow, photographed in the desert.' },
 ]} />
 
 <Layer kind="L1">
@@ -32,17 +39,21 @@ Our photos fill only the diagonal: cows on grass, camels in the desert. The othe
 
 <CounterfactualGrid client:visible />
 
-**Describing a counterfactual.** Keep everything $W$ does not reach and change everything it does. Take a photo of a boring Wednesday exercise session and ask what it would show had the session been on Friday. The yawns stay: they depend only on how boring the session is. The room changes. More students are on their phones, because on a Friday afternoon everyone plans the weekend – but how many more cannot be read off the Wednesday photo. A counterfactual cannot be produced by editing the data, and it is never observed.
+**Describing a counterfactual.** Keep everything $\sym{W}{W}$ does not reach and change everything it does. Take a photo of a boring Wednesday exercise session and ask what it would show had the session been on Friday. The yawns stay: they depend only on how boring the session is. The room changes. More students are on their phones, because on a Friday afternoon everyone plans the weekend – but how many more cannot be read off the Wednesday photo. A counterfactual cannot be produced by editing the data, and it is never observed.
+
+**With a formula, if we knew one** <Supplementary />. Suppose the number of phones were $2 + 4\cdot[\text{Friday}] + \text{luck}$. On Wednesday we count 3 phones, so the luck of that session was 1. The counterfactual Friday keeps this luck and changes only the day: $2 + 4 + 1 = 7$ phones. That is the recipe – same unit, same luck, one variable changed. In practice we do not know the formula, and that is why counterfactuals cannot be computed from data alone.
 
 </Layer>
 
 <Layer kind="L2">
 
-**Counterfactual invariance.** $X$ are the features, $Y$ the target and $f$ an estimator of $Y$ from $X$. $W$ is an environment variable that shapes $X$ but must not reach $f(X)$. Write $X(w)$ for the features had we forced $W = w$. Then
+**Counterfactual invariance.** $\sym{X}{X}$ are the features, $\sym{Y}{Y}$ the target and $f$ an estimator of $Y$ from $X$. $\sym{W}{W}$ is an environment variable that shapes $X$ but must not reach $\sym{f}{f(X)}$. Write $\sym{Xw}{X(w)}$ for the features had we forced $W = w$. Then
 
 $$
-f \text{ is counterfactually invariant} \iff f\big(X(w)\big) = f\big(X(w')\big)\quad \forall\, w, w' \in \operatorname{range}(W)
+f \text{ is counterfactually invariant} \iff \sym{f}{f}\big(\sym{Xw}{X(w)}\big) = \sym{f}{f}\big(\sym{Xw}{X(w')}\big)\quad \forall\, w, w' \in \operatorname{range}(\sym{W}{W})
 $$
+
+**Reading the definition.** Take one unit, force the environment first to $w$ and then to $w'$, and show both versions to $f$. The two answers must agree, for every pair of environments. Three photos of the same cow, on grass, in the desert and in a stable, must all give "cow".
 
 It is a requirement on each individual prediction: the same cow gets the same answer on grass and in the desert. It cannot be checked directly, because for each unit we only ever see one $w$. <UnitLink id="M7.4" /> and <UnitLink id="M7.6" /> turn it into conditions we *can* check.
 

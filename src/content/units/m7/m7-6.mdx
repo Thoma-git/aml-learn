@@ -21,13 +21,20 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import CausalGraph from '~/components/plot/CausalGraph.svelte';
 import DSepExplorer from '~/components/widgets/m7/DSepExplorer.svelte';
 import { GRAPHS, INVARIANCE_PRESETS } from '~/lib/data/m7';
+import SplitByLabel from '~/components/figures/m7/SplitByLabel.astro';
 
 <Symbols items={[
-  { tex: 'f(X)', meaning: 'prediction of an invariant f', concept: 'est' },
-  { tex: 'X^{\\perp}_W', meaning: 'the only part of X an invariant f reads' },
-  { tex: 'f(X) \\indep W \\mid Y', meaning: 'anti-causal condition' },
-  { tex: 'f(X) \\indep W', meaning: 'causal condition (no selection)' },
-  { tex: '\\Delta(p, q)', meaning: 'distance between distributions' },
+  { id: 'f', tex: 'f(X)', meaning: 'prediction of an invariant f', concept: 'est', sketch: 'fit-vs-truth',
+    detail: 'What the model says about one unit.' },
+  { id: 'XW', tex: 'X^{\\perp}_W', meaning: 'the only part of X an invariant f reads', sketch: 'feature-parts',
+    detail: 'The features no environment can change. An invariant model is a function of these alone.' },
+  { id: 'ac', tex: 'f(X) \\indep W \\mid Y', meaning: 'anti-causal condition', sketch: 'same-shape',
+    detail: 'Within each label, the predictions have the same distribution in every environment.',
+    example: 'Among the sick, the predicted risk is distributed alike in the office and in the mine.' },
+  { id: 'ca', tex: 'f(X) \\indep W', meaning: 'causal condition (no selection)', sketch: 'same-shape',
+    detail: 'Over all units together, the predictions have the same distribution in every environment.' },
+  { id: 'D', tex: '\\Delta(p, q)', meaning: 'distance between distributions', sketch: 'two-domains',
+    detail: 'One number that is zero exactly when the two distributions are equal. In M7.7 it is the MMD.' },
 ]} />
 
 <Layer kind="L1">
@@ -37,7 +44,11 @@ Counterfactual invariance is about pairs we never observe. But it has consequenc
 - *Cancer* (causal): the predicted risk must be distributed the same way in every city.
 - *Celiac disease* (anti-causal): among the sick, and separately among the healthy, the predictions must be distributed the same way for every job.
 
-The explorer below holds the general graphs. Check that $X^{\perp}_W$ and $W$ are d-separated given $Y$ in the anti-causal graph, and given nothing in the causal one – and that the other choice fails.
+**Why "separately among the sick and the healthy"?** Because the environments may contain different shares of sick people, and a good classifier must be allowed to notice that:
+
+<SplitByLabel />
+
+The explorer below holds the general graphs. Check that $\sym{XW}{X^{\perp}_W}$ and $W$ are d-separated given $Y$ in the anti-causal graph, and given nothing in the causal one – and that the other choice fails.
 
 <DSepExplorer client:visible presets={INVARIANCE_PRESETS} title="Which independence does an invariant predictor satisfy?" />
 
@@ -47,45 +58,45 @@ The explorer below holds the general graphs. Check that $X^{\perp}_W$ and $W$ ar
 
 **Theorem** (Veitch, D'Amour, Yadlowsky and Eisenstein, 2021). If $f$ is counterfactually invariant, then
 
-- anti-causal: $f(X) \indep W \mid Y$;
-- causal, no selection: $f(X) \indep W$;
-- causal with selection, no confounding: $f(X) \indep W \mid Y$, provided $Y \indep X \mid X^{\perp}_W, W$.
+- anti-causal: $\sym{ac}{f(X) \indep W \mid Y}$;
+- causal, no selection: $\sym{ca}{f(X) \indep W}$;
+- causal with selection, no confounding: $\sym{f}{f(X)} \indep W \mid Y$, provided $Y \indep X \mid \sym{XW}{X^{\perp}_W}, W$.
 
 **Why conditioning on $Y$ helps in one case and hurts in the other.** The decisive path runs through $Y$:
 
 | scenario | path through $Y$ | $Y$ not observed | $Y$ observed | so |
 |---|---|---|---|---|
-| anti-causal | $X^{\perp}_W \leftarrow Y \leftarrow U \to W$ ($Y$ in a chain) | open | blocked | condition on $Y$ |
+| anti-causal | $\sym{XW}{X^{\perp}_W} \leftarrow Y \leftarrow U \to W$ ($Y$ in a chain) | open | blocked | condition on $Y$ |
 | causal | $X^{\perp}_W \to Y \leftarrow U \to W$ ($Y$ a collider) | blocked | open | leave $Y$ out |
 | causal with selection | $X^{\perp}_W \to Y \to S \leftarrow W$ | open via $S$ | blocked | condition on $Y$ |
 
-In the causal graph with selection, the explorer also shows an open path $X^{\perp}_W \to Y \leftarrow X_{W\&Y} \leftarrow W$ once $Y$ is observed. The theorem's proviso $Y \indep X \mid X^{\perp}_W, W$ – no information about $Y$ in $X_{W\&Y}$ beyond $X^{\perp}_W$ and $W$ – is what rules that path out.
+In the causal graph with selection, the explorer also shows an open path $\sym{XW}{X^{\perp}_W} \to Y \leftarrow X_{W\&Y} \leftarrow W$ once $Y$ is observed. The theorem's proviso $Y \indep X \mid X^{\perp}_W, W$ – no information about $Y$ in $X_{W\&Y}$ beyond $X^{\perp}_W$ and $W$ – is what rules that path out.
 
 **What to enforce** (anti-causal, $W$ and $Y$ binary):
 
 $$
-P\big(f(X) \mid W = w, Y = y\big) = P\big(f(X) \mid W = w', Y = y\big)\quad\text{for all } w, w', y .
+P\big(\sym{f}{f(X)} \mid W = w, Y = y\big) = P\big(\sym{f}{f(X)} \mid W = w', Y = y\big)\quad\text{for all } w, w', y .
 $$
 
-Choose a distance $\Delta$ between distributions that is zero exactly when they are equal, and train $\min_f \Delta(p, q)$, where $p$ and $q$ are the two conditional distributions of the prediction. <UnitLink id="M7.7" /> supplies $\Delta$.
+Choose a distance $\sym{D}{\Delta}$ between distributions that is zero exactly when they are equal, and train $\min_f \Delta(p, q)$, where $p$ and $q$ are the two conditional distributions of the prediction. <UnitLink id="M7.7" /> supplies $\Delta$.
 
 **What an invariant $f$ gives up.** It ignores the information about $Y$ carried by $X_{W\&Y}$ – the real effect of $W$ on $Y$ – so in the training environments it is less accurate than an $f$ that reads all of $X$. We accept that for robustness (the effect may not carry over to new environments) or for fairness (the effect is one we do not want to reproduce, such as hiring that depended on gender). If the model only ever runs in the training environments and the effect is stable and acceptable, reading all of $X$ is simply better.
 
-**The theorem states the condition that holds in every graph of a type.** In a particular anti-causal graph without any link between $W$ and $Y$, $f(X) \indep W$ may hold as well: the path through $Y$ is then blocked by the collider $X_{W\&Y}$. In the causal scenario, conditioning on $Y$ is wrong, because $Y$ is a collider on $X^{\perp}_W \to Y \leftarrow X_{W\&Y} \leftarrow W$.
+**The theorem states the condition that holds in every graph of a type.** In a particular anti-causal graph without any link between $W$ and $Y$, $\sym{ca}{f(X) \indep W}$ may hold as well: the path through $Y$ is then blocked by the collider $X_{W\&Y}$. In the causal scenario, conditioning on $Y$ is wrong, because $Y$ is a collider on $\sym{XW}{X^{\perp}_W} \to Y \leftarrow X_{W\&Y} \leftarrow W$.
 
 </Layer>
 
 <Layer kind="L3">
 
-**Proof idea.** An invariant $f$ depends on $X$ only through $X^{\perp}_W$, so it suffices to show $X^{\perp}_W \indep W$, given $Y$ where the theorem asks for it.
+**Proof idea.** An invariant $f$ depends on $X$ only through $\sym{XW}{X^{\perp}_W}$, so it suffices to show $X^{\perp}_W \indep W$, given $Y$ where the theorem asks for it.
 
 <Derivation>
-<Step>Anti-causal with $U$ and $S$, observing $Y$ and $S = 1$. Path (1) $X^{\perp}_W \to X_{W\&Y} \leftarrow W$: an unobserved collider without observed descendants – blocked.</Step>
+<Step>Anti-causal with $U$ and $S$, observing $Y$ and $S = 1$. Path (1) $\sym{XW}{X^{\perp}_W} \to X_{W\&Y} \leftarrow W$: an unobserved collider without observed descendants – blocked.</Step>
 <Step>Path (2) $X^{\perp}_W \leftarrow Y \leftarrow U \to W$: $Y$ is an observed chain node – blocked.</Step>
 <Step>Path (3) $X^{\perp}_W \leftarrow Y \to S \leftarrow W$: the observed $S$ opens its collider, but $Y$ is an observed fork – blocked. The remaining paths pass through one of these blocked triples, so $X^{\perp}_W \indep W \mid Y, S$.</Step>
 <Step>Causal with $U$, no selection, observing nothing. Path (1) $X^{\perp}_W \to X_{W\&Y} \leftarrow W$: a collider, and neither it nor its descendant $Y$ is observed – blocked.</Step>
 <Step>Path (2) $X^{\perp}_W \to Y \leftarrow U \to W$: $Y$ is an unobserved collider – blocked.</Step>
-<Step>Path (3) $X^{\perp}_W \to X_{W\&Y} \to Y \leftarrow U \to W$: $Y$ is again an unobserved collider – blocked. Hence $X^{\perp}_W \indep W$, and so $f(X) \indep W$.</Step>
+<Step>Path (3) $X^{\perp}_W \to X_{W\&Y} \to Y \leftarrow U \to W$: $Y$ is again an unobserved collider – blocked. Hence $X^{\perp}_W \indep W$, and so $\sym{ca}{f(X) \indep W}$.</Step>
 </Derivation>
 
 </Layer>
@@ -141,7 +152,7 @@ In the graph below, $U$ is a hidden confounder, $W$ an environment variable, $X 
 
 <InsightCard question="In the causal scenario, why is f(X) ⊥⊥ W | Y the wrong check for an invariant f?">
 
-Because $Y$ is a collider: $X^{\perp}_W \to Y \leftarrow X_{W\&Y} \leftarrow W$. Conditioning on $Y$ opens this path, so even a perfectly invariant $f$ that reads only $X^{\perp}_W$ would fail the check. Among recruits who passed, the ones with the harder trainer had to be less clumsy.
+Because $Y$ is a collider: $\sym{XW}{X^{\perp}_W} \to Y \leftarrow X_{W\&Y} \leftarrow W$. Conditioning on $Y$ opens this path, so even a perfectly invariant $f$ that reads only $X^{\perp}_W$ would fail the check. Among recruits who passed, the ones with the harder trainer had to be less clumsy.
 
 <Fragment slot="trap">"Conditioning on more information is always safer." Conditioning on a collider creates a dependence that was not there.</Fragment>
 </InsightCard>

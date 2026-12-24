@@ -1,0 +1,17 @@
+---
+/** M7.6: why the anti-causal condition is conditional on Y: a good classifier in two environments. */
+import Fig from '../Fig.astro';
+import { base, note, rect, text } from '../../../lib/draw';
+
+const tpr = 0.9;
+const fpr = 0.1;
+const envs = [{ n: 'office', sick: 0.5 }, { n: 'mine', sick: 0.1 }];
+const all = envs.map((e) => e.sick * tpr + (1 - e.sick) * fpr);
+const group = (x0: number, title: string, v: number[], foot: string, ok: boolean) => text(x0, 16, title, { b: true }) + base(x0, x0 + 170, 130) + v.map((p, i) => rect(x0 + 20 + i * 76, 130 - p * 88, 48, p * 88, { w: 0, fill: 'est', fo: i ? 0.45 : 0.85 }) + text(x0 + 44 + i * 76, 124 - p * 88, p.toFixed(2), { at: 'middle' }) + note(x0 + 44 + i * 76, 146, envs[i]!.n, { at: 'middle', size: 12 })).join('') + text(x0, 168, foot, { c: ok ? 'truth' : 'post', b: true });
+const svg = group(14, 'Everybody', all, 'differs', false) + group(236, 'Only the sick (Y = 1)', [tpr, tpr], 'equal', true) + group(452, 'Only the healthy (Y = 0)', [fpr, fpr], 'equal', true);
+---
+
+<Fig title="How often does the classifier say “sick”?" size={[640, 178]} svg={svg} label="A classifier that says sick for 90 percent of the sick and 10 percent of the healthy in both jobs. In the office half are sick, in the mine one tenth. Overall it says sick in 0.50 and 0.18 of cases, but within the sick and within the healthy the rates are equal.">
+  The classifier treats everyone alike and never looks at the job. It still says “sick” more often in the office, simply because more
+  people there are sick. Comparing within each label removes that legitimate difference.
+</Fig>

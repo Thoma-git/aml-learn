@@ -66,7 +66,7 @@ export interface TextOpt {
   rot?: number;
 }
 export const text = (x: number, y: number, s: string, { c = 'text', at = 'start', size, b, i, mono, rot }: TextOpt = {}) =>
-  `<text x="${num(x)}" y="${num(y)}" text-anchor="${at}" class="ss-text" style="fill:${ink(c)}${size ? `;font-size:${size}px` : ''}${b ? ';font-weight:600' : ''}${i ? ';font-style:italic' : ''}${mono ? ';font-family:ui-monospace,SFMono-Regular,Menlo,monospace' : ''}"${rot ? ` transform="rotate(${rot} ${num(x)} ${num(y)})"` : ''}>${esc(s)}</text>`;
+  `<text x="${num(x)}" y="${num(y)}" text-anchor="${at}" class="ss-text" style="fill:${ink(c)}${c === 'bg' ? ';stroke:none' : ''}${size ? `;font-size:${size}px` : ''}${b ? ';font-weight:600' : ''}${i ? ';font-style:italic' : ''}${mono ? ';font-family:ui-monospace,SFMono-Regular,Menlo,monospace' : ''}"${rot ? ` transform="rotate(${rot} ${num(x)} ${num(y)})"` : ''}>${esc(s)}</text>`;
 /** small muted remark */
 export const note = (x: number, y: number, s: string, o: TextOpt = {}) => text(x, y, s, { c: 'muted', size: 9, ...o });
 

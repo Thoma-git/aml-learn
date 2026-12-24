@@ -20,13 +20,22 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import CausalGraph from '~/components/plot/CausalGraph.svelte';
 import DSepExplorer from '~/components/widgets/m7/DSepExplorer.svelte';
 import { GRAPHS, DSEP_PRESETS } from '~/lib/data/m7';
+import TripleValves from '~/components/figures/m7/TripleValves.astro';
 
 <Symbols items={[
-  { tex: 'Z', meaning: 'observed (conditioned-on) nodes' },
-  { tex: 'A \\indep B \\mid Z', meaning: 'A and B independent given Z' },
-  { tex: 'A \\to B \\to C', meaning: 'chain' },
-  { tex: 'A \\leftarrow B \\to C', meaning: 'fork' },
-  { tex: 'A \\to B \\leftarrow C', meaning: 'collider' },
+  { id: 'Z', tex: 'Z', meaning: 'observed (conditioned-on) nodes', sketch: 'chain',
+    detail: 'The variables whose values we know, or by which we split the data.' },
+  { id: 'ind', tex: 'A \\indep B \\mid Z', meaning: 'A and B independent given Z', sketch: 'same-shape',
+    detail: 'Once $Z$ is known, learning $A$ does not change what we believe about $B$.' },
+  { id: 'ch', tex: 'A \\to B \\to C', meaning: 'chain', sketch: 'chain',
+    detail: '$A$ acts on $C$ only through $B$. Knowing $B$ makes $A$ superfluous.',
+    example: 'City → CO₂ → cancer.' },
+  { id: 'fo', tex: 'A \\leftarrow B \\to C', meaning: 'fork', sketch: 'fork',
+    detail: '$B$ is a common cause. Knowing it removes the link between its effects.',
+    example: 'Ice cream ← weather → sharks.' },
+  { id: 'co', tex: 'A \\to B \\leftarrow C', meaning: 'collider', sketch: 'collider',
+    detail: '$B$ is a common effect. Knowing it creates a link between its causes.',
+    example: 'Rain → wet lawn ← sprinkler.' },
 ]} />
 
 <Layer kind="L1">
@@ -37,22 +46,26 @@ Information flows along the paths of a causal graph, in either direction of the 
 - **Fork:** ice cream ← weather → sharks. Once you know the weather, ice-cream sales tell you nothing more about shark attacks.
 - **Collider:** looks → contact ← success. Looks and success are unrelated – until you look only at contacts, where they become related.
 
+<TripleValves />
+
+**Why does a known effect connect its causes?** The lawn is wet, and it is wet either because of rain or because of the sprinkler. As long as you do not look at the lawn, rain says nothing about the sprinkler. But once you know that the lawn *is* wet and hear that it did not rain, the sprinkler must have been on. Ruling out one cause makes the other more likely. This is called *explaining away*.
+
 <DSepExplorer client:visible presets={DSEP_PRESETS} />
 
 </Layer>
 
 <Layer kind="L2">
 
-**Rules** ($Z$ = the observed nodes). Information flows along paths regardless of the direction of the arrows. A path is **blocked** if some three consecutive nodes on it form one of:
+**Rules** ($\sym{Z}{Z}$ = the observed nodes). Information flows along paths regardless of the direction of the arrows. A path is **blocked** if some three consecutive nodes on it form one of:
 
-- a chain $A \to B \to C$ with $B$ observed;
-- a fork $A \leftarrow B \to C$ with $B$ observed;
-- a collider $A \to B \leftarrow C$ with neither $B$ nor any descendant of $B$ observed.
+- a chain $\sym{ch}{A \to B \to C}$ with $B$ observed;
+- a fork $\sym{fo}{A \leftarrow B \to C}$ with $B$ observed;
+- a collider $\sym{co}{A \to B \leftarrow C}$ with neither $B$ nor any descendant of $B$ observed.
 
-Observing a collider, or any of its descendants, opens the path. If every path between $A$ and $B$ is blocked, $A$ and $B$ are **d-separated** given $Z$, and then
+Observing a collider, or any of its descendants, opens the path. If every path between $A$ and $B$ is blocked, $A$ and $B$ are **d-separated** given $\sym{Z}{Z}$, and then
 
 $$
-A \indep B \mid Z
+\sym{ind}{A \indep B \mid Z}
 $$
 
 in every distribution that arises from the graph.
@@ -61,10 +74,10 @@ in every distribution that arises from the graph.
 
 <Layer kind="recipe">
 
-**Deciding $A \indep B \mid Z$.**
+**Deciding $\sym{ind}{A \indep B \mid Z}$.**
 
 1. List every path between the two nodes, ignoring arrow directions. ($A \to B \to D$ is not a path between $A$ and $C$.)
-2. For each path, check every consecutive triple against $Z$.
+2. For each path, check every consecutive triple against $\sym{Z}{Z}$.
 3. Conditioning on the middle node closes a chain or a fork and opens a collider; so does observing any descendant of a collider.
 4. One open path makes the nodes dependent. Adding a variable to $Z$ can open a path as well as close one, so re-check every path for every question.
 
@@ -123,7 +136,7 @@ Part 3. Three paths: $p_1$: $A \leftarrow U \to B$ (fork), $p_2$: $A \to E \left
 
 <InsightCard question="In A → B ← C → D, with E a child of B and E observed: are A and D d-separated?">
 
-No. The only path is $A \to B \leftarrow C \to D$. $B$ is a collider, unobserved – but its descendant $E$ is observed, which opens it. The fork at $C$ is unobserved and open too. So the path is open and $A$ and $D$ are dependent given $E$. (Preset "observed descendant" in the explorer.)
+No. The only path is $\sym{co}{A \to B \leftarrow C} \to D$. $B$ is a collider, unobserved – but its descendant $E$ is observed, which opens it. The fork at $C$ is unobserved and open too. So the path is open and $A$ and $D$ are dependent given $E$. (Preset "observed descendant" in the explorer.)
 
 <Fragment slot="trap">"Yes, $B$ is an unobserved collider." Observing any descendant of a collider opens it, just like observing the collider itself.</Fragment>
 </InsightCard>

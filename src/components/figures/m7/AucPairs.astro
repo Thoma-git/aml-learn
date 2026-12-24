@@ -1,0 +1,23 @@
+---
+/** M7.2: the AUC counted on five examples. */
+import Fig from '../Fig.astro';
+import { base, dot, line, note, rect, scale, text } from '../../../lib/draw';
+
+const pos = [0.45, 0.7, 0.9];
+const neg = [0.2, 0.55];
+const X = scale(0, 1, 24, 290);
+const win = pos.flatMap((p) => neg.map((n) => p > n));
+const svg = [
+  text(14, 16, 'Scores of five X-rays', { b: true }), base(20, 296, 84),
+  ...pos.map((v) => dot(X(v), 84, { r: 7 }) + text(X(v), 66, String(v), { at: 'middle' })), ...neg.map((v) => dot(X(v), 84, { r: 7, fill: 'surface', w: 2 }) + text(X(v), 110, String(v), { at: 'middle' })),
+  line(X(0.5), 40, X(0.5), 124, { w: 0 }), note(14, 150, 'filled: fracture, hollow: no fracture', { size: 12 }),
+  text(340, 16, 'Compare every filled with every hollow one', { b: true }),
+  ...neg.map((v, j) => note(440 + j * 72, 40, `against ${v}`, { at: 'middle', size: 12 })),
+  ...pos.flatMap((p, i) => [note(384, 66 + i * 28, String(p), { at: 'end', size: 12 }), ...neg.map((n, j) => rect(406 + j * 72, 50 + i * 28, 68, 24, { w: 1, fill: p > n ? 'truth' : 'post', fo: 0.22 }) + text(440 + j * 72, 66 + i * 28, p > n ? 'higher ✓' : 'lower ✗', { at: 'middle', size: 11.5 }))]),
+  text(340, 158, `AUC = ${win.filter(Boolean).length} of ${win.length} pairs = ${(win.filter(Boolean).length / win.length).toFixed(2)}`, { c: 'est', b: true }),
+].join('');
+---
+
+<Fig title="AUC by counting pairs" size={[640, 168]} svg={svg} label="Three positive examples with scores 0.45, 0.7 and 0.9 and two negative ones with 0.2 and 0.55. Five of the six pairs are ordered correctly, so the AUC is 0.83.">
+  No threshold is needed: the AUC only asks whether the sick patients get higher scores than the healthy ones.
+</Fig>
