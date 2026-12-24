@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readdirSync } from 'node:fs';
 
@@ -7,6 +7,13 @@ const UNIT_PATHS = readdirSync('src/content/units', { recursive: true, encoding:
   .filter((f) => f.endsWith('.mdx'))
   .map((f) => f.replace(/\.mdx$/, '/'))
   .sort();
+
+/** the depth switch is an island: a click before it has loaded does nothing */
+const showEverything = async (page: Page) => {
+  const radio = page.getByRole('radio', { name: 'Everything' });
+  await expect(page.locator('astro-island[ssr]').filter({ has: radio })).toHaveCount(0);
+  await radio.click();
+};
 
 test('derivation steps reveal one at a time, and "Show all" shows them all', async ({ page }) => {
   await page.goto('m3/m3-4/');
@@ -24,7 +31,7 @@ test('derivation steps reveal one at a time, and "Show all" shows them all', asy
 test('the depth switch opens every layer', async ({ page }) => {
   await page.goto('m3/m3-6/');
   await expect(page.locator('details[data-layer="L3"]')).not.toHaveAttribute('open');
-  await page.getByRole('radio', { name: 'Everything' }).click();
+  await showEverything(page);
   for (const layer of ['L1', 'L2', 'L3', 'examples', 'insights', 'L4']) {
     await expect(page.locator(`details[data-layer="${layer}"]`)).toHaveAttribute('open');
   }
@@ -289,7 +296,7 @@ test('the convexity lab flags a chord that dips below the graph', async ({ page 
 for (const path of UNIT_PATHS) {
   test(`no serious accessibility violations on unit page /${path}`, async ({ page }) => {
     await page.goto(path);
-    await page.getByRole('radio', { name: 'Everything' }).click();
+    await showEverything(page);
     // units without a widget still have figures, formulas and symbol cards to check
     const widget = page.locator('figure[data-widget]').first();
     if (await widget.count()) await widget.scrollIntoViewIfNeeded();
