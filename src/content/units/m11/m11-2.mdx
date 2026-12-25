@@ -69,6 +69,17 @@ Row by row, with rows $e_i, q_i, k_i, v_i, \sym{O}{o_i}$: $\sym{A}{a_{ij}} = q_i
 
 **Reading one entry.** $\sym{A}{a_{ij}}$ belongs to a pair: row $i$ is the word that reads, column $j$ the word being read. The softmax runs along row $i$, because each reader divides *its own* attention, 100 % of it, among all words. A column need not sum to 1: a popular word may be read by everybody.
 
+<Question id="q4" kind="calculate" q="In a sentence of 4 words, the weights in the column of one word add up to 2.4. Is that possible, and what does it say?">
+<Fragment slot="hint">What do all weights of the block add up to?</Fragment>
+
+Yes. Every *row* sums to 1, because each reader divides its own attention. So all 16 weights together sum to 4, and a column can have any sum between 0 and 4.
+
+A sum of 2.4 means that the word gets 60 % of the attention of an average reader. The other three words share the remaining $4 - 2.4 = 1.6$.
+
+If the columns were normalised instead, every word would have to be read equally often, and an important word could not stand out.
+
+</Question>
+
 **Counting** <Supplementary />. With $d = 512$ and $\sym{d}{d_k} = d_v = 64$ the three maps hold $3 \cdot 512 \cdot 64 = 98\,304$ weights, for a sentence of 5 words as well as for 5000. The score block has 25 entries in the first case and 25 million in the second.
 
 **Cross-attention** from $n$ German rows to $m$ English rows:
@@ -107,6 +118,8 @@ One attention layer maps rows to new rows: $Q = EW_Q$, $K = EW_K$, $V = EW_V$, $
 3. In a diffusion model, $n = H\cdot W$ image positions give the queries and $m$ prompt rows the keys and values. For $64 \times 64$ positions and $m = 77$, how many scores does one cross-attention layer compute, and how many would self-attention among the positions?
 
 </Fragment>
+<Fragment slot="hint">Follow the shapes: in $QK^\top$ the inner width $d_k$ disappears, and the number of rows of $Q$ and of $K$ is left.</Fragment>
+<Fragment slot="hint2">Part 3: one score for each pair of reader and word that is read. How many of each are there?</Fragment>
 <Derivation label="Solution">
 <Step>Part 1. $Q = E_{\mathrm{de}}W_Q \in \mathbb R^{n\times d_k}$, $K = E_{\mathrm{en}}W_K \in \mathbb R^{m\times d_k}$, $V = E_{\mathrm{en}}W_V \in \mathbb R^{m\times d_v}$, $A = QK^\top/\sqrt{d_k} \in \mathbb R^{n\times m}$, $S \in \mathbb R^{n\times m}$, $O = SV \in \mathbb R^{n\times d_v}$.</Step>
 <Step>Row $i$ of $S$ holds the weights of German word $i$ on the $m$ English words: positive and summing to 1. There is one new row per German word.</Step>
@@ -121,25 +134,16 @@ One attention layer maps rows to new rows: $Q = EW_Q$, $K = EW_K$, $V = EW_V$, $
 
 <Layer kind="insights">
 
-<Question id="q1" q="What size is the score block A in cross-attention from n German words to m English words?">
+<Question id="q5" kind="think" q="What would be lost if the queries and the keys used the same matrix?">
+<Fragment slot="hint">Write down the score of i for j and of j for i.</Fragment>
 
-$n \times m$: one row per German word (a query), one column per English word (a key). Each row of $\sym{S}{S} = \operatorname{softmax}(\sym{A}{A})$ is that German word's distribution over the English words.
+The scores would become symmetric: with $W_Q = W_K$, $a_{ij} = q_i q_j^\top = a_{ji}$. If "red" looks strongly for "car", then "car" has to look just as strongly for "red" <Supplementary />.
 
-<Fragment slot="trap">"$n \times n$." That is self-attention, where queries and keys come from the same sentence.</Fragment>
-</Question>
+There is a second problem. The score of a word with itself is $\lVert q_i\rVert^2$, and that is often the largest in its row. So many words would mostly read themselves.
 
-<Question id="q2" q="Does the number of weights of an attention layer grow with the sentence length?">
+Two matrices separate two questions: *what am I looking for?* and *what can I be found by?* A verb can look for its subject without the subject having to look for the verb.
 
-No: it is $2d\sym{d}{d_k} + dd_v$, fixed by the widths. The same $\sym{W}{W_Q}$, $W_{\sym{Q}{K}}$, $W_V$ are applied to every row, so a longer sentence only makes the computed blocks $Q, K, V, \sym{A}{A}, \sym{S}{S}, \sym{O}{O}$ larger.
-
-<Fragment slot="trap">"Yes, because A grows with n." $\sym{A}{A}$ is computed for each sentence, not learned; it holds no weights.</Fragment>
-</Question>
-
-<Question id="q3" q="When is cross-attention the same as self-attention?">
-
-When both inputs are the same rows, $\sym{E}{E_{\mathrm{en}}} = E_{\mathrm{de}}$: then queries, keys and values all come from one sentence and $m = n$.
-
-<Fragment slot="trap">"When $\sym{W}{W_Q} = W_{\sym{Q}{K}}$." Equal maps make the scores symmetric, but the queries and keys still come from two different sentences.</Fragment>
+<Fragment slot="trap">"The weights would be symmetric too." The scores are. The softmax divides each row by its own sum, so the weights in general are not.</Fragment>
 </Question>
 
 </Layer>

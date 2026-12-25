@@ -50,6 +50,17 @@ import OneWordInAverage from '~/components/figures/m11/OneWordInAverage.astro';
 
 <CountingAverage client:visible />
 
+<Question id="q4" kind="think" q="The average of “is this word a not?” times the length T is exactly the number of nots. So why can attention not count?">
+<Fragment slot="hint">How far apart are the averages for 7 and for 8 nots among T words?</Fragment>
+
+The average does contain the count: 7 nots among 1000 words give $0.007$. But 8 nots give $0.008$, and the step after it must react completely differently to these two numbers.
+
+For parity it even has to jump back and forth: odd, even, odd, with every step of $1/T$. A fixed network with bounded weights has a limited steepness. If the steps become small enough, it can no longer follow them.
+
+The information is there, but in digits that get finer with the length. Averages keep *shares* well and exact *numbers* badly.
+
+</Question>
+
 **Averages cannot count.** Soft attention averages, and an average cannot keep an exact count.
 
 </Layer>
@@ -68,6 +79,17 @@ $$
 - **Output.** Changing one word has three effects of size at most $Be^{2A}/T$: its old contribution disappears, its new one appears, and all other weights are rescaled a little. Hence the 3.
 
 **In numbers** <Supplementary />. With $A = 1$ and $B = 1$ the bound is $3e^2/T \approx 22/T$: 0.22 for 100 words, 0.0022 for 10 000.
+
+<Question id="q3" kind="calculate" q="Take A = 1, B = 1 and a vector w of length 1. From which sentence length on are both predictions within one percentage point of ½, if the network gets a sentence and its neighbour right?">
+<Fragment slot="hint">Insert the numbers into the last line of the formulas below: within C/(4T) of ½.</Fragment>
+
+From $T = 555$ words. Here $C = 3e^2 \approx 22.2$, and both predictions lie within $C/(4T)$ of $\frac12$. The condition $\frac{22.2}{4T} \le 0.01$ gives $T \ge 554.2$.
+
+From then on the network can say "odd" with 51 % at most. It may still be right, but the smallest disturbance of the numbers turns the answer.
+
+For $A = 3$ the factor is $e^6$ instead of $e^2$, and the length grows to about $30\,000$. So larger scores do not remove the limit; they move it.
+
+</Question>
 
 **Consequence for the answer** $\sym{y}{\hat y = \sigma(ow^\top)}$:
 
@@ -89,6 +111,8 @@ In a sentence of $T$ words, the last word reads all $T$ words, as row $T$ does i
 3. The network should decide whether the word not occurs an odd number of times, as in "I do not think it is not true": $\hat y \gt \frac12$ exactly for those sentences. What does part 2 imply for long sentences?
 
 </Fragment>
+<Fragment slot="hint">Part 1: how large can one numerator be, and how small the sum of all of them?</Fragment>
+<Fragment slot="hint2">Part 2: split the difference into position $t^*$ and all the others. Part 3: every sentence has a neighbour with the opposite answer. How far apart can the two outputs be?</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -135,18 +159,15 @@ $$
 
 <Layer kind="insights">
 
-<Question id="q1" q="Why is every attention weight of order 1/T when the scores are bounded?">
+<Question id="q5" kind="think" q="Which questions about a long sentence can such an attention layer answer well?">
+<Fragment slot="hint">What should happen to the answer when one word changes?</Fragment>
 
-The ratio of any two exponentials $e^{a_t}/e^{a_l}$ is at most $e^{2A}$, so no word can get more than $e^{2A}$ times its fair share $1/T$, nor less than $e^{-2A}$ times it.
+Those that depend on *shares*. "Are more than half of the words positive?" is one: if the share is 70 %, the average is far from the threshold, whether the sentence has 100 or 10 000 words. One changed word hardly matters, and it should not matter.
 
-<Fragment slot="trap">"Because the softmax always gives equal weights." Only bounded scores force this; with scores that grow like $\ln T$ a few words can keep a large share.</Fragment>
-</Question>
+It becomes hard where a single word decides: "Does the word *not* occur at all?", "Is the number even?", or the majority when it is 501 to 499.
 
-<Question id="q2" q="Why does this defeat parity on long sentences?">
+The limit is no defect that more training would remove. It fits the tool: an average is built to be insensitive to single words. That is good for the topic of a text and bad for its logic.
 
-One word flips the answer but moves the output only by $O(1/T)$. Correct answers on a sentence and its one-word neighbour then force both predictions within $O(1/T)$ of ½: the margin vanishes.
-
-<Fragment slot="trap">"Transformers cannot learn parity at all." The result is about long inputs; up to a fixed length the constants can be large enough.</Fragment>
 </Question>
 
 </Layer>

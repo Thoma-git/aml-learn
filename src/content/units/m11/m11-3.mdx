@@ -54,6 +54,18 @@ Instead of one wide attention, **multi-head attention** runs $h$ narrow heads si
 
 <HeadsWidget client:visible />
 
+<Question id="q4" kind="figure" figure="heads" q="The key of word a is only 10 % shorter than that of b. How much weight can a single head give to a at best, and with which β?">
+<Fragment slot="setup">In the view “one head vs two heads”, set λ to 0.90. Then find a β for which the single head gives word a at least 36 % of the weight.</Fragment>
+<Fragment slot="hint">Try a very small and a very large β first. Why is a’s weight small in both cases?</Fragment>
+
+At best about 37 %, with $\beta$ near 4.5. Word $b$ then gets 58 %, and the remaining 5 % go to the eight other words.
+
+$\beta$ has two effects that work against each other. If it is small, the eight others keep a large share. If it is large, the small difference between $a$ and $b$ is magnified: at $\beta = 10$ only 27 % are left for $a$, and at $\beta = 20$ just 12 %. In between there is a best value, but it never gives the 50 % we want.
+
+With two heads there is no such trade-off. Each has one target, so for both a larger $\beta$ is simply better.
+
+</Question>
+
 **Splitting costs nothing.** Width $d$ split into $h$ heads of width $\sym{h}{d/h}$ has the same weights and the same multiplications as one head.
 
 **Where the cost goes.** The products with the weight matrices grow like $nd^2$; the $n \times n$ blocks $A$ and $S$ grow like $\sym{n}{n^2d}$ and dominate once $n \gt 2d$. Short sentences pay for the weights, long texts for the score blocks.
@@ -73,6 +85,17 @@ The heads' outputs are placed side by side, an $n \times h\sym{dk}{d_v}$ block, 
 **Following the widths.** With $d = 512$ and $h = 8$, each head projects the 512 numbers of a word down to 64, does its own attention with them, and returns 64 numbers. Side by side the eight results have width 512 again. Up to here no head knows anything of the others; $\sym{WO}{W_O}$ is where their findings are combined.
 
 **Why is it not more expensive?** Eight heads mean eight times as many projections, but each is only an eighth as wide. The two factors cancel.
+
+<Question id="q5" kind="calculate" q="A layer has d = 768 and 12 heads. How wide is each head, and how many weights does the layer have? How many would it be if every head kept the full width?">
+<Fragment slot="hint">Count the three maps of one head first, then all heads, then the matrix that mixes the outputs.</Fragment>
+
+Each head has width $768/12 = 64$. The layer has $4d^2 = 4 \cdot 768^2 = 2\,359\,296$ weights, as many as with a single head.
+
+With full width, each of the 12 heads would need $3d^2$ for its three maps. $W_O$ would have to bring $12 \cdot 768$ numbers down to 768, which takes $12d^2$. Together that is $48d^2 \approx 28.3$ million: twelve times as many.
+
+So the split is a deal: more different lookups, each with a coarser view of the words. It is not a gift. A head of width 64 sees only a 64-dimensional shadow of the 768 numbers.
+
+</Question>
 
 **Weights and multiplications** (softmax and the division by $\sqrt{\sym{dk}{d_k}}$ not counted, biases left out):
 
@@ -113,6 +136,8 @@ Parts 4–5: general multi-head attention on $n$ words with rows $E \in \mathbb 
 5. An $(a \times b)(b \times c)$ product takes $abc$ multiplications. Count the multiplications for the queries, keys and values of all heads, for the scores, for the new rows and for the product with $W_O$ (leave out the softmax and the division by $\sqrt{d_k}$). Show the total does not depend on $h$. For which $n$ is the part growing like $n^2$ the larger one?
 
 </Fragment>
+<Fragment slot="hint">Parts 1 and 2: compute the score of every word first. With orthonormal directions most of them are 0. Which words share one softmax?</Fragment>
+<Fragment slot="hint2">Parts 4 and 5: count for one head with $d_k = d/h$, multiply by $h$, and see whether $h$ cancels.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -169,25 +194,15 @@ No term depends on $h$: one head with $d_k = d_v = d$ takes exactly as many. The
 
 <Layer kind="insights">
 
-<Question id="q1" q="Does changing the number of heads h at a fixed width d change the number of weights?">
+<Question id="q6" kind="think" q="What would be missing if the outputs of the heads were only placed side by side, without the matrix that mixes them?">
+<Fragment slot="hint">Which entries of the new row could head 1 influence?</Fragment>
 
-No: always $4d^2$. Each of the $h$ heads has $3d\cdot(\sym{h}{d/h})$ weights for its query, key and value maps, $3d^2$ together, and $\sym{WO}{W_O}$ adds $d^2$.
+Every head would have its own fixed drawer. Head 1 could only write to the first $d/h$ numbers of the new row, head 2 only to the next ones, and so on <Supplementary />.
 
-<Fragment slot="trap">"Yes, h times as many." Only if every head kept the full width $d$; with $\sym{dk}{d_k} = d_v = \sym{h}{d/h}$ the heads share the width.</Fragment>
-</Question>
+That hurts because the result is added to the input row (<UnitLink id="M10.6" />). A head could then only change the part of the row that happens to have its number, whatever it has found out. Two heads could not work on the same number, so even the simple average $\frac12(o^{(1)} + o^{(2)})$ of the example would be impossible.
 
-<Question id="q2" q="For which sentence lengths do the score blocks dominate the cost of a layer?">
+$W_O$ lets every head write anywhere.
 
-For $n \gt 2d$. The score and mixing blocks cost $2\sym{n}{n^2d}$, the products with the weights $4nd^2$; the first is larger exactly when $n \gt 2d$ – beyond 1024 words for $d = 512$.
-
-<Fragment slot="trap">"Always, because attention is quadratic." For sentences shorter than $2d$ the weight products cost more.</Fragment>
-</Question>
-
-<Question id="q3" q="Why does a single head jump between v_a and v_b when the key of a changes slightly?">
-
-Its weights satisfy $s_a/s_b = e^{\sym{b}{\beta}(\sym{l}{\lambda} - 1)}$, and $\beta$ must be large to silence the other words. At $\beta = 10$, $\lambda = 0.5$ or 1.5 gives the factor $e^{\mp5}$, about 1/148 or 148: one word takes almost all the weight.
-
-<Fragment slot="trap">"Because the softmax is not continuous." It is smooth; the steep factor $e^{\sym{b}{\beta}(\sym{l}{\lambda} - 1)}$ makes it change fast.</Fragment>
 </Question>
 
 </Layer>

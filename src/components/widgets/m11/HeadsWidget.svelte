@@ -52,6 +52,8 @@
 </script>
 
 <Widget
+  name="heads"
+  state={{ tab, lambda, beta }}
   title={tab === 'heads' ? 'One head with a combined task, or two heads with one task each' : 'What multi-head attention costs'}
   onreset={() => {
     tab = 'heads';

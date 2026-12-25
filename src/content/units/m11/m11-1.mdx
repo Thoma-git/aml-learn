@@ -61,6 +61,21 @@ To read two words equally, aim the query between their keys. To keep the other $
 
 <AttentionLab client:visible />
 
+<Question id="q4" kind="figure" figure="attention-lab" q="Can you aim the query so that the word reads “cat” and “on” equally and hardly anything else? Would it also work for “dog” and “mat”?">
+<Fragment slot="setup">Use the preset “free” and leave the keys where they are. Turn the query and change β until “cat” and “on” each get at least 45 % of the weight.</Fragment>
+<Fragment slot="hint">Both words need the same score. In which direction does the query have to point, seen from the line between the two keys?</Fragment>
+<Fragment slot="hint2">When the two weights are equal but too small, make the query longer or raise β.</Fragment>
+
+Two things have to come together.
+
+**Direction.** Both keys must give the same score, so the query has to be perpendicular to the line that connects them. A query near $(1.9, -1.3)$ does this. **Length.** The query, or its scale $\beta$, must be large enough to push the other words out. The output then lies halfway between the two values.
+
+For "dog" and "mat" it is impossible, however you turn the query. Their keys point in almost opposite directions, and the other three keys lie around the line between them. Whenever both get the same score, one of the others gets a higher one.
+
+So one query can only read words together that lie on the same side of the cloud of keys. That is one reason to use several heads: each has its own query (<UnitLink id="M11.3" />).
+
+</Question>
+
 A small example from a toy language: in the sentence "bootet kat divin feesh", the word kat should read bootet and itself. Raw scores 1, 1, 0, 0 give the weights 0.31, 0.31, 0.19, 0.19 – not sharp at all. Queries 20 times as long give 0.5, 0.5, 0, 0, and the new row of kat becomes the average of the rows of kat and bootet. Hand-set weights of 0 and 1 would *add* rows; the softmax *averages* them.
 
 </Layer>
@@ -132,6 +147,8 @@ One word with query $q \in \mathbb R^{1\times d_k}$ reads $n$ words with keys $k
 3. For that query, how large must $\beta$ be for $a$ and $b$ together to receive at least 99 % of the weight, for $n = 10$ and for $n = 1000$? How does the required $\beta$ grow with $n$?
 
 </Fragment>
+<Fragment slot="hint">Part 1: divide the numerator and the denominator by $e^{a_j}$. What is left are differences of scores.</Fragment>
+<Fragment slot="hint2">Part 2: the query should match both keys equally and all others not at all. With orthonormal keys, try a sum. Part 3: write the share of the two words as a function of $e^\beta$ and solve.</Fragment>
 <Derivation label="Solution">
 <Step>Part 1. Divide the numerator and the denominator of $s_j$ by $e^{a_j}$: $s_j = 1/(1 + \sum_{l\neq j}e^{a_l - a_j})$.</Step>
 <Step>
@@ -169,6 +186,7 @@ For large $\beta$, $s_a = s_b \to \frac12$ and $o \to \frac12(v_a + v_b)$. For f
 Write a function `attention(Q, K, V, mask)` that computes the scores, applies the mask, takes the softmax of every row and returns the new rows and the weights. Also write `multi_head(E, heads, W_O)`. Check them on the toy sentence "bootet kat divin feesh" and against the numbers of the example above.
 
 </Fragment>
+<Fragment slot="hint">Four lines are enough: scores, mask, softmax of each row, weighted sum. In the softmax, subtract the largest score of the row first.</Fragment>
 <Derivation label="Solution">
 <Step>`attention` takes four steps: the scores $QK^\top/\sqrt{d_k}$; $-\infty$ where the mask forbids reading; the softmax of every row, after subtracting the row's largest score; the new rows $SV$. `multi_head` calls `attention` once per head, puts the outputs side by side and multiplies by $W_O$.</Step>
 <Step>
@@ -205,25 +223,22 @@ causal = lambda n: np.triu(np.full((n, n), -np.inf), k=1)
 
 <Layer kind="insights">
 
-<Question id="q1" q="What is the output when one score exceeds all the others by a large gap?">
-
-About the value of that word. Its weight is at least $1/(1 + (n - 1)e^{-\sym{g}{\gamma}})$, which tends to 1 as the gap $\gamma$ grows, so $\sym{o}{o} \approx \sym{v}{v_j}$: the word copies one value.
-
-<Fragment slot="trap">"Exactly $\sym{v}{v_j}$." The softmax never gives weight exactly 0 or 1; copying is a limit.</Fragment>
-</Question>
-
-<Question id="q2" q="Why must β grow with n for a query to read only two words?">
-
-The other $n - 2$ words together keep $(n - 2)/(2e^\beta + n - 2)$ of the weight. That is small only if $e^\beta \gg n$, that is $\beta \gtrsim \ln n$ – for 99 % exactly $\beta \ge \ln(49.5(n - 2))$.
-
-<Fragment slot="trap">"Each other word gets almost nothing, so β can stay fixed." Each one does, but there are $n - 2$ of them, and their weights add up.</Fragment>
-</Question>
-
 <Question id="q3" q="What does scaling the query do to the softmax weights?">
 
 It multiplies every score by the same factor, so it acts as an inverse temperature: a larger scale makes the weights sharper (towards copying the best match), a smaller one flatter (towards the plain average).
 
 <Fragment slot="trap">"Nothing, because the softmax normalises." The softmax ignores *adding* a constant to all scores, not multiplying them.</Fragment>
+</Question>
+
+<Question id="q5" kind="think" q="What if two words have the same key but different values?">
+<Fragment slot="hint">Compute the ratio of the two weights.</Fragment>
+
+Then every query gives them the same score and so the same weight. The reader can never pick one of the two; it always gets a mixture.
+
+Take the first picture with $\beta = 1$ and add a fourth word with the key of "river" but the value 2. The weights become $0.40$, $0.05$, $0.15$ and $0.40$, and the output falls from $8.30$ to $5.78$. A larger $\beta$ does not help: the output then goes to $\frac12(10 + 2) = 6$.
+
+This happens in every sentence in which a word occurs twice. Both copies have the same key. To tell them apart, something about their *place* must go into the key (<UnitLink id="M11.4" />).
+
 </Question>
 
 </Layer>

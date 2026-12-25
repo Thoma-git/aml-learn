@@ -9,6 +9,7 @@
   import Histogram from '../../plot/Histogram.svelte';
   import Slider from '../../plot/Slider.svelte';
   import Segmented from '../../plot/Segmented.svelte';
+  import { FREE_KEYS, FREE_QUERY, FREE_WORDS, planeScores } from '../../../lib/data/m11-figures';
   import { avgTwo, betaMin, copyBound, entropy } from '../../../lib/math/attention';
   import { softmax } from '../../../lib/math/nn';
   import { convexHull, type P2 } from '../../../lib/math/svm';
@@ -24,10 +25,10 @@
   type Preset = { words: string[]; keys: P2[]; values: P2[]; q: P2; beta: number };
   const PRESETS: Record<'free' | 'copy' | 'two' | 'toy', Preset> = {
     free: {
-      words: ['cat', 'dog', 'sat', 'mat', 'on'],
-      keys: [[1.6, 0.4], [1.2, 1.1], [-0.8, 1.3], [-1.3, -0.6], [0.3, -1.5]],
+      words: FREE_WORDS,
+      keys: FREE_KEYS,
       values: [[-1.5, 1.2], [1.4, 1.6], [1.8, -0.6], [-0.4, -1.6], [-1.8, -0.5]],
-      q: [1.2, 0.6],
+      q: FREE_QUERY,
       beta: 1,
     },
     copy: {
@@ -61,7 +62,7 @@
     st = copyP(PRESETS[p]);
   };
   const n = $derived(st.words.length);
-  const scores = $derived(st.keys.map((k) => (st.beta * (st.q[0] * k[0] + st.q[1] * k[1])) / Math.SQRT2));
+  const scores = $derived(planeScores(st.q, st.keys, st.beta));
   const w = $derived(softmax(scores));
   const o = $derived<P2>([w.reduce((s, v, j) => s + v * st.values[j]![0], 0), w.reduce((s, v, j) => s + v * st.values[j]![1], 0)]);
   const hull = $derived(convexHull(st.values));
@@ -120,6 +121,8 @@
 </script>
 
 <Widget
+  name="attention-lab"
+  state={{ tab, preset, keys: st.keys.map((k) => [...k]), q: [...st.q], beta: st.beta }}
   title={tab === 'lookup' ? 'Attention as a soft lookup' : tab === 'two' ? 'Reading two words among n: β must grow like ln n' : 'Why scores are divided by √dₖ'}
   onreset={() => {
     tab = 'lookup';
