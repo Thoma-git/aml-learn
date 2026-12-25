@@ -23,6 +23,8 @@ const units = defineCollection({
     /** stub = metadata only; draft = written, awaiting review; reviewed = merged after review */
     status: z.enum(['stub', 'draft', 'reviewed']),
     prereqs: z.array(unitId),
+    /** optional = side trip, off the main line; story = opens a branch, nothing to mark as understood */
+    role: z.enum(['core', 'optional', 'story']).default('core'),
     stage: z.object({
       primary: z.enum(STAGE_IDS),
       secondary: z.enum(STAGE_IDS).optional(),

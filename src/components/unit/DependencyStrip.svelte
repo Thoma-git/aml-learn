@@ -1,5 +1,6 @@
 <script lang="ts">
   import { progress } from '../../lib/stores';
+  import { stateText, unitState, type Role } from '../../lib/progress';
 
   interface Ref {
     id: string;
@@ -9,16 +10,18 @@
     blocking?: boolean;
   }
   interface Props {
+    id: string;
+    role: Role;
     prereqs: Ref[];
     leadsTo: Ref[];
   }
-  let { prereqs, leadsTo }: Props = $props();
+  let { id, role, prereqs, leadsTo }: Props = $props();
 
   const blocking = $derived(prereqs.filter((p) => p.blocking));
   const refreshers = $derived(prereqs.filter((p) => !p.blocking));
   const understood = $derived(new Set($progress.understood));
   const visited = $derived(new Set($progress.visited));
-  const ready = $derived(blocking.every((p) => understood.has(p.id)));
+  const state = $derived(unitState({ id, blocking: blocking.map((p) => p.id) }, understood));
 
   const status = (id: string) => (understood.has(id) ? 'understood' : visited.has(id) ? 'visited' : 'new');
   const mark = { understood: '✓', visited: '•', new: '○' } as const;
@@ -27,9 +30,17 @@
 
 <section aria-label="How this unit connects" class="space-y-2 text-sm">
   <div class="flex flex-wrap items-center gap-2">
-    {#if blocking.length === 0}
-      <span class="rounded-full border border-c-truth px-2.5 py-0.5 font-medium text-c-truth">Needs nothing – start here</span>
+    {#if role === 'story'}
+      <span class="rounded-full border border-border px-2.5 py-0.5 text-muted">Opening story – nothing to tick off</span>
     {:else}
+      <span
+        class={`rounded-full border px-2.5 py-0.5 font-medium ${
+          state.kind === 'done' ? 'border-c-truth text-c-truth' : state.kind === 'ready' ? 'border-link text-link' : 'border-dashed border-border text-muted'
+        }`}>{state.kind === 'done' ? '✓ ' : ''}{stateText(state)}</span
+      >
+      {#if role === 'optional'}<span class="text-muted">Optional side trip</span>{/if}
+    {/if}
+    {#if blocking.length}
       <span class="font-medium">Builds on</span>
       {#each blocking as p (p.id)}
         <a
@@ -42,7 +53,6 @@
           <span class="sr-only">{p.title}, {label[status(p.id)]}</span>
         </a>
       {/each}
-      {#if ready}<span class="text-c-truth">– you have marked all of them understood</span>{/if}
     {/if}
     {#if refreshers.length}
       <span class="text-muted">· refreshers:</span>

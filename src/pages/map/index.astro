@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CourseMap from '../../components/map/CourseMap.astro';
+import { allUnits } from '../../lib/units';
+import { url } from '../../lib/urls';
+
+const units = await allUnits();
+---
+
+<BaseLayout title="All connections" description="Every unit and what it builds on, in one map.">
+  <p class="mb-4 text-sm"><a href={url('')}>← Back to the roadmap</a></p>
+  <CourseMap units={units} />
+</BaseLayout>

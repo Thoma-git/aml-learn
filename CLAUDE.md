@@ -71,9 +71,11 @@ GitHub Pages gotchas: set `site` and `base: '/aml-learn'`, `trailingSlash: 'alwa
 
 ## App structure
 
-- **Pages:** Home (course map, "start here" entry points, continue where you left off), module pages (story hook, stages touched, units), unit pages, glossary and notation, search, About (notice, content notice, export/import progress).
+- **Pages:** Home (continue and one suggested next unit, roadmap), all connections (`/map/`, the full prerequisite graph), module pages (story hook, stages touched, units), unit pages, glossary and notation, search, About (notice, content notice, export/import progress).
 - **Unit page order:** pipeline bar + breadcrumb → title, L0, "where are we", builds-on / leads-to strip → symbol strip → L1 + widget → L2 → Recipe box → L3 stepper → worked examples → key-insight cards → L4 + transition card → previous / next on the recommended path, "I understand this". Depth switch Intuition / Standard (default: L0–L2 open) / Everything, remembered.
-- **Prerequisites never lock.** Course map laid out by dependency depth; entry points (no prerequisites, or only M0) marked "start here"; hover shows upstream chain and downstream units; units whose prerequisites the learner has marked understood look solid, others outlined. M0 refreshers never block.
+- **Roadmap:** `src/data/tracks.ts` is the single source: a trunk (M1 → M2 → M3.1–M3.8), branches that can be learned one at a time, and the M0 toolbox. It also defines the recommended path. A new module needs a place in a track (a test checks this). Links between branches show as a note on the unit, not as lines.
+- **Unit states:** done / ready now / needs X first, from "I understand this" alone (`src/lib/progress.ts`). Un-marking a unit leaves later finished units done. **Prerequisites never lock**; M0 refreshers never block. Every state change can be undone: toggle, and reset with undo for a unit, a track or everything.
+- **Unit roles** (frontmatter `role`): `core` (default), `optional` (side trip: last in its section, not counted, skipped by previous/next) and `story` (opens a branch, nothing to tick off). No unit may need an optional unit or a story.
 - **State:** localStorage only (progress, last unit, theme, depth); export/import as JSON. No accounts, no backend.
 - **Privacy:** no analytics, cookies or third-party requests; everything self-hosted.
 - **Browsers:** current and previous versions of Chrome/Edge, Firefox, Safari, desktop and mobile. Desktop-first; tablets fully usable including touch drag; phones readable, widgets may simplify.
@@ -89,7 +91,7 @@ GitHub Pages gotchas: set `site` and `base: '/aml-learn'`, `trailingSlash: 'alwa
 ## Working in this repo
 
 - Tooling: Node 24, pnpm via corepack (`corepack pnpm …` if `corepack enable` is not active). Commands: `pnpm dev | check | test | build | budget | test:e2e` (see README).
-- Unit files: `src/content/units/m<k>/m<k>-<n>.mdx`. Frontmatter: `id, title, kind (lecture|recap|refresher), status (stub|draft|reviewed), prereqs, stage {primary, secondary?}, contribution, summary`. The body uses `Layer` (L1, L2, recipe, L3, examples, insights, L4), `Recipe`, `InsightCard` and `UnitLink` from `src/components/content/`.
+- Unit files: `src/content/units/m<k>/m<k>-<n>.mdx`. Frontmatter: `id, title, kind (lecture|recap|refresher), status (stub|draft|reviewed), prereqs, role? (core|optional|story), stage {primary, secondary?}, contribution, summary`. The body uses `Layer` (L1, L2, recipe, L3, examples, insights, L4), `Recipe`, `InsightCard` and `UnitLink` from `src/components/content/`.
 - When the spec changes: `python3 -I scripts/sync-stubs-from-spec.py "references/AML Master Curriculum – Content Spec for the Learning App.md" .` – creates missing stubs and refreshes stub metadata; never touches units whose status is draft or reviewed.
 - Every internal link goes through `src/lib/urls.ts` (`url`, `unitUrl`, `moduleUrl`) or `<UnitLink>`; never hard-code `/aml-learn/`.
 - Mark pages that host an interactive widget with a `data-widget` element; the JS budget applies to all other pages. The `Widget` frame sets it.

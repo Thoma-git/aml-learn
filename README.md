@@ -1,6 +1,6 @@
 # aml-learn
 
-An interactive study aid for the Advanced Machine Learning course (ETH Zurich, HS 2026): every idea of the course as a unit you can open at several depths – a one-line summary, the intuition with a figure you can move, the formal statement, the derivation step by step, worked examples and connections – placed on a learning pipeline and a course map that shows what builds on what.
+An interactive study aid for the Advanced Machine Learning course (ETH Zurich, HS 2026): every idea of the course as a unit you can open at several depths – a one-line summary, the intuition with a figure you can move, the formal statement, the derivation step by step, worked examples and connections – placed on a learning pipeline and a roadmap that shows what is ready to learn next.
 
 **Unofficial.** Not affiliated with or endorsed by ETH Zurich or the course's lecturers. The explanations are our own summaries for study purposes; all rights to the original course material remain with its authors.
 
@@ -30,7 +30,7 @@ CI runs all of them on every pull request; pushes to `main` deploy to GitHub Pag
 
 ```
 src/content/units/m3/m3-4.mdx   one file per unit: metadata in frontmatter, layers in MDX
-src/data/                       stages, modules, glossary and notation
+src/data/                       stages, modules, roadmap tracks, glossary and notation
 src/lib/                        graph, path, URLs, stores (framework-free, unit-tested)
 src/components/                 pipeline bar, unit chrome, course map, content components
 src/pages/                      home, module and unit pages, glossary, search, about

@@ -1,0 +1,69 @@
+---
+import { moduleOf } from '../../lib/ids';
+import { impliedPrereqs, isBlocking } from '../../lib/graph';
+import { stateText, unitState } from '../../lib/progress';
+import { unitUrl } from '../../lib/urls';
+import { trackOf } from '../../data/tracks';
+import { allUnits, type Unit } from '../../lib/units';
+
+/** One unit in a list: ID, title, what it needs from other tracks, and the learner's state. */
+interface Props {
+  unit: Unit;
+  /** show the one-line summary (module pages) */
+  summary?: boolean;
+}
+const { unit, summary = false } = Astro.props;
+const d = unit.data;
+const nodes = (await allUnits()).map((u) => ({ id: u.data.id, prereqs: u.data.prereqs }));
+const blocking = d.prereqs.filter(isBlocking);
+const implied = impliedPrereqs(d.id, nodes);
+const track = trackOf(d.id);
+const foreign = blocking.filter((p) => !implied.has(p) && trackOf(p) !== track);
+const state = unitState({ id: d.id, blocking }, new Set());
+const tag = d.role === 'optional' ? 'optional' : d.kind === 'recap' || d.kind === 'refresher' ? d.kind : null;
+---
+
+<li class="unit-row" data-unit-id={d.id} data-role={d.role} data-blocking={blocking.join(' ')} data-ready={state.kind === 'ready' ? 'yes' : 'no'}>
+  <a href={unitUrl(d.id)} class="flex flex-wrap items-baseline gap-x-3 px-4 py-2 no-underline hover:bg-surface-2 sm:flex-nowrap">
+    <span class={`stage-${d.stage.primary} stage-fg w-12 shrink-0 font-mono text-sm font-semibold`}>{d.id}</span>
+    <span class="min-w-0 flex-1 basis-3/5">
+      <span class="unit-title font-medium text-text">{d.title}</span>
+      {tag && moduleOf(d.id) !== 'M0' && <span class="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted">{tag}</span>}
+      {summary && <span class="mt-0.5 block text-sm text-muted">{d.summary}</span>}
+    </span>
+    {d.role !== 'story' ? (
+      <span class="unit-state ml-15 shrink-0 text-xs sm:ml-0 sm:max-w-56 sm:text-right" data-state={state.kind}>{stateText(state)}</span>
+    ) : (
+      <span class="ml-15 shrink-0 text-xs text-muted sm:ml-0">Opening story</span>
+    )}
+  </a>
+  {foreign.length > 0 && (
+    <p class="-mt-1 pb-2 pl-19 pr-4 text-xs text-muted">
+      Uses {foreign.map((p, i) => (
+        <Fragment>{i > 0 && ', '}<a href={unitUrl(p)} class="text-muted">{p}</a> from {trackOf(p)?.title}</Fragment>
+      ))}
+    </p>
+  )}
+</li>
+
+<style is:global>
+  .unit-state {
+    color: var(--text-muted);
+  }
+  .unit-state[data-state='done'] {
+    color: var(--c-truth-ink);
+  }
+  .unit-state[data-state='done']::before {
+    content: '✓ ';
+  }
+  .unit-state[data-state='ready'] {
+    color: var(--link);
+    font-weight: 600;
+  }
+  .unit-state[data-state='ready']::before {
+    content: '● ';
+  }
+  .unit-state[data-state='needs']::before {
+    content: '○ ';
+  }
+</style>

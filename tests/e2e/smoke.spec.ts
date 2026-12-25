@@ -10,11 +10,41 @@ function collectErrors(page: Page) {
   return errors;
 }
 
-test('home shows the start-here list and the full course map', async ({ page }) => {
+test('home suggests a first unit and shows a roadmap whose parts open in place', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('#start-title + p + ul li').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Start here M1\.1/ })).toBeVisible();
+  const kernels = page.locator('#track-kernels');
+  await expect(kernels.locator('[data-track-text]')).toHaveText('0 of 11 · needs M3.2 first');
+  await expect(kernels.locator('[data-unit-id="M4.1"]')).toBeHidden();
+  await kernels.locator('summary').click();
+  await expect(kernels.locator('[data-unit-id="M4.1"]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('progress can be reset and the reset undone', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('aml:progress'))
+      localStorage.setItem('aml:progress', JSON.stringify({ visited: ['M1.1', 'M2.1'], understood: ['M1.1', 'M2.1'], last: 'M1.1' }));
+  });
+  await page.goto('#track-learning-problem');
+  const track = page.locator('#track-learning-problem');
+  const text = track.locator('[data-track-text]');
+  await expect(text).toContainText('1 of 12');
+  // the reset button is an island that loads once it scrolls into view
+  await track.locator('astro-island > div').scrollIntoViewIfNeeded();
+  await track.getByRole('button', { name: 'Reset this part' }).click();
+  await track.getByRole('button', { name: 'Yes, reset' }).click();
+  await expect(text).toContainText('0 of 12');
+  await expect(page.locator('#track-inference [data-track-text]')).toContainText('1 of 11');
+  await track.getByRole('button', { name: 'Undo' }).click();
+  await expect(text).toContainText('1 of 12');
+});
+
+test('the connections page shows the full map', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('map/');
   const nodes = page.locator('[data-map] .map-node');
   expect(await nodes.count()).toBeGreaterThan(100);
   expect(errors).toEqual([]);
@@ -40,6 +70,10 @@ test('marking a unit as understood shows on the map', async ({ page }) => {
   await mark.click();
   await expect(page.getByRole('button', { name: 'Marked as understood' })).toHaveAttribute('aria-pressed', 'true');
   await page.goto('');
+  await expect(page.locator('#roadmap [data-unit-id="M1.1"] [data-state]')).toHaveText('Done');
+  await expect(page.locator('#roadmap [data-unit-id="M1.2"] [data-state]')).toHaveText('Ready now');
+  await expect(page.getByRole('link', { name: /Suggested next M1\.2/ })).toBeVisible();
+  await page.goto('map/');
   await expect(page.locator('[data-map] [data-unit-id="M1.1"]')).toHaveAttribute('data-status', 'understood');
   // M1.2 builds only on M1.1, so it is now ready
   await expect(page.locator('[data-map] [data-unit-id="M1.2"]')).toHaveAttribute('data-ready', 'yes');
@@ -47,7 +81,7 @@ test('marking a unit as understood shows on the map', async ({ page }) => {
 
 test('every internal link on the main pages resolves under the base path', async ({ page, request }) => {
   const seen = new Set<string>();
-  for (const path of ['', 'm3/', 'm3/m3-4/', 'glossary/', 'about/', 'search/']) {
+  for (const path of ['', 'map/', 'm3/', 'm3/m3-4/', 'glossary/', 'about/', 'search/']) {
     await page.goto(path);
     const hrefs = await page.$$eval('a[href]', (as) => as.map((a) => a.getAttribute('href') ?? ''));
     for (const href of hrefs) {
@@ -62,7 +96,7 @@ test('every internal link on the main pages resolves under the base path', async
   }
 });
 
-for (const path of ['', 'm3/m3-4/', 'm3/', 'glossary/', 'about/']) {
+for (const path of ['', 'map/', 'm3/m3-4/', 'm3/', 'm4/m4-0/', 'glossary/', 'about/']) {
   test(`no serious accessibility violations on /${path}`, async ({ page }) => {
     await page.goto(path);
     const results = await new AxeBuilder({ page }).options({ resultTypes: ['violations'] }).setLegacyMode(true).analyze();

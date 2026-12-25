@@ -1,13 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { progress, markVisited, setUnderstood } from '../../lib/stores';
+  import ResetProgress from '../ResetProgress.svelte';
 
-  let { id }: { id: string } = $props();
+  /** Stories open a branch: they are remembered as visited, but there is nothing to understand. */
+  let { id, story = false }: { id: string; story?: boolean } = $props();
   const done = $derived($progress.understood.includes(id));
 
   onMount(() => markVisited(id));
 </script>
 
+{#if !story}
 <button
   type="button"
   aria-pressed={done}
@@ -19,3 +22,5 @@
   <span aria-hidden="true">{done ? '✓' : '○'}</span>
   {done ? 'Marked as understood' : 'I understand this'}
 </button>
+{/if}
+<ResetProgress ids={[id]} label="Reset this unit" />

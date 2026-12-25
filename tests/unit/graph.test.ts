@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { depths, dependentsMap, downstream, graphProblems, isEntryPoint, upstream } from '../../src/lib/graph';
+import { depths, dependentsMap, downstream, graphProblems, impliedPrereqs, isEntryPoint, upstream } from '../../src/lib/graph';
+import { stateText, suggestNext, trackProgress, unitState, type PathUnit, type Role } from '../../src/lib/progress';
 import { compareIds, unitSlug } from '../../src/lib/ids';
 import { neighbours, recommendedPath } from '../../src/lib/path';
 
@@ -44,7 +45,44 @@ describe('graph', () => {
   });
 });
 
+describe('progress', () => {
+  const u = (id: string, blocking: string[] = [], role: Role = 'core', track = 'a'): PathUnit => ({ id, blocking, role, track });
+  const path = [u('M1.1'), u('M1.2', ['M1.1']), u('M1.3', [], 'optional'), u('M4.0', [], 'story', 'b'), u('M4.1', ['M1.2'], 'core', 'b'), u('M7.1', [], 'core', 'c')];
+
+  it('is done, ready, or names what is missing', () => {
+    expect(stateText(unitState(path[1]!, new Set()))).toBe('Needs M1.1 first');
+    expect(stateText(unitState(path[1]!, new Set(['M1.1'])))).toBe('Ready now');
+    expect(stateText(unitState(path[1]!, new Set(['M1.2'])))).toBe('Done');
+  });
+  it('keeps later units done when an earlier one is un-marked', () => {
+    expect(unitState(path[1]!, new Set(['M1.2'])).kind).toBe('done');
+    expect(unitState(path[4]!, new Set(['M4.1'])).kind).toBe('done');
+  });
+  it('counts core units only', () => {
+    expect(trackProgress(path.slice(0, 3), new Set(['M1.1', 'M1.3']))).toMatchObject({ done: 1, total: 2, ready: 1 });
+    expect(trackProgress(path.slice(3, 5), new Set()).text).toBe('0 of 1 · needs M1.2 first');
+  });
+  it('suggests the next ready core unit: same track, then further along, then skipped ones', () => {
+    expect(suggestNext(path, new Set())).toBe('M1.1');
+    expect(suggestNext(path, new Set(['M1.1']), 'M1.1')).toBe('M1.2');
+    expect(suggestNext(path, new Set(['M1.1', 'M1.2']), 'M1.2')).toBe('M4.1');
+    expect(suggestNext(path, new Set(['M7.1']), 'M7.1')).toBe('M1.1');
+    expect(suggestNext(path, new Set(path.map((x) => x.id)), 'M7.1')).toBeUndefined();
+  });
+  it('finds prerequisites implied by others', () => {
+    const g = [{ id: 'M1.1', prereqs: [] }, { id: 'M1.2', prereqs: ['M1.1'] }, { id: 'M1.3', prereqs: ['M1.1', 'M1.2'] }];
+    expect([...impliedPrereqs('M1.3', g)]).toEqual(['M1.1']);
+  });
+});
+
 describe('ids and path', () => {
+  it('puts optional units last in their section and skips them in previous/next', () => {
+    const ids = ['M4.10', 'M4.11', 'M4.12', 'M5.1'];
+    const optional = new Set(['M4.11']);
+    expect(recommendedPath(ids, optional)).toEqual(['M4.10', 'M4.12', 'M4.11', 'M5.1']);
+    expect(neighbours('M4.12', ids, optional).next).toBe('M5.1');
+    expect(neighbours('M4.11', ids, optional)).toEqual({ prev: 'M4.12', next: 'M5.1' });
+  });
   it('orders IDs numerically and slugs them for URLs', () => {
     expect(['M3.10', 'M3.9', 'M10.1', 'M3.4'].sort(compareIds)).toEqual(['M3.4', 'M3.9', 'M3.10', 'M10.1']);
     expect(unitSlug('M11.2')).toBe('m11-2');
