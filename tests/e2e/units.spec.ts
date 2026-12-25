@@ -347,10 +347,16 @@ test('the Gibbs builder: risks move with the arrow keys, and β = 0 gives every 
 
 for (const module of new Set(UNIT_PATHS.map((p) => p.split('/')[0]!))) {
   test(`no unit of ${module} is wider than the screen (no sideways scrolling on phones)`, async ({ page }) => {
+    const screen = page.viewportSize()!.width;
     for (const path of UNIT_PATHS.filter((p) => p.startsWith(`${module}/`))) {
       await page.goto(path);
-      const [inner, scroll] = await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
-      expect(scroll, path).toBeLessThanOrEqual(inner);
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+      // compare with the screen, not with innerWidth: on phones innerWidth grows along with a page that is too wide
+      for (const width of [screen, 360]) {
+        await page.setViewportSize({ width, height: 800 });
+        const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect.soft(scroll, `${path} at ${width} px`).toBeLessThanOrEqual(width);
+      }
     }
   });
 }

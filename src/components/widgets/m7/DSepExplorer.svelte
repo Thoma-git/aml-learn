@@ -106,21 +106,21 @@
     </div>
   </div>
   {#snippet controls()}
-    <label class="flex items-center gap-2 text-sm"
+    <label class="flex max-w-full items-center gap-2 text-sm"
       >Graph
-      <select class="rounded border border-border bg-surface px-2 py-1" value={id} onchange={(e) => choose((e.currentTarget as HTMLSelectElement).value)}>
+      <select class="min-w-0 rounded border border-border bg-surface px-2 py-1" value={id} onchange={(e) => choose((e.currentTarget as HTMLSelectElement).value)}>
         {#each presets as pid (pid)}<option value={pid}>{GRAPHS[pid]!.name}</option>{/each}
       </select>
     </label>
-    <label class="flex items-center gap-2 text-sm"
+    <label class="flex max-w-full items-center gap-2 text-sm"
       >from
-      <select class="rounded border border-border bg-surface px-2 py-1" bind:value={a} onchange={() => { Z = Z.filter((v) => v !== a); sel = -1; }}>
+      <select class="min-w-0 rounded border border-border bg-surface px-2 py-1" bind:value={a} onchange={() => { Z = Z.filter((v) => v !== a); sel = -1; }}>
         {#each P.g.nodes.filter((n) => n !== b) as n (n)}<option value={n}>{name(n)}</option>{/each}
       </select>
     </label>
-    <label class="flex items-center gap-2 text-sm"
+    <label class="flex max-w-full items-center gap-2 text-sm"
       >to
-      <select class="rounded border border-border bg-surface px-2 py-1" bind:value={b} onchange={() => { Z = Z.filter((v) => v !== b); sel = -1; }}>
+      <select class="min-w-0 rounded border border-border bg-surface px-2 py-1" bind:value={b} onchange={() => { Z = Z.filter((v) => v !== b); sel = -1; }}>
         {#each P.g.nodes.filter((n) => n !== a) as n (n)}<option value={n}>{name(n)}</option>{/each}
       </select>
     </label>

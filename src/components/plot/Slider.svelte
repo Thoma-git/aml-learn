@@ -22,8 +22,8 @@
   const tstep = $derived(log ? (tmax - tmin) / 200 : (step ?? (max - min) / 100));
 </script>
 
-<div class="flex min-w-[12rem] flex-1 items-center gap-3 text-sm">
-  <label for={id} class="whitespace-nowrap" style={`color: ${conceptInk(concept)}`}>{label}</label>
+<div class="flex min-w-[min(12rem,100%)] flex-1 items-center gap-3 text-sm">
+  <label for={id} class="sm:whitespace-nowrap" style={`color: ${conceptInk(concept)}`}>{label}</label>
   <input
     {id}
     type="range"
@@ -33,7 +33,7 @@
     value={toTrack(value)}
     oninput={(e) => (value = fromTrack(Number((e.currentTarget as HTMLInputElement).value)))}
     aria-valuetext={`${label} = ${format(value)}`}
-    class="h-1.5 flex-1 cursor-pointer accent-[var(--link)]"
+    class="h-1.5 min-w-20 flex-1 cursor-pointer accent-[var(--link)]"
   />
-  <output for={id} class="w-14 text-right font-mono text-xs tabular-nums">{format(value)}</output>
+  <output for={id} class="w-14 shrink-0 text-right font-mono text-xs tabular-nums">{format(value)}</output>
 </div>

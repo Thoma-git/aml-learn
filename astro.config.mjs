@@ -32,6 +32,25 @@ function focusableDisplayMath() {
   return walk;
 }
 
+/** Tables wider than the column scroll inside their own focusable frame instead of widening the page. */
+function scrollableTables() {
+  /** @param {any} node */
+  const walk = (node) => {
+    node.children?.forEach(walk);
+    node.children = node.children?.map((/** @type {any} */ child) =>
+      child.type === 'element' && child.tagName === 'table'
+        ? {
+            type: 'element',
+            tagName: 'div',
+            properties: { className: ['prose-table'], tabIndex: 0, role: 'group', ariaLabel: 'Table' },
+            children: [child],
+          }
+        : child,
+    );
+  };
+  return walk;
+}
+
 export default defineConfig({
   site: 'https://thoma-git.github.io',
   base: '/aml-learn',
@@ -44,7 +63,7 @@ export default defineConfig({
     // Astro 7's default Sätteri processor mishandles display maths; keep remark/rehype.
     processor: unified({
       remarkPlugins: [remarkMath],
-      rehypePlugins: [[rehypeKatex, katexOptions], focusableDisplayMath],
+      rehypePlugins: [[rehypeKatex, katexOptions], focusableDisplayMath, scrollableTables],
     }),
   },
   prefetch: { defaultStrategy: 'hover' },
