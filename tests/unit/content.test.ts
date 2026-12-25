@@ -100,3 +100,31 @@ describe('glossary and notation', () => {
     for (const t of texts) expect(t).not.toMatch(/\b(?:E\d+|ET|EN|QG|QE)\.\d+\b|exercise series|\bslide/i);
   });
 });
+
+describe('project briefs', () => {
+  const DIR = fileURLToPath(new URL('../../src/content/projects', import.meta.url));
+  const projects = readdirSync(DIR).map((f) => {
+    const text = readFileSync(join(DIR, f), 'utf8');
+    return { f, text, ...(parse(/^---\n([\s\S]*?)\n---/.exec(text)![1]!) as { track: string; order: number; uses: string[] }) };
+  });
+  it('exist for every branch, one or two each', () => {
+    for (const t of TRACKS.filter((x) => x.kind === 'branch')) {
+      const n = projects.filter((p) => p.track === t.id).length;
+      expect(n >= 1 && n <= 2, t.id).toBe(true);
+    }
+  });
+  it('belong to a track and use known units', () => {
+    for (const p of projects) {
+      expect(TRACKS.map((t) => t.id), p.f).toContain(p.track);
+      for (const id of p.uses) expect(ids.has(id), `${p.f} ${id}`).toBe(true);
+    }
+  });
+  it('have 3 to 6 milestones in order, each saying what the learner should see', () => {
+    for (const p of projects) {
+      const ns = [...p.text.matchAll(/<Milestone n=\{(\d+)\}/g)].map((m) => Number(m[1]));
+      expect(ns, p.f).toEqual(ns.map((_, i) => i + 1));
+      expect(ns.length >= 3 && ns.length <= 6, p.f).toBe(true);
+      expect(p.text.match(/slot="expect"/g)?.length, p.f).toBe(ns.length);
+    }
+  });
+});

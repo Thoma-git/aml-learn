@@ -1,0 +1,109 @@
+---
+title: "Teach a network to ignore a tempting shortcut"
+track: "causality"
+order: 1
+question: "A feature is right 85 % of the time in training and wrong 90 % of the time later. Can you stop a model from using it?"
+data: "Handwritten digits, 8 × 8 pixels, from the UCI repository (CC BY 4.0), which you colour yourself"
+tools: "Python with NumPy; PyTorch or your own small network; scikit-learn for the data"
+uses: [M7.2, M7.3, M7.4, M7.6, M7.7]
+---
+
+You build a small world with a trap. The shape of a digit tells you the label, but not perfectly. Its colour tells you the label *better*, but only in the training data. The experiment is a small version of Colored MNIST from Arjovsky et al. (2019).
+
+**The world.** The class is 1 for the digits 5 to 9 and 0 for the others. Flip it with probability 25 %: this is the label $y$. Then choose the colour: it agrees with $y$ in 90 % of the cases in one half of the training data and in 80 % in the other half. In the *shifted* test set it agrees in only 10 %. Give each image two channels, red and green, and put the digit into one of them.
+
+<Milestone n={1} title="Know the limits first">
+
+Before you train anything: how good can a model be that sees only the shape? And one that sees only the colour, on the training data and on the shifted test set?
+
+<Fragment slot="expect">
+
+Shape alone can reach 75 % at best, everywhere, because a quarter of the labels is flipped. Colour alone reaches 85 % in training and 10 % on the shifted set.
+
+So a model that wants the best training result *has to* use the colour. The trap is not a weakness of a particular method.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="Walk into the trap">
+
+Train a network with one hidden layer of 64 units in the ordinary way. Measure the accuracy on a test set like the training data and on the shifted one.
+
+<Fragment slot="hint">
+
+1200 training images are enough. The remaining ones serve as test images; colour them twice.
+
+</Fragment>
+<Fragment slot="expect">
+
+About 81 % on data like the training data and 27 % on the shifted set: worse than guessing. If you had only the first number, you would be content.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="Take the colour away">
+
+Add the two channels together, so that the colour is gone, and train again. This is what you could do if you *knew* the shortcut.
+
+<Fragment slot="hint">
+
+The labels are noisy and there are few images. Watch the training accuracy: anything far above 75 % means that wrong labels are being learned by heart. Use more weight decay.
+
+</Fragment>
+<Fragment slot="expect">
+
+About 70 % on both test sets with enough weight decay, and about 65 % with too little. The accuracy on data like the training data is *lower* than before. An honest model looks worse until the world changes.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="Ask for invariance instead">
+
+Give the colour back, and add a penalty: among images with the *same label*, the predictions for red and for green images should have the same distribution. Measure the difference with the maximum mean discrepancy, or simply by comparing the mean and the mean square of the predicted probabilities. Try several strengths.
+
+<Fragment slot="hint">
+
+Compute the penalty separately for y = 0 and y = 1. Why not over all images together? Draw the causal graph: does the colour come from the label or the label from the colour?
+
+</Fragment>
+<Fragment slot="hint2">
+
+When the penalty is much larger than the loss, divide the total by its strength, or the steps become too large.
+
+</Fragment>
+<Fragment slot="expect">
+
+| penalty | like training | shifted |
+|---|---|---|
+| none | 81 % | 27 % |
+| weak | 77 % | 38 % |
+| strong | 70 % | 62 % |
+| too strong | 55 % | 52 % |
+
+With growing strength the network gives up accuracy at home and gains it elsewhere. If the penalty is too strong, it finds the cheapest invariant solution: a constant prediction.
+
+Within a label, colour and shape are independent in this world. So a predictor that uses only the shape satisfies the condition. Without the condition on $y$, even this one would be punished, because the colour does carry information about the label.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={5} title="Choose the strength honestly">
+
+How would you choose the strength of the penalty without looking at the shifted test set?
+
+<Fragment slot="hint">
+
+The training data have two halves with different agreement. What can you do with them?
+
+</Fragment>
+<Fragment slot="expect">
+
+There is no perfect answer, and that is the point. Ordinary cross-validation chooses no penalty at all, because the colour helps there. You can train on one half and test on the other, but both halves reward the colour. You need an assumption about what may change, or at least one environment in which it does. If you peeked at the shifted set to choose the strength, your 62 % is too optimistic.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- Let the agreement be 90 % and 10 % in the two halves. Does ordinary training still fall into the trap?
+- Reverse the arrow: draw the colour first and let the label depend on it. Which condition is the right one now?

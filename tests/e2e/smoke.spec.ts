@@ -96,7 +96,7 @@ test('every internal link on the main pages resolves under the base path', async
   }
 });
 
-for (const path of ['', 'map/', 'm3/m3-4/', 'm3/', 'm4/m4-0/', 'glossary/', 'about/', 'review/']) {
+for (const path of ['', 'map/', 'm3/m3-4/', 'm3/', 'm4/m4-0/', 'glossary/', 'about/', 'review/', 'projects/', 'projects/backprop-from-scratch/']) {
   test(`no serious accessibility violations on /${path}`, async ({ page }) => {
     await page.goto(path);
     const results = await new AxeBuilder({ page }).options({ resultTypes: ['violations'] }).setLegacyMode(true).analyze();
@@ -104,6 +104,23 @@ for (const path of ['', 'map/', 'm3/m3-4/', 'm3/', 'm4/m4-0/', 'glossary/', 'abo
     expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
   });
 }
+
+test('a project brief is linked from the roadmap and its module, and hides what you should see', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('m4/');
+  await expect(page.getByRole('link', { name: /Forecast the CO₂ curve/ })).toBeVisible();
+  await page.goto('#track-kernels');
+  await page.locator('#track-kernels').getByRole('link', { name: /Forecast the CO₂ curve/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${BASE}projects/co2-forecast/$`));
+  const step = page.locator('[data-milestone]').first();
+  const answer = step.locator('[data-part="expect"]');
+  await expect(answer.locator('p').first()).toBeHidden();
+  await answer.locator('summary').click();
+  await expect(answer.locator('p').first()).toBeVisible();
+  await page.goto('projects/');
+  expect(await page.locator('main a[href*="/projects/"]').count()).toBeGreaterThanOrEqual(9);
+  expect(errors).toEqual([]);
+});
 
 test('dark theme survives navigation', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('aml:theme', 'dark'));

@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TRACKS } from '../../data/tracks';
+import { allProjects } from '../../lib/projects';
+import { projectUrl } from '../../lib/urls';
+
+const projects = await allProjects();
+const groups = TRACKS.map((t) => ({ ...t, projects: projects.filter((p) => p.data.track === t.id) })).filter((t) => t.projects.length > 0);
+---
+
+<BaseLayout title="Projects" description="Small projects to try the ideas of each branch on real or simulated data.">
+  <h1 class="text-3xl font-semibold tracking-tight">Projects</h1>
+  <div class="prose mt-3">
+    <p>
+      Small experiments to do in your own editor. Each one asks a question that a formula alone does not settle, and splits the way to the
+      answer into a few milestones with hidden hints and a hidden “what you should see”.
+    </p>
+    <p>
+      They are extra. No unit needs a project, nothing is handed in, and you can stop after any milestone. The ideas and data are our own
+      choice and have nothing to do with the graded projects of the course.
+    </p>
+  </div>
+  {
+    groups.map((g) => (
+      <section class="mt-8" aria-labelledby={`g-${g.id}`}>
+        <h2 id={`g-${g.id}`} class="text-xl font-semibold">{g.title}</h2>
+        <ul class="mt-2 divide-y divide-border rounded-lg border border-border bg-surface">
+          {g.projects.map((p) => (
+            <li>
+              <a href={projectUrl(p.id)} class="block px-4 py-3 no-underline hover:bg-surface-2">
+                <span class="font-medium text-text">{p.data.title}</span>
+                <span class="mt-0.5 block text-sm text-muted">{p.data.question}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>

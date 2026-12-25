@@ -1,0 +1,124 @@
+---
+title: "Watch bias turn into variance"
+track: "regression"
+order: 1
+question: "You only ever see one data set. What would your fit have looked like with another one?"
+data: "Simulated: 30 noisy points on a sine curve; later 100 points with 50 features"
+tools: "Python with NumPy and a plotting library"
+uses: [M3.2, M3.4, M3.6, M3.7]
+---
+
+Bias and variance are averages over data sets you never get to see. In a simulation you can draw 2000 of them. The project makes the two terms visible and then asks how well cross-validation finds the balance when there is only *one* data set.
+
+Set-up: $x$ uniform on $[0, 1]$, $y = \sin(2\pi x)$ plus normal noise with standard deviation 0.3, $n = 30$.
+
+<Milestone n={1} title="Many data sets, one picture">
+
+Fit a straight line and a polynomial of degree 7 to 20 different data sets, and draw all 20 curves of each kind in one plot, together with the sine. Describe what you see before you compute anything.
+
+<Fragment slot="hint">
+
+Powers of x are numerically unpleasant. Legendre polynomials on [−1, 1] span the same functions and behave better.
+
+</Fragment>
+<Fragment slot="expect">
+
+The 20 lines lie close together and all miss the sine in the same way: small variance, large bias. The curves of degree 7 follow the sine in the middle and shoot off in different directions near the ends, where only a few points hold them.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="Compute the two terms">
+
+Repeat this with 2000 data sets for the degrees 1, 3, 5 and 7. For every $x$ on a grid, compute the squared distance from the average fit to the sine, and the variance of the fits. Average both over the grid and add the noise.
+
+<Fragment slot="hint">
+
+Store all predictions in one array: data sets × grid points. Bias² uses the mean over the first axis, the variance uses the variance over the first axis.
+
+</Fragment>
+<Fragment slot="expect">
+
+| degree | bias² | variance | sum with noise 0.09 |
+|---|---|---|---|
+| 1 | 0.204 | 0.023 | 0.317 |
+| 3 | 0.005 | 0.018 | 0.113 |
+| 5 | 0.0001 | 0.073 | 0.163 |
+| 7 | 0.0006 | about 4 | about 4 |
+
+Degree 3 wins. It is not the true model, which has no finite degree at all. Degree 2 is no better than degree 1: the sine is odd about its centre, so the extra term has nothing to fit.
+
+The variance of degree 7 comes from rare data sets with a gap at one end. Your number may be 2 or 8.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="Ridge as a dial">
+
+Now fix the degree at 12 and add a ridge penalty. Compute both terms for $\lambda$ from $10^{-4}$ to $100$ and draw them over $\log \lambda$.
+
+<Fragment slot="hint">
+
+Do not forget the noise when you compare the sum with step 2.
+
+</Fragment>
+<Fragment slot="expect">
+
+The variance falls from about 11 at $\lambda = 10^{-4}$ to 0.001 at $\lambda = 100$, while bias² rises from nearly 0 to 0.43. The sum has a flat valley between $\lambda = 0.3$ and $1$ at about 0.13.
+
+So a polynomial of degree 12 that is far too flexible comes close to the best one from step 2 once it is penalised. You did not have to know the right degree.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="One data set only">
+
+In real life there is no sine to compare with. Draw *one* data set, choose $\lambda$ by 5-fold cross-validation, and measure the true error of the result. Repeat this 300 times: how good is cross-validation compared with the best $\lambda$ for each data set?
+
+<Fragment slot="hint">
+
+Cross-validation may only see the 30 points. The comparison with the sine is your view from outside.
+
+</Fragment>
+<Fragment slot="expect">
+
+In most runs it does well: the median error (without the noise) is about 0.039, against 0.033 for the best possible choice. The chosen $\lambda$ varies a lot: 80 % of the choices lie between about 0.2 and 1. Because the valley is flat, that costs little.
+
+But the *average* error is more than twice the best, 0.093 against 0.036. A few data sets lead to a far too small $\lambda$ and a wild curve. Look at one of them.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={5} title="Find the five features that matter">
+
+Simulate 100 observations of 50 independent normal features. Only the first five count, with weights $3, -2, 1.5, 1, -1$; the noise has standard deviation 1. Fit least squares, ridge and the LASSO, and compare the squared error of the weights and the number of wrongly selected features.
+
+<Fragment slot="hint">
+
+Coordinate descent for the LASSO is a few lines: for one weight at a time, compute the inner product of its feature with the current residual (that weight taken out) and apply soft-thresholding.
+
+</Fragment>
+<Fragment slot="hint2">
+
+The numbers here belong to the loss $\frac12\lVert y - Xw\rVert^2 + \lambda\lVert w\rVert_1$. Libraries often divide the first term by $n$.
+
+</Fragment>
+<Fragment slot="expect">
+
+| LASSO, λ | true features found | false ones | error of the weights |
+|---|---|---|---|
+| 10 | 5 of 5 | 11 | 0.15 |
+| 20 | 5 of 5 | 3 | 0.26 |
+| 30 | 5 of 5 | 0 or 1 | 0.54 |
+
+Least squares has an error of about 0.9, and ridge at $\lambda = 10$ about 1.2. When the truth is sparse, ridge penalises the large weights without finding the zeros.
+
+Note the conflict: the $\lambda$ that is best for the *weights* lets in eleven false features. The one that finds exactly the right features shrinks them so much that the weights are poor.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- Refit least squares on the features that the LASSO selected at $\lambda = 30$. How large is the error now?
+- Make two features nearly identical and watch which one the LASSO picks in different data sets.

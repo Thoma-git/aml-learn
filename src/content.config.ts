@@ -36,4 +36,22 @@ const units = defineCollection({
   }),
 });
 
-export const collections = { units };
+/** Project briefs: extra, never needed for a unit. One file per project: src/content/projects/<slug>.mdx. */
+const projects = defineCollection({
+  loader: glob({ pattern: '*.mdx', base: './src/content/projects' }),
+  schema: z.object({
+    title: z.string().min(1),
+    /** ID of the track it belongs to (src/data/tracks.ts) */
+    track: z.string().min(1),
+    /** place within its track */
+    order: z.number().int().default(1),
+    /** the question the project answers, one sentence */
+    question: z.string().endsWith('?'),
+    data: z.string().min(1),
+    tools: z.string().min(1),
+    /** units the brief uses; a recommendation, never a lock */
+    uses: z.array(unitId).min(1),
+  }),
+});
+
+export const collections = { units, projects };

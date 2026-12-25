@@ -1,0 +1,109 @@
+---
+title: "Write your own support vector machine"
+track: "optimisation"
+order: 1
+question: "Can you solve the dual with two variables at a time, and prove that your answer is right?"
+data: "Handwritten digits, 8 × 8 pixels, from the UCI repository (CC BY 4.0); in scikit-learn as load_digits"
+tools: "Python with NumPy and a plotting library; scikit-learn for the data and to compare"
+uses: [M5.3, M5.4, M5.6, M5.7, M5.8, M5.10]
+---
+
+Most code has to be trusted. A convex problem is different: the dual value is a certificate. If the primal and the dual value of your solution agree, it is optimal, whoever wrote the code. You write a solver, check it this way, and then look at what the support vectors have to say.
+
+Use only the digits 3 and 8, divide the pixels by 16, and split the 357 images into two halves.
+
+<Milestone n={1} title="The smallest possible step">
+
+Write down the dual of the soft-margin SVM. Because of the constraint $\sum_i\alpha_iy_i = 0$ you cannot change a single $\alpha_i$ alone. Take two, $\alpha_i$ and $\alpha_j$, and work out by hand how far you can move them.
+
+<Fragment slot="hint">
+
+Along the allowed direction the dual is a parabola in one variable. Find its top, then cut the step so that both values stay between 0 and C.
+
+</Fragment>
+<Fragment slot="hint2">
+
+The curvature along this direction is $K_{ii} + K_{jj} - 2K_{ij}$. Its slope is the difference of the two prediction errors.
+
+</Fragment>
+<Fragment slot="expect">
+
+The step is a fraction: the difference of the two prediction errors divided by $K_{ii} + K_{jj} - 2K_{ij}$. Both changes have the same size, with signs that leave $\sum_i\alpha_iy_i$ unchanged.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="The solver and its certificate">
+
+Repeat this step for the pair that violates the KKT conditions most, until no pair violates them by more than $10^{-6}$. Use the linear kernel and $C = 1$. Compute the primal and the dual value.
+
+<Fragment slot="hint">
+
+Keep the gradient of the dual as a vector and update it after every step with two columns of $K$. Then one step costs only a few operations per example.
+
+</Fragment>
+<Fragment slot="expect">
+
+Fewer than 1000 steps, a small fraction of a second. Primal and dual value agree at about 6.3256 for our split; yours will be of a similar size. In our run 25 of 178 training images were support vectors, 4 of them at the limit $C$.
+
+If the two values do not agree, the size of the gap tells you how far you are from the optimum. If the *dual* is larger, there is a bug: weak duality forbids it.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="Look at the support vectors">
+
+Draw the support vectors as images, with the largest $\alpha_i$ first. Then remove all other training images and train again. Then remove one support vector instead.
+
+<Fragment slot="hint">
+
+Before you look: what does complementary slackness say about an image that is not a support vector?
+
+</Fragment>
+<Fragment slot="expect">
+
+The images with the largest $\alpha_i$ are the odd ones: badly drawn, broken or squashed digits that you would hesitate over yourself. Without the other 153 images you get exactly the same line. Without one support vector the line moves.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="Turn the kernel up too far">
+
+Exchange the linear kernel for the Gaussian kernel $\exp(-\gamma\lVert x - x'\rVert^2)$ with $C = 10$. Try $\gamma = 0.001$, $0.05$, $1$ and $20$ and note the training errors, the test errors and the number of support vectors.
+
+<Fragment slot="expect">
+
+| γ | support vectors (of 178) | training errors | test errors (of 179) |
+|---|---|---|---|
+| 0.001 | 104 | 5 | 4 |
+| 0.05 | 35 | 0 | 0 |
+| 1 | 152 | 0 | 5 |
+| 20 | 178 | 0 | 100 |
+
+At $\gamma = 20$ every image is similar only to itself. The machine has learned them by heart and guesses on new ones. The training error does not show this. The number of support vectors does: it is a warning you get without any test data.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={5} title="Wrong labels">
+
+Flip 10 % of the training labels and train the linear SVM with $C = 0.1$, $1$ and $100$. Then do the same with a ν-SVM and ν = 0.2 and 0.5.
+
+<Fragment slot="hint">
+
+The test labels stay clean.
+
+</Fragment>
+<Fragment slot="expect">
+
+With $C = 0.1$ and $1$ there are about 5 to 7 test errors, almost as good as without wrong labels. With $C = 100$ there are about 40: now the machine tries to satisfy the wrong labels too.
+
+For ν = 0.5, about 53 % of the images are support vectors and 11 % are on the wrong side. ν lies between the two, as it must. You can choose it if you have an idea of how many labels are wrong. Nobody has an idea of what $C = 1$ means.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- Choose the pairs at random instead of taking the worst violation. How many steps do you need?
+- Solve the *primal* by subgradient descent and draw both values over time. Which one gets close faster, and which one tells you when to stop?
