@@ -1,0 +1,24 @@
+---
+/** M4.2: a polynomial in two variables as a table of weights times monomials, evaluated at (2, 1). */
+import Fig from '../Fig.astro';
+import { arrow, note, rect, text } from '../../../lib/draw';
+
+const W: Record<string, number> = { '0,0': -2, '1,1': 4, '0,2': 5 };
+const sup = ['', '', '²', '³'];
+const mono = (a: number, b: number) => (a + b === 0 ? '1' : (a ? `x₁${sup[a]}` : '') + (b ? `x₂${sup[b]}` : ''));
+const X0 = 74;
+const Y0 = 40;
+const svg = [
+  text(14, 16, 'Which monomial gets which weight?', { b: true }),
+  ...[0, 1, 2].flatMap((a) => [0, 1, 2].map((b) => { const w = W[`${a},${b}`] ?? 0; const x = X0 + b * 74; const y = Y0 + a * 36; return rect(x, y, 74, 36, { w: 1, ...(w ? { fill: 'est' as const, fo: 0.2 } : {}) }) + text(x + 37, y + 23, w ? `${w === -2 ? '−2' : w}·${mono(a, b)}` : `0·${mono(a, b)}`, { at: 'middle', c: w ? 'text' : 'muted' }); })),
+  ...[0, 1, 2].map((i) => note(X0 + 37 + i * 74, 34, `α₂ = ${i}`, { at: 'middle', size: 12 }) + note(X0 - 8, Y0 + 23 + i * 36, `α₁ = ${i}`, { at: 'end', size: 12 })),
+  arrow(308, 94, 346, 94),
+  text(362, 16, 'At the input (x₁, x₂) = (2, 1)', { b: true }),
+  text(362, 52, '−2 · 1 = −2'), text(362, 76, '4 · 2 · 1 = 8'), text(362, 100, '5 · 1² = 5'), text(362, 130, 'f(2, 1) = −2 + 8 + 5 = 11', { c: 'est', b: true }),
+].join('');
+---
+
+<Fig title="A polynomial is a table of weights" size={[640, 160]} svg={svg} label="Three by three table of monomials in two variables. The weights are minus two for the constant, four for x1 times x2 and five for x2 squared; all others are zero. At the input (2, 1) the sum is eleven.">
+  The polynomial −2 + 4x₁x₂ + 5x₂². Row and column say how often each variable is multiplied: together they are the multi-index
+  α = (α₁, α₂). The full table goes on for ever to the right and downwards; unused cells have weight 0.
+</Fig>

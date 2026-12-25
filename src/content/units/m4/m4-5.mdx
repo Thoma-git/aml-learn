@@ -17,78 +17,100 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import RandomFeatures from '~/components/widgets/m4/RandomFeatures.svelte';
+import ClockHands from '~/components/figures/m4/ClockHands.astro';
 
 <Symbols items={[
-  { tex: '\\omega_q \\sim p', meaning: 'random frequency, drawn once before any data' },
-  { tex: 'Q', meaning: 'number of frequencies' },
-  { tex: '\\psi(x) \\in \\mathbb R^{2Q}', meaning: 'random feature vector' },
-  { tex: '\\Psi \\in \\mathbb R^{n\\times 2Q}', meaning: 'random feature matrix, rows ψ(xᵢ)ᵀ', concept: 'data' },
+  { id: 'om', tex: '\\omega_q \\sim p', meaning: 'random frequency, drawn once before any data', sketch: 'random-waves',
+    detail: 'How fast the hand of dial $q$ turns when $x$ changes. Drawn from a normal distribution, then kept fixed.' },
+  { id: 'Q', tex: 'Q', meaning: 'number of frequencies',
+    detail: 'How many random frequencies we use. More frequencies give a better approximation and cost more.',
+    example: 'Each frequency gives two features, so $Q = 500$ means 1000 columns.' },
+  { id: 'psi', tex: '\\psi(x) \\in \\mathbb R^{2Q}', meaning: 'random feature vector', sketch: 'clock-hand',
+    detail: 'The cosines and sines of all $Q$ dials for the input $x$: a list of $2Q$ ordinary numbers.' },
+  { id: 'Psi', tex: '\\Psi \\in \\mathbb R^{n\\times 2Q}', meaning: 'random feature matrix, rows ψ(xᵢ)ᵀ', concept: 'data', sketch: 'design-matrix',
+    detail: 'The table of random features, one row per training point. Unlike $\\Phi$, it has finitely many columns.' },
+  { id: 'p', tex: 'p', meaning: 'distribution of the frequencies', strip: false, sketch: 'std-normal',
+    detail: 'Decides which kernel the average produces. The standard normal gives the Gaussian kernel.' },
+  { id: 'kap', tex: '\\kappa(x-x\')', meaning: 'kernel as a function of the difference', strip: false, sketch: 'kernel-bump',
+    detail: 'Only the difference of the inputs counts, not where they are ("shift-invariant").' },
+  { id: 'eio', tex: 'e^{i\\omega^\\top(x-x\')}', meaning: 'a point on the unit circle', strip: false, sketch: 'clock-hand',
+    detail: '$e^{it} = \\cos t + i\\sin t$. Its imaginary part averages to 0, so the cosine is left.' },
+  { id: 'lam', tex: '\\lambda', meaning: 'penalty strength', strip: false, sketch: 'penalty-shrink',
+    detail: 'The price of large weights, as in ridge regression.' },
 ]} />
 
 <Layer kind="L1">
 
-The kernel trick buys infinitely many features at a cubic price in $n$. Random features buy them back. The idea follows the law of large numbers: complicated individuals, simple averages. The Gaussian kernel is an **average of cosines** with random frequencies; take $Q$ of them and the average is already close.
+The kernel trick buys infinitely many features at a cubic price in $n$. Random features buy them back. The idea follows the law of large numbers: complicated individuals, simple averages. The Gaussian kernel is an **average of cosines** with random frequencies; take $\sym{Q}{Q}$ of them and the average is already close.
 
-Because a cosine of a difference splits into a product of per-point terms, that average is an inner product of explicit feature vectors $\psi(x)$ of length $2Q$. Ridge regression on those features then costs time **linear in $n$**.
+Because a cosine of a difference splits into a product of per-point terms, that average is an inner product of explicit feature vectors $\sym{psi}{\psi(x)}$ of length $\sym{Q}{2Q}$. Ridge regression on those features then costs time **linear in $n$**.
+
+**One frequency as a dial.** Take a single frequency $\sym{om}{\omega}$ and let the input turn a hand on a dial by the angle $\omega x$. The tip of the hand has two coordinates, a cosine and a sine. Those two numbers are the random features of $x$ for this frequency:
+
+<ClockHands />
+
+**Why random frequencies at all?** One dial cannot tell inputs apart that differ by a full turn. Many dials with different speeds can: for nearby inputs all hands still agree, so the average cosine is close to 1; for distant inputs the angles are scattered and the cosines cancel to about 0. That is exactly the shape of the Gaussian kernel.
 
 <RandomFeatures client:visible />
 
-How close is close? The error falls like $1/\sqrt{2Q}$: $Q = 5000$ gives about 0.01. Fits with $Q = 2$, 8 and 256 approach the exact kernel fit, and the random-feature Gram matrix gets its band structure back by $Q \approx 50$.
+How close is close? The error falls like $1/\sqrt{\sym{Q}{2Q}}$: $Q = 5000$ gives about 0.01. Fits with $Q = 2$, 8 and 256 approach the exact kernel fit, and the random-feature Gram matrix gets its band structure back by $Q \approx 50$.
 
 </Layer>
 
 <Layer kind="L2">
 
-**Goal.** Replace the $n \times n$ solve by a $2Q \times 2Q$ one:
+**Goal.** Replace the $n \times n$ solve by a $\sym{Q}{2Q} \times 2Q$ one:
 
 $$
-\varphi(x_*)^\top\hat w_\infty = k_*^\top(K+\lambda I)^{-1}y \approx \psi(x_*)^\top(\Psi^\top\Psi + \lambda I)^{-1}\Psi^\top y,\qquad \Psi = \begin{pmatrix}\psi(x_1)^\top\\ \vdots\\ \psi(x_n)^\top\end{pmatrix}\in\mathbb R^{n\times 2Q},\ 2Q < n
+\varphi(x_*)^\top\hat w_\infty = k_*^\top(K+\sym{lam}{\lambda I})^{-1}y \approx \sym{psi}{\psi(x_*)^\top}(\sym{Psi}{\Psi^\top\Psi} + \sym{lam}{\lambda I})^{-1}\sym{Psi}{\Psi}^\top y,\qquad \sym{Psi}{\Psi} = \begin{pmatrix}\psi(x_1)^\top\\ \vdots\\ \psi(x_n)^\top\end{pmatrix}\in\mathbb R^{n\times \sym{Q}{2Q}},\ \sym{Q}{2Q} < n
 $$
 
 **Bochner's theorem** (1933; Rudin 1962; used for features by Rahimi and Recht 2007). A continuous kernel that depends only on $x - x'$ with $k(x, x) = 1$ is the Fourier transform of a probability distribution $p$:
 
 $$
-k(x,x') = \kappa(x-x') = \mathbb E_{\omega\sim p}\big[e^{i\omega^\top(x-x')}\big];\quad \text{Gaussian kernel} \Rightarrow p = \mathcal N(0,I_d):\ \ k(x,x') = \mathbb E_{\omega\sim\mathcal N(0,I_d)}\big[\cos(\omega^\top(x-x'))\big]
+k(x,x') = \sym{kap}{\kappa(x-x')} = \mathbb E_{\sym{om}{\omega}\sim p}\big[\sym{eio}{e^{i\omega^\top(x-x')}}\big];\quad \text{Gaussian kernel} \Rightarrow \sym{p}{p = \mathcal N(0,I_d)}:\ \ k(x,x') = \mathbb E_{\sym{om}{\omega}\sim\mathcal N(0,I_d)}\big[\cos(\sym{om}{\omega}^\top(x-x'))\big]
 $$
 
 Gaussian goes to Gaussian; the imaginary part averages out.
 
-**Law of large numbers.** Draw $\omega_1, \dots, \omega_Q$ once, before any data:
+**Law of large numbers.** Draw $\sym{om}{\omega_1}, \dots, \omega_{\sym{Q}{Q}}$ once, before any data:
 
 $$
-k(x,x') \approx \frac1Q\sum_{q\le Q}\cos\big(\omega_q^\top(x-x')\big)
+k(x,x') \approx \frac1Q\sum_{q\le \sym{Q}{Q}}\cos\big(\sym{om}{\omega_q}^\top(x-x')\big)
 $$
 
-Right on average, with an error of about $1/\sqrt{2Q}$.
+Right on average, with an error of about $1/\sqrt{\sym{Q}{2Q}}$.
 
-**Cost.** Computing $\psi(x_i)$ for all $i$: $O(nQd)$; $\psi(x_*)$: $O(Qd)$; $\Psi^\top\Psi + \lambda I$: $O(nQ^2)$; its inverse: $O(Q^3)$; the output $\psi(x_*)^\top(\Psi^\top\Psi + \lambda I)^{-1}\Psi^\top y$: $O(nQ + Q^2)$. In total $O(nQd + nQ^2 + Q^3)$ – linear in $n$.
+**Cost.** Computing $\psi(x_i)$ for all $i$: $O(n\sym{Q}{Q}d)$; $\sym{psi}{\psi(x_*)}$: $O(Qd)$; $\sym{Psi}{\Psi^\top\Psi} + \sym{lam}{\lambda I}$: $O(nQ^2)$; its inverse: $O(Q^3)$; the output $\psi(x_*)^\top(\Psi^\top\Psi + \lambda I)^{-1}\Psi^\top y$: $O(nQ + Q^2)$. In total $O(nQd + nQ^2 + Q^3)$ – linear in $n$.
+
+**With numbers** <Supplementary />. For $n = 100\,000$ points and $\sym{Q}{Q} = 500$ frequencies the leading term is $nQ^2 = 2.5 \cdot 10^{10}$ operations, seconds on a laptop. The exact kernel needs $n^3 = 10^{15}$, and its Gram matrix alone would fill 80 GB.
 
 </Layer>
 
 <Layer kind="recipe">
 
-1. Draw $\omega_1, \dots, \omega_Q \sim \mathcal N(0, I_d)$ once.
-2. Compute $\psi(x_i)$ for all training inputs and $\psi(x_*)$ for the new one.
-3. Form $\Psi^\top\Psi + \lambda I$ ($2Q \times 2Q$) and invert it.
+1. Draw $\sym{om}{\omega_1}, \dots, \omega_{\sym{Q}{Q}} \sim \mathcal N(0, I_d)$ once.
+2. Compute $\psi(x_i)$ for all training inputs and $\sym{psi}{\psi(x_*)}$ for the new one.
+3. Form $\sym{Psi}{\Psi^\top\Psi} + \sym{lam}{\lambda I}$ ($2Q \times 2Q$) and invert it.
 4. Output $\psi(x_*)^\top(\Psi^\top\Psi + \lambda I)^{-1}\Psi^\top y$.
 
 </Layer>
 
 <Layer kind="L3">
 
-**It suffices that $k(x, x') \approx \psi(x)^\top\psi(x')$.**
+**It suffices that $k(x, x') \approx \sym{psi}{\psi(x)^\top}\psi(x')$.**
 
 <Derivation>
-<Step>Then $K \approx \Psi\Psi^\top$ and $k_* \approx \Psi\psi(x_*)$.</Step>
+<Step>Then $K \approx \sym{Psi}{\Psi}\Psi^\top$ and $k_* \approx \Psi\sym{psi}{\psi(x_*)}$.</Step>
 <Step>
 
-Use the push-through identity $\Psi^\top(\Psi\Psi^\top + \lambda I) = (\Psi^\top\Psi + \lambda I)\Psi^\top$:
+Use the push-through identity $\sym{Psi}{\Psi}^\top(\Psi\Psi^\top + \sym{lam}{\lambda I}) = (\Psi^\top\Psi + \lambda I)\Psi^\top$:
 
 $$
-\varphi(x_*)^\top\Phi^\top(\Phi\Phi^\top+\lambda I)^{-1}y \approx \psi(x_*)^\top\Psi^\top(\Psi\Psi^\top+\lambda I)^{-1}y = \psi(x_*)^\top(\Psi^\top\Psi+\lambda I)^{-1}\Psi^\top y
+\varphi(x_*)^\top\Phi^\top(\Phi\Phi^\top+\sym{lam}{\lambda I})^{-1}y \approx \sym{psi}{\psi(x_*)^\top}\sym{Psi}{\Psi}^\top(\sym{Psi}{\Psi}\sym{Psi}{\Psi}^\top+\sym{lam}{\lambda I})^{-1}y = \sym{psi}{\psi(x_*)^\top}(\sym{Psi}{\Psi^\top\Psi}+\sym{lam}{\lambda I})^{-1}\sym{Psi}{\Psi}^\top y
 $$
 
-The $n \times n$ inverse has become a $2Q \times 2Q$ one.
+The $n \times n$ inverse has become a $\sym{Q}{2Q} \times 2Q$ one.
 
 </Step>
 </Derivation>
@@ -96,13 +118,13 @@ The $n \times n$ inverse has become a $2Q \times 2Q$ one.
 **Split the cosine to separate the points.**
 
 <Derivation>
-<Step>$\cos(a - b) = \cos a\cos b + \sin a\sin b$, with $a = \omega_q^\top x$ and $b = \omega_q^\top x'$.</Step>
+<Step>$\cos(a - b) = \cos a\cos b + \sin a\sin b$, with $a = \sym{om}{\omega_q}^\top x$ and $b = \omega_q^\top x'$.</Step>
 <Step>
 
 Collect the per-point terms into one vector:
 
 $$
-\frac1Q\sum_{q\le Q}\cos\big(\omega_q^\top(x-x')\big) = \psi(x)^\top\psi(x'),\qquad \psi(x) = \frac{1}{\sqrt Q}\big(\cos(\omega_1^\top x), \sin(\omega_1^\top x), \dots, \cos(\omega_Q^\top x), \sin(\omega_Q^\top x)\big)\in\mathbb R^{2Q}
+\frac1Q\sum_{q\le \sym{Q}{Q}}\cos\big(\sym{om}{\omega_q}^\top(x-x')\big) = \sym{psi}{\psi(x)^\top}\psi(x'),\qquad \sym{psi}{\psi(x)} = \frac{1}{\sqrt Q}\big(\cos(\sym{om}{\omega_1}^\top x), \sin(\sym{om}{\omega_1}^\top x), \dots, \cos(\omega_{\sym{Q}{Q}}^\top x), \sin(\omega_{\sym{Q}{Q}}^\top x)\big)\in\mathbb R^{\sym{Q}{2Q}}
 $$
 
 </Step>

@@ -19,12 +19,25 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Correction from '~/components/content/Correction.astro';
 import GPRegression from '~/components/widgets/m4/GPRegression.svelte';
+import OneObservation from '~/components/figures/m4/OneObservation.astro';
 
 <Symbols items={[
-  { tex: 'C_n = K + \\sigma^2 I', meaning: 'covariance of the observed outputs', concept: 'data' },
-  { tex: 'k = k(x_{n+1}, X)', meaning: 'kernel between the new input and the training inputs' },
-  { tex: 'c = k(x_{n+1}, x_{n+1}) + \\sigma^2', meaning: 'prior variance of a new measurement' },
-  { tex: '\\mu_{y_{n+1}}, \\sigma^2_{y_{n+1}}', meaning: 'predictive mean and variance', concept: 'post' },
+  { id: 'C', tex: 'C_n = K + \\sigma^2 I', meaning: 'covariance of the observed outputs', concept: 'data', sketch: 'gram-band',
+    detail: 'How the noisy training outputs vary together: the kernel plus noise on the diagonal.' },
+  { id: 'k', tex: 'k = k(x_{n+1}, X)', meaning: 'kernel between the new input and the training inputs', sketch: 'kernel-bump',
+    detail: 'How similar the new input is to each training input: one number per data point.' },
+  { id: 'c', tex: 'c = k(x_{n+1}, x_{n+1}) + \\sigma^2', meaning: 'prior variance of a new measurement', sketch: 'far-band',
+    detail: 'How uncertain a measurement at the new input would be if we had no data at all.' },
+  { id: 'm', tex: '\\mu_{y_{n+1}}, \\sigma^2_{y_{n+1}}', meaning: 'predictive mean and variance', concept: 'post', sketch: 'gp-band',
+    detail: 'The two numbers that describe our belief about the new output: best guess and squared uncertainty.' },
+  { id: 'K', tex: 'K', meaning: 'kernel values of the training inputs', strip: false, sketch: 'gram-band',
+    detail: 'How the noise-free outputs vary together.' },
+  { id: 'S', tex: '\\Sigma_{21}\\Sigma_{11}^{-1}', meaning: 'slope of the conditional mean', strip: false, sketch: 'tilted-ellipse',
+    detail: 'How far the expectation of $a_2$ moves per unit of $a_1$.' },
+  { id: 'u', tex: 'u_1, u_2', meaning: 'prior means', concept: '|', strip: false,
+    detail: 'The expected values of both parts before anything is observed.' },
+  { id: 'kap', tex: '\\kappa', meaning: 'prior variance without noise', strip: false, sketch: 'far-band',
+    detail: 'The variance of the function value itself, $c - \\sigma^2$.' },
 ]} />
 
 <Layer kind="L1">
@@ -33,7 +46,13 @@ A GP prediction is one step of conditioning. Stack the training outputs and the 
 
 <GPRegression client:visible />
 
-**What the prediction depends on.** The mean is $\sum_i w_iy_i$ with $w = C_n^{-1}k$: the weights depend on the inputs, the kernel and $\sigma_n^2$, never on the outputs. $C_n^{-1}$ makes near-duplicate inputs share their weight, and weights can be negative. The variance $c - k^\top C_n^{-1}k$ does not depend on $y$ – it depends on *where* we measured, not *what* – lies between $\sigma_n^2$ and the prior variance $c$, and returns to $c$ far from the data, where $k \approx 0$.
+**The prediction with one observation.** Before the general formula, here is everything in five numbers:
+
+<OneObservation />
+
+With many observations the same two ideas remain. The similarity $k$ becomes a list, the division by $1 + \sigma^2$ becomes multiplication by $\sym{C}{C_n^{-1}}$, which also accounts for observations that repeat each other.
+
+**What the prediction depends on.** The mean is $\sum_i w_iy_i$ with $w = \sym{C}{C_n^{-1}}k$: the weights depend on the inputs, the kernel and $\sigma_n^2$, never on the outputs. $C_n^{-1}$ makes near-duplicate inputs share their weight, and weights can be negative. The variance $\sym{c}{c} - \sym{k}{k^\top} C_n^{-1}k$ does not depend on $y$ – it depends on *where* we measured, not *what* – lies between $\sigma_n^2$ and the prior variance $c$, and returns to $c$ far from the data, where $k \approx 0$.
 
 **The hyperparameters in the mean.** Writing $k = \sigma_f^2\tilde k$, the mean is $\tilde k^\top(\tilde K + (\sigma_n^2/\sigma_f^2)I)^{-1}y$: $\sigma_f^2$ acts only through the effective ridge $\sigma_n^2/\sigma_f^2$, while the variance scales with $\sigma_f^2$. When $\sigma_n^2$ approaches $\sigma_f^2$, the mean stops passing through the observations and the band stops pinching there.
 
@@ -41,32 +60,40 @@ A GP prediction is one step of conditioning. Stack the training outputs and the 
 
 <Layer kind="L2">
 
-**Conditional Gaussian theorem.** If $(a_1, a_2) \sim \mathcal N((u_1, u_2), [[\Sigma_{11}, \Sigma_{12}], [\Sigma_{21}, \Sigma_{22}]])$, then
+**Conditional Gaussian theorem.** If $(a_1, a_2) \sim \mathcal N(\sym{u}{(u_1, u_2)}, [[\Sigma_{11}, \Sigma_{12}], [\Sigma_{21}, \Sigma_{22}]])$, then
 
 $$
-p(a_2\mid a_1 = z) = \mathcal N\big(a_2\,\big|\,u_2 + \Sigma_{21}\Sigma_{11}^{-1}(z-u_1),\ \Sigma_{22} - \Sigma_{21}\Sigma_{11}^{-1}\Sigma_{12}\big)
+p(a_2\mid a_1 = z) = \mathcal N\big(a_2\,\big|\,\sym{u}{u_2} + \sym{S}{\Sigma_{21}\Sigma_{11}^{-1}}(z-\sym{u}{u_1}),\ \Sigma_{22} - \sym{S}{\Sigma_{21}\Sigma_{11}^{-1}}\Sigma_{12}\big)
 $$
 
 **Joint and predictive density.**
 
 $$
-p\Big(\begin{bmatrix}y\\ y_{n+1}\end{bmatrix}\Big|\,x_{n+1},X,\sigma\Big) = \mathcal N\Big(0,\begin{bmatrix}C_n & k\\ k^\top & c\end{bmatrix}\Big),\quad C_n = K + \sigma^2I,\ c = k(x_{n+1},x_{n+1}) + \sigma^2,\ k = k(x_{n+1},X)
+p\Big(\begin{bmatrix}y\\ y_{n+1}\end{bmatrix}\Big|\,x_{n+1},X,\sigma\Big) = \mathcal N\Big(0,\begin{bmatrix}\sym{C}{C_n} & k\\ \sym{k}{k^\top} & \sym{c}{c}\end{bmatrix}\Big),\quad \sym{C}{C_n} = \sym{K}{K} + \sigma^2I,\ \sym{c}{c = k(x_{n+1},x_{n+1}) + \sigma^2},\ k = \sym{k}{k(x_{n+1},X)}
 $$
 
 $$
-p(y_{n+1}\mid x_{n+1},X,y) = \mathcal N\big(\htmlClass{c-post}{\mu_{y_{n+1}}},\htmlClass{c-post}{\sigma^2_{y_{n+1}}}\big),\quad \mu_{y_{n+1}} = k^\top(K+\sigma^2I)^{-1}y,\quad \sigma^2_{y_{n+1}} = c - k^\top C_n^{-1}k
+p(y_{n+1}\mid x_{n+1},X,y) = \mathcal N\big(\htmlClass{c-post}{\sym{m}{\mu_{y_{n+1}}}},\htmlClass{c-post}{\sym{m}{\sigma^2_{y_{n+1}}}}\big),\quad \sym{m}{\mu_{y_{n+1}}} = \sym{k}{k^\top}\sym{C}{(K+\sigma^2I)^{-1}}y,\quad \sym{m}{\sigma^2_{y_{n+1}}} = \sym{c}{c} - \sym{k}{k^\top} \sym{C}{C_n^{-1}}k
 $$
 
 The mean is zero a priori because $\mathbb E[\beta] = 0$: no preference for non-zero outputs.
 
-**Latent versus noisy prediction.** $p(f(x_{n+1}) \mid y) = \mathcal N(k^\top C_n^{-1}y, \kappa - k^\top C_n^{-1}k)$ with $\kappa = k(x_{n+1}, x_{n+1})$: the same mean, a variance smaller by exactly $\sigma_n^2$. Bands in GP plots usually show the latent variance.
+**Reading the two formulas.**
+
+$$
+\sym{m}{\mu_{y_{n+1}}} = \underbrace{\sym{k}{k^\top}}_{\text{similarity to each point}}\ \underbrace{\sym{C}{(K+\sigma^2I)^{-1}}y}_{\text{observations, freed of overlap}}\qquad \sym{m}{\sigma^2_{y_{n+1}}} = \underbrace{\sym{c}{c}}_{\text{what we did not know}} - \underbrace{\sym{k}{k^\top} \sym{C}{C_n^{-1}}k}_{\text{what the data explain}}
+$$
+
+Both are the conditional Gaussian theorem with $\sym{u}{u_1} = u_2 = 0$: the matrix $\sym{S}{\Sigma_{21}\Sigma_{11}^{-1}}$ in front of $z$ is the slope of the best linear prediction of $a_2$ from $a_1$, just as in linear regression.
+
+**Latent versus noisy prediction.** $p(f(x_{n+1}) \mid y) = \mathcal N(\sym{k}{k^\top} \sym{C}{C_n^{-1}}y, \sym{kap}{\kappa} - k^\top C_n^{-1}k)$ with $\kappa = k(x_{n+1}, x_{n+1})$: the same mean, a variance smaller by exactly $\sigma_n^2$. Bands in GP plots usually show the latent variance.
 
 </Layer>
 
 <Layer kind="recipe">
 
-1. $K \leftarrow (k(x_i, x_j))$ and $k \leftarrow (k(x_{n+1}, x_i))$.
-2. $\mu \leftarrow k^\top(K + \sigma^2I)^{-1}y$.
+1. $\sym{K}{K} \leftarrow (k(x_i, x_j))$ and $k \leftarrow (k(x_{n+1}, x_i))$.
+2. $\mu \leftarrow \sym{k}{k^\top}(K + \sigma^2I)^{-1}y$.
 3. $\sigma^2 \leftarrow k(x_{n+1}, x_{n+1}) - k^\top(K + \sigma^2I)^{-1}k$ for the latent $f(x_{n+1})$; add $\sigma^2$ for a new measurement $y_{n+1}$.
 4. Return $\mathcal N(\mu, \sigma^2)$.
 
@@ -156,7 +183,7 @@ One noisy measurement never pins down another exactly.
 
 <InsightCard question="Where is the predictive variance of a GP largest?">
 
-Far from the training inputs, where $k \approx 0$: there $k^\top C_n^{-1}k \approx 0$ and the variance returns to the prior variance $c$. Near the data it shrinks towards $\sigma_n^2$ (for a new measurement) or towards 0 (for $f$, with little noise).
+Far from the training inputs, where $k \approx 0$: there $\sym{k}{k^\top} \sym{C}{C_n^{-1}}k \approx 0$ and the variance returns to the prior variance $\sym{c}{c}$. Near the data it shrinks towards $\sigma_n^2$ (for a new measurement) or towards 0 (for $f$, with little noise).
 
 </InsightCard>
 

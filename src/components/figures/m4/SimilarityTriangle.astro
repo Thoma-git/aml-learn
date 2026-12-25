@@ -1,0 +1,23 @@
+---
+/** M4.7: why exp(−d⁴) is no kernel: the angles between its would-be feature vectors break the triangle rule. */
+import Fig from '../Fig.astro';
+import { arrow, note, text } from '../../../lib/draw';
+
+const deg = (v: number) => (Math.acos(v) * 180) / Math.PI;
+const panel = (x0: number, title: string, k: (d: number) => number) => {
+  const a = deg(k(0.5));
+  const b = deg(k(1));
+  const cx = x0 + 60;
+  const cy = 138;
+  const ray = (t: number, c: 'data' | 'est' | 'post', dash = false) => arrow(cx, cy, cx + 96 * Math.cos((t * Math.PI) / 180), cy - 96 * Math.sin((t * Math.PI) / 180), { c, w: 2.4, ...(dash ? { dash: true } : {}) });
+  const ok = b <= 2 * a;
+  return text(x0, 16, title, { b: true }) + ray(0, 'data') + ray(a, 'data') + ray(2 * a, 'est') + (ok ? '' : ray(b, 'post', true)) + text(cx + 102, cy + 4, '−½') + text(cx + 100 * Math.cos((a * Math.PI) / 180) + 4, cy - 100 * Math.sin((a * Math.PI) / 180) + 2, '0') +
+    [`neighbours: ${k(0.5).toFixed(2)} → ${a.toFixed(0)}°`, `outer pair: ${k(1).toFixed(2)} → ${b.toFixed(0)}°`, `two steps: at most ${(2 * a).toFixed(0)}°`].map((s, i) => note(x0 + 176, 58 + i * 18, s, { size: 11.5 })).join('') + text(x0 + 176, 58 + 3 * 18 + 6, ok ? 'fits: vectors exist' : 'impossible', { c: ok ? 'est' : 'post', b: true });
+};
+const svg = panel(8, 'exp(−d²): a kernel', (d) => Math.exp(-(d ** 2))) + panel(326, 'exp(−d⁴): not a kernel', (d) => Math.exp(-(d ** 4)));
+---
+
+<Fig title="Three points decide: do the angles fit together?" size={[640, 156]} svg={svg} label="For inputs minus one half, zero and one half. Under exp of minus d squared neighbours are 39 degrees apart and the outer pair 68 degrees, which two steps of 39 can reach. Under exp of minus d to the fourth neighbours are 20 degrees apart but the outer pair 68 degrees, more than two steps of 20 can reach.">
+  A kernel value of 1 on the diagonal means feature vectors of length 1, so k is the cosine of an angle. Walk from −½ to 0 to ½: the
+  outer angle can be at most the sum of the two steps. The flat top of exp(−d⁴) claims tiny steps and yet a large total turn (dashed).
+</Fig>

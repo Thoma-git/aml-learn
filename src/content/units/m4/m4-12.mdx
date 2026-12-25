@@ -19,13 +19,30 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import SequentialGP from '~/components/widgets/m4/SequentialGP.svelte';
+import RepeatOrSpread from '~/components/figures/m4/RepeatOrSpread.astro';
 
 <Symbols items={[
-  { tex: '\\mu_t, k_t', meaning: 'posterior mean and covariance after t observations', concept: 'post' },
-  { tex: '\\sigma_t^2(x) = k_t(x, x)', meaning: 'posterior variance' },
-  { tex: 'e_t = y_t - \\mu_{t-1}(x_t)', meaning: 'surprise of the t-th observation' },
-  { tex: 's_t = \\sigma_{t-1}^2(x_t) + \\sigma_n^2', meaning: 'predictive variance of y_t' },
-  { tex: 'I(y; f)', meaning: 'information gain (mutual information), in nats' },
+  { id: 'mk', tex: '\\mu_t, k_t', meaning: 'posterior mean and covariance after t observations', concept: 'post', sketch: 'gp-band',
+    detail: 'Our belief after $t$ measurements: best guess, and how strongly function values at two inputs still vary together.' },
+  { id: 's', tex: '\\sigma_t^2(x) = k_t(x, x)', meaning: 'posterior variance', sketch: 'gp-band',
+    detail: 'How uncertain the function value at $x$ still is.' },
+  { id: 'e', tex: 'e_t = y_t - \\mu_{t-1}(x_t)', meaning: 'surprise of the t-th observation', sketch: 'surprise',
+    detail: 'Measured value minus predicted value. Zero surprise leaves the mean where it is.' },
+  { id: 'st', tex: 's_t = \\sigma_{t-1}^2(x_t) + \\sigma_n^2', meaning: 'predictive variance of y_t', sketch: 'noise-level',
+    detail: 'How much the measurement could vary: uncertainty about $f$ plus noise.' },
+  { id: 'I', tex: 'I(y; f)', meaning: 'information gain (mutual information), in nats', sketch: 'gain-bars',
+    detail: 'By how much the measurements reduce our uncertainty about $f$.',
+    example: 'Prior variance 1, noise 0.25: $\\tfrac12\\ln 5 = 0.80$ nats.' },
+  { id: 'sn', tex: '\\sigma_n^2', meaning: 'noise variance', strip: false, sketch: 'noise-level',
+    detail: 'The scatter of repeated measurements at one input.' },
+  { id: 'H', tex: 'H(z)', meaning: 'differential entropy', strip: false, sketch: 'std-normal',
+    detail: 'How spread out a distribution is, on a logarithmic scale.' },
+  { id: 'KA', tex: 'K_A', meaning: 'kernel matrix of the evaluated inputs', strip: false, sketch: 'gram-band',
+    detail: 'Strongly similar inputs make its eigenvalues small, so they add little information.' },
+  { id: 'lj', tex: '\\lambda_j', meaning: 'eigenvalues of that matrix', strip: false,
+    detail: 'One number per independent direction in which the values can vary.' },
+  { id: 'm', tex: 'm', meaning: 'number of repeats', strip: false, sketch: 'gain-bars',
+    detail: 'How often the same input is measured.' },
 ]} />
 
 <Layer kind="L1">
@@ -33,6 +50,15 @@ import SequentialGP from '~/components/widgets/m4/SequentialGP.svelte';
 In Bayesian optimisation the GP is refined after every evaluation. **Today's posterior is tomorrow's prior**: the noise of a new observation is independent of everything before, so the posterior after $t - 1$ observations plays the role of the prior for the $t$-th.
 
 One scalar observation can change the GP along **one direction only**. At the queried input the new mean is a compromise between what the GP believed and what it measured, each weighted by its precision – the more precise source wins. Elsewhere the mean moves in proportion to how strongly $f(x)$ is correlated with $f(x_t)$ *under the current posterior*. That correlation can be negative even for a kernel that is positive everywhere, and then the mean moves against the surprise.
+
+**One update with numbers.** Before the measurement we expect $f(x_t) = 0$ with variance 1; the noise variance is 0.25. We measure $y_t = 2$.
+
+- The surprise is $2 - 0 = 2$.
+- The share we believe is $1/(1 + 0.25) = 0.8$, so the new mean is $0 + 0.8 \cdot 2 = 1.6$.
+- The new variance is $1 - 1/1.25 = 0.2$.
+- At another input with covariance 0.5 to $f(x_t)$, the share is $0.5/1.25 = 0.4$ and the mean moves by $0.4 \cdot 2 = 0.8$.
+
+Every line of the update formula is one of these: **old value plus share times surprise**.
 
 The variance update **never looks at $y_t$**: bands pinch at every new point and never widen, and the uncertainty after a planned evaluation is known before it is made – which is what lets Bayesian optimisation plan. Repeating an evaluation only averages noise (the standard deviation falls like $\sigma_n/\sqrt m$); spreading evaluations over weakly correlated inputs collects more information. To learn $f$, evaluate where the posterior variance is largest (uncertainty sampling); to optimise $f$, weigh that against the predicted value (<UnitLink id="M4.11" />).
 
@@ -42,33 +68,37 @@ The variance update **never looks at $y_t$**: bands pinch at every new point and
 
 <Layer kind="L2">
 
-**Rank-one update.** After $t$ observations the posterior has mean $\mu_t$ and covariance $k_t$, with $\sigma_t^2(x) = k_t(x, x)$, $\mu_0 = 0$ and $k_0 = k$:
+**Rank-one update.** After $t$ observations the posterior has mean $\mu_t$ and covariance $k_t$, with $\sym{s}{\sigma_t^2(x)} = k_t(x, x)$, $\mu_0 = 0$ and $k_0 = k$:
 
 $$
-\mu_t(x) = \mu_{t-1}(x) + \frac{k_{t-1}(x,x_t)}{\sigma_{t-1}^2(x_t)+\sigma_n^2}\,\big(y_t-\mu_{t-1}(x_t)\big),\qquad k_t(x,x') = k_{t-1}(x,x') - \frac{k_{t-1}(x,x_t)\,k_{t-1}(x_t,x')}{\sigma_{t-1}^2(x_t)+\sigma_n^2}
+\sym{mk}{\mu_t(x)} = \sym{mk}{\mu_{t-1}(x)} + \frac{\sym{mk}{k_{t-1}(x,x_t)}}{\sym{s}{\sigma_{t-1}^2(x_t)}+\sym{sn}{\sigma_n^2}}\,\sym{e}{\big(y_t-\mu_{t-1}(x_t)\big)},\qquad \sym{mk}{k_t(x,x')} = k_{t-1}(x,x') - \frac{\sym{mk}{k_{t-1}(x,x_t)}\,k_{t-1}(x_t,x')}{\sym{s}{\sigma_{t-1}^2(x_t)}+\sym{sn}{\sigma_n^2}}
 $$
 
-On any finite set of inputs the covariance matrix changes by $vv^\top/s_t$ with $v = k_{t-1}(\cdot, x_t)$: a rank-one change.
+On any finite set of inputs the covariance matrix changes by $vv^\top/\sym{st}{s_t}$ with $v = k_{t-1}(\cdot, x_t)$: a rank-one change.
 
-**At the queried input** ($p = \sigma_{t-1}^2(x_t)$), precisions add:
-
-$$
-\mu_t(x_t) = \frac{\sigma_{t-1}^{-2}(x_t)\,\mu_{t-1}(x_t) + \sigma_n^{-2}\,y_t}{\sigma_{t-1}^{-2}(x_t)+\sigma_n^{-2}},\qquad \frac{1}{\sigma_t^2(x_t)} = \frac1p + \frac{1}{\sigma_n^2},\qquad m \text{ evaluations at } x_0:\ \ \sigma^2(x_0) = \Big(\frac1p + \frac{m}{\sigma_n^2}\Big)^{-1} \approx \frac{\sigma_n^2}{m}
-$$
-
-**Information gain.** Differential entropy $H(z) = -\mathbb E[\log p(z)]$; for $z \sim \mathcal N(\mu, \Sigma)$, $H(z) = \tfrac12\log\det(2\pi e\Sigma)$ (one dimension: $\tfrac12\log(2\pi es^2)$); mutual information $I(z; w) = H(z) - H(z \mid w) = I(w; z)$. For inputs $A = \{x_1, \dots, x_t\}$, $f_A = (f(x_1), \dots, f(x_t))^\top$, $y_A = f_A + \varepsilon_A$, $K_A = (k(x_i, x_j))$ with eigenvalues $\lambda_j$:
+**At the queried input** ($p = \sym{s}{\sigma_{t-1}^2(x_t)}$), precisions add:
 
 $$
-I(y_x;f) = \tfrac12\log\Big(1+\frac{k(x,x)}{\sigma_n^2}\Big),\qquad I(y_A;f) = H(y_A) - H(y_A\mid f) = \tfrac12\log\det\big(I_t+\sigma_n^{-2}K_A\big) = \tfrac12\sum_{j\le t}\log\Big(1+\frac{\lambda_j}{\sigma_n^2}\Big)
+\mu_t(x_t) = \frac{\sigma_{t-1}^{-2}(x_t)\,\mu_{t-1}(x_t) + \sigma_n^{-2}\,y_t}{\sigma_{t-1}^{-2}(x_t)+\sigma_n^{-2}},\qquad \frac{1}{\sigma_t^2(x_t)} = \frac1p + \frac{1}{\sym{sn}{\sigma_n^2}},\qquad \sym{m}{m} \text{ evaluations at } x_0:\ \ \sigma^2(x_0) = \Big(\frac1p + \frac{\sym{m}{m}}{\sym{sn}{\sigma_n^2}}\Big)^{-1} \approx \frac{\sym{sn}{\sigma_n^2}}{\sym{m}{m}}
+$$
+
+**Information gain.** Differential entropy $\sym{H}{H(z)} = -\mathbb E[\log p(z)]$; for $z \sim \mathcal N(\mu, \Sigma)$, $H(z) = \tfrac12\log\det(2\pi e\Sigma)$ (one dimension: $\tfrac12\log(2\pi es^2)$); mutual information $I(z; w) = H(z) - H(z \mid w) = I(w; z)$. For inputs $A = \{x_1, \dots, x_t\}$, $f_A = (f(x_1), \dots, f(x_t))^\top$, $y_A = f_A + \varepsilon_A$, $\sym{KA}{K_A} = (k(x_i, x_j))$ with eigenvalues $\sym{lj}{\lambda_j}$:
+
+$$
+\sym{I}{I(y_x;f)} = \tfrac12\log\Big(1+\frac{k(x,x)}{\sym{sn}{\sigma_n^2}}\Big),\qquad \sym{I}{I(y_A;f)} = H(y_A) - H(y_A\mid f) = \tfrac12\log\det\big(I_t+\sigma_n^{-2}\sym{KA}{K_A}\big) = \tfrac12\sum_{j\le t}\log\Big(1+\frac{\sym{lj}{\lambda_j}}{\sym{sn}{\sigma_n^2}}\Big)
 $$
 
 $$
-I(y_{1:T};f) = \sum_{t\le T} I(y_t;f\mid y_{1:t-1}),\qquad I(y_t;f\mid y_{1:t-1}) = \tfrac12\log\Big(1+\frac{\sigma_{t-1}^2(x_t)}{\sigma_n^2}\Big)
+\sym{I}{I(y_{1:T};f)} = \sum_{t\le T} I(y_t;f\mid y_{1:t-1}),\qquad I(y_t;f\mid y_{1:t-1}) = \tfrac12\log\Big(1+\frac{\sym{s}{\sigma_{t-1}^2(x_t)}}{\sym{sn}{\sigma_n^2}}\Big)
 $$
 
-$k(x, x)/\sigma_n^2$ is a signal-to-noise ratio: the gain tends to 0 when the noise dominates and grows without bound as $\sigma_n \to 0$.
+$k(x, x)/\sym{sn}{\sigma_n^2}$ is a signal-to-noise ratio: the gain tends to 0 when the noise dominates and grows without bound as $\sigma_n \to 0$.
 
-**Where to evaluate (uncertainty sampling):** $x_t = \arg\max_x \sigma_{t-1}^2(x)$, recomputing the variances after every evaluation. For $k(x, x) = k(x', x') = \kappa$: the same input twice gives $\tfrac12\log(1 + 2\kappa/\sigma_n^2)$ – one evaluation with noise $\sigma_n^2/2$; two uncorrelated inputs give $\log(1 + \kappa/\sigma_n^2)$, strictly more.
+**Why a logarithm of a ratio?** Entropy measures how uncertain a quantity is; for a Gaussian it grows with the logarithm of its width. The information gain is the entropy of the measurement before we know $f$ minus what is left when $f$ is known, which is only noise. A difference of logarithms is the logarithm of a ratio: total variance $k + \sym{sn}{\sigma_n^2}$ over noise variance $\sigma_n^2$. The factor $\tfrac12$ turns variances into widths. The unit is called a *nat* because the logarithm is natural; 0.69 nats are one bit, one yes/no answer.
+
+<RepeatOrSpread />
+
+**Where to evaluate (uncertainty sampling):** $x_t = \arg\max_x \sigma_{t-1}^2(x)$, recomputing the variances after every evaluation. For $k(x, x) = k(x', x') = \kappa$: the same input twice gives $\tfrac12\log(1 + 2\kappa/\sym{sn}{\sigma_n^2})$ – one evaluation with noise $\sigma_n^2/2$; two uncorrelated inputs give $\log(1 + \kappa/\sigma_n^2)$, strictly more.
 
 </Layer>
 
@@ -172,21 +202,21 @@ The repeated evaluation is worth one evaluation with noise $\sigma_n^2/2$. Cross
 
 0.8 and 0.008. Precisions $1/0.04 = 25$ and $1/0.01 = 100$ add to 125, so the variance is $1/125 = 0.008$ and the mean $(25\cdot0 + 100\cdot1)/125 = 0.8$.
 
-<Fragment slot="trap">0.5, the plain average – ignores how reliable each source is. (1 would trust the measurement completely, right only for $\sigma_n^2 = 0$.)</Fragment>
+<Fragment slot="trap">0.5, the plain average – ignores how reliable each source is. (1 would trust the measurement completely, right only for $\sym{sn}{\sigma_n^2} = 0$.)</Fragment>
 </InsightCard>
 
 <InsightCard question="Does a surprising observation shrink the band more than an unsurprising one at the same input?">
 
-No. The variance update $\sigma_{t-1}^2(x) - k_{t-1}(x, x_t)^2/s_t$ contains no $y_t$: the band width after an evaluation is the same whatever value is observed – only its centre moves. Even an observation that exactly confirms the prediction leaves the mean unchanged but still shrinks the variance. Drag $y_t$ in the lab: the σ strip does not move.
+No. The variance update $\sigma_{t-1}^2(x) - k_{t-1}(x, x_t)^2/\sym{st}{s_t}$ contains no $y_t$: the band width after an evaluation is the same whatever value is observed – only its centre moves. Even an observation that exactly confirms the prediction leaves the mean unchanged but still shrinks the variance. Drag $y_t$ in the lab: the σ strip does not move.
 
 <Fragment slot="trap">"a confirmed prediction changes nothing" – it is still information; we are now more certain. (Nor can the variance ever increase.)</Fragment>
 </InsightCard>
 
 <InsightCard question="An input with current posterior variance 1 is evaluated 9 times with noise variance 1. What is its posterior variance afterwards?">
 
-$1/10$: each evaluation adds the precision $1/\sigma_n^2$, so $(1/1 + 9/1)^{-1} = 1/10$. The variance falls roughly like $\sigma_n^2/m$ but never reaches 0.
+$1/10$: each evaluation adds the precision $1/\sym{sn}{\sigma_n^2}$, so $(1/1 + 9/1)^{-1} = 1/10$. The variance falls roughly like $\sigma_n^2/\sym{m}{m}$ but never reaches 0.
 
-<Fragment slot="trap">$1/9 = \sigma_n^2/m$, the variance of an average of 9 measurements – ignores what the GP knew before. ($1/3 = \sigma_n/\sqrt m$ is a standard deviation.)</Fragment>
+<Fragment slot="trap">$1/9 = \sym{sn}{\sigma_n^2}/\sym{m}{m}$, the variance of an average of 9 measurements – ignores what the GP knew before. ($1/3 = \sigma_n/\sqrt m$ is a standard deviation.)</Fragment>
 </InsightCard>
 
 <InsightCard question="What does a correct one-observation update of a noisy RBF GP (ℓ = 0.8, σ_n² = 0.2) look like?">
@@ -198,7 +228,7 @@ The mean moves towards the new point by an amount that decays with the distance 
 
 <InsightCard question="Given a GP before and after one unseen observation, how can you tell where it was taken and whether it was above or below the prediction?">
 
-It was taken where the band pinches most, and the direction in which the mean moved there gives the sign of the surprise. The variance drops by $k_{t-1}(x, x_t)^2/s_t$, most at $x_t$ itself; neighbours narrow less. Near $x_t$ the covariance is positive, so the mean follows the surprise; where $k_{t-1}(x, x_t) \approx 0$ nothing changes.
+It was taken where the band pinches most, and the direction in which the mean moved there gives the sign of the surprise. The variance drops by $k_{t-1}(x, x_t)^2/\sym{st}{s_t}$, most at $x_t$ itself; neighbours narrow less. Near $x_t$ the covariance is positive, so the mean follows the surprise; where $k_{t-1}(x, x_t) \approx 0$ nothing changes.
 
 <Fragment slot="trap">a neighbouring input where the band also narrowed – but less than at $x_t$.</Fragment>
 </InsightCard>
@@ -212,20 +242,20 @@ Where the current posterior covariance $k_{t-1}(x, 2.2)$ is negative – visibly
 
 <InsightCard question="How does the information gain of one evaluation, ½ log(1 + k(x, x)/σ_n²), behave as σ_n² → 0?">
 
-It grows without bound, like $\tfrac12\log(k(x, x)/\sigma_n^2)$: a noise-free measurement pins down the real number $f(x)$ exactly, which takes infinitely much information. As $\sigma_n^2 \to \infty$ it tends to 0; at $\sigma_n^2 = k(x, x)$ it is $\tfrac12\log 2$.
+It grows without bound, like $\tfrac12\log(k(x, x)/\sym{sn}{\sigma_n^2})$: a noise-free measurement pins down the real number $f(x)$ exactly, which takes infinitely much information. As $\sigma_n^2 \to \infty$ it tends to 0; at $\sigma_n^2 = k(x, x)$ it is $\tfrac12\log 2$.
 
-<Fragment slot="trap">"it tends to 0" – that is the limit $\sigma_n^2 \to \infty$, where the measurement drowns in noise.</Fragment>
+<Fragment slot="trap">"it tends to 0" – that is the limit $\sym{sn}{\sigma_n^2} \to \infty$, where the measurement drowns in noise.</Fragment>
 </InsightCard>
 
 <InsightCard question="At four candidate inputs the current posterior variances are 0.02, 0.40, 0.90 and 0.15, and σ_n² = 0.1. Which evaluation gains the most information about f?">
 
-The one with variance 0.90: the gain $\tfrac12\log(1 + \sigma_{t-1}^2(x)/\sigma_n^2)$ increases with the current variance – about 0.09, 0.80, 1.15 and 0.46 nats. Where the GP is already almost certain, an evaluation teaches almost nothing.
+The one with variance 0.90: the gain $\tfrac12\log(1 + \sigma_{t-1}^2(x)/\sym{sn}{\sigma_n^2})$ increases with the current variance – about 0.09, 0.80, 1.15 and 0.46 nats. Where the GP is already almost certain, an evaluation teaches almost nothing.
 
 </InsightCard>
 
 <InsightCard question="A greedy information strategy first evaluates A, the most uncertain candidate. Does its second evaluation go to B, almost as uncertain before, but only 0.4 lengthscales from A?">
 
-No (RBF, $\ell = 1$, $\sigma_n^2 = 0.05$, earlier observations near $-3.6$, $-2.6$, 0 and 0.6; A at 3.6, B at 3.2, C at $-1.3$ with variance 0.55). Evaluating A has already cut B's variance from 1.00 to 0.19, because $f(B)$ is strongly correlated with $f(A)$. The second evaluation goes to the distant C. Gains after the first step: C 1.24, B 0.78, A 0.33 nats. Every term of the chain rule uses the *current* variance, so variances must be updated after each evaluation.
+No (RBF, $\ell = 1$, $\sym{sn}{\sigma_n^2} = 0.05$, earlier observations near $-3.6$, $-2.6$, 0 and 0.6; A at 3.6, B at 3.2, C at $-1.3$ with variance 0.55). Evaluating A has already cut B's variance from 1.00 to 0.19, because $f(B)$ is strongly correlated with $f(A)$. The second evaluation goes to the distant C. Gains after the first step: C 1.24, B 0.78, A 0.33 nats. Every term of the chain rule uses the *current* variance, so variances must be updated after each evaluation.
 
 <Fragment slot="trap">B, "because it had the second-largest variance before the first evaluation" – evaluating the two most uncertain inputs is not the same as evaluating the most informative pair.</Fragment>
 </InsightCard>

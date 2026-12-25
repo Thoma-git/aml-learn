@@ -1,0 +1,22 @@
+---
+/** M4.5: why one frequency needs a cosine and a sine: two hands on a dial. */
+import Fig from '../Fig.astro';
+import { arrow, ellipse, note, text } from '../../../lib/draw';
+
+const dial = (cx: number, a: number, b: number, title: string, foot: string) => {
+  const R = 50;
+  const y = 92;
+  const tip = (t: number) => [cx + R * Math.cos(t), y - R * Math.sin(t)] as const;
+  const pts = Array.from({ length: 21 }, (_, i) => { const t = a + ((b - a) * i) / 20; return `${(cx + 18 * Math.cos(t)).toFixed(1)} ${(y - 18 * Math.sin(t)).toFixed(1)}`; });
+  const [ax, ay] = tip(a);
+  const [bx, by] = tip(b);
+  return text(cx, 16, title, { b: true, at: 'middle' }) + ellipse(cx, y, R, R, { w: 1 }) + `<path d="M${pts.join(' L')}" fill="none" stroke="var(--c-post)" stroke-width="2"/>` + arrow(cx, y, ax, ay, { c: 'data', w: 2.4 }) + arrow(cx, y, bx, by, { c: 'est', w: 2.4 }) + text(ax + 6, ay + 4, 'x') + text(bx + 4, by - 6, 'x′', { c: 'est' }) + note(cx, 164, foot, { at: 'middle', size: 12 });
+};
+const c = (v: number) => Math.cos(v).toFixed(2).replace('-', '−');
+const svg = dial(90, 0.4, 0.9, 'x = 0.4, x′ = 0.9', `cos(0.5) = ${c(0.5)}`) + dial(300, 1.4, 1.9, 'both moved by 1', `cos(0.5) = ${c(0.5)}`) + dial(510, 0.4, 2.9, 'x = 0.4, x′ = 2.9', `cos(2.5) = ${c(2.5)}`);
+---
+
+<Fig title="One frequency (ω = 1) turns an input into a hand on a dial" size={[640, 172]} svg={svg} label="Three dials. Inputs 0.4 and 0.9 give hands half a radian apart with cosine 0.88. Moving both inputs by one turns both hands but keeps the angle. Inputs 0.4 and 2.9 give an angle of 2.5 and cosine minus 0.80.">
+  The tip of the hand is (cos ωx, sin ωx): two numbers per input, computed without looking at any other input. The inner product of two
+  tips is the cosine of the angle between the hands, so it depends only on x − x′. Averaging over many random ω gives the kernel.
+</Fig>

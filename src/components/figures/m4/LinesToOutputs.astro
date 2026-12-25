@@ -1,0 +1,34 @@
+---
+/** M4.8: random weights → random lines → correlated outputs at two inputs. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { arrow, axes, dot, dots, line, note, scale, text } from '../../../lib/draw';
+
+const g = rng(21);
+const W = Array.from({ length: 60 }, () => [0.6 * g.normal(), 0.8 * g.normal()] as const);
+const f = ([a, b]: readonly [number, number], x: number) => a + b * x;
+const x1 = 1;
+const x2 = 1.6;
+const X = scale(-0.3, 2.4, 20, 280);
+const Y = scale(-3, 3, 152, 30);
+const U = scale(-3, 3, 392, 540);
+const cov = (a: number, b: number) => 0.36 + 0.64 * a * b;
+const rho = cov(x1, x2) / Math.sqrt(cov(x1, x1) * cov(x2, x2));
+const hi = 3;
+const svg = [
+  text(14, 16, 'Draw weights, get a line', { b: true }), axes(14, 156, 286, 28),
+  ...W.slice(0, 9).map((w, i) => line(X(-0.2), Y(f(w, -0.2)), X(2.3), Y(f(w, 2.3)), { c: i === hi ? 'est' : 'prior', w: i === hi ? 2.6 : 1.2, o: i === hi ? 1 : 0.6 })),
+  line(X(x1), 30, X(x1), 156, { dash: true, w: 1 }), line(X(x2), 30, X(x2), 156, { dash: true, w: 1 }),
+  ...W.slice(0, 9).flatMap((w, i) => [x1, x2].map((x) => dot(X(x), Y(f(w, x)), { r: i === hi ? 4.5 : 2.8, c: i === hi ? 'est' : 'data' }))),
+  note(X(x1), 172, 'x₁', { at: 'middle', size: 12 }), note(X(x2), 172, 'x₂', { at: 'middle', size: 12 }),
+  arrow(302, 92, 356, 92),
+  text(380, 16, 'Its two heights are one dot', { b: true }), axes(386, 156, 546, 28),
+  dots(W.map((w) => [U(f(w, x1)), Y(f(w, x2))] as const), { r: 2.4, o: 0.55 }), dot(U(f(W[hi]!, x1)), Y(f(W[hi]!, x2)), { c: 'est', r: 5 }),
+  note(546, 172, 'height at x₁', { at: 'end', size: 12 }), note(392, 40, 'height at x₂', { size: 12 }), text(558, 88, `ρ = ${rho.toFixed(2)}`),
+].join('');
+---
+
+<Fig title="Where the correlation of the outputs comes from" size={[640, 180]} svg={svg} label={`Left: nine random straight lines from the prior on the weights, with their heights at two inputs marked. Right: sixty such pairs of heights form a tilted cloud with correlation ${rho.toFixed(2)}.`}>
+  Nobody made the outputs similar on purpose. Both heights come from the same line, so a line that is high at x₁ is usually high at x₂.
+  A kernel states this similarity directly and leaves out the weights.
+</Fig>

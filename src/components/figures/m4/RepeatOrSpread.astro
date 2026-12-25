@@ -1,0 +1,24 @@
+---
+/** M4.12: information gained by four evaluations at one input or at four unrelated inputs. */
+import Fig from '../Fig.astro';
+import { bars, base, note, text } from '../../../lib/draw';
+
+const sn2 = 0.25;
+const same: number[] = [];
+const vars: number[] = [1];
+for (let i = 0; i < 4; i++) {
+  const v = vars[i]!;
+  same.push(0.5 * Math.log(1 + v / sn2));
+  vars.push(1 / (1 / v + 1 / sn2));
+}
+const spread = same.map(() => same[0]!);
+const sum = (a: number[]) => a.reduce((s, v) => s + v, 0).toFixed(2);
+const panel = (x0: number, title: string, gains: number[], vs: number[]) =>
+  text(x0, 16, title, { b: true }) + base(x0, x0 + 270, 118) + bars(x0 + 14, 40, 26, 118, gains.map((g) => g * 88), { c: 'est' }) + gains.map((g, i) => text(x0 + 34 + i * 66, 112 - g * 88, g.toFixed(2), { at: 'middle' }) + note(x0 + 34 + i * 66, 134, `var ${vs[i]!.toFixed(2)}`, { at: 'middle', size: 11.5 })).join('') + text(x0, 158, `together ${sum(gains)} nats`, { c: 'est', b: true });
+const svg = panel(14, 'Four times the same input', same, vars) + panel(340, 'Four unrelated inputs', spread, [1, 1, 1, 1]);
+---
+
+<Fig title="An evaluation is worth what you did not know yet" size={[640, 166]} svg={svg} label={`Information gain of four evaluations with prior variance 1 and noise variance 0.25. At the same input the gains are ${same.map((v) => v.toFixed(2)).join(', ')}, together ${sum(same)} nats. At four unrelated inputs each gains ${same[0]!.toFixed(2)}, together ${sum(spread)} nats.`}>
+  Below each bar: the variance of f at that input before the evaluation. Repeating a measurement asks about something that is already
+  mostly known, so each repeat brings less. Prior variance 1, noise variance 0.25.
+</Fig>

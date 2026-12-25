@@ -13,6 +13,17 @@ import Layer from '~/components/content/Layer.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import SafeExplore from '~/components/widgets/m4/SafeExplore.svelte';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Symbols from '~/components/content/Symbols.astro';
+
+<Symbols items={[
+  { id: 'm', tex: '\\mu', meaning: 'predicted performance', concept: 'post', sketch: 'gp-band',
+    detail: 'The GP\'s best guess for a parameter value we have not tried.' },
+  { id: 's', tex: '\\sigma', meaning: 'uncertainty of that prediction', concept: 'post', sketch: 'gp-band',
+    detail: 'Small near parameters we have tried, large elsewhere.' },
+  { id: 'b', tex: '\\hat\\beta = X^\\top C^{-1}y', meaning: 'weight of each voxel', concept: 'est', strip: false,
+    detail: 'For a linear kernel the GP mean is a linear model again. $\\hat\\beta$ says how much each voxel contributes, which gives the brain map.' },
+]} />
 
 <Layer kind="L1">
 
@@ -22,7 +33,17 @@ import SafeExplore from '~/components/widgets/m4/SafeExplore.svelte';
 
 **Learning $f$ versus optimising $f$.** Uncertainty sampling – evaluate where the variance is largest (<UnitLink id="M4.12" />) – maximises information about $f$ but ignores the predicted values, so it keeps exploring regions that are clearly bad. Bayesian optimisation balances the mean (exploitation) against the uncertainty (exploration); safe optimisation in addition only evaluates inputs that are safe with high probability. Each panel of such a run is one rank-one update of the GP (<UnitLink id="M4.12" />).
 
-**Decoding decisions from fMRI.** Participants make left or right button presses in a scanner that records one volume of about 50 000 voxels every 3 seconds, for at most 160 trials per person. GP classification, evaluated by leave-one-out cross-validation, reaches 61 % accuracy – significantly above chance ($p < 0.01$). The coefficients $\hat\beta = X^\top C^{-1}y$ that differ significantly from zero form a brain map: voxels for right presses in the left hemisphere, and vice versa.
+**Three rules, one set of numbers** <Supplementary />. A GP gives each candidate a mean $\sym{m}{\mu}$ and a standard deviation $\sym{s}{\sigma}$. Say the safety threshold is 0 and larger is better:
+
+| Candidate | $\sym{m}{\mu}$ | $\sym{s}{\sigma}$ | lower bound $\mu - 2.5\sigma$ | optimistic value $\mu + 2\sigma$ |
+| --- | --- | --- | --- | --- |
+| A, near the best so far | 2.0 | 0.2 | 1.5 | 2.4 |
+| B, a little further out | 1.6 | 0.6 | 0.1 | 2.8 |
+| C, unexplored | 0.5 | 1.5 | −3.25 | 3.5 |
+
+Uncertainty sampling picks C, because it is the least known. Plain optimism also picks C, because it *could* be the best. Safe optimisation rules C out: its lower bound is far below the threshold, so it might crash. Among A and B it takes B, which is safe and still has something to teach us.
+
+**Decoding decisions from fMRI.** Participants make left or right button presses in a scanner that records one volume of about 50 000 voxels every 3 seconds, for at most 160 trials per person. GP classification, evaluated by leave-one-out cross-validation, reaches 61 % accuracy – significantly above chance ($p < 0.01$). The coefficients $\sym{b}{\hat\beta = X^\top C^{-1}y}$ that differ significantly from zero form a brain map: voxels for right presses in the left hemisphere, and vice versa.
 
 </Layer>
 
@@ -30,7 +51,7 @@ import SafeExplore from '~/components/widgets/m4/SafeExplore.svelte';
 
 <InsightCard question="Uncertainty sampling evaluates where the posterior variance is largest and so maximises the information per evaluation. Why is it a poor strategy for finding the maximum of f?">
 
-It ignores the predicted values $\mu_{t-1}$, so it keeps exploring regions that are clearly bad – where even an optimistic estimate, the mean plus a few standard deviations, lies below the best value found so far. Bayesian optimisation therefore balances the mean (exploitation) against the uncertainty (exploration), and safe optimisation also restricts evaluations to inputs that are safe with high probability. Switch the figure to uncertainty sampling to see it.
+It ignores the predicted values $\sym{m}{\mu_{t-1}}$, so it keeps exploring regions that are clearly bad – where even an optimistic estimate, the mean plus a few standard deviations, lies below the best value found so far. Bayesian optimisation therefore balances the mean (exploitation) against the uncertainty (exploration), and safe optimisation also restricts evaluations to inputs that are safe with high probability. Switch the figure to uncertainty sampling to see it.
 
 <Fragment slot="trap">"it always evaluates the same input" – after an evaluation the variance there is small, so the next one goes elsewhere. (Nor is it expensive: the variance is cheap and does not even depend on the observed values.)</Fragment>
 </InsightCard>
