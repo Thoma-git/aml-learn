@@ -11,6 +11,7 @@ summary: "First compare per example, then average."
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import PairedComparison from '~/components/widgets/m1/PairedComparison.svelte';
@@ -50,7 +51,32 @@ Pair the losses instead. On every test point compute the difference between the 
 
 Look at the two loss columns alone: the averages 0.70 and 0.56 differ by far less than the losses spread, so nothing seems certain. Look at the last column: $A_{II}$ is better on every single point, by 0.14 on average with a spread of only 0.05.
 
+<Question id="q2" q="What if the two algorithms had been tested on different test points?">
+<Fragment slot="hint">What exactly cancels in a row when both losses come from the same point?</Fragment>
+
+Then there is nothing to pair. The difference between the losses in one row would compare an easy point with a hard one, and the difficulty would no longer cancel. Its spread would even be *larger* than that of a single column: about $\sqrt{0.57^2 + 0.58^2} = 0.81$ instead of $0.05$, because the variances of independent quantities add up.
+
+An advantage of $0.14$ would drown in that. Pairing costs nothing but the decision to use the same test points, and to keep the losses of each point instead of only the averages.
+
+</Question>
+
 <PairedComparison client:visible />
+
+<Question id="q1" kind="figure" figure="paired-comparison" q="Can the second algorithm be better on average beyond reasonable doubt, and the rule still not declare it superior?">
+<Fragment slot="setup">Find a setting where the rule does not declare $A_{II}$ superior, although the mean difference is more than three standard errors $\operatorname{std}(\Delta)/\sqrt m$ above zero.</Fragment>
+<Fragment slot="hint">Start by lowering the true advantage until the rule falls silent. Then compute the standard error of the mean.</Fragment>
+
+Yes. Set the true advantage to $0.2$ with 100 test points: the mean difference is about $0.17$ and $\operatorname{std}(\Delta)$ about $0.18$. The rule sees $0.17 - 0.36 < 0$ and declares nothing. Yet the *mean* is known to within $0.18/\sqrt{100} = 0.018$, so it lies more than nine of these standard errors above zero.
+
+The two numbers answer different questions <Supplementary />:
+
+- $\operatorname{std}(\Delta)$: is $A_{II}$ better on almost **every test point**?
+- $\operatorname{std}(\Delta)/\sqrt m$: is $A_{II}$ better **on average**?
+
+More test points sharpen only the second answer. The first depends on how much the differences really vary, and no amount of data makes that smaller.
+
+<Fragment slot="trap">"Then we just need more test points for the rule" – move the slider for m: the band in the right panel does not get narrower.</Fragment>
+</Question>
 
 </Layer>
 

@@ -5,7 +5,7 @@
   import Histogram from '../../plot/Histogram.svelte';
   import Area from '../../plot/Area.svelte';
   import Slider from '../../plot/Slider.svelte';
-  import { rng } from '../../../lib/math/rng';
+  import { pairedLosses } from '../../../lib/data/m1-figures';
 
   /**
    * M1.11: test losses of two algorithms vary mostly because test points differ in difficulty.
@@ -15,17 +15,12 @@
   let spread = $state(1);
   let delta = $state(0.4);
 
-  const draws = $derived.by(() => {
-    const g = rng(61);
-    return Array.from({ length: m }, () => ({ d: Math.abs(1 + spread * g.normal()), e1: 0.12 * g.normal(), e2: 0.12 * g.normal() }));
-  });
-  const L1 = $derived(draws.map((r) => r.d + r.e1));
-  const L2 = $derived(draws.map((r) => r.d - delta + r.e2));
-  const D = $derived(L1.map((v, j) => v - L2[j]!));
-  const mean = (v: number[]) => v.reduce((s, a) => s + a, 0) / v.length;
-  const sd = (v: number[]) => Math.sqrt(v.reduce((s, a) => s + (a - mean(v)) ** 2, 0) / (v.length - 1));
-  const dBar = $derived(mean(D));
-  const dSd = $derived(sd(D));
+  const pair = $derived(pairedLosses(m, spread, delta));
+  const L1 = $derived(pair.L1);
+  const L2 = $derived(pair.L2);
+  const D = $derived(pair.D);
+  const dBar = $derived(pair.mean);
+  const dSd = $derived(pair.sd);
 
   const hist = (v: number[], a: number, b: number, bins: number) => {
     const edges = Array.from({ length: bins + 1 }, (_, i) => a + ((b - a) * i) / bins);
@@ -40,7 +35,7 @@
   const superior = $derived(dBar - 2 * dSd > 0);
 </script>
 
-<Widget
+<Widget name="paired-comparison" state={{ m, spread, delta }}
   title="Compare per test point first, then average"
   onreset={() => {
     m = 100;

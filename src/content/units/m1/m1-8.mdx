@@ -39,6 +39,15 @@ Not every dataset is a table of feature vectors. A measurement can relate **one*
 
 <DataTypeGallery />
 
+<Question id="q2" q="You only know how similar each pair of proteins is, not a feature vector for each. Why can you not simply run k-means?">
+<Fragment slot="hint">What does k-means compute in each step, and could you compute it from the table?</Fragment>
+
+Because k-means needs the *mean* of a group, and a mean needs something to average. A table of pairwise similarities contains values for pairs, not a position for any single protein, so "the centre of this group" is not defined.
+
+You need a method that uses only the pairs: for example, one that asks whether the similarities within the groups are high and those between them low. This is what "the nature of the datum must shape the structure definition" means in practice.
+
+</Question>
+
 The higher the arity, the harder pattern extraction gets – and the nature of the datum must shape the structure definition. Clustering a similarity matrix is a different problem from clustering vectors.
 
 </Layer>
@@ -75,6 +84,15 @@ Examples: feature vectors $X : \mathcal O \to \mathbb R^d$; classification data 
 <Question id="q1" q="Is a user × movie rating matrix monadic, dyadic or pairwise?">
 
 Dyadic: each rating relates an object from one set (users) to an object from another set (movies).
+
+</Question>
+
+<Question id="q3" q="From a user × movie rating matrix you compute how similar every two users are, and keep only that. Which data type do you have now, and what is lost?">
+<Fragment slot="hint">Which objects does one entry of the new table relate to each other?</Fragment>
+
+Pairwise data: both objects now come from the same set, the users. This is handy for grouping users.
+
+What is lost is the second set. Nobody can tell any more *which* movies made two users similar, so you can form groups of similar users, but not recommend a movie. Reducing the data to one type decides which questions can still be asked.
 
 </Question>
 

@@ -75,6 +75,18 @@ Two flat posteriors over $k$ hypotheses score $k \cdot \frac1k \cdot \frac1k = \
 
 <PosteriorAgreement client:visible />
 
+<Question id="q2" kind="figure" figure="posterior-agreement" q="Can two confident posteriors agree less than two that know nothing at all?">
+<Fragment slot="setup">Find a sharpness at which the score is clearly lower than at the far left of the curve, where both posteriors are flat.</Fragment>
+<Fragment slot="hint">Follow the curve on the right. Where does it drop below its left end?</Fragment>
+
+Yes. With the first pair of datasets this happens from about $\beta = 3$ on; at $\beta = 10$ the score is $-11.6$.
+
+Knowing nothing means a flat posterior on both sides. Over the 81 thresholds of the figure this scores $\log\frac1{81} = -4.4$, the left end of the curve. Two sharp posteriors on *different* thresholds almost never return the same hypothesis, and that is worse than agreeing by luck.
+
+It depends on the data: for some pairs of datasets both sharp posteriors land in the same place, and the score stays high. But we cannot know this from one dataset alone.
+
+</Question>
+
 Classical analysis of algorithms asks about runtime, memory and energy. Machine learning has to add **robustness, abstraction and generalisation**.
 
 **How algorithms are validated depends on the task.** (I) Humans know how to solve it: design and engineer an algorithm. (II) Humans can solve it but cannot say how: supervised learning, mimicking experts. (III) Humans cannot solve it (well enough): autonomous learning by self-play or unsupervised learning, validated by reproducibility – the posterior-agreement idea.
@@ -132,6 +144,24 @@ $$
 <Question id="q1" q="Why is a very sharp posterior not automatically good?">
 
 It may not agree across datasets. A posterior that is sharp because it fits the noise of its own sample points somewhere else on the next measurement – that is overfitting.
+
+</Question>
+
+<Question id="q3" kind="calculate" q="One dataset gives the posterior (0.8, 0.2, 0) over three hypotheses, the other (0.6, 0.3, 0.1). How large is the probability that both return the same hypothesis?">
+<Fragment slot="hint">Multiply the two probabilities for each hypothesis, then add up.</Fragment>
+
+$0.8 \cdot 0.6 + 0.2 \cdot 0.3 + 0 \cdot 0.1 = 0.48 + 0.06 + 0 = 0.54$.
+
+Compare it with two flat posteriors: $3 \cdot \frac13 \cdot \frac13 = 0.33$. These two are better than luck, because they concentrate on the same hypothesis.
+
+</Question>
+
+<Question id="q4" q="Why does posterior agreement need two datasets? What if you compared a posterior with itself?">
+<Fragment slot="hint">What is the largest value $\sum_h P(h)^2$ can take, and for which $P$?</Fragment>
+
+Then the sharpest posterior would always win. The agreement of $P$ with itself is $\sum_h P(h \mid X')^2$, and its maximum is 1, reached when all the mass sits on a single hypothesis – any hypothesis, right or wrong.
+
+Only a second measurement can tell apart what belongs to the experiment, and comes back, from what belongs to the noise of one sample. It is the same reason why the training error cannot choose the complexity of a model.
 
 </Question>
 

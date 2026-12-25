@@ -42,6 +42,15 @@ A number does not carry the same information on every scale. The **scale type** 
 
 <ScaleInvariance client:visible />
 
+<Question id="q3" kind="calculate" q="Two films are rated on an ordinal scale: A gets 1 and 5, B gets 2 and 3. A has the higher mean. Is A rated better?">
+<Fragment slot="hint">Find a strictly increasing recoding of 1, 2, 3, 5 that makes the 5 less extreme.</Fragment>
+
+The means, $3$ and $2.5$, do not show it. On an ordinal scale we may stretch and squeeze the numbers as long as their order stays the same. Recode $5$ as $3.2$ and leave $1, 2, 3$ as they are: the order is unchanged, but now A has the mean $2.1$ and B still $2.5$.
+
+A conclusion that flips under an allowed recoding was never in the data. It came from the assumption that the step from 3 to 5 is as large as the step from 1 to 3. The median of a longer list of ratings would be safe: it moves along with the recoding.
+
+</Question>
+
 **Why ratios of temperatures mean nothing** <Supplementary />. Is $20\,^\circ\mathrm C$ "twice as warm" as $10\,^\circ\mathrm C$? The same two temperatures are $68\,^\circ\mathrm F$ and $50\,^\circ\mathrm F$, and $68/50 = 1.36$. The factor 2 was a property of the Celsius zero, not of the weather. Ratios of *differences* do survive: the step from 10 to 20 °C is as large as the step from 20 to 30 °C, and in Fahrenheit both steps are 18 degrees.
 
 A practical consequence: when features come in different units, **whitening** – dividing each feature by its standard deviation – removes the arbitrary units. And treating data on the right scale can rescue a comparison: when 13 pathologists estimated the staining grade of 9 images, their raw estimates disagreed, but the distributions of their ranks agreed much better.
@@ -55,6 +64,18 @@ A practical consequence: when features come in different units, **whitening** �
 | Cleo | 1.71 m | 75 kg | 5.0 | **5.1** |
 
 In metres Ben is closest, in centimetres Cleo is – and nobody grew. Any method built on distances inherits this arbitrariness, unless each feature is first divided by its own spread.
+
+<Question id="q4" kind="calculate" q="In a larger group, heights spread by 0.1 m and weights by 10 kg. Divide each feature by its spread: who is most similar to Ada now?">
+<Fragment slot="hint">Express each difference to Ada in units of the spread, then compute the distances.</Fragment>
+
+Cleo. In units of the spread:
+
+- Ben: height $0.20/0.1 = 2$, weight $1/10 = 0.1$, distance $\sqrt{2^2 + 0.1^2} = 2.0$;
+- Cleo: height $0.01/0.1 = 0.1$, weight $5/10 = 0.5$, distance $\sqrt{0.1^2 + 0.5^2} = 0.51$.
+
+In centimetres, both the height differences and the spread are 100 times larger, and the factor cancels. The answer no longer depends on the unit. It now depends on the group used to measure the spread, which is at least a property of the data.
+
+</Question>
 
 </Layer>
 

@@ -4,33 +4,30 @@
   import Line from '../../plot/Line.svelte';
   import Area from '../../plot/Area.svelte';
   import Slider from '../../plot/Slider.svelte';
-  import { gibbs, logAgreement, thresholdErrors, twoClassSample } from '../../../lib/math/inference';
+  import { THRESHOLDS as H, agreementAt, twinRisks } from '../../../lib/data/m1-figures';
+  import { gibbs } from '../../../lib/math/inference';
 
   /**
    * M1.5: two measurements X', X'' of the same experiment give two posteriors. Broad posteriors agree
    * but say little; sharp ones say a lot but disagree. log Σ P'P'' peaks in between.
    */
-  const H = Array.from({ length: 81 }, (_, i) => -3 + i * 0.075);
   let beta = $state(0.6);
   let seed = $state(2);
 
   // small, noisy samples: the two datasets disagree about the best threshold, so sharp posteriors stop overlapping
-  const d1 = $derived(twoClassSample(16, 100 + 2 * seed, 0.5, 1));
-  const d2 = $derived(twoClassSample(16, 101 + 2 * seed, 0.5, 1));
-  const r1 = $derived(H.map((h) => thresholdErrors(d1.x, d1.y, h)));
-  const r2 = $derived(H.map((h) => thresholdErrors(d2.x, d2.y, h)));
-  const p1 = $derived(gibbs(r1, beta).p);
-  const p2 = $derived(gibbs(r2, beta).p);
+  const risks = $derived(twinRisks(seed));
+  const p1 = $derived(gibbs(risks[0], beta).p);
+  const p2 = $derived(gibbs(risks[1], beta).p);
   const overlap = $derived(p1.map((v, i) => Math.min(v, p2[i]!)));
   const betas = Array.from({ length: 70 }, (_, k) => 10 ** (-2 + (k / 69) * 3.3));
-  const curve = $derived(betas.map((b) => [Math.log10(b), logAgreement(gibbs(r1, b).p, gibbs(r2, b).p)] as [number, number]));
+  const curve = $derived(betas.map((b) => [Math.log10(b), agreementAt(risks, b)] as [number, number]));
   const best = $derived(curve.reduce((a, c) => (c[1] > a[1] ? c : a)));
-  const score = $derived(logAgreement(p1, p2));
+  const score = $derived(agreementAt(risks, beta));
   const ymax = $derived(Math.max(0.05, ...p1, ...p2) * 1.1);
   const cmin = $derived(Math.max(-12, Math.min(...curve.map((c) => c[1]))));
 </script>
 
-<Widget
+<Widget name="posterior-agreement" state={{ beta, seed }}
   title="Informative and robust: posterior agreement"
   onreset={() => {
     beta = 0.6;

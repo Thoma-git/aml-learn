@@ -5,7 +5,7 @@
   import Dots from '../../plot/Dots.svelte';
   import Handle from '../../plot/Handle.svelte';
   import Segmented from '../../plot/Segmented.svelte';
-  import { rng } from '../../../lib/math/rng';
+  import { pcaPoints } from '../../../lib/data/m1-figures';
   import { covariance2, principalAxes, projectedVariance } from '../../../lib/math/inference';
 
   /**
@@ -13,19 +13,13 @@
    * error tr(S) − wᵀSw (lost) is always the total variance tr(S).
    */
   type P = [number, number];
-  const g = rng(14);
-  const base: P[] = Array.from({ length: 60 }, () => {
-    const a = g.normal();
-    return [1.1 * a + 0.35 * g.normal(), 0.55 * a + 0.35 * g.normal()];
-  });
-  const OFFSET: P = [2.2, 1.6];
   let centre = $state<'yes' | 'no'>('yes');
   let units = $state<'1' | '3'>('1');
   const R = 1.6;
   let hx = $state(R * Math.cos(1.2));
   let hy = $state(R * Math.sin(1.2));
 
-  const pts = $derived(base.map(([u, v]) => [(u + OFFSET[0]) * Number(units), v + OFFSET[1]] as P));
+  const pts = $derived(pcaPoints(Number(units)));
   const stats = $derived(covariance2(pts, centre === 'yes' ? undefined : [0, 0]));
   const c = $derived<P>(centre === 'yes' ? stats.mean : [0, 0]);
   const axes = $derived(principalAxes(stats.S));
@@ -56,7 +50,7 @@
   });
 </script>
 
-<Widget
+<Widget name="pca" state={{ angle: ang, centre, units }}
   title="Principal components: keep the most variance"
   onreset={() => {
     centre = 'yes';

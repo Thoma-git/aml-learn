@@ -67,6 +67,20 @@ The number $\sym{beta}{\beta} \ge 0$ in the exponent is the **inverse temperatur
 
 <GibbsBuilder client:visible />
 
+<Question id="q2" kind="figure" figure="gibbs-builder" q="How large must β be for the best hypothesis to be ten times as probable as the second best?">
+<Fragment slot="setup">Find a setting where the most probable hypothesis has ten times the probability of the runner-up (between 9 and 11 times will do).</Fragment>
+<Fragment slot="hint">Look at the weights of the two best hypotheses. What is their ratio, written with β and the two risks?</Fragment>
+
+With the risks of the start, $1.0$ and $1.5$, about $\beta = 4.6$. The total weight cancels in the ratio, and only the difference of the two risks remains:
+$$
+e^{\beta \cdot 0.5} = 10\quad\Rightarrow\quad \beta = \frac{\ln 10}{0.5} = 4.6 .
+$$
+The other hypotheses play no role: drag their risks up and down, and the ratio of the best two stays the same (as long as they remain the best two).
+
+You may also have changed the risks. With a gap of 1, $\beta = 2.3$ is enough, half as much for twice the gap. Only the product of $\beta$ and the gap counts.
+
+</Question>
+
 **What the exponential does** <Supplementary />. Compare two hypotheses. The total weight cancels, and only the difference of their risks is left:
 
 $$
@@ -135,6 +149,15 @@ Hence $F(X) = R_{\min} - \frac{\log k}{\beta} + o(1/\beta) \to R_{\min}$: for fi
 <Question id="q1" q="What happens to the Gibbs posterior as β → ∞?">
 
 The mass concentrates on $\arg\min_h R(X, h)$: the posterior becomes uniform over the empirical risk minimisers and zero everywhere else.
+
+</Question>
+
+<Question id="q3" q="What if you report the risk as a fraction of mistakes instead of their number: does the Gibbs posterior change?">
+<Fragment slot="hint">The risk enters the formula only together with β.</Fragment>
+
+Yes, unless you change $\beta$ as well. With $n = 100$ points the fraction is the number of mistakes divided by 100, so all risk differences become 100 times smaller. At the same $\beta$ the posterior is suddenly almost flat.
+
+Multiply $\beta$ by 100 and you have the old posterior back, because the formula contains only the product $\beta R$. A value such as "$\beta = 5$" therefore means nothing on its own; it needs the unit of the risk.
 
 </Question>
 

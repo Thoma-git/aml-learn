@@ -15,6 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PCAExplorer from '~/components/widgets/m1/PCAExplorer.svelte';
 import Supplementary from '~/components/content/Supplementary.astro';
@@ -55,6 +56,16 @@ Keeping as much variance as possible and losing as little as possible are the **
 **Why eigenvectors?** Think of $S$ as a stretch: it moves most vectors to a new direction. At the best $w$, turning a little must not help any more, and that happens exactly when $Sw$ points along $w$ itself – which is the definition of an eigenvector. The derivation below makes this precise with a Lagrange multiplier.
 
 <PCAExplorer client:visible />
+
+<Question id="q1" kind="figure" figure="pca" q="What is the worst direction to project these points on?">
+<Fragment slot="setup">Turn the direction w until the projection loses as much of the variance as possible.</Fragment>
+<Fragment slot="hint">The bar shows what is kept and what is lost. Where does the kept part become smallest?</Fragment>
+
+The one at a right angle to the first principal direction: the second eigenvector $v_2$. The projection then keeps only $\lambda_2 = 0.09$ of the total variance $1.71$, and all points collapse into a small clump.
+
+It is no coincidence that the best and the worst direction are perpendicular. $S$ is symmetric, and its eigenvectors are always orthogonal. At $v_2$, as at $v_1$, turning $w$ a little changes hardly anything: both are stationary points, one a maximum, the other a minimum.
+
+</Question>
 
 Two choices decide what "variance" means. **Centring**: without it, the first direction just points at the mean. **Units**: rescaling a feature rescales its variance quadratically, so features without a common unit are standardised first.
 
@@ -107,6 +118,8 @@ with equality for $w = v_1$.
 Let $x_1, \dots, x_n \in \mathbb R^d$ be centred, $S = \frac1n X^\top X$ with eigenvalues $\lambda_1 \ge \dots \ge \lambda_d \ge 0$ and orthonormal eigenvectors $v_j$. (1) For a unit $w$ and $z_i = w^\top x_i$, show that the $z_i$ have mean 0 and mean square $w^\top S w$. (2) Show $\frac1n \sum_i \|x_i - \hat x_i\|^2 = \operatorname{tr}(S) - w^\top S w$ for $\hat x_i = (w^\top x_i)w$, and say which fraction of the variance $k$ components explain. (3) A dataset with $d = 5$ has the spectrum $\lambda = (12, 6, 1.5, 0.3, 0.2)$: how many components explain at least 90 %, and what is the reconstruction error? Why centre the data? Why do features in different units make PCA arbitrary?
 
 </Fragment>
+<Fragment slot="hint">For part 2, use Pythagoras: the projection and what is lost are at a right angle.</Fragment>
+<Fragment slot="hint2">For part 3, add up the eigenvalues first, then the largest ones until you reach 90 %.</Fragment>
 <Derivation label="Solution">
 <Step>$\frac1n\sum_i z_i = w^\top(\frac1n\sum_i x_i) = 0$, so the variance of the $z_i$ is their mean square, $\frac1n \sum_i w^\top x_i x_i^\top w = w^\top S w$: $S$ gives the variance along every direction at once.</Step>
 <Step>By Pythagoras $\|x_i - \hat x_i\|^2 = \|x_i\|^2 - (w^\top x_i)^2$; averaging, with $\frac1n\sum_i \|x_i\|^2 = \operatorname{tr}(S)$, gives $\operatorname{tr}(S) - w^\top S w$. Total variance minus kept variance is lost variance, so minimising the error and maximising the kept variance are the same problem. Since $\operatorname{tr}(S) = \sum_j \lambda_j$, $k$ components explain $(\lambda_1 + \dots + \lambda_k)/(\lambda_1 + \dots + \lambda_d)$.</Step>
@@ -116,6 +129,34 @@ Let $x_1, \dots, x_n \in \mathbb R^d$ be centred, $S = \frac1n X^\top X$ with ei
 </Derivation>
 <Fragment slot="takeaway">maximal variance = minimal reconstruction error = top eigenvectors of the covariance; centring and units decide what "variance" means.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" kind="calculate" q="Standardise both features of the example S = (4, 1.5; 1.5, 1) first. What does PCA find now, and how much variance does one direction keep?">
+<Fragment slot="hint">Dividing a feature by its standard deviation divides its row and its column of S. Which correlation results?</Fragment>
+
+The standard deviations are $2$ and $1$, so the off-diagonal entry becomes $1.5/(2 \cdot 1) = 0.75$, and
+$$
+S' = \begin{pmatrix}1 & 0.75\\ 0.75 & 1\end{pmatrix} .
+$$
+Its first eigenvector is the diagonal $(1, 1)/\sqrt2$ with $\lambda_1 = 1.75$; the second eigenvalue is $0.25$. One direction keeps $1.75/2 = 87.5\,\%$.
+
+Before, it was 92 % along a direction leaning towards feature 1, only because that feature had the larger numbers. Neither answer is the "true" one: standardising says that both features should count equally.
+
+</Question>
+
+<Question id="q3" q="Two components keep 95 % of the variance. Is it safe to throw the rest away before training a classifier?">
+<Fragment slot="hint">Does PCA know which class a point belongs to?</Fragment>
+
+Not necessarily. PCA never sees the labels. It keeps the directions in which the data *vary* most, and these need not be the ones that separate the classes.
+
+Imagine two long, thin clouds lying side by side. Almost all the variance runs along them, but what tells the classes apart is the small gap across. The first component keeps the length and drops exactly the direction you need.
+
+So the explained variance says how well the *inputs* can be rebuilt. Whether a classifier suffers must be checked with the classifier, on validation data.
+
+</Question>
 
 </Layer>
 

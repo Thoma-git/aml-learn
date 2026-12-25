@@ -48,9 +48,33 @@ What we care about is the error on **future data** – the expected risk. What w
 
 **A tiny expected risk by hand** <Supplementary />. Suppose there are two kinds of input. For kind A (70 % of all cases) the label is 1 with probability 0.9; for kind B (30 %) it is 1 with probability 0.4. The rule $f$ predicts 1 for A and 0 for B, and the loss is 1 for a mistake. At A the rule is wrong with probability 0.1, at B with probability 0.4: these are the **conditional** risks. Weight them by how often each input occurs: $0.7 \cdot 0.1 + 0.3 \cdot 0.4 = 0.19$. That is the expected risk. The integrals in the formal section do exactly this, for infinitely many inputs and outputs.
 
+<Question id="q3" kind="calculate" q="Can any other rule beat the expected risk of 0.19 in this example?">
+<Fragment slot="hint">For each kind, compare the two possible predictions.</Fragment>
+
+No. For each kind of input there are only two possible predictions, and the rule already picks the better one:
+
+- kind A: predicting 1 is wrong with probability $0.1$, predicting 0 with $0.9$;
+- kind B: predicting 0 is wrong with probability $0.4$, predicting 1 with $0.6$.
+
+Predicting 1 for B as well would give $0.7 \cdot 0.1 + 0.3 \cdot 0.6 = 0.25$. So $0.19$ is the floor: it comes from the randomness of the labels, not from a weakness of the rule. A better score is possible only with a new feature that splits the kinds further.
+
+</Question>
+
 So split the samples. A **training set** is used to fit; a separate **test set** is kept aside to estimate the error on future data; extra **validation data** guide the choice between estimators. The test set must not be touched before the final estimator is chosen: using it for any adaptation makes the estimator depend on it, and the test error becomes too optimistic.
 
 <TrainTestError client:visible />
+
+<Question id="q2" kind="figure" figure="train-test" q="Can a model that fits the training data twice as well be the worse choice?">
+<Fragment slot="setup">Find a degree whose training error is about half that of the cubic (degree 3) or less, but whose test error is higher.</Fragment>
+<Fragment slot="hint">Which way does the training error always move? Go there, and keep an eye on the test error.</Fragment>
+
+Yes, from degree 8 on. At degree 9 the training error is $0.026$, half of the cubic's $0.052$, but the test error rises from $0.090$ to $0.120$.
+
+The cubic already follows the main shape of $f^*$. What the extra coefficients still find to fit is mostly the noise of these 20 points, and that noise is different in the test data.
+
+Notice how little the training error helps here: it keeps falling and gives no sign of where to stop.
+
+</Question>
 
 Even an untouched test error is only an estimate: almost surely $\sym{Rhat}{\hat R}(\sym{fhat}{\hat f_n}, \sym{Ztest}{Z^{test}}) \ne \mathbb E_X[\sym{RfX}{R(\hat f_n, X)}]$. The real question is how likely a large deviation is, $P(|\hat R - \mathbb E R| > \varepsilon)$. Always report a mean **and** a variance (or another measure of spread) of the test error.
 
@@ -59,6 +83,15 @@ Even an untouched test error is only an estimate: almost surely $\sym{Rhat}{\hat
 <TestErrorSpread />
 
 So a test error of 0.18 against 0.20 on 100 test points is no evidence that the first classifier is better.
+
+<Question id="q4" kind="calculate" q="Two classifiers have true errors of about 0.20. How many test points are needed so that the test error typically deviates by only one percentage point?">
+<Fragment slot="hint">Set $\sqrt{p(1-p)/m}$ equal to the deviation you want and solve for $m$.</Fragment>
+
+About 1600. We need $\sqrt{0.2 \cdot 0.8/m} = 0.01$, so $m = 0.16/0.0001 = 1600$.
+
+With 100 points the typical deviation is $0.04$, twice the difference between $0.18$ and $0.20$. Small improvements need large test sets – or a cleverer comparison on the same test points, as in the next unit (<UnitLink id="M1.11" />).
+
+</Question>
 
 </Layer>
 

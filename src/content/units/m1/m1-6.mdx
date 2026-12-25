@@ -11,6 +11,7 @@ summary: "Four tasks: represent, define structure, approximate (search), validat
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PipelineTasks from '~/components/widgets/m1/PipelineTasks.svelte';
 import ManyFits from '~/components/figures/m1/ManyFits.astro';
@@ -74,7 +75,30 @@ Without extra assumptions this is ill-posed: many functions fit noisy data, so i
 
 <ManyFits />
 
+<Question id="q1" q="Two functions pass exactly through all your data points. Can the data tell you which one is better?">
+<Fragment slot="hint">What is the training error of each? What else could you compare?</Fragment>
+
+No. Both have training error zero, so as far as these data are concerned they are equally good. Between the points they may differ as much as they like.
+
+Something other than the data must decide: an assumption about which functions are plausible. Choosing the class $\mathcal C$ is such an assumption, and so is preferring the simpler of the two. No learning method can do without one; the best we can do is to state it, and to test it on new data.
+
+</Question>
+
 **Supervised data.** Pairs $\{(x_1, y_1), \dots, (x_n, y_n)\}$ with $x_i \in \sym{Xin}{\mathcal X} \subset \mathbb R^d$ and $y_i \in \sym{K}{\mathcal K}$, where $\sym{K}{\mathcal K} = \{1, \dots, k\}$ for classification, $\mathcal K \subset [0,1]^k$ with $\sum_j y_j = 1$ (the probability simplex) for probabilistic classification, and $\mathcal K \subset \mathbb R$ for regression.
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="A clustering algorithm finds three neat groups in measurements that are pure noise. Which of the four tasks should have noticed?">
+<Fragment slot="hint">What would happen if you measured again and ran the same algorithm?</Fragment>
+
+Validation. The other three may all have worked as intended: the data were represented, a cost for groupings was defined, and the algorithm found the best grouping under that cost. A best grouping *always* exists, even in noise.
+
+So "the algorithm found a structure" does not mean "there is a structure". Repeat the measurement: groups that are really there come back, groups made of noise fall somewhere else (<UnitLink id="M1.5" />).
+
+<Fragment slot="trap">"The approximation, because the search went wrong" – a perfect search finds three groups as well, if three groups are what it is asked for.</Fragment>
+</Question>
 
 </Layer>
 
