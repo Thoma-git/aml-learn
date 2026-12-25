@@ -122,6 +122,15 @@ There are four strips, and the union bound adds their masses: $4 \cdot \sym{e}{\
 <Fragment slot="trap">"3,200." That is the cruder polynomial $16/(\sym{e}{\epsilon}\sym{d}{\delta})$, which is also sufficient but far from necessary.</Fragment>
 </Question>
 
+<Question id="q4" kind="calculate" q="The same method learns boxes in 10 dimensions, with 20 sides instead of 4. How many examples are enough for ε = 0.1 and δ = 0.05?">
+<Fragment slot="hint">Go through the proof and look where the number 4 enters. What does it count?</Fragment>
+
+Replace the 4 by 20 everywhere: each strip gets mass $\epsilon/20$, and there are 20 ways to fail. So $n \ge \frac{20}\epsilon\ln\frac{20}\delta = 200\ln400 = 1198.3$, that is 1199 examples <Supplementary />.
+
+Five times as many dimensions need about seven times as many examples ($1199$ against $176$). That is mild. A grid over the space would need exponentially many. The simple shape of the class, not the dimension of the space, decides how much data you need.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L4">

@@ -67,6 +67,19 @@ Equivalently <Supplementary />: with probability at least $1 - \sym{d}{\delta}$,
 
 <SampleSizeCalc client:visible />
 
+<Question id="q3" kind="calculate" q="E-mails are described by 10 yes/no features. A rule demands for each feature 'yes', 'no' or 'does not matter'. How many examples are enough for ε = 0.1 and δ = 0.05?">
+<Fragment slot="hint">Count the rules first. How many options are there for each feature?</Fragment>
+
+There are $3^{10} = 59\,049$ rules, because each feature has three options. So
+$$
+n \ge \frac1{0.1}\big(\ln 59\,049 + \ln 20\big) = 10\,(10.99 + 3.00) = 139.8,
+$$
+that is 140 examples: far fewer than there are rules, and also fewer than the $2^{10} = 1024$ possible e-mails.
+
+Every further feature multiplies the number of rules by 3, but costs only $10\ln 3 \approx 11$ more examples. The condition is that one of these rules is always right.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L3">

@@ -5,6 +5,7 @@
   import Handle from '../../plot/Handle.svelte';
   import Segmented from '../../plot/Segmented.svelte';
   import { labellings, realise, type Realiser, type ShatterClass } from '../../../lib/math/pac';
+  import { DIAMOND } from '../../../lib/data/m8-figures';
   import type { P2 } from '../../../lib/math/svm';
 
   /**
@@ -17,7 +18,7 @@
     threshold: { good: [[0.5, 0.5]], bad: [[0.3, 0.5], [0.7, 0.5]], why: 'a threshold labels everything right of t positive, so "left +, right −" is impossible.' },
     interval: { good: [[0.35, 0.5], [0.65, 0.5]], bad: [[0.25, 0.5], [0.5, 0.5], [0.75, 0.5]], why: 'an interval has no gaps, so "outer two +, middle −" is impossible.' },
     rectangle: {
-      good: [[0.2, 0.5], [0.8, 0.5], [0.5, 0.82], [0.5, 0.18]],
+      good: DIAMOND,
       bad: [[0.2, 0.5], [0.8, 0.5], [0.5, 0.82], [0.5, 0.18], [0.55, 0.45]],
       why: 'take a leftmost, rightmost, topmost and bottommost point; any fifth point lies in their bounding box, so "extremes +, that point −" is impossible.',
     },
@@ -89,7 +90,7 @@
   };
 </script>
 
-<Widget title="Shattering: can the class realise every labelling of these points?" onreset={() => setClass('rectangle')}>
+<Widget name="shattering" state={{ cls, pts: pts.map((p) => [...p]) }} title="Shattering: can the class realise every labelling of these points?" onreset={() => setClass('rectangle')}>
   <div class="grid gap-4 lg:grid-cols-[2fr_3fr]">
     <div>
       <Plot x={[0, 1]} y={oneD ? [0.3, 0.7] : [0, 1]} width={400} height={oneD ? 140 : 380} xLabel={oneD ? 'x' : 'x₁'} yLabel={oneD ? undefined : 'x₂'} yTickValues={oneD ? [] : undefined} label="Draggable points to be shattered">

@@ -47,6 +47,16 @@ The best possible rule predicts, at every $x$, the more probable label: the **Ba
 
 <BayesLab client:visible />
 
+<Question id="q3" kind="figure" figure="bayes-lab" q="Can a class be a bad choice although the labels are fairly easy to predict?">
+<Fragment slot="setup">Drag the round handles of η until the best threshold errs at least 10 percentage points more often than the best possible rule (approximation error of 0.10 or more).</Fragment>
+<Fragment slot="hint">A threshold predicts 0 on the left and 1 on the right. Which shape of η does not fit this at all?</Fragment>
+
+Yes. If the label 1 is likely in the middle and unlikely on both sides, then the best possible rule predicts 1 on an interval in the middle. A threshold predicts 1 on *everything* to the right of $t$. Whatever $t$ you choose, one side of the bump is wrong.
+
+This part of the error is the approximation error. Raise $n$ now: the estimation error shrinks, the approximation error does not move. More data find the best threshold more reliably, but the best threshold is still a bad rule. Here you need another class, for instance intervals.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">
@@ -108,6 +118,17 @@ No. $\sym{Rs}{\mathcal R^*}$ is the infimum over all measurable classifiers, and
 When even the best hypothesis in the class has positive error – because of label noise, or because the class misses the Bayes classifier – any $\epsilon$ below that error is out of reach. The guarantee is therefore stated relative to the best in class.
 
 <Fragment slot="trap">"More data eventually push the error below any ε." More data shrink only the estimation error.</Fragment>
+</Question>
+
+<Question id="q4" kind="calculate" q="60 % of the patients belong to group A, where 90 % recover, and 40 % to group B, where 30 % recover. How large is the Bayes error, and how large are the two other parts for a learner that always predicts recovery?">
+<Fragment slot="hint">In each group the best rule predicts the more likely outcome. What does the learner lose in comparison?</Fragment>
+
+The Bayes classifier predicts "recovers" for A and "does not" for B. Its error is $0.6 \cdot 0.1 + 0.4 \cdot 0.3 = 0.18$.
+
+Always predicting recovery costs $0.6 \cdot 0.1 + 0.4 \cdot 0.7 = 0.34$. If the class contains only the two constant rules, this is the best one in the class (the other errs with $0.66$). So the approximation error is $0.34 - 0.18 = 0.16$ and the estimation error is $0$.
+
+More patients would not help this learner. It needs a rule that looks at the group.
+
 </Question>
 
 </Layer>

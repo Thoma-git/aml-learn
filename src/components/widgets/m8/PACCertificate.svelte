@@ -5,9 +5,9 @@
   import Histogram from '../../plot/Histogram.svelte';
   import Slider from '../../plot/Slider.svelte';
   import Segmented from '../../plot/Segmented.svelte';
-  import { DISTS, TARGET } from '../../../lib/data/m8';
-  import { rectError, rectSampleSize, sample2, tightestRect } from '../../../lib/math/pac';
-  import { rng } from '../../../lib/math/rng';
+  import { DISTS } from '../../../lib/data/m8';
+  import { certificateErrors } from '../../../lib/data/m8-figures';
+  import { rectSampleSize } from '../../../lib/math/pac';
 
   /**
    * M8.3: a PAC certificate in action. The rectangle learner runs on 500 independent samples of size n; the histogram
@@ -18,13 +18,8 @@
   let n = $state(60);
   let eps = $state(0.1);
   let delta = $state(0.05);
-  const RUNS = 500;
-  const D = $derived(DISTS[dk]!.d);
-  const errs = $derived.by(() => {
-    const r = rng(99);
-    return Array.from({ length: RUNS }, () => rectError(D, TARGET, tightestRect(sample2(D, Math.round(n), r), TARGET)));
-  });
-  const tail = $derived(errs.filter((e) => e > eps).length / RUNS);
+  const errs = $derived(certificateErrors(dk, n));
+  const tail = $derived(errs.filter((e) => e > eps).length / errs.length);
   const need = $derived(rectSampleSize(eps, delta));
   const top = $derived(Math.max(0.3, eps * 1.6, ...errs) * 1.02);
   const edges = $derived(Array.from({ length: 41 }, (_, i) => (i * top) / 40));
@@ -33,6 +28,8 @@
 </script>
 
 <Widget
+  name="pac-certificate"
+  state={{ dk, n: Math.round(n), eps, delta }}
   title="A PAC certificate: how often does the learner miss by more than ε?"
   onreset={() => {
     dk = 'uniform';
@@ -42,7 +39,7 @@
   }}
 >
   <div class="mx-auto max-w-2xl">
-    <p class="mb-1 text-center text-sm">error R(R̂) of the tightest rectangle in {RUNS} experiments with n = {Math.round(n)} points each</p>
+    <p class="mb-1 text-center text-sm">error R(R̂) of the tightest rectangle in {errs.length} experiments with n = {Math.round(n)} points each</p>
     <Plot x={[0, top]} y={[0, ymax]} width={620} height={300} xLabel="generalisation error R(R̂)" yLabel="experiments" label="Histogram of the learned rectangle's error over many samples">
       <Histogram {edges} {heights} concept="est" opacity={0.55} />
       <Line points={[[eps, 0], [eps, ymax]]} concept="constraint" width={2.4} dash="6 4" label="ε" labelDx={6} labelDy={14} />

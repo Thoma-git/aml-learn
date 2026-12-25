@@ -49,6 +49,16 @@ Mind the two quantifiers. To show $\sym{VC}{\mathrm{VC}} \ge d$, exhibit *one* s
 
 <Shattering client:visible />
 
+<Question id="q4" kind="figure" figure="shattering" q="Can you place four points so that rectangles do not shatter them? What does this say about the VC dimension?">
+<Fragment slot="setup">Keep the class of axis-aligned rectangles and exactly four points. Move them so that at least one labelling is impossible.</Fragment>
+<Fragment slot="hint">A rectangle has no holes. Which point could you hide?</Fragment>
+
+Yes, for instance with one point inside the box around the other three, or with all four on a line. Then "the outer ones positive, the inner one negative" is impossible, because every rectangle around the outer points contains the inner one.
+
+It says *nothing* against a VC dimension of 4. For this, one arrangement of four points that is shattered is enough, and the diamond you started from is one. To show that the dimension is smaller than 4, you would have to show that *every* arrangement of four points fails.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">

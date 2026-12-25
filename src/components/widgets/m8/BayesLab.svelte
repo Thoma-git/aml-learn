@@ -6,6 +6,7 @@
   import Dots from '../../plot/Dots.svelte';
   import Handle from '../../plot/Handle.svelte';
   import Slider from '../../plot/Slider.svelte';
+  import { BAYES_ETA, BAYES_P, BAYES_XS, bayesSplit } from '../../../lib/data/m8-figures';
   import { rng } from '../../../lib/math/rng';
   import { ermThreshold } from '../../../lib/math/pac';
 
@@ -15,35 +16,21 @@
    * thresholds 1{x ≥ t} adds an approximation error (best t*), and ERM on n points an estimation error.
    */
   const KX = [0, 0.2, 0.4, 0.6, 0.8, 1];
-  const P0 = [0.5, 1.1, 1.3, 1.0, 0.8, 0.5];
-  const E0 = [0.1, 0.2, 0.42, 0.75, 0.85, 0.7];
-  let pk = $state([...P0]);
-  let ek = $state([...E0]);
+  let pk = $state([...BAYES_P]);
+  let ek = $state([...BAYES_ETA]);
   let n = $state(50);
   let seed = $state(1);
-  const pl = (ys: number[]) => (x: number) => {
-    const i = Math.min(4, Math.floor(x * 5));
-    const u = (x - KX[i]!) / 0.2;
-    return (1 - u) * ys[i]! + u * ys[i + 1]!;
-  };
-  const G = 401;
-  const XS = Array.from({ length: G }, (_, i) => i / (G - 1));
+  const G = BAYES_XS.length;
+  const XS = BAYES_XS;
   const DX = 1 / (G - 1);
-  const eta = $derived(XS.map(pl(ek)));
-  const praw = $derived(XS.map(pl(pk)));
-  const Z = $derived(praw.reduce((s, v) => s + v, 0) * DX);
-  const p = $derived(praw.map((v) => v / Z));
-  const Rstar = $derived(XS.reduce((s, _, i) => s + Math.min(eta[i]!, 1 - eta[i]!) * p[i]! * DX, 0));
-  // risk of the threshold rule 1{x ≥ t}, on the grid
-  const Rt = $derived.by(() => {
-    const below = [0];
-    for (let i = 0; i < G; i++) below.push(below[i]! + eta[i]! * p[i]! * DX);
-    const aboveTot = XS.reduce((s, _, i) => s + (1 - eta[i]!) * p[i]! * DX, 0);
-    const above = [aboveTot];
-    for (let i = 0; i < G; i++) above.push(above[i]! - (1 - eta[i]!) * p[i]! * DX);
-    return XS.map((_, i) => below[i]! + above[i]!);
-  });
-  const tStar = $derived(Rt.indexOf(Math.min(...Rt)));
+  const split = $derived(bayesSplit(pk, ek));
+  const eta = $derived(split.eta);
+  const p = $derived(split.p);
+  const Z = $derived(split.Z);
+  const Rstar = $derived(split.Rstar);
+  const Rt = $derived(split.Rt);
+  const tStar = $derived(split.tStar);
+  const approx = $derived(split.approx);
   const TG = Array.from({ length: 101 }, (_, k) => k / 100);
   const sample = $derived.by(() => {
     const r = rng(40 + seed);
@@ -58,7 +45,6 @@
   });
   const tHat = $derived(TG[ermThreshold(sample.map((s) => s.x), sample.map((s) => s.y), TG)]!);
   const RtHat = $derived(Rt[Math.round(tHat * (G - 1))]!);
-  const approx = $derived(Math.max(0, Rt[tStar]! - Rstar));
   const estim = $derived(Math.max(0, RtHat - Rt[tStar]!));
   const bayesSpans = $derived.by(() => {
     const out: [number, number][] = [];
@@ -76,10 +62,12 @@
 </script>
 
 <Widget
+  name="bayes-lab"
+  state={{ pk: [...pk], ek: [...ek] }}
   title="Noisy labels: the Bayes error is the floor"
   onreset={() => {
-    pk = [...P0];
-    ek = [...E0];
+    pk = [...BAYES_P];
+    ek = [...BAYES_ETA];
     n = 50;
     seed = 1;
   }}
@@ -128,7 +116,7 @@
   {/snippet}
   {#snippet caption()}
     Vermilion area: the Bayes error R* = ∫ min(η, 1 − η) p dx = {Rstar.toFixed(3)}, what even the best possible rule gets wrong. Thick blue bar on the axis: where the Bayes
-    classifier predicts 1. A threshold rule can only predict 1 on one interval [t, 1]; drag η so it crosses ½ twice and the approximation error (green) opens up. The
+    classifier predicts 1. A threshold rule can only predict 1 on one interval [t, 1]; what this costs compared with R* is the approximation error (green). The
     estimation error (blue) comes from learning t from {Math.round(n)} noisy points and shrinks as n grows.
   {/snippet}
 </Widget>
