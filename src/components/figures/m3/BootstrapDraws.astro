@@ -1,0 +1,29 @@
+---
+/** M3.10: three bootstrap resamples of ten points (seeded), with counts. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { dot, note, rect, text } from '../../../lib/draw';
+
+const n = 10;
+const g = rng(4);
+const res = [0, 1, 2].map(() => {
+  const c = Array.from({ length: n }, () => 0);
+  for (let i = 0; i < n; i++) c[Math.floor(g.uniform() * n)]!++;
+  return c;
+});
+const X = (i: number) => 120 + i * 36;
+const svg = [
+  text(14, 26, 'training data'), ...Array.from({ length: n }, (_, i) => dot(X(i), 22, { r: 10, fill: 'surface', w: 1.6 }) + text(X(i), 26, String(i + 1), { at: 'middle', size: 11.5 })),
+  ...res.flatMap((c, r) => { const y = 62 + r * 44; return [
+    text(14, y + 4, `resample ${r + 1}`),
+    ...c.map((k, i) => (k === 0 ? rect(X(i) - 10, y - 10, 20, 20, { dash: true, w: 1, rx: 4 }) : Array.from({ length: k }, (_, j) => dot(X(i) + (j - (k - 1) / 2) * 7, y, { r: 8, c: 'est', fill: 'est', fo: 0.8, w: 1.4 })).join('') + (k > 1 ? text(X(i), y + 24, `${k}×`, { at: 'middle', size: 11 }) : ''))),
+    text(490, y + 4, `${c.filter((k) => k === 0).length} of 10 never drawn`),
+  ]; }),
+  note(14, 190, 'dashed boxes: out-of-bag points, a free test set for the model trained on that resample', { size: 12 }),
+].join('');
+---
+
+<Fig title="The bootstrap: draw ten times with replacement" size={[640, 198]} svg={svg} label={`Ten training points and three resamples of ten draws with replacement. ${res.map((c, i) => `In resample ${i + 1}, ${c.filter((k) => k === 0).length} points are never drawn`).join('; ')}.`}>
+  Every resample has ten entries, but some points appear several times and others not at all. Each one gives a slightly different training
+  set – and two resamples still have many points in common.
+</Fig>

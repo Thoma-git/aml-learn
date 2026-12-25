@@ -1,0 +1,33 @@
+---
+/** M3.9: errors split into a part all models share and a part of their own. Variance ρσ² + (1 − ρ)σ²/B, ρ = 0.3. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { base, line, note, rect, text } from '../../../lib/draw';
+
+const g = rng(23);
+const own = Array.from({ length: 8 }, () => 26 * g.normal());
+const shift = own.reduce((s, v) => s + v, 0) / 8 - 3;
+const e = own.map((v) => v - shift);
+const shared = 24;
+const avg = e.reduce((s, v) => s + v, 0) / 8;
+const B0 = 100;
+const RHO = 0.3;
+const bar = (x: number, w: number, o: number) => {
+  const tip = B0 - shared - o;
+  return rect(x, B0 - shared, w / 2 - 1, shared, { w: 0, fill: 'post', fo: 0.8 }) + rect(x + w / 2, Math.min(B0 - shared, tip), w / 2 - 1, Math.abs(o), { w: 1, c: 'est', fill: 'est', fo: 0.35 });
+};
+const svg = [
+  text(14, 16, 'Errors of eight models on one test point', { b: true }),
+  base(14, 330, B0), ...e.map((o, i) => bar(20 + i * 39, 28, o) + note(34 + i * 39, 166, String(i + 1), { at: 'middle', size: 11.5 })),
+  text(14, 184, 'shared part', { c: 'post' }), text(96, 184, 'own part (up or down)', { c: 'est' }),
+  text(356, 16, 'Average', { b: true }), base(356, 420, B0), bar(370, 36, avg), note(388, 166, '1–8', { at: 'middle', size: 11.5 }),
+  text(452, 16, 'Variance, ρ = 0.3, σ² = 1', { b: true }),
+  ...[1, 2, 4, 16, 64].flatMap((B, i) => { const y = 32 + i * 27; return [note(484, y + 13, `B = ${B}`, { at: 'end', size: 11.5 }), rect(492, y, 100 * RHO, 17, { w: 0, fill: 'post', fo: 0.8 }), rect(492 + 100 * RHO, y, (100 * (1 - RHO)) / B, 17, { w: 1, c: 'est', fill: 'est', fo: 0.35 }), text(498 + 100 * RHO + (100 * (1 - RHO)) / B, y + 13, (RHO + (1 - RHO) / B).toFixed(2), { size: 12 })]; }),
+  line(492 + 100 * RHO, 28, 492 + 100 * RHO, 162, { c: 'post', dash: true, w: 1.2 }), text(492 + 100 * RHO, 178, 'floor ρσ²', { c: 'post', at: 'middle' }),
+].join('');
+---
+
+<Fig title="Averaging removes only what the models do not share" size={[640, 192]} svg={svg} label="Left: the errors of eight models, each a shared part of equal height plus an own part that points up or down. Their average keeps the shared part and almost nothing of the own parts. Right: the variance of the average falls from 1.00 to 0.31 as the number of models grows from 1 to 64, with the floor at 0.30.">
+  The own parts point in different directions and cancel in the average. The shared part is the same in every model, so averaging it gives
+  it back unchanged.
+</Fig>

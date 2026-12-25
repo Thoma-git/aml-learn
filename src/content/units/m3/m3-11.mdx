@@ -20,34 +20,55 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import AdaBoostStepper from '~/components/widgets/m3/AdaBoostStepper.svelte';
 import DecisionRegions from '~/components/widgets/m3/DecisionRegions.svelte';
+import AdaBoostRound from '~/components/figures/m3/AdaBoostRound.astro';
 
 <Symbols items={[
-  { tex: 'w_i^{(b)}', meaning: 'weight of example i in round b' },
-  { tex: 'c_b(x) \\in \\{-1, +1\\}', meaning: 'weak learner of round b', concept: 'est' },
-  { tex: '\\varepsilon_b', meaning: 'its weighted error' },
-  { tex: '\\alpha_b', meaning: 'its say in the vote' },
-  { tex: 'Z_b', meaning: 'normaliser of the weights' },
-  { tex: 'F_B(x) = \\sum_b \\alpha_b c_b(x)', meaning: 'the boosted model', concept: 'est' },
+  { id: 'w', tex: 'w_i^{(b)}', meaning: 'weight of example i in round b', sketch: 'point-weights',
+    detail: 'How much example $i$ counts in round $b$. All weights add up to 1.' },
+  { id: 'c', tex: 'c_b(x) \\in \\{-1, +1\\}', meaning: 'weak learner of round b', concept: 'est', sketch: 'stump',
+    detail: 'A simple rule that is only slightly better than guessing, for example a single yes/no question.' },
+  { id: 'eps', tex: '\\varepsilon_b', meaning: 'its weighted error', sketch: 'point-weights',
+    detail: 'The total weight of the examples the learner gets wrong.',
+    example: 'Ten points of weight 0.1, three wrong: $\\varepsilon = 0.3$.' },
+  { id: 'al', tex: '\\alpha_b', meaning: 'its say in the vote', sketch: 'alpha-curve',
+    detail: 'How strongly the learner\'s vote counts: large for a small error, 0 at error $\\frac12$, negative below chance.' },
+  { id: 'Z', tex: 'Z_b', meaning: 'normaliser of the weights',
+    detail: 'The total of the updated weights. Dividing by it makes them add up to 1 again.',
+    example: 'For $\\varepsilon = 0.3$: $Z = 2\\sqrt{0.3\\cdot0.7} = 0.917$.' },
+  { id: 'F', tex: 'F_B(x) = \\sum_b \\alpha_b c_b(x)', meaning: 'the boosted model', concept: 'est', sketch: 'vote-sum',
+    detail: 'The sum of all votes so far. Its sign is the prediction, its size the confidence.' },
+  { id: 'y', tex: 'y_i', meaning: 'label of example i', concept: 'data', strip: false,
+    detail: '$+1$ or $-1$.' },
+  { id: 'one', tex: '\\mathbb 1\\{c_b(x_i) \\neq y_i\\}', meaning: 'indicator of a mistake', strip: false,
+    detail: '1 if the learner is wrong on example $i$, 0 if it is right.' },
+  { id: 'n', tex: 'n', meaning: 'number of examples', strip: false,
+    detail: 'All start with weight $1/n$.' },
 ]} />
 
 <Layer kind="L1">
 
-Each training example carries a weight; together the weights form a distribution, uniform at the start. Round $b$ fits a weak learner $c_b$ – a decision stump, say – to the weighted data and measures its weighted error $\varepsilon_b$.
+Each training example carries a weight; together the weights form a distribution, uniform at the start. Round $b$ fits a weak learner $\sym{c}{c_b}$ – a decision stump, say – to the weighted data and measures its weighted error $\sym{eps}{\varepsilon_b}$.
 
-Its say in the final vote, $\alpha_b$, grows as $\varepsilon_b$ falls. A perfect learner gets $\alpha_b \to \infty$; a coin flip ($\varepsilon_b = \frac12$) gets $\alpha_b = 0$ and is ignored; a learner worse than chance gets $\alpha_b \lt 0$, and its vote is flipped.
+Its say in the final vote, $\sym{al}{\alpha_b}$, grows as $\sym{eps}{\varepsilon_b}$ falls. A perfect learner gets $\alpha_b \to \infty$; a coin flip ($\varepsilon_b = \frac12$) gets $\alpha_b = 0$ and is ignored; a learner worse than chance gets $\alpha_b \lt 0$, and its vote is flipped.
 
-Then the weights are updated: correctly classified examples are multiplied by $e^{-\alpha_b}$, misclassified ones by $e^{+\alpha_b}$, and everything is renormalised by $Z_b$. After the update, the misclassified examples hold exactly half the weight. So $c_b$ is a coin flip on the new weights, and the next learner must find a genuinely different rule.
+Then the weights are updated: correctly classified examples are multiplied by $e^{-\sym{al}{\alpha_b}}$, misclassified ones by $e^{+\alpha_b}$, and everything is renormalised by $\sym{Z}{Z_b}$. After the update, the misclassified examples hold exactly half the weight. So $\sym{c}{c_b}$ is a coin flip on the new weights, and the next learner must find a genuinely different rule.
+
+<AdaBoostRound />
+
+**Why this formula for the say?** Round $b$ asks: if this learner may push every point by $\alpha$, which $\alpha$ makes the exponential loss smallest? Correct points (share $1 - \sym{eps}{\varepsilon_b}$) gain a factor $e^{-\alpha}$, wrong ones (share $\varepsilon_b$) lose a factor $e^{\alpha}$. A larger $\alpha$ helps the first group and hurts the second; the balance is reached at $\sym{al}{\alpha_b} = \frac12\log\frac{1-\varepsilon_b}{\varepsilon_b}$. For $\varepsilon = 0.1, 0.3, 0.5$ this gives $1.10$, $0.42$ and $0$.
+
+**Why make the current learner useless?** If the next round saw the same weights, it would return the same stump again. Reweighting until this stump is no better than a coin flip forces the next one to contribute something new.
 
 <AdaBoostStepper client:visible />
 
-Unrolled, an example's weight is its exponential loss $e^{-y_iF_b(x_i)}$ under the current ensemble. The training error falls geometrically – but a mislabelled example's weight grows exponentially. After five rounds with $\varepsilon_k = 0.2$ it weighs 1024 times as much as a clean, correctly classified point, and later learners are pushed to fit the wrong label. Flip a label in the figure to watch it.
+Unrolled, an example's weight is its exponential loss $e^{-\sym{y}{y_i}\sym{F}{F_b(x_i)}}$ under the current ensemble. The training error falls geometrically – but a mislabelled example's weight grows exponentially. After five rounds with $\varepsilon_k = 0.2$ it weighs 1024 times as much as a clean, correctly classified point, and later learners are pushed to fit the wrong label. Flip a label in the figure to watch it.
 
 **Bagging versus boosting.**
 
 | | bagging (<UnitLink id="M3.10" />) | boosting |
 |---|---|---|
 | training | in parallel: independent models on bootstrap sets | in sequence: each fixes its predecessors' errors |
-| combination | plain average or majority vote | weighted vote $\sum_b\alpha_bc_b$ |
+| combination | plain average or majority vote | weighted vote $\sum_b\sym{al}{\alpha_b}\sym{c}{c_b}$ |
 | reduces | variance (instability) | bias |
 | base learner | low bias, high variance (deep trees) | high bias, low variance (stumps, shallow trees) |
 | use when the model | overfits | underfits |
@@ -58,28 +79,30 @@ Unrolled, an example's weight is its exponential loss $e^{-y_iF_b(x_i)}$ under t
 
 **AdaBoost** (labels and weak learners in $\{-1, +1\}$).
 
-1. Initialise $w_i^{(1)} = 1/n$.
-2. Fit $c_b$ with the current weights; weighted error $\varepsilon_b = \sum_iw_i^{(b)}\,\mathbb 1\{c_b(x_i) \neq y_i\}$.
-3. Learner weight $\alpha_b = \frac12\log((1 - \varepsilon_b)/\varepsilon_b)$.
-4. Update $w_i^{(b+1)} = w_i^{(b)}\exp(-\alpha_by_ic_b(x_i))/Z_b$ with $Z_b = \sum_jw_j^{(b)}\exp(-\alpha_by_jc_b(x_j))$.
+1. Initialise $\sym{w}{w_i^{(1)}} = 1/\sym{n}{n}$.
+2. Fit $\sym{c}{c_b}$ with the current weights; weighted error $\sym{eps}{\varepsilon_b} = \sum_iw_i^{(b)}\,\sym{one}{\mathbb 1\{c_b(x_i) \neq y_i\}}$.
+3. Learner weight $\sym{al}{\alpha_b} = \frac12\log((1 - \varepsilon_b)/\varepsilon_b)$.
+4. Update $w_i^{(b+1)} = w_i^{(b)}\exp(-\alpha_b\sym{y}{y_i}c_b(x_i))/\sym{Z}{Z_b}$ with $Z_b = \sum_jw_j^{(b)}\exp(-\alpha_by_jc_b(x_j))$.
 5. Repeat steps 2–4 for $b = 1, \dots, B$.
-6. Combine: $F_B(x) = \sum_b\alpha_bc_b(x)$, prediction $\hat y(x) = \operatorname{sign}(F_B(x))$; $|\alpha_b|$ is the learner's influence.
+6. Combine: $\sym{F}{F_B(x)} = \sum_b\alpha_bc_b(x)$, prediction $\hat y(x) = \operatorname{sign}(F_B(x))$; $|\alpha_b|$ is the learner's influence.
 
 $$
-\alpha_b = \frac12\log\frac{1-\varepsilon_b}{\varepsilon_b},\qquad w_i^{(b+1)} = \frac{w_i^{(b)}\exp\big(-\alpha_b\,y_i\,c_b(x_i)\big)}{Z_b},\qquad F_B(x) = \sum_{b=1}^B\alpha_b\,c_b(x)
+\sym{al}{\alpha_b} = \frac12\log\frac{1-\sym{eps}{\varepsilon_b}}{\sym{eps}{\varepsilon_b}},\qquad \sym{w}{w_i^{(b+1)}} = \frac{\sym{w}{w_i^{(b)}}\exp\big(-\sym{al}{\alpha_b}\,\sym{y}{y_i}\,\sym{c}{c_b(x_i)}\big)}{\sym{Z}{Z_b}},\qquad \sym{F}{F_B(x)} = \sum_{b=1}^B\sym{al}{\alpha_b}\,\sym{c}{c_b(x)}
 $$
+
+**The product $\sym{y}{y_i}\sym{c}{c_b(x_i)}$** is a switch: it is $+1$ if the learner is right on example $i$ and $-1$ if it is wrong. That is how one formula shrinks the weights of correct examples and enlarges those of wrong ones.
 
 **Properties** (proved in the first worked example below):
 
 $$
-w_i^{(b+1)} = \frac{e^{-y_iF_b(x_i)}}{n\prod_{k\le b}Z_k},\qquad Z_b = 2\sqrt{\varepsilon_b(1-\varepsilon_b)} < 1,\qquad \sum_{i:\,c_b(x_i)\ne y_i} w_i^{(b+1)} = \frac12
+\sym{w}{w_i^{(b+1)}} = \frac{e^{-\sym{y}{y_i}\sym{F}{F_b(x_i)}}}{\sym{n}{n}\prod_{k\le b}Z_k},\qquad \sym{Z}{Z_b} = 2\sqrt{\sym{eps}{\varepsilon_b}(1-\sym{eps}{\varepsilon_b})} < 1,\qquad \sum_{i:\,\sym{c}{c_b(x_i)}\ne \sym{y}{y_i}} \sym{w}{w_i^{(b+1)}} = \frac12
 $$
 
 $$
-\frac1n\sum_{i\le n}\mathbb 1\{y_i\ne\operatorname{sign}F_b(x_i)\} \le \frac1n\sum_{i\le n}e^{-y_iF_b(x_i)} = \prod_{k\le b}Z_k,\qquad \alpha_b = \arg\min_\alpha\big[\varepsilon_be^{\alpha} + (1-\varepsilon_b)e^{-\alpha}\big]
+\frac1n\sum_{i\le \sym{n}{n}}\mathbb 1\{\sym{y}{y_i}\ne\operatorname{sign}\sym{F}{F_b(x_i)}\} \le \frac1n\sum_{i\le \sym{n}{n}}e^{-\sym{y}{y_i}\sym{F}{F_b(x_i)}} = \prod_{k\le b}Z_k,\qquad \sym{al}{\alpha_b} = \arg\min_\alpha\big[\sym{eps}{\varepsilon_b}e^{\alpha} + (1-\sym{eps}{\varepsilon_b})e^{-\alpha}\big]
 $$
 
-**A common variant** (Hastie, Tibshirani and Friedman, *The Elements of Statistical Learning*, Algorithm 10.1) uses $\alpha_b = \log((1 - \varepsilon_b)/\varepsilon_b)$ and $w_i \leftarrow w_i\exp(\alpha_b\,\mathbb 1\{c_b(x_i) \neq y_i\})$. It gives the same normalised weights and the same $\operatorname{sign}(F)$.
+**A common variant** (Hastie, Tibshirani and Friedman, *The Elements of Statistical Learning*, Algorithm 10.1) uses $\sym{al}{\alpha_b} = \log((1 - \sym{eps}{\varepsilon_b})/\varepsilon_b)$ and $w_i \leftarrow w_i\exp(\alpha_b\,\sym{one}{\mathbb 1\{c_b(x_i) \neq y_i\}})$. It gives the same normalised weights and the same $\operatorname{sign}(F)$.
 
 </Layer>
 
@@ -212,30 +235,30 @@ The figure is our own re-creation on synthetic data <Supplementary />, not the o
 
 <InsightCard question="Which weight does a weak learner with weighted error ε = 0.5 get?">
 
-$\alpha_b = \frac12\log((1 - 0.5)/0.5) = \frac12\log1 = 0$: it is ignored. $\alpha_b$ is half the log-odds of the learner's weighted accuracy; $\varepsilon_b \lt \frac12$ gives $\alpha_b \gt 0$, $\varepsilon_b \gt \frac12$ flips the vote, and $\varepsilon_b \to 0$ gives $\alpha_b \to \infty$.
+$\sym{al}{\alpha_b} = \frac12\log((1 - 0.5)/0.5) = \frac12\log1 = 0$: it is ignored. $\alpha_b$ is half the log-odds of the learner's weighted accuracy; $\sym{eps}{\varepsilon_b} \lt \frac12$ gives $\alpha_b \gt 0$, $\varepsilon_b \gt \frac12$ flips the vote, and $\varepsilon_b \to 0$ gives $\alpha_b \to \infty$.
 
-<Fragment slot="trap">"$\infty$." That is the limit for a perfect learner, $\varepsilon_b \to 0$, not for a coin flip.</Fragment>
+<Fragment slot="trap">"$\infty$." That is the limit for a perfect learner, $\sym{eps}{\varepsilon_b} \to 0$, not for a coin flip.</Fragment>
 </InsightCard>
 
 <InsightCard question="By which factor does AdaBoost multiply a misclassified example's weight after round b, before normalisation?">
 
-$e^{+\alpha_b}$. The update factor is $\exp(-\alpha_by_ic_b(x_i))$, and a mistake has $y_ic_b(x_i) = -1$. Correct examples get $e^{-\alpha_b} \lt 1$. The next learner therefore concentrates on the hard examples.
+$e^{+\sym{al}{\alpha_b}}$. The update factor is $\exp(-\alpha_b\sym{y}{y_i}\sym{c}{c_b(x_i)})$, and a mistake has $y_ic_b(x_i) = -1$. Correct examples get $e^{-\alpha_b} \lt 1$. The next learner therefore concentrates on the hard examples.
 
-<Fragment slot="trap">$e^{-\alpha_b}$ – the factor for correctly classified examples.</Fragment>
+<Fragment slot="trap">$e^{-\sym{al}{\alpha_b}}$ – the factor for correctly classified examples.</Fragment>
 </InsightCard>
 
 <InsightCard question="Your model overfits on one task and underfits on another. Bagging or boosting?">
 
-Overfitting: bagging. Underfitting: boosting. Overfitting is high variance, which averaging lowers at unchanged bias. Underfitting is high bias, which averaging cannot touch; boosting adds learners into a richer model $F_B = \sum_b\alpha_bc_b$ and lowers the bias.
+Overfitting: bagging. Underfitting: boosting. Overfitting is high variance, which averaging lowers at unchanged bias. Underfitting is high bias, which averaging cannot touch; boosting adds learners into a richer model $F_B = \sum_b\sym{al}{\alpha_b}\sym{c}{c_b}$ and lowers the bias.
 
 <Fragment slot="trap">"Average several copies of the underfitting model." Averaging does not change the bias.</Fragment>
 </InsightCard>
 
 <InsightCard question="How are AdaBoost's example weights initialised, and what is the constant Z_b in the update for?">
 
-Uniformly, $w_i^{(1)} = 1/n$; $Z_b$ renormalises the updated weights so that they sum to 1. After multiplying by $e^{\mp\alpha_b}$ the weights no longer sum to 1; dividing by $Z_b$ restores a distribution, so the next weighted error is again a probability in $[0, 1]$.
+Uniformly, $\sym{w}{w_i^{(1)}} = 1/\sym{n}{n}$; $\sym{Z}{Z_b}$ renormalises the updated weights so that they sum to 1. After multiplying by $e^{\mp\sym{al}{\alpha_b}}$ the weights no longer sum to 1; dividing by $Z_b$ restores a distribution, so the next weighted error is again a probability in $[0, 1]$.
 
-<Fragment slot="trap">"$Z_b$ is a learning rate." $Z_b$ is determined by the weights and $\alpha_b$; the step size of a round is $\alpha_b$, optionally shrunk by $\nu \lt 1$.</Fragment>
+<Fragment slot="trap">"$\sym{Z}{Z_b}$ is a learning rate." $Z_b$ is determined by the weights and $\sym{al}{\alpha_b}$; the step size of a round is $\alpha_b$, optionally shrunk by $\nu \lt 1$.</Fragment>
 </InsightCard>
 
 <InsightCard question="In which order are the models of bagging and of boosting trained?">

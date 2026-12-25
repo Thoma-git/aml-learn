@@ -17,24 +17,38 @@ import WorkedExample from '~/components/content/WorkedExample.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import BiasVarianceFan from '~/components/widgets/m3/BiasVarianceFan.svelte';
+import BiasVarianceNumbers from '~/components/figures/m3/BiasVarianceNumbers.astro';
 
 <Symbols items={[
-  { tex: 'D', meaning: 'a random training set' },
-  { tex: '\\hat f(x)', meaning: 'prediction of the model trained on D', concept: 'est' },
-  { tex: '\\mathbb E_D \\hat f(x)', meaning: 'average prediction over training sets', concept: 'est' },
-  { tex: 'f^*(x) = \\mathbb E(Y \\mid X = x)', meaning: 'the truth', concept: 'truth' },
-  { tex: '\\sigma^2', meaning: 'noise' },
+  { id: 'D', tex: 'D', meaning: 'a random training set', sketch: 'fan-of-fits',
+    detail: 'The sample we happened to get. All averages $\\mathbb E_D$ run over samples we could have got instead.' },
+  { id: 'fh', tex: '\\hat f(x)', meaning: 'prediction of the model trained on D', concept: 'est', sketch: 'fan-of-fits',
+    detail: 'What the model trained on $D$ predicts at input $x$. It changes with $D$.' },
+  { id: 'Ef', tex: '\\mathbb E_D \\hat f(x)', meaning: 'average prediction over training sets', concept: 'est', sketch: 'fan-centre',
+    detail: 'The centre of the fan: train on very many samples and average the predictions at $x$.' },
+  { id: 'fs', tex: 'f^*(x) = \\mathbb E(Y \\mid X = x)', meaning: 'the truth', concept: 'truth', sketch: 'true-function',
+    detail: 'The average output at input $x$: the best possible prediction.' },
+  { id: 's2', tex: '\\sigma^2', meaning: 'noise', sketch: 'noise-level',
+    detail: 'The scatter of outputs around the truth. No model can remove it.' },
+  { id: 'Y', tex: 'Y', meaning: 'a future output at x', concept: 'data', strip: false, sketch: 'noisy-function',
+    detail: 'A new observation that no training set contains. It brings its own noise.' },
+  { id: 'var', tex: '\\operatorname{Var}[\\hat f(x^*)]', meaning: 'variance of the prediction', concept: 'est', strip: false, sketch: 'fan-of-fits',
+    detail: 'How much the prediction at $x^*$ changes from one training set to the next: the width of the fan.' },
 ]} />
 
 <Layer kind="L1">
 
-A trained model depends on the training set it happened to get. Imagine drawing many training sets $D$ from the same source, fitting the same kind of model to each, and stacking the fits on top of each other: a **fan** of curves.
+A trained model depends on the training set it happened to get. Imagine drawing many training sets $\sym{D}{D}$ from the same source, fitting the same kind of model to each, and stacking the fits on top of each other: a **fan** of curves.
 
 The expected error at an input $x$ then splits into three parts:
 
-- **bias²** – how far the *centre* of the fan, $\htmlClass{c-est}{\mathbb E_D \hat f(x)}$, is from the truth $\htmlClass{c-truth}{f^*(x)}$. A model that is too stiff misses the truth on average.
+- **bias²** – how far the *centre* of the fan, $\htmlClass{c-est}{\sym{Ef}{\mathbb E_D \hat f(x)}}$, is from the truth $\htmlClass{c-truth}{\sym{fs}{f^*(x)}}$. A model that is too stiff misses the truth on average.
 - **variance** – how *wide* the fan is: how much the prediction changes from one training set to the next. A model that is too flexible chases the noise of each set.
-- **noise** – the scatter of $Y$ around $\htmlClass{c-truth}{f^*(x)}$, which no model can remove (<UnitLink id="M3.1" />).
+- **noise** – the scatter of $\sym{Y}{Y}$ around $\htmlClass{c-truth}{f^*(x)}$, which no model can remove (<UnitLink id="M3.1" />).
+
+<BiasVarianceNumbers />
+
+Notice that no single model has "a bias of 1" or "a variance of 2". Both are properties of the *procedure*: of what would happen over many training sets. With one data set we cannot see them separately, which is why the figures here resample.
 
 <BiasVarianceFan client:visible />
 
@@ -44,19 +58,19 @@ Small data and a large hypothesis class give large variance and small bias – *
 
 <Layer kind="L2">
 
-**Decomposition.** For a fixed input $x$, averaging over training sets $D$ and over the future target $Y$:
+**Decomposition.** For a fixed input $x$, averaging over training sets $\sym{D}{D}$ and over the future target $\sym{Y}{Y}$:
 
 $$
-\mathbb E_D\,\mathbb E_{Y\mid X=x}\big(\htmlClass{c-est}{\hat f}(x) - Y\big)^2 = \underbrace{\mathbb E_D\big(\htmlClass{c-est}{\hat f}(x) - \mathbb E_D\htmlClass{c-est}{\hat f}(x)\big)^2}_{\text{variance}} + \underbrace{\big(\mathbb E_D\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big)^2}_{\text{bias}^2} + \underbrace{\mathbb E\big(Y - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big)^2}_{\text{noise}}
+\mathbb E_{\sym{D}{D}}\,\mathbb E_{\sym{Y}{Y}\mid X=x}\big(\htmlClass{c-est}{\hat f}(x) - \sym{Y}{Y}\big)^2 = \underbrace{\mathbb E_{\sym{D}{D}}\big(\htmlClass{c-est}{\hat f}(x) - \mathbb E_{\sym{D}{D}}\htmlClass{c-est}{\hat f}(x)\big)^2}_{\text{variance}} + \underbrace{\big(\mathbb E_{\sym{D}{D}}\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\sym{fs}{\mathbb E(Y\mid X=x)}}\big)^2}_{\text{bias}^2} + \underbrace{\mathbb E\big(\sym{Y}{Y} - \htmlClass{c-truth}{\sym{fs}{\mathbb E(Y\mid X=x)}}\big)^2}_{\text{noise}}
 $$
 
-Equivalently, with $\mathbb E(Y \mid x^*) = \htmlClass{c-truth}{f^*}(x^*)$:
+Equivalently, with $\mathbb E(\sym{Y}{Y} \mid x^*) = \htmlClass{c-truth}{f^*}(x^*)$:
 
 $$
-\mathbb E\big[(y^* - \htmlClass{c-est}{\hat f}(x^*))^2\big] = \big(\mathbb E[\htmlClass{c-est}{\hat f}(x^*)] - \htmlClass{c-truth}{f^*}(x^*)\big)^2 + \operatorname{Var}[\htmlClass{c-est}{\hat f}(x^*)] + \sigma^2 .
+\mathbb E\big[(y^* - \htmlClass{c-est}{\hat f}(x^*))^2\big] = \big(\mathbb E[\htmlClass{c-est}{\hat f}(x^*)] - \htmlClass{c-truth}{f^*}(x^*)\big)^2 + \operatorname{Var}[\htmlClass{c-est}{\hat f}(x^*)] + \sym{s2}{\sigma^2} .
 $$
 
-An unbiased estimator has $\mathbb E_D \htmlClass{c-est}{\hat f}(x) = \htmlClass{c-truth}{\mathbb E(Y \mid X = x)}$, so its error is variance plus noise.
+An unbiased estimator has $\mathbb E_{\sym{D}{D}} \htmlClass{c-est}{\hat f}(x) = \htmlClass{c-truth}{\sym{fs}{\mathbb E(Y \mid X = x)}}$, so its error is variance plus noise.
 
 </Layer>
 
@@ -65,10 +79,10 @@ An unbiased estimator has $\mathbb E_D \htmlClass{c-est}{\hat f}(x) = \htmlClass
 The proof adds and subtracts the right quantities and lets the averages kill the cross terms.
 
 <Derivation>
-<Step>Add and subtract $\htmlClass{c-truth}{\mathbb E(Y\mid X=x)}$ inside the square: $\htmlClass{c-est}{\hat f}(x) - Y = \big(\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big) + \big(\htmlClass{c-truth}{\mathbb E(Y\mid X=x)} - Y\big)$.</Step>
+<Step>Add and subtract $\htmlClass{c-truth}{\sym{fs}{\mathbb E(Y\mid X=x)}}$ inside the square: $\htmlClass{c-est}{\hat f}(x) - \sym{Y}{Y} = \big(\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big) + \big(\htmlClass{c-truth}{\mathbb E(Y\mid X=x)} - Y\big)$.</Step>
 <Step>Expand the square and average over $Y$ given $X = x$. The cross term vanishes: the first bracket does not depend on $Y$, and $\mathbb E_{Y\mid X=x}\big(\mathbb E(Y\mid X=x) - Y\big) = 0$. The second bracket squared averages to the **noise**.</Step>
-<Step>In the remaining term $\mathbb E_D\big(\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big)^2$, add and subtract $\htmlClass{c-est}{\mathbb E_D \hat f(x)}$.</Step>
-<Step>Expand again. The cross term is $2\big(\mathbb E_D\hat f(x) - \mathbb E(Y\mid X=x)\big)\,\mathbb E_D\big(\hat f(x) - \mathbb E_D\hat f(x)\big) = 0$, because the first factor is a fixed number and the second averages to zero.</Step>
+<Step>In the remaining term $\mathbb E_{\sym{D}{D}}\big(\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)}\big)^2$, add and subtract $\htmlClass{c-est}{\sym{Ef}{\mathbb E_D \hat f(x)}}$.</Step>
+<Step>Expand again. The cross term is $2\big(\mathbb E_D\sym{fh}{\hat f(x)} - \mathbb E(Y\mid X=x)\big)\,\mathbb E_D\big(\hat f(x) - \mathbb E_D\hat f(x)\big) = 0$, because the first factor is a fixed number and the second averages to zero.</Step>
 <Step>What is left is $\mathbb E_D(\htmlClass{c-est}{\hat f}(x) - \htmlClass{c-est}{\mathbb E_D\hat f(x)})^2$, the **variance**, plus $(\htmlClass{c-est}{\mathbb E_D\hat f(x)} - \htmlClass{c-truth}{\mathbb E(Y\mid X=x)})^2$, the **squared bias**.</Step>
 </Derivation>
 
@@ -113,7 +127,7 @@ $$
 
 <InsightCard question="Which term can no model reduce?">
 
-The noise $\sigma^2$. Bias and variance depend on the model and the data; the noise is the scatter of $Y$ around $\mathbb E(Y \mid X = x)$ itself, so even the true function pays it.
+The noise $\sym{s2}{\sigma^2}$. Bias and variance depend on the model and the data; the noise is the scatter of $\sym{Y}{Y}$ around $\sym{fs}{\mathbb E(Y \mid X = x)}$ itself, so even the true function pays it.
 
 </InsightCard>
 

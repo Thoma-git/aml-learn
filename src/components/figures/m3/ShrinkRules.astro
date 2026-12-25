@@ -1,0 +1,31 @@
+---
+/** M3.7: what ridge and LASSO do to one coefficient (orthonormal inputs, λ = 1). */
+import Fig from '../Fig.astro';
+import { arrow, dot, line, note, poly, scale, text } from '../../../lib/draw';
+
+const L = 1;
+const ridge = (b: number) => b / (1 + L);
+const lasso = (b: number) => Math.sign(b) * Math.max(0, Math.abs(b) - L / 2);
+const panel = (x0: number, title: string, f: (b: number) => number, kink: boolean) => {
+  const X = scale(-2, 2, x0, x0 + 180);
+  const Y = scale(-2, 2, 160, 28);
+  const pts = kink ? [-2, -0.5, 0.5, 2] : [-2, 2];
+  return [
+    text(x0, 14, title, { b: true }),
+    line(x0, Y(0), x0 + 180, Y(0), { w: 1 }), line(X(0), 28, X(0), 160, { w: 1 }),
+    line(X(-2), Y(-2), X(2), Y(2), { dash: true, w: 1.2 }), poly(pts.map((b) => [X(b), Y(f(b))] as const), { c: 'est', w: 2.8 }),
+    ...[0.4, 1.6].map((b) => arrow(X(b), Y(b), X(b), Y(f(b)) - 5, { w: 1.2, h: 4 }) + dot(X(b), Y(f(b)), { c: 'est', r: 4 }) + text(X(b) + 7, Y(f(b)) + 15, f(b).toFixed(1))),
+  ].join('');
+};
+const svg = [
+  panel(14, 'Ridge: divide', ridge, false), panel(232, 'LASSO: subtract, stop at 0', lasso, true),
+  text(452, 34, 'least squares → penalised', { b: true }),
+  ...[['1.6', `ridge ${ridge(1.6).toFixed(1)}`, `LASSO ${lasso(1.6).toFixed(1)}`], ['0.4', `ridge ${ridge(0.4).toFixed(1)}`, `LASSO ${lasso(0.4).toFixed(1)}`]].flatMap((r, i) => [text(452, 62 + i * 46, r[0]! + ' →'), text(500, 62 + i * 46, r[1]!), text(500, 79 + i * 46, r[2]!, { b: i === 1 })]),
+  note(452, 156, 'dashed: no penalty', { size: 11.5 }),
+].join('');
+---
+
+<Fig title="What a penalty does to one coefficient (λ = 1)" size={[640, 170]} svg={svg} label="Horizontal: the least-squares coefficient, vertical: the penalised one. Ridge halves every coefficient: 1.6 becomes 0.8 and 0.4 becomes 0.2. LASSO subtracts one half: 1.6 becomes 1.1 and 0.4 becomes exactly 0.">
+  Horizontal axis: the least-squares coefficient. Vertical: what is left of it. Ridge takes a fixed <em>share</em>, so nothing ever reaches
+  zero. LASSO takes a fixed <em>amount</em>, so small coefficients are used up completely.
+</Fig>

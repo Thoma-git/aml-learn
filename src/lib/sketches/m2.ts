@@ -6,7 +6,7 @@ const sig = (x: number) => 74 - 58 / (1 + Math.exp(-(x - 110) / 14));
 
 export const M2 = {
   'one-parameter': () => base(16, 206, 60) + dots(DATA.map(([x]) => [x, 60] as const)) + line(110, 18, 110, 66, { c: 'truth', w: 2.5 }) + text(116, 26, 'θ') + note(110, 84, 'one number behind all the data', { at: 'middle' }),
-  'prior-belief': () => base(16, 206, 72) + curve(bump(84, 26, 46, 72), 18, 204, { c: 'prior' }) + text(28, 26, 'before the data', { c: 'prior' }) + note(110, 86, 'parameter', { at: 'middle' }),
+  'prior-belief': () => base(16, 206, 72) + curve(bump(84, 26, 46, 72), 18, 204, { c: 'prior' }) + text(126, 28, 'before the data', { c: 'prior' }) + note(110, 86, 'parameter', { at: 'middle' }),
   'prior-post': () => base(16, 206, 72) + curve(bump(74, 28, 30, 72), 18, 204, { c: 'prior', dash: true }) + curve(bump(138, 11, 56, 72), 18, 204, { c: 'post' }) + text(18, 32, 'prior', { c: 'prior' }) + text(156, 28, 'posterior', { c: 'post' }) + note(110, 86, 'the data narrow and move the belief', { at: 'middle' }),
   'lik-heights': () => {
     const f = bump(108, 32, 54, 74);

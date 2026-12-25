@@ -1,0 +1,28 @@
+---
+/** M3.3: why (XᵀX)⁻¹ appears in the covariance: spread-out inputs pin the slope down. Seeded refits. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { axes, dot, line, note, text } from '../../../lib/draw';
+
+const g = rng(12);
+const refits = (xs: number[], R: number) =>
+  Array.from({ length: R }, () => {
+    const ys = xs.map((x) => 0.4 * x + 0.8 * g.normal());
+    const mx = xs.reduce((s, v) => s + v, 0) / xs.length;
+    const my = ys.reduce((s, v) => s + v, 0) / xs.length;
+    const b = xs.reduce((s, x, i) => s + (x - mx) * (ys[i]! - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+    return [my - b * mx, b] as const;
+  });
+const panel = (x0: number, title: string, xs: number[], id: string) => {
+  const X = (x: number) => x0 + 145 + x * 26;
+  const Y = (y: number) => 92 - y * 13;
+  const S = xs.reduce((s, x) => s + x * x, 0);
+  return `<clipPath id="${id}"><rect x="${x0}" y="28" width="290" height="122"/></clipPath>` + text(x0, 16, title, { b: true }) + axes(x0, 150, x0 + 290, 28) + `<g clip-path="url(#${id})">` + refits(xs, 14).map(([a, b]) => line(X(-5.5), Y(a - 5.5 * b), X(5.5), Y(a + 5.5 * b), { c: 'est', w: 1.1, o: 0.55 })).join('') + line(X(-5.5), Y(-2.2), X(5.5), Y(2.2), { c: 'truth', w: 2.6, dash: true }) + '</g>' + xs.map((x) => dot(X(x), 150, { r: 4 })).join('') + note(x0, 170, `Σx² = ${S}, so the slope varies by σ/√${S} = ${(1 / Math.sqrt(S)).toFixed(2)} σ`, { size: 12 });
+};
+const svg = panel(14, 'Inputs close together', [-1.5, -0.5, 0.5, 1.5], 'la-a') + panel(336, 'Inputs far apart', [-4.5, -1.5, 1.5, 4.5], 'la-b');
+---
+
+<Fig title="Where the data are decides how well the slope is known" size={[640, 176]} svg={svg} label="Fourteen least-squares lines from repeated noisy data. With four inputs close together the lines point in very different directions; with inputs three times as far apart they nearly agree with the true line.">
+  Same number of points, same noise, 14 repetitions each. Black dots: the inputs. Three times the spread makes the slope three times as
+  precise. In the formula this is the inverse of XᵀX: much spread in the inputs, little spread in the estimate.
+</Fig>

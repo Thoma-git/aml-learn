@@ -3,5 +3,6 @@
  * returning SVG markup for a 220 × 90 box; names must be unique across modules.
  */
 import { M2 } from './m2';
+import { M3 } from './m3';
 
-export const DRAWN = { ...M2 } as const satisfies Record<string, () => string>;
+export const DRAWN = { ...M2, ...M3 } as const satisfies Record<string, () => string>;

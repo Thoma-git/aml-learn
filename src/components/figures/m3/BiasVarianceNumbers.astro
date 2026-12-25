@@ -1,0 +1,35 @@
+---
+/** M3.4: the decomposition with five predictions, at one input. */
+import Fig from '../Fig.astro';
+import { arrow, base, dot, line, note, rect, scale, text } from '../../../lib/draw';
+
+const preds = [2, 3, 4, 5, 6];
+const m = preds.reduce((s, v) => s + v, 0) / 5;
+const v = preds.reduce((s, p) => s + (p - m) ** 2, 0) / 5;
+const truth = 5;
+const noise = 1;
+const X = scale(1, 8, 20, 370);
+const parts = [
+  { t: 'bias²', v: (m - truth) ** 2, c: 'truth' as const },
+  { t: 'variance', v, c: 'est' as const },
+  { t: 'noise', v: noise, c: 'muted' as const },
+];
+let x = 420;
+const svg = [
+  text(20, 16, 'Predictions at one input x, from five training sets', { b: true }),
+  base(20, 370, 92), ...[1, 2, 3, 4, 5, 6, 7, 8].map((t) => note(X(t), 108, String(t), { at: 'middle', size: 11.5 })),
+  ...preds.map((p) => dot(X(p), 92, { c: 'est', r: 5 })),
+  line(X(m), 44, X(m), 92, { c: 'est', w: 2.4 }), text(X(m) - 6, 42, 'average 4', { c: 'est', at: 'end' }),
+  line(X(truth), 44, X(truth), 92, { c: 'truth', w: 2.4, dash: true }), text(X(truth) + 6, 42, 'truth 5', { c: 'truth' }),
+  arrow(X(m) + 2, 56, X(truth) - 2, 56, { both: true, h: 4 }), text(X(4.5), 72, 'bias 1', { at: 'middle', size: 12 }),
+  arrow(X(2), 126, X(6), 126, { c: 'est', both: true }), text(X(4), 144, 'spread: variance 2', { c: 'est', at: 'middle' }),
+  text(420, 16, 'Expected squared error', { b: true }),
+  ...parts.map((p) => { const w = p.v * 48; const s = rect(x, 48, w, 34, { c: 'surface', w: 1.5, fill: p.c, fo: 0.75 }) + text(x + w / 2, 40, String(p.v), { at: 'middle', b: true }) + text(x + w / 2, 99, p.t, { at: 'middle', c: p.c === 'muted' ? 'text' : p.c }); x += w; return s; }),
+  text(420, 130, `1 + 2 + 1 = ${(m - truth) ** 2 + v + noise}`, { b: true, size: 14 }),
+].join('');
+---
+
+<Fig title="The three parts, computed from five numbers" size={[640, 152]} svg={svg} label="Five predictions 2, 3, 4, 5 and 6 with average 4, while the truth is 5. Squared bias 1, variance 2 and noise 1 add up to an expected squared error of 4.">
+  The average prediction misses the truth by 1, so bias² = 1. The predictions scatter around their own average with variance
+  (4 + 1 + 0 + 1 + 4)/5 = 2. New observations scatter around the truth with variance 1.
+</Fig>

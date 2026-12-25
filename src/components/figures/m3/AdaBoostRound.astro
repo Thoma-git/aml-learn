@@ -1,0 +1,29 @@
+---
+/** M3.11: one AdaBoost round with ten points, three of them misclassified. All numbers computed. */
+import Fig from '../Fig.astro';
+import { arrow, base, note, rect, text } from '../../../lib/draw';
+
+const wrong = [false, false, true, false, false, true, false, true, false, false];
+const w = wrong.map(() => 0.1);
+const eps = w.reduce((s, v, i) => s + (wrong[i] ? v : 0), 0);
+const al = 0.5 * Math.log((1 - eps) / eps);
+const w2 = w.map((v, i) => v * Math.exp(wrong[i] ? al : -al));
+const Z = w2.reduce((s, v) => s + v, 0);
+const w3 = w2.map((v) => v / Z);
+const col = (x: number, title: string, sub: string, v: number[]) =>
+  text(x, 16, title, { b: true }) + note(x, 33, sub, { size: 11.5 }) + base(x, x + 172, 128) +
+  v.map((h, i) => rect(x + 2 + i * 17, 128 - 460 * h, 13, 460 * h, wrong[i] ? { w: 1.6, c: 'post', fill: 'post', fo: 0.75 } : { w: 1.4, c: 'text', fill: 'surface' })).join('');
+const share = (v: number[]) => v.reduce((s, h, i) => s + (wrong[i] ? h : 0), 0);
+const svg = [
+  col(14, '1 · equal weights', 'three of ten are wrong', w), text(14, 148, `error ε = ${share(w).toFixed(1)}`, { c: 'post' }), text(14, 165, `say α = ½ ln(0.7/0.3) = ${al.toFixed(2)}`),
+  arrow(192, 86, 218, 86),
+  col(232, '2 · multiply', `wrong × ${Math.exp(al).toFixed(2)}, right × ${Math.exp(-al).toFixed(2)}`, w2), text(232, 148, `total Z = ${Z.toFixed(3)}`),
+  arrow(410, 86, 436, 86),
+  col(450, '3 · divide by Z', `${w3[2]!.toFixed(3)} and ${w3[0]!.toFixed(3)}, sum 1`, w3), text(450, 148, `wrong points hold ${share(w3).toFixed(2)}`, { c: 'post', b: true }), text(450, 165, 'of the weight'),
+].join('');
+---
+
+<Fig title="One round of AdaBoost by hand" size={[640, 172]} svg={svg} label={`Ten points with weight 0.1, three misclassified. The error is 0.3 and alpha ${al.toFixed(2)}. Wrong points are multiplied by ${Math.exp(al).toFixed(2)}, right ones by ${Math.exp(-al).toFixed(2)}; after dividing by ${Z.toFixed(3)} the three wrong points together hold weight 0.50.`}>
+  Filled bars: the three misclassified points. After the update they hold exactly half of the total weight, so repeating the same weak
+  learner would now be no better than a coin flip.
+</Fig>

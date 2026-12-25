@@ -1,0 +1,27 @@
+---
+/** M3.2: least squares as a projection, and the same thing with three points and numbers. */
+import Fig from '../Fig.astro';
+import { arrow, axes, dot, line, note, path, poly, scale, text } from '../../../lib/draw';
+
+const pts = [[0, 1], [1, 2], [2, 4]] as const;
+const [a, b] = [5 / 6, 1.5];
+const X = scale(-0.3, 2.5, 20, 280);
+const Y = scale(0, 4.6, 168, 34);
+const svg = [
+  text(14, 16, 'Three points, one line', { b: true }),
+  axes(20, 168, 288, 28), line(X(-0.3), Y(a - 0.3 * b), X(2.5), Y(a + 2.5 * b), { c: 'est', w: 2.4 }),
+  ...pts.map(([x, y], i) => line(X(x), Y(y), X(x), Y(a + b * x), { c: 'lik', w: 2 }) + dot(X(x), Y(y), { r: 4.5 }) + text(X(x) + 9, Y((y + a + b * x) / 2) + 4, ['+0.17', '−0.33', '+0.17'][i]!, { c: 'lik' })),
+  text(120, 160, 'ŷ = 0.83 + 1.5 x', { c: 'est' }),
+  text(330, 16, 'The same fit as a shadow', { b: true }),
+  poly([[330, 164], [408, 108], [624, 108], [552, 164]], { c: 'est', fill: 'est', fo: 0.1, w: 1 }, true),
+  note(346, 158, 'everything a line can produce: Xw', { size: 11.5 }),
+  arrow(410, 142, 530, 128, { c: 'est', w: 2.6 }), arrow(410, 142, 530, 44, { c: 'data', w: 2.2 }), line(530, 48, 530, 126, { c: 'lik', w: 2, dash: true }),
+  path('M520 129 v-11 l10 -1', { w: 1 }),
+  text(536, 44, 'y = (1, 2, 4)'), text(536, 132, 'Xŵ', { c: 'est' }), text(536, 84, 'residual y − Xŵ', { c: 'lik' }), text(536, 99, 'at a right angle', { c: 'lik', size: 11.5 }),
+].join('');
+---
+
+<Fig title="Least squares: the closest point the model can reach" size={[640, 176]} svg={svg} label="Left: three points with the least-squares line and residuals 0.17, minus 0.33 and 0.17. Right: the vector of targets above a plane of all possible predictions; the fit is its perpendicular shadow on the plane.">
+  Left: the three residuals. Right: the three targets as one vector. The shortest way from y to the plane is perpendicular to it, so the
+  residual has no component left along any feature. That sentence, written in symbols, is Xᵀ(y − Xŵ) = 0.
+</Fig>

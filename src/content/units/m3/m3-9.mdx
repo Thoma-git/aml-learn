@@ -18,26 +18,49 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import AveragingVariance from '~/components/widgets/m3/AveragingVariance.svelte';
+import SharedError from '~/components/figures/m3/SharedError.astro';
 
 <Symbols items={[
-  { tex: '\\hat f_i(x)', meaning: 'prediction of model i', concept: 'est' },
-  { tex: '\\hat f(x) = \\tfrac1B\\sum_i \\hat f_i(x)', meaning: 'the ensemble: their average', concept: 'est' },
-  { tex: 'B', meaning: 'number of models' },
-  { tex: '\\sigma^2', meaning: 'variance of one model' },
-  { tex: '\\rho', meaning: 'correlation between two models', concept: 'post' },
-  { tex: 'f^*(x)', meaning: 'the truth', concept: 'truth' },
+  { id: 'fi', tex: '\\hat f_i(x)', meaning: 'prediction of model i', concept: 'est', sketch: 'average-models',
+    detail: 'What model $i$ predicts at $x$. All models come from the same or similar data, so their errors are related.' },
+  { id: 'f', tex: '\\hat f(x) = \\tfrac1B\\sum_i \\hat f_i(x)', meaning: 'the ensemble: their average', concept: 'est', sketch: 'average-models',
+    detail: 'The prediction of the ensemble: the plain average of its members.' },
+  { id: 'B', tex: 'B', meaning: 'number of models', sketch: 'average-models',
+    detail: 'How many models are averaged.' },
+  { id: 's2', tex: '\\sigma^2', meaning: 'variance of one model', sketch: 'fan-of-fits',
+    detail: 'How much a single model\'s prediction changes from one training set to the next.' },
+  { id: 'rho', tex: '\\rho', meaning: 'correlation between two models', concept: 'post', sketch: 'shared-noise',
+    detail: 'How strongly two models err together: 0 means independently, 1 means always the same way.' },
+  { id: 'fs', tex: 'f^*(x)', meaning: 'the truth', concept: 'truth', sketch: 'true-function',
+    detail: 'The value we want to predict.' },
+  { id: 'D', tex: '\\mathcal D', meaning: 'the training data', strip: false, sketch: 'fan-of-fits',
+    detail: 'Random: averages and variances are taken over the data sets we could have had.' },
+  { id: 'bias', tex: '\\operatorname{Bias}[\\hat f(x)]', meaning: 'systematic error of the ensemble', strip: false, sketch: 'bias-shift',
+    detail: 'By how much the ensemble misses the truth on average. It is the average bias of its members.' },
+  { id: 'cov', tex: '\\operatorname{Cov}_{\\mathcal D}\\big[\\hat f_i(x),\\hat f_j(x)\\big]', meaning: 'covariance of two models', concept: 'post', strip: false, sketch: 'shared-noise',
+    detail: 'Positive when both models tend to be too high, or too low, for the same data sets.' },
+  { id: 'v', tex: 'v', meaning: 'weight of the first model', concept: 'est', strip: false, sketch: 'average-models',
+    detail: 'The share the first estimator gets; the second gets $1 - v$.' },
+  { id: 'vs', tex: 'v^\\star', meaning: 'best weight', concept: 'est', strip: false, sketch: 'average-models',
+    detail: 'The weight with the smallest variance. It favours the more precise estimator and can exceed 1.' },
+  { id: 'c', tex: 'c', meaning: 'covariance of the two estimators', concept: 'post', strip: false, sketch: 'shared-noise',
+    detail: 'How much the two estimators err together.' },
 ]} />
 
 <Layer kind="L1">
 
-One model trained on one dataset $\mathcal D$ is unstable: change $\mathcal D$ a little and you get a very different model – high variance. So train $B$ models and average their predictions, or let them vote. Errors on which the models disagree cancel; errors they share survive.
+One model trained on one dataset $\sym{D}{\mathcal D}$ is unstable: change $\mathcal D$ a little and you get a very different model – high variance. So train $\sym{B}{B}$ models and average their predictions, or let them vote. Errors on which the models disagree cancel; errors they share survive.
 
 Two kinds of error are shared:
 
-- **systematic error (bias):** averaging $B$ models with the same bias gives an ensemble with exactly that bias;
+- **systematic error (bias):** averaging $\sym{B}{B}$ models with the same bias gives an ensemble with exactly that bias;
 - **correlated noise:** if the models tend to err in the same direction, averaging cannot separate them.
 
-Hence three cases. Uncorrelated models ($\rho = 0$) give variance $\sigma^2/B$, which vanishes as $B$ grows. Identical models ($\rho = 1$) give no reduction at all. In between, averaging helps, but the curve flattens at the floor $\rho\sigma^2$.
+Hence three cases. Uncorrelated models ($\sym{rho}{\rho} = 0$) give variance $\sym{s2}{\sigma^2}/\sym{B}{B}$, which vanishes as $B$ grows. Identical models ($\rho = 1$) give no reduction at all. In between, averaging helps, but the curve flattens at the floor $\rho\sigma^2$.
+
+<SharedError />
+
+**Reading the formula** $\sym{rho}{\rho\sigma^2} + (1-\rho)\sym{s2}{\sigma^2}/\sym{B}{B}$. Split each model's error into a part that all models share, with variance $\rho\sigma^2$, and a part of its own, with variance $(1-\rho)\sigma^2$. The average keeps the first part whole and divides the variance of the second by $B$. With $\rho = 0.3$ and $\sigma^2 = 1$, ten models reach $0.37$ and a thousand reach $0.30$: after a few dozen models, only *different* models help, not *more* models.
 
 <AveragingVariance client:visible />
 
@@ -52,27 +75,27 @@ Ensembles trade the other way round from ridge regression. Ridge buys a large cu
 **The ensemble and its bias.**
 
 $$
-\hat f(x) = \frac1B\sum_{i=1}^B \hat f_i(x),\qquad \operatorname{Bias}[\hat f(x)] = \mathbb E_{\mathcal D}[\hat f(x)] - f^*(x) = \frac1B\sum_{i=1}^B \operatorname{Bias}[\hat f_i(x)]
+\sym{f}{\hat f(x)} = \frac1B\sum_{i=1}^{\sym{B}{B}} \sym{fi}{\hat f_i(x)},\qquad \sym{bias}{\operatorname{Bias}[\hat f(x)]} = \mathbb E_{\sym{D}{\mathcal D}}[\sym{f}{\hat f(x)}] - \sym{fs}{f^*(x)} = \frac1B\sum_{i=1}^{\sym{B}{B}} \operatorname{Bias}[\sym{fi}{\hat f_i(x)}]
 $$
 
 **Its variance.**
 
 $$
-\operatorname{Var}_{\mathcal D}[\hat f(x)] = \frac{1}{B^2}\Big[\sum_{i=1}^B \operatorname{Var}_{\mathcal D}\hat f_i(x) + 2\sum_{i<j}\operatorname{Cov}_{\mathcal D}\big[\hat f_i(x),\hat f_j(x)\big]\Big]
+\operatorname{Var}_{\sym{D}{\mathcal D}}[\sym{f}{\hat f(x)}] = \frac{1}{B^2}\Big[\sum_{i=1}^{\sym{B}{B}} \operatorname{Var}_{\sym{D}{\mathcal D}}\sym{fi}{\hat f_i(x)} + 2\sum_{i<j}\sym{cov}{\operatorname{Cov}_{\mathcal D}\big[\hat f_i(x),\hat f_j(x)\big]}\Big]
 $$
 
-**Equal variances $\sigma^2$, equal correlations $\rho$:**
+**Equal variances $\sym{s2}{\sigma^2}$, equal correlations $\sym{rho}{\rho}$:**
 
 $$
-\operatorname{Var}\hat f_i(x) = \sigma^2,\ \operatorname{Corr} = \rho:\qquad \operatorname{Var}_{\mathcal D}[\hat f(x)] = \frac{1}{B^2}\Big[B\sigma^2 + 2\binom B2\rho\sigma^2\Big] = \rho\sigma^2 + \frac{1-\rho}{B}\,\sigma^2\ \xrightarrow{B\to\infty}\ \rho\sigma^2
+\operatorname{Var}\sym{fi}{\hat f_i(x)} = \sym{s2}{\sigma^2},\ \operatorname{Corr} = \sym{rho}{\rho}:\qquad \operatorname{Var}_{\sym{D}{\mathcal D}}[\sym{f}{\hat f(x)}] = \frac{1}{B^2}\Big[\sym{s2}{B\sigma^2} + 2\binom B2\sym{rho}{\rho\sigma^2}\Big] = \sym{rho}{\rho\sigma^2} + \frac{1-\sym{rho}{\rho}}{\sym{B}{B}}\,\sym{s2}{\sigma^2}\ \xrightarrow{\sym{B}{B}\to\infty}\ \sym{rho}{\rho\sigma^2}
 $$
 
-Three cases: $\rho = 0$ gives $\sigma^2/B$; $\rho = 1$ gives $\sigma^2$, no reduction; $0 \lt \rho \lt 1$ gives a reduction down to the floor $\rho\sigma^2$.
+Three cases: $\sym{rho}{\rho} = 0$ gives $\sym{s2}{\sigma^2}/\sym{B}{B}$; $\rho = 1$ gives $\sigma^2$, no reduction; $0 \lt \rho \lt 1$ gives a reduction down to the floor $\rho\sigma^2$.
 
-**Two members with weights $v$ and $1 - v$**, variances $\sigma_1^2$, $\sigma_2^2$ and covariance $c$:
+**Two members with weights $\sym{v}{v}$ and $1 - v$**, variances $\sigma_1^2$, $\sigma_2^2$ and covariance $\sym{c}{c}$:
 
 $$
-\hat f_v = v\hat f_1 + (1-v)\hat f_2:\qquad v^\star = \frac{\sigma_2^2 - c}{\sigma_1^2+\sigma_2^2-2c},\qquad \operatorname{Var}\big[\hat f_{v^\star}\big] = \frac{\sigma_1^2\sigma_2^2 - c^2}{\sigma_1^2+\sigma_2^2-2c}
+\hat f_{\sym{v}{v}} = \sym{v}{v}\hat f_1 + (1-\sym{v}{v})\hat f_2:\qquad \sym{vs}{v^\star} = \frac{\sigma_2^2 - \sym{c}{c}}{\sigma_1^2+\sigma_2^2-2\sym{c}{c}},\qquad \operatorname{Var}\big[\hat f_{\sym{vs}{v^\star}}\big] = \frac{\sigma_1^2\sigma_2^2 - c^2}{\sigma_1^2+\sigma_2^2-2\sym{c}{c}}
 $$
 
 </Layer>
@@ -82,20 +105,20 @@ $$
 **The bias of the average.**
 
 <Derivation>
-<Step>Start from the definition: $\operatorname{Bias}[\hat f(x)] = \mathbb E_{\mathcal D}[\hat f(x)] - f^*(x)$.</Step>
-<Step>Plug in the average: $\mathbb E_{\mathcal D}\big[\frac1B\sum_i\hat f_i(x)\big] - f^*(x)$.</Step>
-<Step>Linearity of $\mathbb E_{\mathcal D}$: pull out $1/B$ and the sum, $\frac1B\sum_i\mathbb E_{\mathcal D}[\hat f_i(x)] - f^*(x)$.</Step>
+<Step>Start from the definition: $\sym{bias}{\operatorname{Bias}[\hat f(x)]} = \mathbb E_{\sym{D}{\mathcal D}}[\sym{f}{\hat f(x)}] - \sym{fs}{f^*(x)}$.</Step>
+<Step>Plug in the average: $\mathbb E_{\mathcal D}\big[\frac1B\sum_i\sym{fi}{\hat f_i(x)}\big] - f^*(x)$.</Step>
+<Step>Linearity of $\mathbb E_{\mathcal D}$: pull out $1/\sym{B}{B}$ and the sum, $\frac1B\sum_i\mathbb E_{\mathcal D}[\hat f_i(x)] - f^*(x)$.</Step>
 <Step>Write $f^*(x) = \frac1B\sum_if^*(x)$ ($B$ identical terms) and combine: $\frac1B\sum_i\big(\mathbb E_{\mathcal D}[\hat f_i(x)] - f^*(x)\big) = \frac1B\sum_i\operatorname{Bias}[\hat f_i(x)]$.</Step>
 </Derivation>
 
 **The variance of the average.**
 
 <Derivation>
-<Step>$\operatorname{Var}_{\mathcal D}[\hat f(x)] = \mathbb E_{\mathcal D}\big[(\hat f(x) - \mathbb E_{\mathcal D}\hat f(x))^2\big]$, with $\mathbb E_{\mathcal D}[\hat f(x)] = \frac1B\sum_i\mathbb E_{\mathcal D}[\hat f_i(x)]$.</Step>
+<Step>$\operatorname{Var}_{\sym{D}{\mathcal D}}[\sym{f}{\hat f(x)}] = \mathbb E_{\mathcal D}\big[(\hat f(x) - \mathbb E_{\mathcal D}\hat f(x))^2\big]$, with $\mathbb E_{\mathcal D}[\hat f(x)] = \frac1B\sum_i\mathbb E_{\mathcal D}[\sym{fi}{\hat f_i(x)}]$.</Step>
 <Step>Centre each model: $Z_i := \hat f_i(x) - \mathbb E_{\mathcal D}[\hat f_i(x)]$ with $\mathbb E_{\mathcal D}[Z_i] = 0$. Then $\operatorname{Var}_{\mathcal D}[\hat f(x)] = \frac1{B^2}\mathbb E_{\mathcal D}\big[(\sum_iZ_i)^2\big]$.</Step>
-<Step>Expand with $(a_1 + \dots + a_B)^2 = \sum_ia_i^2 + 2\sum_{i\lt j}a_ia_j$. The squares give $\mathbb E[Z_i^2] = \operatorname{Var}\hat f_i(x)$; the cross terms give $\mathbb E[Z_iZ_j] = \operatorname{Cov}[\hat f_i(x), \hat f_j(x)]$.</Step>
-<Step>Equal variances $\sigma^2$ and zero covariance: $\frac1{B^2}\cdot B\sigma^2 = \sigma^2/B$.</Step>
-<Step>Correlated: $\operatorname{Corr}(X, Y) = \operatorname{Cov}(X, Y)/(\sqrt{\operatorname{Var}X}\sqrt{\operatorname{Var}Y})$ gives $\operatorname{Cov}[\hat f_i, \hat f_j] = \rho\sigma^2$. There are $B(B - 1)/2$ pairs, so $\operatorname{Var} = \frac1{B^2}\big[B\sigma^2 + B(B - 1)\rho\sigma^2\big] = \sigma^2/B + \rho\sigma^2 - \rho\sigma^2/B = \rho\sigma^2 + (1 - \rho)\sigma^2/B$ <Supplementary />.</Step>
+<Step>Expand with $(a_1 + \dots + a_{\sym{B}{B}})^2 = \sum_ia_i^2 + 2\sum_{i\lt j}a_ia_j$. The squares give $\mathbb E[Z_i^2] = \operatorname{Var}\hat f_i(x)$; the cross terms give $\mathbb E[Z_iZ_j] = \operatorname{Cov}[\hat f_i(x), \hat f_j(x)]$.</Step>
+<Step>Equal variances $\sym{s2}{\sigma^2}$ and zero covariance: $\frac1{B^2}\cdot B\sigma^2 = \sigma^2/B$.</Step>
+<Step>Correlated: $\operatorname{Corr}(X, Y) = \operatorname{Cov}(X, Y)/(\sqrt{\operatorname{Var}X}\sqrt{\operatorname{Var}Y})$ gives $\operatorname{Cov}[\hat f_i, \hat f_j] = \sym{rho}{\rho\sigma^2}$. There are $B(B - 1)/2$ pairs, so $\operatorname{Var} = \frac1{B^2}\big[B\sigma^2 + B(B - 1)\rho\sigma^2\big] = \sigma^2/B + \rho\sigma^2 - \rho\sigma^2/B = \rho\sigma^2 + (1 - \rho)\sigma^2/B$ <Supplementary />.</Step>
 <Step>Let $B \to \infty$: the variance floor $\rho\sigma^2$.</Step>
 </Derivation>
 
@@ -173,9 +196,9 @@ With a common correlation $\rho$ this is $\operatorname{Var}[\bar f(x)] = \sigma
 
 <InsightCard question="Ten models with correlation ρ = 0.5 are averaged. Which fraction of σ² remains?">
 
-$0.5 + 0.5/10 = 0.55$. The correlated half survives untouched; only the uncorrelated half is divided by 10. Even infinitely many such models leave $0.5\sigma^2$.
+$0.5 + 0.5/10 = 0.55$. The correlated half survives untouched; only the uncorrelated half is divided by 10. Even infinitely many such models leave $0.5\sym{s2}{\sigma^2}$.
 
-<Fragment slot="trap">"$\sigma^2/10$" – the rule for uncorrelated models.</Fragment>
+<Fragment slot="trap">"$\sym{s2}{\sigma^2}/10$" – the rule for uncorrelated models.</Fragment>
 </InsightCard>
 
 <InsightCard question="When B models with the same bias are averaged, what happens to the bias, and which kind of error cancels?">
@@ -187,16 +210,16 @@ The ensemble has exactly the same bias as each model; averaging cancels random e
 
 <InsightCard question="B models each have variance σ² and pairwise correlation ρ. What is the variance of their average?">
 
-$\rho\sigma^2 + (1 - \rho)\sigma^2/B$: $B$ variance terms and $B(B - 1)$ ordered covariance terms $\rho\sigma^2$, divided by $B^2$. Checks: $\rho = 0$ gives $\sigma^2/B$; $\rho = 1$ gives $\sigma^2$.
+$\sym{rho}{\rho\sigma^2} + (1 - \rho)\sym{s2}{\sigma^2}/\sym{B}{B}$: $B$ variance terms and $B(B - 1)$ ordered covariance terms $\rho\sigma^2$, divided by $B^2$. Checks: $\rho = 0$ gives $\sigma^2/B$; $\rho = 1$ gives $\sigma^2$.
 
-<Fragment slot="trap">$(1 - \rho)\sigma^2 + \rho\sigma^2/B$ – roles swapped: the correlated part survives averaging and the uncorrelated part is divided by $B$. At $\rho = 1$ this would wrongly give $\sigma^2/B$.</Fragment>
+<Fragment slot="trap">$(1 - \sym{rho}{\rho})\sym{s2}{\sigma^2} + \rho\sigma^2/\sym{B}{B}$ – roles swapped: the correlated part survives averaging and the uncorrelated part is divided by $B$. At $\rho = 1$ this would wrongly give $\sigma^2/B$.</Fragment>
 </InsightCard>
 
 <InsightCard question="If all B models are identical (ρ = 1), by how much does averaging them reduce the variance?">
 
-Not at all: the variance stays $\sigma^2$. The average of $B$ copies of the same prediction is that prediction. Diversity, not the number of models, is what averaging exploits.
+Not at all: the variance stays $\sym{s2}{\sigma^2}$. The average of $\sym{B}{B}$ copies of the same prediction is that prediction. Diversity, not the number of models, is what averaging exploits.
 
-<Fragment slot="trap">"By a factor $B$." The $\sigma^2/B$ rule holds only for uncorrelated models.</Fragment>
+<Fragment slot="trap">"By a factor $\sym{B}{B}$." The $\sym{s2}{\sigma^2}/B$ rule holds only for uncorrelated models.</Fragment>
 </InsightCard>
 
 </Layer>

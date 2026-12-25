@@ -20,30 +20,51 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import RidgeExplorer from '~/components/widgets/m3/RidgeExplorer.svelte';
 import CoefPaths from '~/components/widgets/m3/CoefPaths.svelte';
+import RidgeDirections from '~/components/figures/m3/RidgeDirections.astro';
 
 <Symbols items={[
-  { tex: '\\lambda', meaning: 'penalty strength' },
-  { tex: '\\hat w_r', meaning: 'ridge estimate', concept: 'est' },
-  { tex: 'X = UDV^\\top', meaning: 'singular value decomposition' },
-  { tex: 'd_j', meaning: 'singular values, d₁ ≥ … ≥ d_d' },
-  { tex: '\\mathrm{df}(\\lambda)', meaning: 'effective degrees of freedom' },
+  { id: 'lam', tex: '\\lambda', meaning: 'penalty strength', sketch: 'cv-curve',
+    detail: 'The price of large weights. $\\lambda = 0$ is least squares; $\\lambda \\to \\infty$ forces all weights to zero.' },
+  { id: 'wr', tex: '\\hat w_r', meaning: 'ridge estimate', concept: 'est', sketch: 'penalty-shrink',
+    detail: 'The weights with the smallest sum of squared error and penalty. The formula is least squares with $\\lambda I$ added before inverting.' },
+  { id: 'svd', tex: 'X = UDV^\\top', meaning: 'singular value decomposition', sketch: 'svd-stretch',
+    detail: 'Splits the inputs into independent directions: $V$ holds the directions, $D$ how much the data vary along each, $U$ the position of every example along them.' },
+  { id: 'dj', tex: 'd_j', meaning: 'singular values, d₁ ≥ … ≥ d_d', sketch: 'svd-stretch',
+    detail: 'How much the inputs vary along principal direction $j$. $d_j^2/n$ is the variance there.' },
+  { id: 'df', tex: '\\mathrm{df}(\\lambda)', meaning: 'effective degrees of freedom', sketch: 'factor-bars',
+    detail: 'The shares kept in all directions, added up: how many free parameters the penalised model effectively has.',
+    example: 'Shares 0.91 and 0.17: two weights, but only 1.08 degrees of freedom.' },
+  { id: 'ls', tex: 'X\\hat\\beta_{ls}', meaning: 'least-squares fitted values', concept: 'est', strip: false, sketch: 'ols-projection',
+    detail: 'The predictions without a penalty: the shadow of $y$ on what the features can produce.' },
+  { id: 'uj', tex: 'u_j', meaning: 'direction j, seen from the examples', strip: false,
+    detail: 'A vector with one entry per example: its position along principal direction $j$, scaled to length 1. $u_j^\\top y$ is how strongly the outputs follow it.' },
+  { id: 'I', tex: '\\lambda I', meaning: 'the penalty as a matrix', strip: false, sketch: 'factor-bars',
+    detail: '$\\lambda$ on the diagonal: it adds the same amount to every direction.' },
+  { id: 'beta', tex: '\\beta', meaning: 'regression coefficients', strip: false, sketch: 'line-weights',
+    detail: 'Another name for the weights $w$.' },
 ]} />
 
 <Layer kind="L1">
 
-Ridge regression adds $\lambda\|w\|^2$ to the squared error: fit the data, but keep the weights small. It trades a little bias for a lot less variance (<UnitLink id="M3.4" />), and it always has a unique solution – even with more features than examples.
+Ridge regression adds $\sym{lam}{\lambda}\|w\|^2$ to the squared error: fit the data, but keep the weights small. It trades a little bias for a lot less variance (<UnitLink id="M3.4" />), and it always has a unique solution – even with more features than examples.
 
-The singular value decomposition shows *what* it shrinks. Write the inputs in their principal directions. Directions in which the data vary a lot (large singular value $d_j$) are well determined; directions with small $d_j$ are where the data barely vary, so the fitted coefficient there is mostly noise. Ridge multiplies the fit in direction $j$ by
+The singular value decomposition shows *what* it shrinks. Write the inputs in their principal directions. Directions in which the data vary a lot (large singular value $\sym{dj}{d_j}$) are well determined; directions with small $d_j$ are where the data barely vary, so the fitted coefficient there is mostly noise. Ridge multiplies the fit in direction $j$ by
 
 $$
-\frac{d_j^2}{d_j^2 + \lambda},
+\frac{\sym{dj}{d_j^2}}{\sym{dj}{d_j^2} + \sym{lam}{\lambda}},
 $$
 
-which is close to 1 for strong directions and close to 0 for weak ones: a soft, built-in model selection. Summing these factors gives the **effective degrees of freedom** $\mathrm{df}(\lambda)$, which slides from the number of features (at $\lambda = 0$) down to 0.
+which is close to 1 for strong directions and close to 0 for weak ones: a soft, built-in model selection. Summing these factors gives the **effective degrees of freedom** $\sym{df}{\mathrm{df}(\lambda)}$, which slides from the number of features (at $\sym{lam}{\lambda} = 0$) down to 0.
+
+<RidgeDirections />
+
+**Why this factor?** Look at a single direction. The data pull the coefficient towards the least-squares value with force $\sym{dj}{d_j^2}$, the penalty pulls towards zero with force $\sym{lam}{\lambda}$. The compromise is the share $d_j^2/(d_j^2 + \lambda)$: equal forces keep one half. More data make every $d_j^2$ grow, so the same $\lambda$ matters less and less.
+
+**Why always a unique solution?** If two features are copies of each other, $X^\top X$ has a direction with $\sym{dj}{d_j} = 0$: least squares can move weight from one copy to the other for free, and there are infinitely many solutions. Ridge adds $\sym{lam}{\lambda}$ to every $d_j^2$, so none of them is zero any more and the matrix can be inverted. Among all equally good fits it takes the smallest weights, sharing them equally between the copies.
 
 <RidgeExplorer client:visible />
 
-On data with several correlated features, all coefficients move smoothly towards zero as $\lambda$ grows – none of them ever becomes exactly zero.
+On data with several correlated features, all coefficients move smoothly towards zero as $\sym{lam}{\lambda}$ grows – none of them ever becomes exactly zero.
 
 <CoefPaths mode="ridge" client:visible />
 
@@ -52,22 +73,22 @@ On data with several correlated features, all coefficients move smoothly towards
 <Layer kind="L2">
 
 $$
-\hat R_r(w) = \underbrace{\|y - Xw\|^2}_{\text{fit the data}} + \underbrace{\lambda\|w\|^2}_{\text{keep } w \text{ small}},\qquad \htmlClass{c-est}{\hat w_r} = (X^\top X + \lambda I)^{-1}X^\top y
+\hat R_r(w) = \underbrace{\|y - Xw\|^2}_{\text{fit the data}} + \underbrace{\sym{lam}{\lambda}\|w\|^2}_{\text{keep } w \text{ small}},\qquad \htmlClass{c-est}{\sym{wr}{\hat w_r}} = (X^\top X + \sym{I}{\lambda I})^{-1}X^\top y
 $$
 
-**Bayesian view.** $Y \mid (X, \beta) \sim \mathcal N(x^\top\beta, \sigma^2 I)$ with the prior $\beta \sim \mathcal N(0, (\sigma^2/\lambda) I)$. Also called Tikhonov regularisation, or weight decay for neural networks.
+**Bayesian view.** $Y \mid (X, \sym{beta}{\beta}) \sim \mathcal N(x^\top\beta, \sigma^2 I)$ with the prior $\beta \sim \mathcal N(0, (\sigma^2/\sym{lam}{\lambda}) I)$. Also called Tikhonov regularisation, or weight decay for neural networks.
 
-**SVD view.** Centre $X$ (centre of mass at the origin) and write $X = UDV^\top$ with $U \in \mathbb R^{n\times d}$, $V \in \mathbb R^{d\times d}$ with orthonormal columns, $D = \operatorname{diag}(d_1 \ge \dots \ge d_d > 0)$, rank $d$. Then
-
-$$
-X\hat\beta_{ls} = X(X^\top X)^{-1}X^\top y = UDV^\top(VD^2V^\top)^{-1}VDU^\top y = UU^\top y
-$$
+**SVD view.** Centre $X$ (centre of mass at the origin) and write $\sym{svd}{X = UDV^\top}$ with $U \in \mathbb R^{n\times d}$, $V \in \mathbb R^{d\times d}$ with orthonormal columns, $D = \operatorname{diag}(d_1 \ge \dots \ge d_d > 0)$, rank $d$. Then
 
 $$
-X\hat\beta_{ridge} = X(X^\top X+\lambda I)^{-1}X^\top y = UD(D^2+\lambda I)^{-1}DU^\top y = \sum_{j=1}^d u_j\,\frac{d_j^2}{d_j^2+\lambda}\,u_j^\top y
+\sym{ls}{X\hat\beta_{ls}} = X(X^\top X)^{-1}X^\top y = \sym{svd}{UDV^\top}(VD^2V^\top)^{-1}VDU^\top y = UU^\top y
 $$
 
-**Effective degrees of freedom** <Supplementary />: $\mathrm{df}(\lambda) = \sum_j d_j^2/(d_j^2 + \lambda)$.
+$$
+\sym{wr}{X\hat\beta_{ridge}} = X(X^\top X+\sym{I}{\lambda I})^{-1}X^\top y = UD(D^2+\sym{I}{\lambda I})^{-1}DU^\top y = \sum_{j=1}^d \sym{uj}{u_j}\,\frac{\sym{dj}{d_j^2}}{\sym{dj}{d_j^2}+\sym{lam}{\lambda}}\,\sym{uj}{u_j^\top y}
+$$
+
+**Effective degrees of freedom** <Supplementary />: $\sym{df}{\mathrm{df}(\lambda)} = \sum_j \sym{dj}{d_j^2}/(d_j^2 + \sym{lam}{\lambda})$.
 
 </Layer>
 
@@ -76,18 +97,18 @@ $$
 From the ridge solution to the shrinkage factors:
 
 <Derivation>
-<Step>With $X = UDV^\top$ and $U^\top U = I$: $X^\top X = VDU^\top UDV^\top = VD^2V^\top$.</Step>
-<Step>$V$ is orthogonal, so $\lambda I = \lambda VV^\top$ and $X^\top X + \lambda I = V(D^2 + \lambda I)V^\top$, with inverse $V(D^2 + \lambda I)^{-1}V^\top$.</Step>
+<Step>With $\sym{svd}{X = UDV^\top}$ and $U^\top U = I$: $X^\top X = VDU^\top UDV^\top = VD^2V^\top$.</Step>
+<Step>$V$ is orthogonal, so $\sym{I}{\lambda I} = \sym{lam}{\lambda} VV^\top$ and $X^\top X + \lambda I = V(D^2 + \lambda I)V^\top$, with inverse $V(D^2 + \lambda I)^{-1}V^\top$.</Step>
 <Step>
 
 Insert into the fitted values:
 
 $$
-X\hat\beta_{ridge} = UDV^\top\, V(D^2+\lambda I)^{-1}V^\top\, VDU^\top y = UD(D^2+\lambda I)^{-1}DU^\top y .
+\sym{wr}{X\hat\beta_{ridge}} = \sym{svd}{UDV^\top}\, V(D^2+\sym{I}{\lambda I})^{-1}V^\top\, VDU^\top y = UD(D^2+\sym{I}{\lambda I})^{-1}DU^\top y .
 $$
 
 </Step>
-<Step>$D$ is diagonal, so this is a sum over directions: $\sum_j u_j \frac{d_j^2}{d_j^2+\lambda}u_j^\top y$. Least squares is the case $\lambda = 0$, where every factor is 1 and the fit is the projection $UU^\top y$.</Step>
+<Step>$D$ is diagonal, so this is a sum over directions: $\sum_j \sym{uj}{u_j} \frac{\sym{dj}{d_j^2}}{d_j^2+\sym{lam}{\lambda}}u_j^\top y$. Least squares is the case $\lambda = 0$, where every factor is 1 and the fit is the projection $UU^\top y$.</Step>
 </Derivation>
 
 </Layer>
@@ -160,7 +181,7 @@ Each $\lambda/(d_j^2 + \lambda)$ grows with $\lambda$, so the squared bias does 
 
 <InsightCard question="Which directions does ridge shrink most?">
 
-Those with small singular values. The factor $d_j^2/(d_j^2 + \lambda)$ is close to 1 when $d_j^2 \gg \lambda$ and close to 0 when $d_j^2 \ll \lambda$ – and small-$d_j$ directions are exactly where the least-squares coefficients are dominated by noise.
+Those with small singular values. The factor $\sym{dj}{d_j^2}/(d_j^2 + \sym{lam}{\lambda})$ is close to 1 when $d_j^2 \gg \lambda$ and close to 0 when $d_j^2 \ll \lambda$ – and small-$d_j$ directions are exactly where the least-squares coefficients are dominated by noise.
 
 </InsightCard>
 

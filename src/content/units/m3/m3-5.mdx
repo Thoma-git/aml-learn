@@ -17,12 +17,25 @@ import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import PenaltyPrior from '~/components/widgets/m3/PenaltyPrior.svelte';
+import CrossValidation from '~/components/figures/m3/CrossValidation.astro';
 
 <Symbols items={[
-  { tex: '\\ell', meaning: 'loss = −log-likelihood of one example', concept: 'lik' },
-  { tex: 'R(\\theta)', meaning: 'penalty (regulariser)', concept: 'prior' },
-  { tex: 'P(\\theta)', meaning: 'prior on the parameters', concept: 'prior' },
-  { tex: '\\lambda', meaning: 'penalty strength' },
+  { id: 'l', tex: '\\ell', meaning: 'loss = −log-likelihood of one example', concept: 'lik', sketch: 'log-loss',
+    detail: 'The cost of one example: small when the model finds the observed output likely, large when it is surprised.',
+    example: 'Gaussian noise gives the squared error $(y_i - f(x_i,\\theta))^2/2\\sigma^2$, up to a constant.' },
+  { id: 'R', tex: 'R(\\theta)', meaning: 'penalty (regulariser)', concept: 'prior', sketch: 'penalty-curve',
+    detail: 'The cost of the parameters themselves: the less plausible we find them beforehand, the more they cost.',
+    example: '$R(\\theta) = \\lambda\\|\\theta\\|^2$ (ridge) or $\\lambda\\|\\theta\\|_1$ (LASSO).' },
+  { id: 'P', tex: 'P(\\theta)', meaning: 'prior on the parameters', concept: 'prior', sketch: 'prior-belief',
+    detail: 'What we believe about the parameters before seeing data. A narrow prior is a strong penalty.' },
+  { id: 'lam', tex: '\\lambda', meaning: 'penalty strength', sketch: 'cv-curve',
+    detail: 'How much the penalty counts compared with the fit. Chosen on data that were not used for fitting.' },
+  { id: 'theta', tex: '\\theta', meaning: 'parameters of the model', strip: false, sketch: 'line-weights',
+    detail: 'The numbers we choose, for example the weights of a regression.' },
+  { id: 'f', tex: 'f(x_i,\\theta)', meaning: 'prediction for example i', concept: 'est', strip: false, sketch: 'fit-vs-truth',
+    detail: 'The output of the model with parameters $\\theta$ at input $x_i$.' },
+  { id: 'Pl', tex: 'P(y_i\\mid x_i,\\theta)', meaning: 'likelihood of one example', concept: 'lik', strip: false, sketch: 'lik-heights',
+    detail: 'How probable the observed output is if the parameters are $\\theta$.' },
 ]} />
 
 <Layer kind="L1">
@@ -31,14 +44,20 @@ There are three ways to keep a flexible model from overfitting: **regularisation
 
 The penalty looks like an engineering trick, but it has a clean meaning. Minimising "loss + penalty" is the same as maximising "likelihood × prior": the penalty is the negative logarithm of a prior belief about the parameters. A squared penalty says "I believe the weights are Gaussian around zero"; an absolute-value penalty says "Laplace around zero". The estimate is then the most probable parameter after seeing the data – the **maximum a posteriori (MAP)** estimate.
 
+**Why does a logarithm turn a prior into a penalty?** Probabilities multiply, costs add, and $-\log$ translates one into the other: a probability of 1 costs nothing, and every factor $\frac1e$ costs 1. Take the prior $\sym{P}{P(\theta)} \propto e^{-\theta^2/2}$. The value $\sym{theta}{\theta} = 2$ is $e^{-2} \approx 0.14$ times as plausible as $\theta = 0$, so choosing it costs $2$ units of loss. The data must be better explained by at least that much, or the estimate stays closer to zero.
+
 <PenaltyPrior client:visible />
+
+**How strong should the penalty be?** The training error cannot tell: it is always smallest without any penalty. So measure the error on data the model has not seen. **Cross-validation** <Supplementary /> does this without giving up any data for good.
+
+<CrossValidation />
 
 </Layer>
 
 <Layer kind="L2">
 
 $$
-\arg\min_\theta \sum_{i=1}^n \htmlClass{c-lik}{\ell}\big(f(x_i,\theta), y_i\big) + \htmlClass{c-prior}{R(\theta)} = \arg\max_\theta \prod_{i=1}^n \htmlClass{c-lik}{P(y_i\mid x_i,\theta)}\,\htmlClass{c-prior}{P(\theta)},\qquad \htmlClass{c-prior}{R(\theta)} = -\log \htmlClass{c-prior}{P(\theta)},\ \ \htmlClass{c-lik}{\ell} = -\log \htmlClass{c-lik}{P(y_i\mid x_i,\theta)}
+\arg\min_{\sym{theta}{\theta}} \sum_{i=1}^n \htmlClass{c-lik}{\sym{l}{\ell}}\big(\sym{f}{f(x_i,\theta)}, y_i\big) + \htmlClass{c-prior}{\sym{R}{R(\theta)}} = \arg\max_{\sym{theta}{\theta}} \prod_{i=1}^n \htmlClass{c-lik}{\sym{Pl}{P(y_i\mid x_i,\theta)}}\,\htmlClass{c-prior}{\sym{P}{P(\theta)}},\qquad \htmlClass{c-prior}{\sym{R}{R(\theta)}} = -\log \htmlClass{c-prior}{\sym{P}{P(\theta)}},\ \ \htmlClass{c-lik}{\sym{l}{\ell}} = -\log \htmlClass{c-lik}{\sym{Pl}{P(y_i\mid x_i,\theta)}}
 $$
 
 The strength of the penalty, and hence the width of the prior, is a hyperparameter chosen by an estimate of the generalisation error, e.g. cross-validation.
@@ -50,14 +69,14 @@ The strength of the penalty, and hence the width of the prior, is a hyperparamet
 Why the two problems have the same solution <Supplementary />.
 
 <Derivation>
-<Step>By Bayes' rule the posterior is proportional to likelihood times prior: $P(\theta \mid \text{data}) \propto \prod_i \htmlClass{c-lik}{P(y_i \mid x_i, \theta)}\, \htmlClass{c-prior}{P(\theta)}$ (the examples are independent, and the evidence does not depend on $\theta$).</Step>
+<Step>By Bayes' rule the posterior is proportional to likelihood times prior: $P(\sym{theta}{\theta} \mid \text{data}) \propto \prod_i \htmlClass{c-lik}{\sym{Pl}{P(y_i \mid x_i, \theta)}}\, \htmlClass{c-prior}{\sym{P}{P(\theta)}}$ (the examples are independent, and the evidence does not depend on $\theta$).</Step>
 <Step>$\log$ is increasing, so maximising the posterior is maximising $\sum_i \log \htmlClass{c-lik}{P(y_i \mid x_i, \theta)} + \log \htmlClass{c-prior}{P(\theta)}$.</Step>
 <Step>
 
 Maximising a function is minimising its negative:
 
 $$
-\arg\max_\theta\ \cdots = \arg\min_\theta \sum_i \underbrace{-\log P(y_i \mid x_i, \theta)}_{\ell} + \underbrace{(-\log P(\theta))}_{R(\theta)} .
+\arg\max_{\sym{theta}{\theta}}\ \cdots = \arg\min_{\sym{theta}{\theta}} \sum_i \underbrace{-\log \sym{Pl}{P(y_i \mid x_i, \theta)}}_{\sym{l}{\ell}} + \underbrace{(-\log \sym{P}{P(\theta)})}_{\sym{R}{R(\theta)}} .
 $$
 
 </Step>

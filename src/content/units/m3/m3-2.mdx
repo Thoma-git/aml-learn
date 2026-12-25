@@ -18,13 +18,29 @@ import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import TwoRoads from '~/components/widgets/m3/TwoRoads.svelte';
+import OlsProjection from '~/components/figures/m3/OlsProjection.astro';
 
 <Symbols items={[
-  { tex: 'X \\in \\mathbb R^{n\\times d}', meaning: 'design matrix, one row xᵢᵀ per example' },
-  { tex: 'y \\in \\mathbb R^n', meaning: 'targets', concept: 'data' },
-  { tex: '\\hat w', meaning: 'fitted weights (OLSE)', concept: 'est' },
-  { tex: 'p_\\theta', meaning: 'model likelihood', concept: 'lik' },
-  { tex: '\\hat R', meaning: 'empirical risk (training error)' },
+  { id: 'X', tex: 'X \\in \\mathbb R^{n\\times d}', meaning: 'design matrix, one row xᵢᵀ per example', sketch: 'design-matrix',
+    detail: 'All inputs in one table: row $i$ holds the $d$ features of example $i$.' },
+  { id: 'y', tex: 'y \\in \\mathbb R^n', meaning: 'targets', concept: 'data', sketch: 'ols-projection',
+    detail: 'All observed outputs, stacked into one vector of length $n$.' },
+  { id: 'w', tex: '\\hat w', meaning: 'fitted weights (OLSE)', concept: 'est', sketch: 'line-weights',
+    detail: 'The weights with the smallest total squared error on the training data.' },
+  { id: 'p', tex: 'p_\\theta', meaning: 'model likelihood', concept: 'lik', sketch: 'lik-heights',
+    detail: 'The probability density the model with parameters $\\theta$ gives to the data.' },
+  { id: 'Rh', tex: '\\hat R', meaning: 'empirical risk (training error)', sketch: 'empirical-risk',
+    detail: 'The average loss on the training data: the quantity the learning theorist minimises.' },
+  { id: 'theta', tex: '\\theta', meaning: 'parameters of the model', strip: false, sketch: 'line-weights',
+    detail: 'The statistician\'s name for the weights $w$.' },
+  { id: 's2', tex: '\\sigma^2', meaning: 'noise variance', strip: false, sketch: 'noise-level',
+    detail: 'It scales the log-likelihood but does not move its maximum, so the answer does not depend on it.' },
+  { id: 'H', tex: '\\mathcal H', meaning: 'hypothesis class', strip: false, sketch: 'function-class',
+    detail: 'The set of functions we search: linear functions or polynomials.' },
+  { id: 'XX', tex: 'X^\\top X', meaning: 'products of all pairs of features', strip: false,
+    detail: 'A $d\\times d$ matrix. The diagonal says how large each feature is, the rest how much two features overlap.' },
+  { id: 'Xy', tex: 'X^\\top y', meaning: 'products of features and targets', strip: false, sketch: 'ols-projection',
+    detail: 'For each feature: how strongly the targets move with it.' },
 ]} />
 
 <Layer kind="L1">
@@ -39,31 +55,37 @@ They arrive at the same line. Under Gaussian noise the log-likelihood is, up to 
 
 <TwoRoads client:visible />
 
+**What the formula says.** At the best line, the residuals must not contain anything a feature could still explain. If the residuals still grew with the living area, a steeper line would be better. So every feature must be *uncorrelated* with the residuals: $\sym{X}{X}^\top(\sym{y}{y} - X\sym{w}{\hat w}) = 0$. Solving this for $\hat w$ gives the closed form.
+
+<OlsProjection />
+
+**The figure by hand** <Supplementary />. The points are (0, 1), (1, 2), (2, 4), and a column of ones carries the intercept. Then $\sym{XX}{X^\top X} = \begin{pmatrix}3 & 3\\ 3 & 5\end{pmatrix}$ (number of points, sum of $x$, sum of $x^2$) and $\sym{Xy}{X^\top y} = (7, 10)$. The two equations $3a + 3b = 7$ and $3a + 5b = 10$ give slope $b = 1.5$ and intercept $a = 0.83$.
+
 The common answer is the **ordinary least-squares estimator (OLSE)**. It has a closed form, and computing it costs time linear in the number of examples and cubic in the number of features.
 
 </Layer>
 
 <Layer kind="L2">
 
-**Strategy 1 – maximum likelihood.** Pick a parametrised model $\htmlClass{c-lik}{p_\theta}$, for example $y_i \sim \mathcal N(\theta^\top x_i, \sigma^2)$: we choose to believe that $\mathbb E[y_i \mid x_i] = f^*(x_i) = \theta_1 x_{i1} + \dots + \theta_d x_{id}$. Then
+**Strategy 1 – maximum likelihood.** Pick a parametrised model $\htmlClass{c-lik}{\sym{p}{p_\theta}}$, for example $y_i \sim \mathcal N(\sym{theta}{\theta^\top} x_i, \sym{s2}{\sigma^2})$: we choose to believe that $\mathbb E[y_i \mid x_i] = f^*(x_i) = \theta_1 x_{i1} + \dots + \theta_d x_{id}$. Then
 
 $$
-\htmlClass{c-lik}{p_\theta}(x_1,y_1,\dots,x_n,y_n) \propto \prod_{i\le n} \htmlClass{c-lik}{p_\theta}(y_i\mid x_i) \propto \exp\Big(-\frac{1}{2\sigma^2}\sum_{i\le n}(y_i-\theta^\top x_i)^2\Big)\ \Rightarrow\ \hat\theta = \arg\min_{\theta\in\mathbb R^d}\sum_{i\le n}(y_i-\theta^\top x_i)^2 .
+\htmlClass{c-lik}{\sym{p}{p_\theta}}(x_1,y_1,\dots,x_n,y_n) \propto \prod_{i\le n} \htmlClass{c-lik}{\sym{p}{p_\theta}}(y_i\mid x_i) \propto \exp\Big(-\frac{1}{\sym{s2}{2\sigma^2}}\sum_{i\le n}(y_i-\sym{theta}{\theta^\top} x_i)^2\Big)\ \Rightarrow\ \sym{w}{\hat\theta} = \arg\min_{\sym{theta}{\theta}\in\mathbb R^d}\sum_{i\le n}(y_i-\sym{theta}{\theta^\top} x_i)^2 .
 $$
 
-The steps are justified because the pairs are independent, $p(x_i)$ does not depend on $\theta$, each factor is a Gaussian density in $y_i$, and $\exp$ is increasing.
+The steps are justified because the pairs are independent, $p(x_i)$ does not depend on $\sym{theta}{\theta}$, each factor is a Gaussian density in $y_i$, and $\exp$ is increasing.
 
-**Strategy 2 – statistical learning.** (1) Approximate $R(\hat f)$ by the empirical risk $\hat R(\hat f) = \frac1n \sum_i (y_i - \hat f(x_i))^2$; (2) choose a parametrised model $\mathcal H$, e.g. $\mathcal H_l = \{f(x) = w^\top x,\ w \in \mathbb R^d\}$ or $\mathcal H_p = \{f \text{ polynomial}\}$; (3) take $\hat f = \arg\min_{f \in \mathcal H} \hat R(f)$.
+**Strategy 2 – statistical learning.** (1) Approximate $R(\hat f)$ by the empirical risk $\sym{Rh}{\hat R(\hat f)} = \frac1n \sum_i (y_i - \hat f(x_i))^2$; (2) choose a parametrised model $\sym{H}{\mathcal H}$, e.g. $\mathcal H_l = \{f(x) = w^\top x,\ w \in \mathbb R^d\}$ or $\mathcal H_p = \{f \text{ polynomial}\}$; (3) take $\hat f = \arg\min_{f \in \mathcal H} \hat R(f)$.
 
 **OLSE.** Both strategies give
 
 $$
-\htmlClass{c-est}{\hat w} = \arg\min_{w\in\mathbb R^d}\sum_{i\le n}(y_i - w^\top x_i)^2 = (X^\top X)^{-1}X^\top y,\qquad X = \begin{pmatrix}x_1^\top\\ \vdots\\ x_n^\top\end{pmatrix}\in\mathbb R^{n\times d},\ y\in\mathbb R^n ,
+\htmlClass{c-est}{\sym{w}{\hat w}} = \arg\min_{w\in\mathbb R^d}\sum_{i\le n}(y_i - w^\top x_i)^2 = (\sym{XX}{X^\top X})^{-1}\sym{Xy}{X^\top y},\qquad \sym{X}{X} = \begin{pmatrix}x_1^\top\\ \vdots\\ x_n^\top\end{pmatrix}\in\mathbb R^{n\times d},\ \sym{y}{y\in\mathbb R^n} ,
 $$
 
-so $\hat\theta_{\text{MLE}} = \htmlClass{c-est}{\hat w}_{\text{OLSE}}$. This also holds when $f$ is a polynomial instead of a linear function: a polynomial is linear in its coefficients.
+so $\hat\theta_{\text{MLE}} = \htmlClass{c-est}{\sym{w}{\hat w}}_{\text{OLSE}}$. This also holds when $f$ is a polynomial instead of a linear function: a polynomial is linear in its coefficients.
 
-**Cost.** Building $X^\top X$ takes $d^2$ inner products over $n$ points, $O(nd^2)$; building $X^\top y$ takes $O(nd)$; solving the $d\times d$ system takes $O(d^3)$. In total $O(nd^2 + d^3)$: linear in the data, cubic in the number of features.
+**Cost.** Building $\sym{XX}{X^\top X}$ takes $d^2$ inner products over $n$ points, $O(nd^2)$; building $\sym{Xy}{X^\top y}$ takes $O(nd)$; solving the $d\times d$ system takes $O(d^3)$. In total $O(nd^2 + d^3)$: linear in the data, cubic in the number of features.
 
 </Layer>
 
@@ -72,18 +94,18 @@ so $\hat\theta_{\text{MLE}} = \htmlClass{c-est}{\hat w}_{\text{OLSE}}$. This als
 The normal equations <Supplementary />.
 
 <Derivation>
-<Step>Expand the loss: $\|y - Xw\|^2 = y^\top y - 2\,y^\top X w + w^\top X^\top X w$ (the two cross terms are the same number).</Step>
+<Step>Expand the loss: $\|\sym{y}{y} - \sym{X}{X}w\|^2 = y^\top y - 2\,y^\top X w + w^\top \sym{XX}{X^\top X} w$ (the two cross terms are the same number).</Step>
 <Step>
 
-Differentiate term by term – a linear term gives its coefficient vector, the quadratic form with symmetric $X^\top X$ gives $2X^\top X w$:
+Differentiate term by term – a linear term gives its coefficient vector, the quadratic form with symmetric $\sym{XX}{X^\top X}$ gives $2\sym{X}{X}^\top X w$:
 
 $$
-\nabla_w \|y - Xw\|^2 = -2X^\top(y - Xw).
+\nabla_w \|\sym{y}{y} - \sym{X}{X}w\|^2 = -2\sym{X}{X}^\top(\sym{y}{y} - \sym{X}{X}w).
 $$
 
 </Step>
-<Step>Set the gradient to zero: $X^\top X\, w = X^\top y$ – the **normal equations**.</Step>
-<Step>The Hessian $2X^\top X$ is positive semi-definite, so the loss is convex and every solution of the normal equations is a global minimum. If $X^\top X$ is invertible, $\htmlClass{c-est}{\hat w} = (X^\top X)^{-1} X^\top y$.</Step>
+<Step>Set the gradient to zero: $\sym{XX}{X^\top X}\, w = \sym{Xy}{X^\top y}$ – the **normal equations**.</Step>
+<Step>The Hessian $2\sym{X}{X}^\top X$ is positive semi-definite, so the loss is convex and every solution of the normal equations is a global minimum. If $X^\top X$ is invertible, $\htmlClass{c-est}{\sym{w}{\hat w}} = (X^\top X)^{-1} X^\top \sym{y}{y}$.</Step>
 </Derivation>
 
 </Layer>
