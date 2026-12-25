@@ -61,6 +61,18 @@ Then the weights are updated: correctly classified examples are multiplied by $e
 
 <AdaBoostStepper client:visible />
 
+<Question id="q6" kind="figure" figure="adaboost" q="How much attention can a single wrong label attract?">
+<Fragment slot="setup">Make one mislabelled point carry at least four times its fair share of the weight.</Fragment>
+<Fragment slot="hint">Flip the label first. Then: does the weight need more rounds or smaller steps to grow?</Fragment>
+
+With 50 points, the fair share is 2 % of the weight. Flip the label and go to round 40 without shrinkage ($\nu = 1$): the one wrong label then carries about 10 %, five times its share. The stumps mostly predict its true class, so AdaBoost counts it as a mistake again and again and keeps raising its weight.
+
+Now set the shrinkage to $\nu = 0.1$: after 40 rounds it is only $1.3$ times the fair share. Small steps slow this down, as does stopping early.
+
+The factor 1024 in the text below compares it with an example that *every* learner gets right. Here the stumps also make mistakes on clean points, which then compete for the weight.
+
+</Question>
+
 Unrolled, an example's weight is its exponential loss $e^{-\sym{y}{y_i}\sym{F}{F_b(x_i)}}$ under the current ensemble. The training error falls geometrically – but a mislabelled example's weight grows exponentially. After five rounds with $\varepsilon_k = 0.2$ it weighs 1024 times as much as a clean, correctly classified point, and later learners are pushed to fit the wrong label. Flip a label in the figure to watch it.
 
 **Bagging versus boosting.**
@@ -118,6 +130,8 @@ AdaBoost with weak classifiers $c_b(x) \in \{-1, +1\}$ and labels $y_i \in \{-1,
 3. Label noise: example $j$ is mislabelled, so every weak learner $c_1, \dots, c_b$ (which predicts the true label) counts it as an error, while example $i$ is classified correctly by all of them. Show $w_j^{(b+1)}/w_i^{(b+1)} = \exp(2\sum_{k\le b}\alpha_k)$; evaluate it after 5 rounds with $\varepsilon_k = 0.2$, and explain what this means for AdaBoost on noisy labels.
 
 </Fragment>
+<Fragment slot="hint">Part 1 is an induction over the rounds. For part 2, split $Z_b$ into correct and wrong examples.</Fragment>
+<Fragment slot="hint2">For part 3, form the ratio of the two weights from part 1: the normalising constants cancel.</Fragment>
 <Derivation label="Solution">
 <Step>Part 1. $y_ic_b(x_i) = +1$ if $c_b$ is right on $x_i$ and $-1$ otherwise; $\varepsilon_b = \sum_{i:\,c_b(x_i)\neq y_i}w_i^{(b)}$. Induction on $b$, with $F_0 \equiv 0$ and the empty product 1: for $b = 0$ the claim is $w_i^{(1)} = 1/n$.</Step>
 <Step>
@@ -168,6 +182,7 @@ At each boosting iteration the whole dataset $(x_1, y_1), \dots, (x_n, y_n)$ is 
 2. How is each data point weighted before learner $b + 1$ is fitted?
 
 </Fragment>
+<Fragment slot="hint">The product $y_i c_b(x_i)$ has only two possible values. What does the update do in each case?</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -202,6 +217,7 @@ $$
 You have two datasets and a distinct classification task on each. For each, say whether bagging or boosting is more promising, and briefly give reasons. Dataset 1: you believe your model is overfitting. Dataset 2: you believe your model is underfitting.
 
 </Fragment>
+<Fragment slot="hint">Translate first: is overfitting a problem of bias or of variance? Which of the two does averaging change?</Fragment>
 <Derivation label="Solution">
 <Step>Dataset 1, overfitting (high variance): **bagging**. Overfitting means the model is unstable: it follows the noise of its particular training set. Averaging models trained on bootstrap sets keeps the bias (<UnitLink id="M3.9" />) and lowers the variance to $\sigma^2(\rho + (1 - \rho)/B)$. Bagging attacks exactly this error.</Step>
 <Step>Dataset 2, underfitting (high bias): **boosting**. Underfitting means the model is too simple. Averaging copies of it cannot help, because averaging does not change the bias. Boosting fits learners in sequence, each focusing on the examples its predecessors misclassified, and adds them: $F_B = \sum_b\alpha_bc_b$ is a richer model than any single $c_b$. This reduces bias.</Step>
@@ -220,6 +236,7 @@ A binary classification dataset on $[0, 1]^2$ with some noisy labels, and three 
 The figure is our own re-creation on synthetic data <Supplementary />, not the original plot.
 
 </Fragment>
+<Fragment slot="hint">Look at the edges: which of these models can only cut parallel to the axes?</Fragment>
 <Derivation label="Solution">
 <Step>First separate the tree-based classifiers (axis-aligned edges: C1, C2) from the distance-based one (free-form edges: C3). Between the two tree models, the one that cannot fit individual points is the shallow tree.</Step>
 <Step>Shallow decision tree → C1. A few axis-aligned splits give one clean rectangle – a square inside a square. It is too simple to fit the noisy points, so it ignores them: high bias, low variance.</Step>

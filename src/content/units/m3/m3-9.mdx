@@ -62,11 +62,31 @@ Hence three cases. Uncorrelated models ($\sym{rho}{\rho} = 0$) give variance $\s
 
 **Reading the formula** $\sym{rho}{\rho\sigma^2} + (1-\rho)\sym{s2}{\sigma^2}/\sym{B}{B}$. Split each model's error into a part that all models share, with variance $\rho\sigma^2$, and a part of its own, with variance $(1-\rho)\sigma^2$. The average keeps the first part whole and divides the variance of the second by $B$. With $\rho = 0.3$ and $\sigma^2 = 1$, ten models reach $0.37$ and a thousand reach $0.30$: after a few dozen models, only *different* models help, not *more* models.
 
+<Question id="q1" kind="calculate" q="Ten models with correlation ρ = 0.5 are averaged. Which fraction of σ² remains?">
+
+$0.5 + 0.5/10 = 0.55$. The correlated half survives untouched; only the uncorrelated half is divided by 10. Even infinitely many such models leave $0.5\sym{s2}{\sigma^2}$.
+
+<Fragment slot="trap">"$\sym{s2}{\sigma^2}/10$" – the rule for uncorrelated models.</Fragment>
+</Question>
+
 <AveragingVariance client:visible />
 
 Ensembles trade the other way round from ridge regression. Ridge buys a large cut in variance with a little bias (<UnitLink id="M3.6" />); averaging cuts variance at no cost in bias.
 
 **Unequal members.** With two unbiased estimators of different quality, the plain average can be worse than the better one. With variances 1 and 4 and covariance 1.5, the average has variance 2. The best weights minimise a parabola in the weight, and they may even be negative: the noisier estimator is then used to measure the better one's error – a control variate – not as a second opinion (switch the figure to "two estimators").
+
+<Question id="q5" kind="figure" figure="averaging" q="Can a second unbiased estimator be worth nothing at all, even though it is not a copy of the first?">
+<Fragment slot="setup">Switch to "two estimators". Keep $\hat f_2$ clearly noisier than $\hat f_1$, and find the covariance at which the best weights ignore $\hat f_2$ completely.</Fragment>
+<Fragment slot="hint">Ignoring $\hat f_2$ means $v^\star = 1$. Where must the bottom of the parabola be?</Fragment>
+
+Yes: when the covariance equals the variance of the better estimator, $c = \sigma_1^2$. With $\sigma_1^2 = 1$ and $\sigma_2^2 = 4$ that is $c = 1$. The bottom of the parabola then sits exactly at $v^\star = 1$, and the best combination is $\hat f_1$ alone.
+
+Why there? We can only improve $\hat f_1$ by adding a multiple of the difference $\hat f_2 - \hat f_1$, and that helps only if the difference tells us something about the error of $\hat f_1$. Their covariance is $c - \sigma_1^2 = 0$: it tells us nothing. The second estimator is the first one plus extra noise.
+
+A smaller covariance makes it a useful second opinion ($v^\star \lt 1$), a larger one makes it useful as a correction ($v^\star \gt 1$).
+
+<Fragment slot="trap">"Uncorrelated estimators are worth nothing to each other" – the opposite: at $c = 0$ the second one brings independent information, and $v^\star = 0.8$.</Fragment>
+</Question>
 
 </Layer>
 
@@ -138,6 +158,8 @@ At a fixed input $x$ two regressors $\hat f_1(x)$, $\hat f_2(x)$ are both unbias
 5. Let $\sigma_1^2 = \sigma_2^2 = \sigma^2$ and $c = \rho\sigma^2$. Show $v^\star = \frac12$, derive the minimal variance, verify that it equals $(\rho + (1 - \rho)/2)\sigma^2$, and show that averaging is never worse than either estimator alone.
 
 </Fragment>
+<Fragment slot="hint">For part 3, the variance is a parabola in $v$: complete the square or set the derivative to zero.</Fragment>
+<Fragment slot="hint2">For part 4, rewrite $\hat f_v = \hat f_1 - (v - 1)(\hat f_1 - \hat f_2)$ to see what a negative weight does.</Fragment>
 <Derivation label="Solution">
 <Step>Part 1. Write $D := \sigma_1^2 + \sigma_2^2 - 2c = \operatorname{Var}_{\mathcal D}[\hat f_1(x) - \hat f_2(x)]$; the assumption only excludes $\hat f_1 - \hat f_2$ being almost surely constant. By linearity, $\mathbb E_{\mathcal D}[\hat f_v(x)] = vf^*(x) + (1 - v)f^*(x) = f^*(x)$. The weights sum to one, so every affine combination of unbiased estimators is unbiased, even for $v \notin [0, 1]$.</Step>
 <Step>Part 2. With $\operatorname{Var}[aX + bY] = a^2\operatorname{Var}X + b^2\operatorname{Var}Y + 2ab\operatorname{Cov}(X, Y)$: $V(v) = v^2\sigma_1^2 + (1 - v)^2\sigma_2^2 + 2v(1 - v)c = Dv^2 - 2(\sigma_2^2 - c)v + \sigma_2^2$.</Step>
@@ -169,6 +191,8 @@ $$
 $$
 
 </Fragment>
+<Fragment slot="hint">Both sides are mean squared errors of unbiased estimators. What are they then?</Fragment>
+<Fragment slot="hint2">The members are trained on the same data, so do not assume that they are uncorrelated. Bound the covariances instead.</Fragment>
 <Derivation label="Solution">
 <Step>Fix $x$; expectations are over $Z$ and the algorithm's randomness. Plan: turn both sides into variances, then compare.</Step>
 <Step>(II) is a variance: $\mathbb E_Z[f_i(x)] = f(x)$ is the mean of $f_i(x)$, so (II) $= \mathbb E_Z[(f_i(x) - \mathbb E_Z[f_i(x)])^2] = \operatorname{Var}[f_i(x)]$.</Step>
@@ -193,13 +217,6 @@ With a common correlation $\rho$ this is $\operatorname{Var}[\bar f(x)] = \sigma
 </Layer>
 
 <Layer kind="insights">
-
-<Question id="q1" kind="calculate" q="Ten models with correlation ρ = 0.5 are averaged. Which fraction of σ² remains?">
-
-$0.5 + 0.5/10 = 0.55$. The correlated half survives untouched; only the uncorrelated half is divided by 10. Even infinitely many such models leave $0.5\sym{s2}{\sigma^2}$.
-
-<Fragment slot="trap">"$\sym{s2}{\sigma^2}/10$" – the rule for uncorrelated models.</Fragment>
-</Question>
 
 <Question id="q2" q="When B models with the same bias are averaged, what happens to the bias, and which kind of error cancels?">
 

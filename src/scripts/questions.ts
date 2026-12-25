@@ -1,9 +1,14 @@
 import { answers, marks, setMark, type Mark } from '../lib/stores';
+import type { Checks } from '../lib/checks/types';
 import { createWatcher } from '../lib/figure-check';
+import { moduleOf } from '../lib/ids';
 import { questionKey } from '../lib/questions';
 
 /** Marks, "show all answers", links to a question, and figure checks (see QuestionFrame.astro). */
 const BADGE: Record<Mark, string> = { got: '✓ got it', review: '↻ review' };
+
+/** one file per module, loaded only when the page has a figure question */
+const CHECK_FILES = import.meta.glob<{ CHECKS: Checks }>('../lib/checks/m*.ts');
 
 /** newest state of every figure on the page; Widget.svelte publishes it */
 const figures = new Map<string, unknown>();
@@ -44,9 +49,9 @@ function openLinked() {
 }
 
 async function watchFigure(q: HTMLDetailsElement) {
-  const { CHECKS } = await import('../lib/checks');
   const key = keyOf(q);
-  const check = CHECKS[key];
+  const file = `../lib/checks/${moduleOf(key).toLowerCase()}.ts`;
+  const check = (await CHECK_FILES[file]?.())?.CHECKS[key];
   if (!check || !q.isConnected) return;
   const answer = answerOf(q);
   const watcher = createWatcher(check.ok, () => {

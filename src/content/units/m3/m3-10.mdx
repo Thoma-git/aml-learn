@@ -67,6 +67,19 @@ For classifiers the average becomes a **majority vote**. Independent errors are 
 
 <VoteFloor client:visible />
 
+<Question id="q6" kind="figure" figure="vote-floor" q="Voters who are wrong 30 % of the time: can they be wrong together only 5 % of the time?">
+<Fragment slot="setup">Set the error of a single classifier to 30 % or more, and bring the error of the majority vote down to at most 5 %.</Fragment>
+<Fragment slot="hint">First get the floor $\lambda p$ below 5 %. Which slider does that when $p$ is fixed?</Fragment>
+
+Yes, for example with agreement $\lambda = 0.1$ and 25 voters, whose majority errs in $4.6\,\%$ of the cases. Both conditions are needed:
+
+- **They must not copy each other much.** The floor is $\lambda p$, so $0.3\lambda \le 0.05$ requires $\lambda \le \frac16$. At the $\lambda = 0.25$ of the start, the floor is $0.075$ and no number of voters is enough.
+- **There must be enough of them.** At $\lambda = 0.1$, 15 voters still err in $7.5\,\%$ of the cases.
+
+Mediocre voters are fine; voters who share their mistakes are not.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">
@@ -109,6 +122,7 @@ At a fixed test point, a bagged ensemble of $B$ classifiers ($B$ odd) votes by m
 4. Find the limit of the majority-vote error as $B \to \infty$. Hint: for independent errors, Hoeffding's inequality gives $P(\text{majority wrong}) \le \exp(-2B(\frac12 - p)^2)$.
 
 </Fragment>
+<Fragment slot="hint">Split every probability by the two cases: all agree, or all err independently.</Fragment>
 <Derivation label="Solution">
 <Step>Let $A$ be the agreement event, $P(A) = \lambda$. Given $A$, all $E_b$ equal one common Bernoulli($p$) variable; given $A^c$ they are i.i.d. Bernoulli($p$). Part 1, by total probability: $P(E_b = 1) = \lambda p + (1 - \lambda)p = p$.</Step>
 <Step>Part 2. $\mathbb E[E_b] = p$ and $\operatorname{Var}[E_b] = p(1 - p)$. For $b \neq b'$, $E_bE_{b'} = 1$ iff both are wrong: $\mathbb E[E_bE_{b'}] = \lambda p + (1 - \lambda)p^2$.</Step>
@@ -153,6 +167,7 @@ $$
 At each bootstrap iteration we draw $n$ times with replacement from a dataset of size $n$. What is the expected number of data points drawn exactly once? Simplify as far as possible (no numerical estimate needed). Hint: if $X \sim \text{Binomial}(n, p)$, $\Pr\{X = x\} = \binom nxp^x(1 - p)^{n-x}$ for $x \in \{0, \dots, n\}$.
 
 </Fragment>
+<Fragment slot="hint">Write the count as a sum of 0/1 variables, one per data point. Linearity of expectation does not need independence.</Fragment>
 <Derivation label="Solution">
 <Step>Write the count as a sum of indicators: $B_i = 1$ if $x_i$ is drawn exactly once, 0 otherwise; $T = \sum_iB_i$.</Step>
 <Step>Linearity of expectation – no independence needed, and the $B_i$ are in fact dependent: $\mathbb E[T] = \sum_i\Pr(B_i = 1) = n\Pr(B_1 = 1)$.</Step>
@@ -188,9 +203,9 @@ The floor $\sym{rho}{\rho\sigma^2}$. In bagging $\rho \gt 0$ because the bootstr
 <Fragment slot="trap">"Because the majority vote is non-linear." The floor already appears for plain averages; for votes it is $\sym{lam}{\lambda} \sym{p}{p}$, for the same reason.</Fragment>
 </Question>
 
-<Question id="q3" q="How is a bootstrap sample of size n drawn from a training set of size n?">
+<Question id="q3" q="Why does the bootstrap draw with replacement, and what would happen without?">
 
-With replacement. Drawing $\sym{n}{n}$ of $n$ without replacement would just reproduce the training set; with replacement some points appear several times and about 37 % not at all, so every bootstrap set is a different perturbation of the data.
+Without replacement, drawing $\sym{n}{n}$ of $n$ points just reproduces the training set: every model would see the same data, and averaging would gain nothing. With replacement, some points appear several times and about 37 % not at all, so every bootstrap set is a different perturbation of the data.
 
 <Fragment slot="trap">"Only from the misclassified points." That is boosting's idea – reweighting hard examples – not bagging's.</Fragment>
 </Question>

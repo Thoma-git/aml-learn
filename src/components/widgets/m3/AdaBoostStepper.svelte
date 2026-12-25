@@ -5,8 +5,8 @@
   import Dots from '../../plot/Dots.svelte';
   import DensityShade from '../../plot/DensityShade.svelte';
   import Slider from '../../plot/Slider.svelte';
-  import { discData } from '../../../lib/data/m3';
-  import { adaRound, stumpPredict, type Round } from '../../../lib/math/ensembles';
+  import { ADA_DATA as BASE, ADA_FLIPPED as NOISY, ADA_ROUNDS as MAXR, adaLabels, adaRounds } from '../../../lib/data/m3-figures';
+  import { stumpPredict } from '../../../lib/math/ensembles';
   import type { P2 } from '../../../lib/math/svm';
 
   /**
@@ -15,23 +15,11 @@
    * (exactly ½), the region sign(F_b) and the training error under the bound ∏Z_k. One label can be flipped to watch
    * its weight explode; shrinkage ν tames it.
    */
-  const BASE = discData(50, 0, 4);
-  const NOISY = BASE.x.reduce((b, p, i) => (Math.hypot(p[0] - 0.5, p[1] - 0.5) < Math.hypot(BASE.x[b]![0] - 0.5, BASE.x[b]![1] - 0.5) ? i : b), 0);
   let b = $state(1);
   let nu = $state(1);
   let flip = $state(false);
-  const MAXR = 40;
-  const y = $derived(BASE.y.map((v, i) => (flip && i === NOISY ? -v : v)));
-  const rounds = $derived.by(() => {
-    const out: Round[] = [];
-    let w = BASE.x.map(() => 1 / BASE.x.length);
-    for (let k = 0; k < MAXR; k++) {
-      const r = adaRound(BASE.x, y, w, nu);
-      out.push(r);
-      w = r.w;
-    }
-    return out;
-  });
+  const y = $derived(adaLabels(flip));
+  const rounds = $derived(adaRounds(flip, nu));
   const cur = $derived(rounds[b - 1]!);
   const prevW = $derived(b >= 2 ? rounds[b - 2]!.w : BASE.x.map(() => 1 / BASE.x.length));
   const F = (p: P2, upto: number) => rounds.slice(0, upto).reduce((s, r) => s + r.alpha * stumpPredict(r.stump, p), 0);
@@ -53,7 +41,7 @@
   const noisyShare = $derived(rounds.slice(0, b).map((r, k) => [k + 1, r.w[NOISY]!] as [number, number]));
 </script>
 
-<Widget
+<Widget name="adaboost" state={{ b, nu, flip }}
   title="AdaBoost, one stump at a time"
   onreset={() => {
     b = 1;

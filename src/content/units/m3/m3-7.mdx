@@ -51,9 +51,29 @@ The reason is geometric. Write the penalty as a budget: minimise the squared err
 
 <LassoGeometry client:visible />
 
+<Question id="q2" kind="figure" figure="lasso-geometry" q="Does LASSO always set a coefficient to zero when the budget binds?">
+<Fragment slot="setup">Find a setting where the budget really restricts the solution, but LASSO still keeps both coefficients clearly away from zero.</Fragment>
+<Fragment slot="hint">You can move the least-squares solution or change the budget. When do the ellipses touch a side of the diamond instead of a corner?</Fragment>
+
+No. One way to see it: leave the budget at $1.2$ and drag $\hat\beta$ to about $(1.2, 1.6)$. The ellipses now touch the flat side of the diamond, at roughly $(0.74, 0.46)$, and both coefficients survive. Another way: leave $\hat\beta$ where it is and loosen the budget to $3$, just below $|\hat\beta_1| + |\hat\beta_2| = 3.2$. There is so little to save that neither coefficient has to go.
+
+A corner is hit when one coefficient is worth much less than the other, compared with what the budget demands. So LASSO *can* produce zeros, more of them the tighter the budget, but it does not have to.
+
+</Question>
+
 **The same fact without geometry.** Ask what it saves to shrink a coefficient a little further. Under ridge, the saving is proportional to the coefficient itself: close to zero there is almost nothing left to gain, so it never goes all the way. Under LASSO the saving stays the same, $\sym{lam}{\lambda}$ per unit, down to the very end. If a feature improves the fit by less than that, its coefficient goes to exactly zero.
 
 <ShrinkRules />
+
+<Question id="q3" kind="calculate" q="With orthonormal inputs and λ = 1, least squares gives the coefficients 3, −0.4 and 1. What do ridge and LASSO make of them?">
+<Fragment slot="hint">Ridge: $\hat\beta_j/(1 + \lambda)$. LASSO: reduce $|\hat\beta_j|$ by $\lambda/2$, but not below zero.</Fragment>
+
+**Ridge** divides by $1 + \lambda = 2$: $1.5,\ -0.2,\ 0.5$. **LASSO** moves each one towards zero by $\lambda/2 = 0.5$ and stops there: $2.5,\ 0,\ 0.5$.
+
+Compare the first two. Ridge takes most from the large coefficient ($1.5$) and little from the small one ($0.2$). LASSO takes the same amount from each until nothing is left, so the small one disappears and the large one stays almost intact. At $\hat\beta = 1$ the two rules happen to agree.
+
+<Fragment slot="trap">"$-0.4$ becomes $+0.1$" – the subtraction acts on the size of the coefficient and stops at zero; it never changes the sign.</Fragment>
+</Question>
 
 On data with many features, the LASSO paths reach zero one after another as the budget shrinks, while the ridge paths only approach zero.
 
@@ -108,9 +128,20 @@ Small coefficients are set to zero; large ones are shifted towards zero by a con
 
 <Layer kind="insights">
 
-<Question id="q1" q="Which prior corresponds to LASSO?">
+<Question id="q1" q="Which prior corresponds to LASSO, and which part of its shape makes exact zeros likely?">
 
-The Laplace prior, $\sym{lap}{p(\beta_i)} \propto \exp(-|\beta_i|\sym{lam}{\lambda}/(2\sigma^2))$: its negative logarithm is the absolute-value penalty, just as the Gaussian prior gives ridge's squared penalty. Its sharp peak at zero is what makes exact zeros likely.
+The Laplace prior, $\sym{lap}{p(\beta_i)} \propto \exp(-|\beta_i|\sym{lam}{\lambda}/(2\sigma^2))$: its negative logarithm is the absolute-value penalty, just as the Gaussian prior gives ridge's squared penalty. What produces the zeros is the sharp peak: the density falls with the same relative speed right from zero, so even the first small step away from zero has a price. The Gaussian is flat at its top, so a tiny coefficient costs almost nothing and there is no reason to remove it.
+
+</Question>
+
+<Question id="q4" q="LASSO drops a feature. Does that mean the feature has nothing to do with the output?">
+<Fragment slot="hint">What happens when two features carry nearly the same information?</Fragment>
+
+No. It only means that, given the features it kept, this one did not improve the fit by enough to pay for itself.
+
+Take two features that carry almost the same information, such as the living area and the number of rooms. LASSO tends to keep one and drop the other, and a slightly different sample can turn the choice around. The dropped feature may be just as relevant; it is only redundant. Ridge would split the weight between the two.
+
+So read the selection as "enough for predicting", not as "the true causes".
 
 </Question>
 

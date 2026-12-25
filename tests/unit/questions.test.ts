@@ -1,9 +1,11 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHECKS } from '../../src/lib/checks';
+import type { Checks } from '../../src/lib/checks/types';
 import { createWatcher } from '../../src/lib/figure-check';
 import { QUESTION_KINDS, questionKey, questionsIn } from '../../src/lib/questions';
 import { decodeMarks } from '../../src/lib/stores';
+
+const CHECKS: Checks = Object.assign({}, ...Object.values(import.meta.glob<{ CHECKS: Checks }>('../../src/lib/checks/m*.ts', { eager: true })).map((m) => m.CHECKS));
 
 const ROOT = 'src/content/units';
 const units = readdirSync(ROOT, { recursive: true, encoding: 'utf8' })

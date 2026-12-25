@@ -19,7 +19,7 @@
   const ymax = $derived(Math.max(0.3, p * 1.15));
 </script>
 
-<Widget
+<Widget name="vote-floor" state={{ p, lambda, B: Bo }}
   title="Majority vote with correlated classifiers: the floor λp"
   onreset={() => {
     p = 0.2;

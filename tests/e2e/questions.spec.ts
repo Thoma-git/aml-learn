@@ -59,6 +59,18 @@ test('a figure question notices the right setting, and only while it is open', a
   await expect(q.locator('[data-answer]')).not.toHaveAttribute('open');
 });
 
+test('a figure question of another module works, across the tabs of its figure', async ({ page }) => {
+  await page.goto('m3/m3-9/');
+  const figure = page.locator('#fig-averaging');
+  await figure.scrollIntoViewIfNeeded();
+  await expect(page.locator('astro-island:has(#fig-averaging)')).not.toHaveAttribute('ssr');
+  await page.locator('#q5 > summary').click();
+  await figure.getByText('two estimators, best weights').click();
+  const c = figure.getByRole('slider', { name: 'covariance c' });
+  for (let i = 0; i < 10; i++) await c.press('ArrowLeft'); // 1.5 → 1.0
+  await expect(page.locator('#q5 [data-solved]')).toContainText('That’s it');
+});
+
 test('without JavaScript every answer can still be opened', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

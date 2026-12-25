@@ -28,8 +28,10 @@ export function createWatcher<S>(ok: (s: S) => boolean, onSolved: () => void, ho
       if (baseline === null) baseline = now;
       // once something has changed, going back to where it began counts too
       changed ||= now !== baseline;
-      if (changed && ok(state))
+      if (changed)
         timer = setTimeout(() => {
+          // judged only once the learner lets go, so an expensive check never slows a drag
+          if (!ok(state)) return;
           stop();
           onSolved();
         }, hold);

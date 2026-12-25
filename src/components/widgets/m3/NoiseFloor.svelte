@@ -5,8 +5,8 @@
   import Dots from '../../plot/Dots.svelte';
   import Handle from '../../plot/Handle.svelte';
   import Slider from '../../plot/Slider.svelte';
-  import { fStar, sineSample } from '../../../lib/data/m3';
-  import { polyDesign, polyRow, ridgeSolve, dot } from '../../../lib/math/regression';
+  import { fStar } from '../../../lib/data/m3';
+  import { noisySample } from '../../../lib/data/m3-figures';
 
   /** M3.1: future y scatter around f*(x₀) with standard deviation σ – a floor no estimator can beat. */
   const SIGMA0 = 0.3;
@@ -15,10 +15,8 @@
   let x0 = $state(X0);
   let hy = $state(-1.7);
 
-  const { xs, eps } = sineSample(30, 11);
-  const ys = $derived(xs.map((x, i) => fStar(x) + sigma * eps[i]!));
-  const w = $derived(ridgeSolve(polyDesign(xs, 3, [0, 1]), ys, 0));
-  const fhat = (x: number) => dot(polyRow(x, 3, [0, 1]), w);
+  const sample = $derived(noisySample(sigma));
+  const fhat = (x: number) => sample.fhat(x);
   const gap = $derived(fhat(x0) - fStar(x0));
   // sideways bell: density of Y given X = x₀, scaled to a fixed width
   const bell = $derived(
@@ -31,7 +29,7 @@
   const fmt = (v: number) => v.toFixed(3);
 </script>
 
-<Widget
+<Widget name="noise-floor" state={{ sigma, x0 }}
   title="What the expected error is made of at one input x₀"
   onreset={() => {
     sigma = SIGMA0;
@@ -41,7 +39,7 @@
   <Plot x={[0, 1]} y={[-1.9, 1.9]} xLabel="x" yLabel="y" label="Noisy samples around the true function f*, a cubic fit f̂, and the spread of future y at x₀">
     <Line fn={fStar} concept="truth" width={2.5} label="f*" />
     <Line fn={fhat} concept="est" width={2.5} label="f̂" labelDy={-12} />
-    <Dots points={xs.map((x, i) => [x, ys[i]!])} concept="data" r={3} />
+    <Dots points={sample.xs.map((x, i) => [x, sample.ys[i]!])} concept="data" r={3} />
     <Line points={[[x0, -1.9], [x0, 1.9]]} concept="muted" width={1} dash="3 4" />
     <Line points={bell} concept="data" width={1.6} opacity={0.7} />
     <Line points={[[x0, fStar(x0)], [x0, fhat(x0)]]} concept="est" width={5} opacity={0.55} />
