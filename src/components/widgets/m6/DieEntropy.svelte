@@ -25,7 +25,7 @@
   const cum = $derived(p.reduce<number[]>((acc, v) => [...acc, acc.at(-1)! + v], [0]));
 </script>
 
-<Widget title="Entropy of a die: the average surprise of a throw" onreset={() => (p = [...START])}>
+<Widget name="die-entropy" state={{ p: [...p] }} title="Entropy of a die: the average surprise of a throw" onreset={() => (p = [...START])}>
   <div class="grid gap-4 lg:grid-cols-2">
     <div>
       <p class="mb-1 text-center text-sm">probabilities pᵢ – drag a bar; the others rescale</p>

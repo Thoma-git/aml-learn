@@ -46,6 +46,20 @@ The idea is to measure how *surprised* you are by each outcome and then average.
 
 <DieEntropy client:visible />
 
+<Question id="q3" kind="figure" figure="die-entropy" q="A die shows six half of the time. How uncertain can it still be?">
+<Fragment slot="setup">Give one face a probability of about ½ and make the entropy as large as possible under this condition.</Fragment>
+<Fragment slot="hint">The other half is to be shared among five faces. Which way of sharing favours nobody?</Fragment>
+
+Up to $H \approx 1.50$ nats, against $1.79$ for the fair die. You get there by treating the other five faces alike, with $0.1$ each. The easy way in the figure: start from the fair die and pull six up to $0.5$.
+
+It splits into two questions, "six or not?" and, if not, "which of the other five?":
+$$
+H = \log 2 + \tfrac12\log 5 = 0.69 + 0.80 = 1.50 .
+$$
+The first is as uncertain as a fair coin. The second is asked only half of the time, and it is most uncertain if the five faces are equally likely. So what you know (six has probability ½) fixes one part, and entropy is largest when you add no further preference. This idea becomes a principle in <UnitLink id="M6.3" />.
+
+</Question>
+
 Try the presets. The die that always shows six has $H = 0$. The loaded die has $H \approx 1.43$ nats, and the fair die has the maximum, $H = \log 6 \approx 1.79$. A die that shows one face with probability 0.9 and each other face with probability 0.02 has
 
 $$
@@ -160,6 +174,15 @@ The uniform one, $\sym{p}{p(x)} = 1/N$, with $H = \sym{N}{\log N}$. It is the on
 $H = -(0.9\log0.9 + 5\cdot0.02\log0.02) \approx 0.095 + 0.391 = 0.486$ nats, against $\log 6 \approx 1.792$ for the fair die. Although the five rare faces each surprise by $-\log0.02 \approx 3.9$ nats, together they are thrown only 10 % of the time.
 
 <Fragment slot="trap">"About 1.79, because all six faces can still come up." Entropy depends on the probabilities, not on how many outcomes are possible.</Fragment>
+</Question>
+
+<Question id="q4" kind="calculate" q="A password consists of 8 random lowercase letters. How surprising is it, in bits, and what changes with 9 letters?">
+<Fragment slot="hint">What is the surprise of a single letter? Independent surprises add.</Fragment>
+
+Each of the 26 letters has probability $\frac1{26}$, a surprise of $\log_2 26 = 4.7$ bits. The letters are independent, so the surprises add: $8 \cdot 4.7 = 37.6$ bits. A ninth letter adds another $4.7$ bits.
+
+Adding $4.7$ bits means *multiplying* the number of possible passwords by 26. This is the point of the logarithm: we count on a scale where independent parts simply add up. If people choose words instead of random letters, the outcomes are no longer equally likely, and the entropy is much lower.
+
 </Question>
 
 </Layer>

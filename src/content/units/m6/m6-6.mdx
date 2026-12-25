@@ -46,6 +46,15 @@ The densities you use every day are maximum-entropy answers to simple questions:
 
 <MaxEntFamilies client:visible />
 
+<Question id="q3" kind="calculate" q="All you know is that a bus comes after 10 minutes on average. How likely is it that you wait more than 20 minutes?">
+<Fragment slot="hint">Integrate $\frac1\mu e^{-x/\mu}$ from 20 to infinity.</Fragment>
+
+Under the maximum-entropy density, the exponential one, $P(X > 20) = e^{-20/10} = 13.5\,\%$.
+
+A uniform density on $[0, 20]$ has the same average and says $0\,\%$. But "never more than 20 minutes" is a strong claim that nobody has made. The exponential density leaves the long wait possible, because nothing you know rules it out. If there is a timetable, you know more than the average, and you should add that as a constraint.
+
+</Question>
+
 Each panel also shows competitors that satisfy the same constraints. They all have less entropy: they commit to something the constraints do not say, such as a hard upper limit (uniform) or a gap near zero (gamma). Switch to the log scale to compare the tails. The Gaussian is a parabola and falls fastest; the Laplace density is two straight lines.
 
 </Layer>
@@ -164,6 +173,17 @@ The Laplace distribution, $p(w) \propto e^{-\lvert w\rvert/\sym{D}{\Delta}}$. It
 The Gaussian: with variance $s^2$ it has $\tfrac12\log(2\pi e) + \log s \approx 1.419 + \log s$, against $1 + \log(\sqrt2 s) \approx 1.347 + \log s$ for the Laplace density. Among all densities on $\mathbb R$ with a given variance the Gaussian has maximal entropy. The Laplace density wins under a different constraint: a random variance with a known average, or a fixed mean absolute value $E\lvert X\rvert = \sym{D}{\Delta}$ <Supplementary />.
 
 <Fragment slot="trap">"The Laplace, because its heavier tails spread the mass more." Its peak at zero is sharper too. Heavy tails alone do not mean high entropy.</Fragment>
+</Question>
+
+<Question id="q4" q="What if you know only the mean of a quantity that can take any real value, with no lower limit and no known variance?">
+<Fragment slot="hint">Can you find densities with this mean and as much entropy as you like?</Fragment>
+
+Then there is no maximum-entropy density. Take Gaussians with the right mean and an ever larger variance: their entropy $\frac12\log(2\pi e\sigma^2)$ grows without limit, and the constraint is always satisfied.
+
+The formula notices it too. The candidate $e^{-\lambda x}$ cannot be normalised on the whole real line, whatever $\lambda$ is.
+
+So the principle needs constraints that keep the probability mass together: a bounded range, a lower limit with a mean, or a variance. If the maximum does not exist, you have been told too little.
+
 </Question>
 
 </Layer>

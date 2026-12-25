@@ -12,6 +12,7 @@ summary: "Random inputs make algorithm outputs random; we need a compact represe
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import NoisyBisection from '~/components/widgets/m6/NoisyBisection.svelte';
 import Supplementary from '~/components/content/Supplementary.astro';
@@ -42,6 +43,18 @@ import Supplementary from '~/components/content/Supplementary.astro';
 An algorithm is a deterministic recipe, but its input is not. Measure the same graph twice and the edge weights differ a little. Run the same optimiser on the two copies and it may return two different answers. So the output of an algorithm run on data is a **random variable**, just like an estimator in <UnitLink id="M1.2" />.
 
 <NoisyBisection client:visible />
+
+<Question id="q1" kind="figure" figure="noisy-bisection" q="How much noise does it take before the best solution comes back in fewer than one run out of ten?">
+<Fragment slot="setup">Keep the exact minimum as the algorithm and raise the noise until the solution marked ★ comes back at most 15 times in 150 runs.</Fragment>
+<Fragment slot="hint">The caption says how often the best solution came back.</Fragment>
+
+Surprisingly little: a standard deviation of about $0.04$, while the heaviest edges weigh $0.64$. At this level, 150 runs return about 80 different solutions.
+
+The reason is not that the algorithm is bad; it finds the exact minimum for the weights it sees. But there are 9240 solutions, many of them nearly as cheap as the best. Noise shifts each cost a little, and some near-optimal competitor is almost always lucky enough to come out on top.
+
+So the winner alone tells you little. The *set* of solutions that keep coming back, and how often each does, is the reliable information.
+
+</Question>
 
 The graph above has twelve vertices in four groups. The task is to pick two disjoint sets $T$ and $U$ of three vertices each, so that the total weight of the edges between them is as small as possible. Weights fall with distance, so the best choice takes $T$ and $U$ from opposite corners. But the square has two diagonals, and both are almost equally good. Add a little noise and the "optimal" answer jumps between them and their mixtures.
 
@@ -98,6 +111,28 @@ $$
 - *Complexity:* unclear. Some instances are as hard as minimum bisection.
 
 In the figure, $n = 12$ and $|T| = |U| = 3$. With only $\binom{12}{3}\binom{9}{3}/2 = 9240$ solutions we can afford the exact minimum, as well as the random-exchange heuristic. Both fluctuate once the weights are noisy. The heuristic fluctuates even without noise, because it stops in a local minimum that depends on where it started.
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" kind="calculate" q="Two solutions have true costs 10.0 and 10.1, and each measured cost has independent noise with standard deviation 0.5. How often does the worse one win? What if you average 100 measurements?">
+<Fragment slot="hint">Look at the difference of the two measured costs. What are its mean and its standard deviation?</Fragment>
+
+The difference of the two measured costs has mean $0.1$ and standard deviation $0.5\sqrt2 = 0.71$ <Supplementary />. The worse one wins if this difference comes out negative, with probability $\Phi(-0.1/0.71) = \Phi(-0.14) \approx 44\,\%$: almost a coin flip.
+
+Averaging 100 measurements divides the noise by 10. Then it is $\Phi(-1.4) \approx 8\,\%$. The order of two solutions is only as reliable as their difference is large compared with the noise.
+
+</Question>
+
+<Question id="q3" q="An algorithm that returns the same answer for every input is perfectly stable. Is it a good one?">
+<Fragment slot="hint">What does its output tell you about the data?</Fragment>
+
+No. It is reproducible because it ignores the data. Stability alone is easy to get and worthless.
+
+We want two things that pull in opposite directions: the output should *react* to what is real in the data and *not react* to the noise. An algorithm that always reports the exact minimum reacts to everything; one with a constant answer reacts to nothing. Useful is the point in between, where the posterior is as sharp as the noise allows. Finding it is the purpose of posterior agreement (<UnitLink id="M1.5" />).
+
+</Question>
 
 </Layer>
 

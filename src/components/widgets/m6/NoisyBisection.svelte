@@ -51,6 +51,8 @@
 </script>
 
 <Widget
+  name="noisy-bisection"
+  state={{ alg, hits: tally.hits }}
   title="An algorithm on noisy data returns a random solution"
   onreset={() => {
     sigma = 0.02;
