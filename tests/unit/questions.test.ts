@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Checks } from '../../src/lib/checks/types';
 import { createWatcher } from '../../src/lib/figure-check';
 import { QUESTION_KINDS, questionKey, questionsIn } from '../../src/lib/questions';
+import { RETIRED } from '../../src/lib/retired';
 import { decodeMarks } from '../../src/lib/stores';
 
 const CHECKS: Checks = Object.assign({}, ...Object.values(import.meta.glob<{ CHECKS: Checks }>('../../src/lib/checks/m*.ts', { eager: true })).map((m) => m.CHECKS));
@@ -27,6 +28,9 @@ describe('questions in unit files', () => {
         else expect(q.text, `${u.id} ${q.id}`).toMatch(/\?$/);
       }
     }
+  });
+  it('never use the number of a removed question again', () => {
+    expect(units.flatMap((u) => u.questions.map((q) => questionKey(u.id, q.id))).filter((k) => RETIRED.has(k))).toEqual([]);
   });
   it('name a figure of the same page exactly when they are figure questions with a check', () => {
     const keys = units.flatMap((u) => u.questions.filter((q) => q.figure).map((q) => [questionKey(u.id, q.id), q.figure]));
@@ -104,5 +108,8 @@ describe('marks', () => {
   it('drop anything that is not a mark when read back', () => {
     expect(decodeMarks({ 'M4.9#q1': 'got', 'M4.9#e2': 'review', 'M4.9': 'got', 'M1.1#q1': 'wrong' })).toEqual({ 'M4.9#q1': 'got', 'M4.9#e2': 'review' });
     expect(decodeMarks(null)).toEqual({});
+  });
+  it('drop marks on questions that were removed', () => {
+    expect(decodeMarks({ 'M4.7#q1': 'review', 'M4.7#q4': 'got' })).toEqual({ 'M4.7#q4': 'got' });
   });
 });

@@ -1,3 +1,4 @@
+import { RETIRED } from './retired';
 import { persistentAtom } from '@nanostores/persistent';
 
 /**
@@ -37,7 +38,7 @@ export type Marks = Record<string, Mark>;
 
 export function decodeMarks(v: unknown): Marks {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
-  return Object.fromEntries(Object.entries(v).filter((e): e is [string, Mark] => /^M\d+\.\d+#\w+$/.test(e[0]) && (e[1] === 'got' || e[1] === 'review')));
+  return Object.fromEntries(Object.entries(v).filter((e): e is [string, Mark] => /^M\d+\.\d+#\w+$/.test(e[0]) && !RETIRED.has(e[0]) && (e[1] === 'got' || e[1] === 'review')));
 }
 
 /** The learner's own marks on questions ("M4.9#q1" → got | review). They never affect unit progress. */

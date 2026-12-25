@@ -250,32 +250,13 @@ The figure is our own re-creation on synthetic data <Supplementary />, not the o
 
 <Layer kind="insights">
 
-<Question id="q1" q="Which weight does a weak learner with weighted error ε = 0.5 get?">
+<Question id="q7" q="What if a learner makes no mistake at all on the weighted training data?">
+<Fragment slot="hint">Insert $\varepsilon_b = 0$ into the formula for the learner's say.</Fragment>
 
-$\sym{al}{\alpha_b} = \frac12\log((1 - 0.5)/0.5) = \frac12\log1 = 0$: it is ignored. $\alpha_b$ is half the log-odds of the learner's weighted accuracy; $\sym{eps}{\varepsilon_b} \lt \frac12$ gives $\alpha_b \gt 0$, $\varepsilon_b \gt \frac12$ flips the vote, and $\varepsilon_b \to 0$ gives $\alpha_b \to \infty$.
+Then boosting comes to an end. With $\varepsilon_b = 0$ its say $\frac12\log\frac{1 - \varepsilon_b}{\varepsilon_b}$ is infinite: this one learner outvotes all others. There is also nothing left to reweight, because no example was misclassified.
 
-<Fragment slot="trap">"$\infty$." That is the limit for a perfect learner, $\sym{eps}{\varepsilon_b} \to 0$, not for a coin flip.</Fragment>
-</Question>
+So the ensemble would be a single model again, with all its variance. Boosting needs learners that are *too weak* to fit the data alone; its strength comes from adding many of them. This is why tree learners in boosting are kept shallow, or at least limited in depth.
 
-<Question id="q2" q="By which factor does AdaBoost multiply a misclassified example's weight after round b, before normalisation?">
-
-$e^{+\sym{al}{\alpha_b}}$. The update factor is $\exp(-\alpha_b\sym{y}{y_i}\sym{c}{c_b(x_i)})$, and a mistake has $y_ic_b(x_i) = -1$. Correct examples get $e^{-\alpha_b} \lt 1$. The next learner therefore concentrates on the hard examples.
-
-<Fragment slot="trap">$e^{-\sym{al}{\alpha_b}}$ – the factor for correctly classified examples.</Fragment>
-</Question>
-
-<Question id="q3" q="Your model overfits on one task and underfits on another. Bagging or boosting?">
-
-Overfitting: bagging. Underfitting: boosting. Overfitting is high variance, which averaging lowers at unchanged bias. Underfitting is high bias, which averaging cannot touch; boosting adds learners into a richer model $F_B = \sum_b\sym{al}{\alpha_b}\sym{c}{c_b}$ and lowers the bias.
-
-<Fragment slot="trap">"Average several copies of the underfitting model." Averaging does not change the bias.</Fragment>
-</Question>
-
-<Question id="q4" q="How are AdaBoost's example weights initialised, and what is the constant Z_b in the update for?">
-
-Uniformly, $\sym{w}{w_i^{(1)}} = 1/\sym{n}{n}$; $\sym{Z}{Z_b}$ renormalises the updated weights so that they sum to 1. After multiplying by $e^{\mp\sym{al}{\alpha_b}}$ the weights no longer sum to 1; dividing by $Z_b$ restores a distribution, so the next weighted error is again a probability in $[0, 1]$.
-
-<Fragment slot="trap">"$\sym{Z}{Z_b}$ is a learning rate." $Z_b$ is determined by the weights and $\sym{al}{\alpha_b}$; the step size of a round is $\alpha_b$, optionally shrunk by $\nu \lt 1$.</Fragment>
 </Question>
 
 <Question id="q5" q="In which order are the models of bagging and of boosting trained?">
