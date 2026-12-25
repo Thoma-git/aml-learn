@@ -1,0 +1,25 @@
+---
+/** M11.5: scores, mask, weights on four words. */
+import Fig from '../Fig.astro';
+import { arrow, note, rect, text } from '../../../lib/draw';
+
+const A = [[2, 1, 0, 3], [1, 2, 1, 0], [0, 2, 1, 1], [1, 0, 1, 2]];
+const W = ['she', 'sold', 'the', 'boat'];
+const S = A.map((r, i) => { const e = r.map((a, j) => (j <= i ? Math.exp(a) : 0)); const Z = e.reduce((s, v) => s + v, 0); return e.map((v) => v / Z); });
+const cell = 36, h = 27;
+const block = (x: number, t: string, f: (i: number, j: number) => [string, number, boolean]) => [
+  text(x + 2 * cell, 16, t, { at: 'middle', b: true }), ...W.map((w, j) => note(x + (j + 0.5) * cell, 34, w, { at: 'middle', size: 11.5 })),
+  ...A.flatMap((r, i) => r.map((_, j) => { const [s, v, off] = f(i, j); return rect(x + j * cell, 42 + i * h, cell, h, { w: 0.8, ...(off ? {} : { fill: 'est' as const, fo: v }) }) + text(x + (j + 0.5) * cell, 42 + i * h + 18, s, { at: 'middle', size: 12, c: off ? 'post' : 'text' }); })),
+];
+const svg = [
+  ...W.map((w, i) => text(50, 60 + i * h, w, { at: 'end', size: 12 })),
+  ...block(58, 'scores', (_, __) => [String(A[_]![__]!), 0, false]), arrow(208, 96, 238, 96), text(223, 86, '+ M', { at: 'middle', size: 12 }),
+  ...block(246, 'scores with mask', (i, j) => [j > i ? '−∞' : String(A[i]![j]!), 0, j > i]), arrow(396, 96, 440, 96), text(418, 86, 'softmax', { at: 'middle', size: 12 }),
+  ...block(448, 'weights', (i, j) => [j > i ? '0' : S[i]![j]!.toFixed(2), S[i]![j]! * 0.6, false]), note(600, 100, 'rows', { size: 11.5 }), note(600, 114, 'sum 1', { size: 11.5 }),
+].join('');
+---
+
+<Fig title="What the mask does to the weights" size={[640, 160]} svg={svg} label="A four by four score matrix. The mask replaces the scores above the diagonal by minus infinity. After the softmax those weights are zero and every row still sums to one.">
+  Row = the word that reads. Without the mask, “she” would look mostly at “boat” (score 3), a word it must not know yet. The mask is added
+  <em>before</em> the softmax, so the remaining weights still sum to 1.
+</Fig>

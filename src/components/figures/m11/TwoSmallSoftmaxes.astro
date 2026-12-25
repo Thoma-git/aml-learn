@@ -1,0 +1,24 @@
+---
+/** M11.3: one head against two, for a slightly longer key of a. */
+import Fig from '../Fig.astro';
+import { base, note, rect, text } from '../../../lib/draw';
+
+const beta = 10, lam = 1.5, n = 10;
+const Z1 = Math.exp(beta * lam) + Math.exp(beta) + n - 2;
+const one = [Math.exp(beta * lam) / Z1, Math.exp(beta) / Z1];
+const a = Math.exp(beta * lam) / (Math.exp(beta * lam) + n - 1);
+const b = Math.exp(beta) / (Math.exp(beta) + n - 1);
+const panel = (x: number, t: string, sub: string, w: number[]) => [
+  text(x, 16, t, { b: true }), note(x, 34, sub, { size: 12 }), base(x, x + 130, 126),
+  ...w.map((v, i) => rect(x + 12 + i * 40, 126 - v * 62, 28, v * 62, { w: 0, fill: 'est', fo: 0.55 }) + text(x + 26 + i * 40, 120 - v * 62, v < 0.0005 ? '0' : v > 0.9995 ? '1.00' : v.toFixed(2), { at: 'middle', size: 11.5 }) + text(x + 26 + i * 40, 144, ['a', 'b', 'rest'][i]!, { at: 'middle', size: 12 })),
+];
+const svg = [
+  ...panel(14, 'One head', 'a and b share one softmax', [one[0]!, one[1]!, 1 - one[0]! - one[1]!]), text(14, 168, 'output ≈ v(a): b is lost', { c: 'post', b: true }),
+  ...panel(236, 'Head 1', 'looks for a only', [a, 0, 1 - a]), ...panel(400, 'Head 2', 'looks for b only', [0, b, 1 - b]), text(236, 168, 'averaged by W: ½ v(a) + ½ v(b)', { c: 'truth', b: true }),
+].join('');
+---
+
+<Fig title="Two things to find: one shared softmax or two separate ones" size={[640, 178]} svg={svg} label="With a key of a that is one and a half times as long, one head gives a weight 0.99 and b weight 0.01. Two heads give a weight one in the first head and b weight one in the second, so both are read.">
+  The key of a is 1.5 times as long as that of b, all else equal (β = 10). Inside one softmax the stronger match takes everything. Two
+  softmaxes do not compete.
+</Fig>

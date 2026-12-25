@@ -1,0 +1,17 @@
+---
+/** M11.6: rows computed while writing six words, without and with a cache. */
+import Fig from '../Fig.astro';
+import { note, rect, text } from '../../../lib/draw';
+
+const n = 6, c = 21;
+const panel = (x: number, t: string, fresh: (i: number, k: number) => boolean) => [
+  text(x, 16, t, { b: true }), ...Array.from({ length: n }, (_, k) => note(x + 92 + k * (c + 9), 36, String(k + 1), { at: 'middle', size: 11.5 })), note(x, 36, 'step', { size: 11.5 }), note(x, 102, 'rows used', { size: 11.5 }),
+  ...Array.from({ length: n }, (_, k) => Array.from({ length: k + 1 }, (_, i) => rect(x + 92 + k * (c + 9) - c / 2, 44 + i * 17, c, 14, { w: 1, rx: 2, c: fresh(i, k) ? 'est' : 'muted', ...(fresh(i, k) ? { fill: 'est' as const, fo: 0.55 } : { dash: '2 2' }) })).join('')),
+];
+const full = (n * (n + 1)) / 2;
+const svg = [...panel(14, 'Recompute everything', () => true), text(14, 168, `${full} rows computed`, { c: 'post', b: true }), ...panel(346, 'With the cache', (i, k) => i === k), text(346, 168, `${n} rows computed, ${full - n} read from memory`, { c: 'truth', b: true })].join('');
+---
+
+<Fig title="Writing six words" size={[640, 178]} svg={svg} label="Without a cache, step k computes k rows, 21 in total for six words. With the cache each step computes one new row, six in total, and reads the 15 earlier ones from memory.">
+  Filled: computed in this step, dashed: read from memory. For 1000 words the count is 500 500 against 1000.
+</Fig>

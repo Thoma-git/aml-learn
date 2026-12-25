@@ -19,13 +19,23 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import CountingAverage from '~/components/widgets/m11/CountingAverage.svelte';
+import OneWordInAverage from '~/components/figures/m11/OneWordInAverage.astro';
 
 <Symbols items={[
-  { tex: 'T', meaning: 'number of words in the sentence' },
-  { tex: 'A,\\ B', meaning: 'bounds on the scores and on the values' },
-  { tex: 's_t', meaning: 'weight of word t' },
-  { tex: 'o,\\ o\'', meaning: 'output before and after one word changes', concept: 'est' },
-  { tex: '\\hat y = \\sigma(ow^\\top)', meaning: 'the network’s answer' },
+  { id: 'T', tex: 'T', meaning: 'number of words in the sentence',
+    detail: 'The longer the sentence, the smaller the share of each word.' },
+  { id: 'AB', tex: 'A,\\ B', meaning: 'bounds on the scores and on the values', sketch: 'narrow-band',
+    detail: 'No score is larger than $A$ in absolute value, no value vector longer than $B$ – whatever the sentence.' },
+  { id: 's', tex: 's_t', meaning: 'weight of word t', sketch: 'narrow-band',
+    detail: 'The share of word $t$ in the average.' },
+  { id: 'o', tex: 'o,\\ o\'', meaning: 'output before and after one word changes', concept: 'est', sketch: 'value-blend',
+    detail: 'The average before and after a single word was exchanged.' },
+  { id: 'y', tex: '\\hat y = \\sigma(ow^\\top)', meaning: 'the network’s answer', sketch: 'sigmoid',
+    detail: 'The probability the network gives to "odd". It answers correctly if the number lies on the right side of ½.' },
+  { id: 'w', tex: 'w', meaning: 'weights of the last layer', strip: false,
+    detail: 'Turn the output row into one score.' },
+  { id: 'C', tex: 'C', meaning: 'constant of the bound', strip: false,
+    detail: 'Collects everything that does not depend on the sentence length.' },
 ]} />
 
 <Layer kind="L1">
@@ -33,6 +43,8 @@ import CountingAverage from '~/components/widgets/m11/CountingAverage.svelte';
 **Bounded scores mean near-uniform reading.** Suppose the words come from a finite embedding table and the positions are bounded, like sines and cosines. Then the scores of the last word cannot exceed some bound $A$, however long the sentence is. The softmax cannot be sharp: every word gets between $e^{-2A}/T$ and $e^{2A}/T$ of the weight. To read a few words sharply, the scores would have to grow like $\ln T$ (<UnitLink id="M11.1" />) – and here they cannot.
 
 **One word barely matters.** Changing one word changes its own weight and value, and rescales all other weights by one common factor. So the output moves by at most $3Be^{2A}/T$, where $B$ bounds the length of the values.
+
+<OneWordInAverage />
 
 **Parity needs exactly that one word.** Is the number of "not"s in a sentence odd? Turning a single "not" into "really" flips the answer. A network that got both sentences right would need scores on both sides of 0 that differ by at most $C/T$ – so its predictions sit within $C/(4T)$ of ½. As the sentences grow, the margin vanishes.
 
@@ -44,16 +56,23 @@ import CountingAverage from '~/components/widgets/m11/CountingAverage.svelte';
 
 <Layer kind="L2">
 
-**The two bounds**, for $|a_t| \le A$ and $\lVert v_t\rVert \le B$ for all $t$:
+**The two bounds**, for $\sym{AB}{|a_t| \le A}$ and $\lVert v_t\rVert \le B$ for all $t$:
+
+**Where the factors come from.**
+
+- **Weights.** The largest numerator is $e^{A}$ and the smallest possible sum is $Te^{-A}$; dividing gives $e^{2A}/T$. The smallest numerator over the largest sum gives $e^{-2A}/T$.
+- **Output.** Changing one word has three effects of size at most $Be^{2A}/T$: its old contribution disappears, its new one appears, and all other weights are rescaled a little. Hence the 3.
+
+**In numbers** <Supplementary />. With $A = 1$ and $B = 1$ the bound is $3e^2/T \approx 22/T$: 0.22 for 100 words, 0.0022 for 10 000.
 
 $$
-\frac{e^{-2A}}{T}\le s_t\le\frac{e^{2A}}{T},\qquad \|o-o'\|\le\frac{3B\,e^{2A}}{T}\ \ \text{(one word changed)}
+\sym{T}{\frac{e^{-2A}}{T}}\le \sym{s}{s_t}\le\sym{T}{\frac{e^{2A}}{T}},\qquad \sym{o}{\|o-o'\|}\le\frac{3B\,e^{2A}}{T}\ \ \text{(one word changed)}
 $$
 
-**Consequence for the answer** $\hat y = \sigma(ow^\top)$:
+**Consequence for the answer** $\sym{y}{\hat y = \sigma(ow^\top)}$:
 
 $$
-|o\,w^\top - o'w^\top|\le\frac CT,\ \ C = 3Be^{2A}\|w\|\ \ \Rightarrow\ \ \text{if both answers are right:}\ \ \big|\hat y-\tfrac12\big|,\ \big|\hat y'-\tfrac12\big|\le\frac{C}{4T}
+|o\,\sym{w}{w^\top} - o'\sym{w}{w^\top}|\le\sym{C}{\frac CT},\ \ \sym{C}{C = 3Be^{2A}\|w\|}\ \ \Rightarrow\ \ \text{if both answers are right:}\ \ \big|\sym{y}{\hat y}-\tfrac12\big|,\ \big|\sym{y}{\hat y'}-\tfrac12\big|\le\sym{C}{\frac{C}{4T}}
 $$
 
 </Layer>

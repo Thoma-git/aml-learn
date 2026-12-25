@@ -18,24 +18,35 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import KVCache from '~/components/widgets/m11/KVCache.svelte';
+import RecomputeOrReuse from '~/components/figures/m11/RecomputeOrReuse.astro';
 
 <Symbols items={[
-  { tex: 'n', meaning: 'number of words written' },
-  { tex: 't', meaning: 'words so far, before the next one' },
-  { tex: 'L,\\ d', meaning: 'blocks and row width' },
-  { tex: 'c', meaning: 'constant of the cost of one block' },
-  { tex: '2Lnd', meaning: 'numbers held by the key–value cache' },
+  { id: 'n', tex: 'n', meaning: 'number of words written',
+    detail: 'The length of the finished text.' },
+  { id: 't', tex: 't', meaning: 'words so far, before the next one', sketch: 'next-word',
+    detail: 'The position we have reached. It runs from 1 to $n$ while the text is written.' },
+  { id: 'Ld', tex: 'L,\\ d', meaning: 'blocks and row width', sketch: 'block-stack',
+    detail: '$L$ blocks are stacked, each row has $d$ numbers.' },
+  { id: 'c', tex: 'c', meaning: 'constant of the cost of one block',
+    detail: 'A fixed number that does not depend on $n$, $t$ or $d$. For growth rates its value does not matter.' },
+  { id: 'C', tex: '2Lnd', meaning: 'numbers held by the key–value cache', sketch: 'key-value-store',
+    detail: 'One key and one value of $d$ numbers per word and block: that makes the 2.' },
+  { id: 'O', tex: 'O(\\cdot)', meaning: 'growth rate', strip: false,
+    detail: 'Keeps the terms that grow fastest and drops constant factors.',
+    example: '$O(n^2)$: twice the length, four times the work.' },
 ]} />
 
 <Layer kind="L1">
 
 A language model writes one word at a time. To write word $t + 1$ it needs row $t$ of the last block, computed from the $t$ words so far.
 
-**Recomputing everything.** The simplest way runs the whole model again on all $t$ words for every new word. Over a text of $n$ words that costs $O(L(n^3d + n^2d^2))$ multiplications – the $n^3$ comes from redoing ever longer score blocks.
+**Recomputing everything.** The simplest way runs the whole model again on all $t$ words for every new word. Over a text of $\sym{n}{n}$ words that costs $O(L(n^3d + n^2d^2))$ multiplications – the $n^3$ comes from redoing ever longer score blocks.
 
 **What can be reused.** Because of the causal mask (<UnitLink id="M11.5" />), adding word $t + 1$ changes no earlier row in any block, and earlier rows enter the new row only through their keys and values. So keep those: the **key–value cache**.
 
-**What a new word then costs.** Per block, the new word computes its own query, key and value ($3d^2$), its scores against the stored keys and its weighted sum of the stored values ($(t + 1)d$ each), the product with $W_O$ ($d^2$) and the feed-forward network ($8d^2$). Over the text that is $O(L(n^2d + nd^2))$ – a factor of order $n$ less. The cache trades memory for time: $2Lnd$ numbers.
+<RecomputeOrReuse />
+
+**What a new word then costs.** Per block, the new word computes its own query, key and value ($3d^2$), its scores against the stored keys and its weighted sum of the stored values ($(t + 1)d$ each), the product with $W_O$ ($d^2$) and the feed-forward network ($8d^2$). Over the text that is $O(L(n^2d + \sym{n}{n}d^2))$ – a factor of order $n$ less. The cache trades memory for time: $\sym{C}{2Lnd}$ numbers.
 
 <KVCache client:visible />
 
@@ -45,22 +56,26 @@ The same idea works in text-to-image diffusion: the prompt's keys and values do 
 
 <Layer kind="L2">
 
-**Recompute everything.** One block on $t$ rows costs $c(td^2 + t^2d)$:
+**Recompute everything.** One block on $t$ rows costs $c(\sym{t}{td^2} + t^2d)$:
 
 $$
-\sum_{t=1}^{n}Lc\,(td^2+t^2d) = Lc\Big(\frac{n(n+1)}{2}\,d^2 + \frac{n(n+1)(2n+1)}{6}\,d\Big) = O\big(L(n^2d^2+n^3d)\big)
+\sum_{t=1}^{\sym{n}{n}}\sym{Ld}{Lc\,(td^2+t^2d)} = \sym{c}{Lc\Big(}\frac{\sym{n}{n}(\sym{n}{n}+1)}{2}\,d^2 + \frac{\sym{n}{n}(\sym{n}{n}+1)(2\sym{n}{n}+1)}{6}\,d\Big) = \sym{O}{O\big(L(n^2d^2+n^3d)\big)}
 $$
 
 **With the cache**, per block and new word, then over the text:
 
-$$
-3d^2 + 2(t+1)d + d^2 + 8d^2 = O(td+d^2),\qquad \sum_{t=1}^{n}O\big(L(td+d^2)\big) = O\big(L(n^2d+nd^2)\big)
-$$
+**Reading the terms.** $3d^2$: three matrix products for the new row's query, key and value. $2\sym{t}{(t+1)d}$: one inner product of width $d$ with each stored key, and one weighted sum over the stored values. $d^2$: the product with $W_O$. $8d^2$: a feed-forward network with a hidden layer four times as wide, $d \to 4d \to d$, that is $4d^2 + 4d^2$.
 
-**Cache size.** Each of the $h$ heads stores $n$ keys of width $d_k$ and $n$ values of width $d_v$:
+**In numbers** <Supplementary />. For $d = 512$ and $t = 1000$ the new word costs about $12 \cdot 512^2 + 2 \cdot 1001 \cdot 512 \approx 4.2$ million multiplications per block. Recomputing all rows costs about a thousand times as much.
 
 $$
-n\,h\,(d_k+d_v) = 2nd\ \text{per block},\qquad 2Lnd\ \text{in all};\qquad L = 32,\ d = n = 4096:\ 2^{30}\approx1.07\cdot10^9\ \text{numbers}\approx2.1\ \text{GB at 2 bytes}
+3d^2 + 2\sym{t}{(t+1)d} + d^2 + 8d^2 = \sym{O}{O(td+d^2)},\qquad \sum_{t=1}^{\sym{n}{n}}O\big(L(td+d^2)\big) = \sym{O}{O\big(L(n^2d+nd^2)\big)}
+$$
+
+**Cache size.** Each of the $h$ heads stores $\sym{n}{n}$ keys of width $d_k$ and $n$ values of width $d_v$:
+
+$$
+\sym{n}{n}\,h\,(d_k+d_v) = \sym{C}{2nd}\ \text{per block},\qquad \sym{C}{2Lnd}\ \text{in all};\qquad L = 32,\ d = \sym{n}{n} = 4096:\ 2^{30}\approx1.07\cdot10^9\ \text{numbers}\approx2.1\ \text{GB at 2 bytes}
 $$
 
 </Layer>
@@ -133,9 +148,9 @@ With the causal mask, rows $1, \dots, t$ of every block do not change when word 
 
 <InsightCard question="How many numbers does the key–value cache hold after n words?">
 
-$2Lnd$: in each of the $L$ blocks, $n$ keys and $n$ values, of total width $d$ over all heads. For $L = 32$, $d = n = 4096$ that is $2^{30}$ numbers, about 2.1 GB at 2 bytes each – for one text.
+$\sym{C}{2Lnd}$: in each of the $L$ blocks, $\sym{n}{n}$ keys and $n$ values, of total width $d$ over all heads. For $L = 32$, $d = n = 4096$ that is $2^{30}$ numbers, about 2.1 GB at 2 bytes each – for one text.
 
-<Fragment slot="trap">"$Lnd$, one vector per word and block." Keys and values are both stored: two vectors per word and block.</Fragment>
+<Fragment slot="trap">"$L\sym{n}{n}d$, one vector per word and block." Keys and values are both stored: two vectors per word and block.</Fragment>
 </InsightCard>
 
 <InsightCard question="In a text-to-image cross-attention layer, which blocks can be computed once for all denoising steps?">
