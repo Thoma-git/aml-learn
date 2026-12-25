@@ -15,18 +15,26 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import FourierPair from '~/components/widgets/m0/FourierPair.svelte';
 
 <Symbols items={[
-  { tex: 'e^{i\\theta}', meaning: 'the point at angle θ on the unit circle' },
-  { tex: '\\omega', meaning: 'frequency' },
-  { tex: '\\varphi_X(\\omega)', meaning: 'characteristic function of X' },
-  { tex: '\\hat f(\\omega)', meaning: 'Fourier transform of f' },
-  { tex: 'R(\\theta)', meaning: 'rotation by the angle θ' },
+  { id: 'e', tex: 'e^{i\\theta}', meaning: 'the point at angle θ on the unit circle', sketch: 'unit-circle',
+    detail: 'A compact way to write a cosine and a sine together. Multiplying two of them adds the angles.',
+    example: '$e^{i\\pi/2} = i$: a quarter turn.' },
+  { id: 'w', tex: '\\omega', meaning: 'frequency', sketch: 'slow-fast-wave',
+    detail: 'How fast a wave oscillates: how many radians it advances per unit of $x$.' },
+  { id: 'c', tex: '\\varphi_X(\\omega)', meaning: 'characteristic function of X', sketch: 'width-swap',
+    detail: 'Averages the wave of frequency $\\omega$ over the distribution. If $X$ scatters widely compared with the wave length, everything cancels and the value is near 0.' },
+  { id: 'f', tex: '\\hat f(\\omega)', meaning: 'Fourier transform of f', sketch: 'width-swap',
+    detail: 'How much of the wave with frequency $\\omega$ is contained in $f$.' },
+  { id: 'R', tex: 'R(\\theta)', meaning: 'rotation by the angle θ',
+    detail: 'Multiplying a point by this matrix turns it by the angle $\\theta$ around the origin.' },
+  { id: 's', tex: '\\sigma', meaning: 'standard deviation of X', strip: false, sketch: 'width-swap',
+    detail: 'Wide in $x$ means narrow in $\\omega$: the exponent contains $\\sigma\\omega$ as a product.' },
 ]} />
 
 <Layer kind="L1">
 
 This card collects the bits of Fourier analysis the course uses. Two places need them: random Fourier features approximate a kernel by an average of cosines (<UnitLink id="M4.5" />), and transformers encode positions by sines and cosines that turn like clock hands (<UnitLink id="M11.4" />).
 
-Both rest on one picture: $e^{i\theta} = \cos\theta + i\sin\theta$ is the point at angle $\theta$ on the unit circle, and multiplying two such numbers adds their angles.
+Both rest on one picture: $\sym{e}{e^{i\theta}} = \cos\theta + i\sin\theta$ is the point at angle $\theta$ on the unit circle, and multiplying two such numbers adds their angles.
 
 <FourierPair client:visible />
 
@@ -37,7 +45,7 @@ Both rest on one picture: $e^{i\theta} = \cos\theta + i\sin\theta$ is the point 
 **Euler's formula and the addition theorems.**
 
 $$
-e^{i\theta} = \cos\theta + i\sin\theta,\qquad e^{i(a+b)} = e^{ia}e^{ib}
+\sym{e}{e^{i\theta}} = \cos\theta + i\sin\theta,\qquad e^{i(a+b)} = e^{ia}e^{ib}
 $$
 
 Comparing real and imaginary parts gives
@@ -49,19 +57,19 @@ $$
 As a matrix acting on the row $(\sin a\ \ \cos a)$, a turn by $b$ is a rotation, the form used in <UnitLink id="M11.4" />:
 
 $$
-\big(\sin(a+b)\ \ \cos(a+b)\big) = \big(\sin a\ \ \cos a\big)\begin{pmatrix}\cos b & -\sin b\\ \sin b & \cos b\end{pmatrix}
+\big(\sin(a+b)\ \ \cos(a+b)\big) = \big(\sin a\ \ \cos a\big)\sym{R}{\begin{pmatrix}\cos b & -\sin b\\ \sin b & \cos b\end{pmatrix}}
 $$
 
-**Fourier transform and characteristic function.** The Fourier transform writes a function as a mixture of waves $e^{i\omega x}$; the characteristic function does the same for a distribution:
+**Fourier transform and characteristic function.** The Fourier transform writes a function as a mixture of waves $\sym{w}{e^{i\omega x}}$; the characteristic function does the same for a distribution:
 
 $$
-\hat f(\omega) = \int f(x)\,e^{-i\omega x}\,dx,\qquad \varphi_X(\omega) = \mathbb E\big[e^{i\omega X}\big] = \int p(x)\,e^{i\omega x}\,dx
+\sym{f}{\hat f(\omega)} = \int f(x)\,\sym{w}{e^{-i\omega x}}\,dx,\qquad \sym{c}{\varphi_X(\omega)} = \mathbb E\big[e^{i\omega X}\big] = \int p(x)\,\sym{w}{e^{i\omega x}}\,dx
 $$
 
 **The Gaussian is its own pair.** For $X \sim \mathcal N(0, \sigma^2)$, and for the bell curve $e^{-x^2/2}$:
 
 $$
-\varphi_X(\omega) = e^{-\sigma^2\omega^2/2},\qquad \int e^{-x^2/2}\,e^{-i\omega x}\,dx = \sqrt{2\pi}\,e^{-\omega^2/2}
+\sym{c}{\varphi_X(\omega)} = \sym{s}{e^{-\sigma^2\omega^2/2}},\qquad \int e^{-x^2/2}\,\sym{w}{e^{-i\omega x}}\,dx = \sqrt{2\pi}\,e^{-\omega^2/2}
 $$
 
 A density of width $\sigma$ has a characteristic function of width $1/\sigma$. Read backwards, this is Bochner's theorem for the Gaussian kernel: $e^{-\delta^2/2} = \mathbb E_{\omega\sim\mathcal N(0,1)}[\cos(\omega\delta)]$ (<UnitLink id="M4.5" />).

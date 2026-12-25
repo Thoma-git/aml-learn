@@ -1,0 +1,21 @@
+---
+/** M0.5: the first and second-order Taylor approximation in one dimension. */
+import Fig from '../Fig.astro';
+import { axes, curve, dot, line, note, scale, text } from '../../../lib/draw';
+
+const f = (x: number) => Math.exp(x);
+const X = scale(-1.6, 1.8, 20, 400);
+const inv = scale(20, 400, -1.6, 1.8);
+const Y = scale(-0.4, 5.6, 164, 14);
+const cut = (g: (x: number) => number, a: number, b: number, s: object) => curve((px) => Y(g(inv(px))), X(a), X(b), s);
+const h = 1;
+const svg = [
+  axes(20, 164, 410, 10), cut(f, -1.6, 1.7, { c: 'truth', w: 2.6 }), cut((x) => 1 + x, -1.35, 1.8, { c: 'muted', dash: true }), cut((x) => 1 + x + x * x / 2, -1.6, 1.8, { c: 'est', dash: '2 3', w: 2.2 }), dot(X(0), Y(1), { r: 5 }), line(X(h), Y(f(h)), X(h), 164, { w: 1, dash: true }), note(X(h), 178, 'h = 1', { at: 'middle', size: 12 }), note(X(0), 178, 'x', { at: 'middle', size: 12 }),
+  text(430, 34, 'At a step of h = 1', { b: true }), text(430, 60, `true value: ${f(h).toFixed(2)}`, { c: 'truth' }), text(430, 84, `value + slope: ${(1 + h).toFixed(2)}`), text(430, 108, `… + ½ bend: ${(1 + h + h * h / 2).toFixed(2)}`, { c: 'est' }), note(430, 138, 'at h = 0.1: 1.1052, 1.1000, 1.1050', { size: 12 }),
+].join('');
+---
+
+<Fig title="A function near a point: value, slope, bend" size={[640, 184]} svg={svg} label="The exponential function near zero with its tangent line and its second-order approximation. At a distance of one the true value is 2.72, the tangent gives 2 and the parabola 2.5.">
+  Solid: the function eˣ, dashed: tangent (first order), dotted: parabola (second order). In several dimensions the slope becomes the
+  gradient and the bend the Hessian.
+</Fig>

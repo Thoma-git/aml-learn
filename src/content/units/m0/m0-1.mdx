@@ -15,13 +15,22 @@ import Symbols from '~/components/content/Symbols.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import SpacesLab from '~/components/widgets/m0/SpacesLab.svelte';
+import SpaceLadder from '~/components/figures/m0/SpaceLadder.astro';
 
 <Symbols items={[
-  { tex: '\\mathcal X', meaning: 'the set the data live in' },
-  { tex: '\\mathcal J', meaning: 'topology: the collection of open sets' },
-  { tex: 'd(x, y)', meaning: 'distance (metric)' },
-  { tex: '\\varphi(x, y)', meaning: 'scalar product' },
-  { tex: '\\lVert x\\rVert', meaning: 'norm, length of x' },
+  { id: 'X', tex: '\\mathcal X', meaning: 'the set the data live in', sketch: 'outcome-set',
+    detail: 'All possible objects: numbers, images, sentences.' },
+  { id: 'J', tex: '\\mathcal J', meaning: 'topology: the collection of open sets', sketch: 'neighbourhoods',
+    detail: 'The list of sets we call open. A set is a neighbourhood of a point if it contains an open set around it.' },
+  { id: 'd', tex: 'd(x, y)', meaning: 'distance (metric)', sketch: 'distance-ruler',
+    detail: 'How far apart $x$ and $y$ are. Never negative, the same in both directions, and a detour is never shorter.',
+    example: '$|3 - 7| = 4$.' },
+  { id: 'phi', tex: '\\varphi(x, y)', meaning: 'scalar product', sketch: 'angle-and-length',
+    detail: 'One number for two vectors: large when they are long and point the same way, 0 when they are perpendicular.',
+    example: '$(1, 2)\\cdot(3, 1) = 5$.' },
+  { id: 'n', tex: '\\lVert x\\rVert', meaning: 'norm, length of x', sketch: 'arrow-length',
+    detail: 'The length that comes with the scalar product.',
+    example: '$\\lVert(3, 4)\\rVert = 5$.' },
 ]} />
 
 <Layer kind="L1">
@@ -33,7 +42,9 @@ There is a ladder of structure:
 - A **topological space** only knows *neighbourhoods*: which points are close to which, and therefore what continuity means – but not *how* close.
 - A **metrizable space** is a topological space whose neighbourhoods can be produced by some distance, although no particular distance is fixed.
 - A **metric space** has a distance $d$: it says how far apart two points are.
-- A **Euclidean space** has a scalar product: it adds angles and lengths, and the distance $\lVert x - y\rVert$ comes with it.
+- A **Euclidean space** has a scalar product: it adds angles and lengths, and the distance $\sym{n}{\lVert x - y\rVert}$ comes with it.
+
+<SpaceLadder />
 
 Each rung is a special case of the one above: topological $\supset$ metrizable $\supset$ metric $\supset$ Euclidean.
 
@@ -45,35 +56,37 @@ For machine learning this is a practical question: how precisely can we actually
 
 <Layer kind="L2">
 
-**Topological space** $(\mathcal X, \mathcal J)$. $\mathcal J$ is a collection of subsets of $\mathcal X$ (the open sets) with
+**Topological space** $(\sym{X}{\mathcal X}, \sym{J}{\mathcal J})$. $\mathcal J$ is a collection of subsets of $\mathcal X$ (the open sets) with
 
-1. $\mathcal X \in \mathcal J$ and $\emptyset \in \mathcal J$;
+1. $\sym{X}{\mathcal X} \in \sym{J}{\mathcal J}$ and $\emptyset \in \mathcal J$;
 2. the intersection of finitely many members of $\mathcal J$ is in $\mathcal J$;
 3. the union of any collection of members of $\mathcal J$ is in $\mathcal J$.
 
+**Why these three rules?** They are what "near" needs. If $U$ and $V$ are both neighbourhoods of a point, their overlap should be one too (rule 2), and enlarging a neighbourhood must not destroy it (rule 3). On the real line the open intervals and all their unions satisfy them.
+
 This is enough to speak of neighbourhoods and continuity.
 
-**Metric space** $(\mathcal X, d)$. $d : \mathcal X \times \mathcal X \to \mathbb R$ with, for all $x, y, z$:
+**Metric space** $(\sym{X}{\mathcal X}, d)$. $d : \mathcal X \times \mathcal X \to \mathbb R$ with, for all $x, y, z$:
 
 $$
-d(x,y)\ge 0,\qquad d(x,y) = 0\iff x = y,\qquad d(x,y) = d(y,x),\qquad d(x,z)\le d(x,y)+d(y,z)
+\sym{d}{d(x,y)}\ge 0,\qquad \sym{d}{d(x,y)} = 0\iff x = y,\qquad \sym{d}{d(x,y)} = d(y,x),\qquad d(x,z)\le \sym{d}{d(x,y)}+d(y,z)
 $$
 
 Example: $(\mathbb R, |a - b|)$. An **ultrametric** satisfies the stronger triangle inequality
 
 $$
-d(x,z)\le\max\big\lbrace d(x,y),\,d(y,z)\big\rbrace
+d(x,z)\le\max\big\lbrace \sym{d}{d(x,y)},\,d(y,z)\big\rbrace
 $$
 
 Examples: distances in a hierarchy or tree (the height at which two leaves first meet), the discrete metric (0 for equal points, 1 otherwise), the $p$-adic numbers. In an ultrametric every triangle is isosceles, with its two longest sides equal.
 
-**Euclidean vector space.** A vector space $V = (\mathcal X, +, \cdot)$ with a scalar product $\varphi : \mathcal X \times \mathcal X \to \mathbb R$ that is, for all $x, x_1, x_2, y$ and scalars $\alpha$,
+**Euclidean vector space.** A vector space $V = (\sym{X}{\mathcal X}, +, \cdot)$ with a scalar product $\varphi : \mathcal X \times \mathcal X \to \mathbb R$ that is, for all $x, x_1, x_2, y$ and scalars $\alpha$,
 
 $$
-\varphi(x_1+x_2,y) = \varphi(x_1,y)+\varphi(x_2,y),\qquad \varphi(x,y) = \varphi(y,x),\qquad \varphi(\alpha x,y) = \alpha\,\varphi(x,y),\qquad \varphi(x,x)\gt 0\ \ (x\ne0)
+\varphi(x_1+x_2,y) = \varphi(x_1,y)+\varphi(x_2,y),\qquad \sym{phi}{\varphi(x,y)} = \varphi(y,x),\qquad \varphi(\alpha x,y) = \alpha\,\sym{phi}{\varphi(x,y)},\qquad \varphi(x,x)\gt 0\ \ (x\ne0)
 $$
 
-It gives a norm and a distance: $\lVert x\rVert = \sqrt{\varphi(x, x)}$ and $d(x, y) = \lVert x - y\rVert$. Every metric space is in turn a topological space – its open sets are the unions of open balls $\lbrace y : d(x, y) \lt r\rbrace$ – which is why the ladder is nested.
+It gives a norm and a distance: $\sym{n}{\lVert x\rVert} = \sqrt{\sym{phi}{\varphi(x, x)}}$ and $\sym{d}{d(x, y)} = \lVert x - y\rVert$. Every metric space is in turn a topological space – its open sets are the unions of open balls $\lbrace y : d(x, y) \lt r\rbrace$ – which is why the ladder is nested.
 
 </Layer>
 

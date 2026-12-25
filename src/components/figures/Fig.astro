@@ -15,6 +15,10 @@ const { title, label, size, svg } = Astro.props;
 
 <figure class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
   <p class="mb-2 text-sm font-semibold">{title}</p>
-  <svg viewBox={`0 0 ${size[0]} ${size[1]}`} class="fig-svg mx-auto block w-full" style={`max-width:${Math.round(size[0] * 1.15)}px`} role="img" aria-label={label} stroke-linecap="round" stroke-linejoin="round" set:html={svg} />
+  <p class="mb-1 text-xs text-muted sm:hidden" aria-hidden="true">Swipe sideways to see all of it.</p>
+  {/* on phones the drawing keeps a readable size and scrolls inside its frame */}
+  <div class="overflow-x-auto" tabindex="0" role="group" aria-label={title}>
+    <svg viewBox={`0 0 ${size[0]} ${size[1]}`} class="fig-svg mx-auto block w-full min-w-(--fig-min) sm:min-w-0" style={`--fig-min:${Math.round(size[0] * 0.85)}px;max-width:${Math.round(size[0] * 1.15)}px`} role="img" aria-label={label} stroke-linecap="round" stroke-linejoin="round" set:html={svg} />
+  </div>
   <figcaption class="mt-2 text-sm text-muted"><slot /></figcaption>
 </figure>

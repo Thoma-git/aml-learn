@@ -1,0 +1,21 @@
+---
+/** M0.1: the question each kind of space can answer. */
+import Fig from '../Fig.astro';
+import { arrow, dot, ellipse, line, note, path, text } from '../../../lib/draw';
+
+const P = [[34, 92], [84, 62], [128, 104]] as const;
+const at = (x: number, i: number) => [x + P[i]![0], P[i]![1]] as const;
+const pts = (x: number) => P.map((_, i) => dot(...at(x, i), { r: 4.5 }) + text(at(x, i)[0] + (i === 0 ? -8 : 8), at(x, i)[1] + (i === 1 ? -6 : 5), 'xyz'[i]!, { at: i === 0 ? 'end' : 'start' })).join('');
+const [a, b, c] = [0, 1, 2].map((k) => 24 + k * 214) as [number, number, number];
+const dist = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]);
+const dist2 = Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1]);
+const svg = [
+  text(a, 16, 'Topological', { b: true }), ellipse(a + 56, 76, 62, 42, { c: 'constraint', fill: 'constraint', fo: 0.12 }), pts(a), note(a, 144, '“Is y near x?”', { size: 12.5 }), note(a, 162, 'neighbourhoods, no numbers', { size: 12 }),
+  text(b, 16, 'Metric', { b: true }), line(...at(b, 0), ...at(b, 1), { c: 'est', w: 2 }), line(...at(b, 1), ...at(b, 2), { c: 'est', w: 2 }), pts(b), text(b + 40, 68, (dist / 20).toFixed(1), { c: 'est', at: 'middle' }), text(b + 116, 78, (dist2 / 20).toFixed(1), { c: 'est' }), note(b, 144, '“How far is y from x?”', { size: 12.5 }), note(b, 162, 'distances', { size: 12 }),
+  text(c, 16, 'Euclidean', { b: true }), arrow(...at(c, 0), ...at(c, 1), { c: 'est', w: 2 }), arrow(...at(c, 0), ...at(c, 2), { c: 'est', w: 2 }), path(`M${c + 58} 95 A 24 24 0 0 0 ${c + 53} 80`, { c: 'constraint', w: 2 }), pts(c), text(c + 64, 88, 'angle', { c: 'constraint', size: 11.5 }), note(c, 144, '“In which direction?”', { size: 12.5 }), note(c, 162, 'distances and angles', { size: 12 }),
+].join('');
+---
+
+<Fig title="What each space can tell you about the same three points" size={[640, 172]} svg={svg} label="The same three points three times: with a neighbourhood around two of them, with distances between them, and with arrows and an angle.">
+  Every step to the right adds something you can ask. Whether you may ask it depends on how the data were measured.
+</Fig>
