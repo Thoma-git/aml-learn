@@ -49,6 +49,10 @@ The learner returns some survivor – a hypothesis with no training mistakes. It
 
 **Theorem.** Let $\mathcal C$ be finite, $\mathcal H = \mathcal C$, and let $\mathcal A$ return a consistent hypothesis $\hat c$ ($\sym{R0}{\hat{\mathcal R}_n(\hat c) = 0}$ whatever the sample size) for any target $c \in \mathcal C$ and any i.i.d. sample $Z$. For any $\sym{e}{\epsilon}, \sym{d}{\delta} \gt 0$ (natural logarithms):
 
+$$
+n\ \ge\ \frac1\epsilon\Big(\log\sym{H}{|\mathcal H|}+\log\frac1\delta\Big)\quad\Longrightarrow\quad \mathbf P\big(\mathcal R(\hat c)\le\sym{e}{\epsilon}\big)\ge1-\sym{d}{\delta}\quad\text{(success probability)},\qquad \mathbf P\big(\sym{b}{\mathcal R(\hat c)>\epsilon}\big)\le\sym{d}{\delta}\quad\text{(error probability)}
+$$
+
 **Reading the sample size.**
 
 $$
@@ -56,10 +60,6 @@ n\ \ge\ \underbrace{\frac1\epsilon}_{\text{examples until a bad rule slips}}\Big
 $$
 
 A rule with error $\sym{e}{\epsilon}$ makes its first mistake after about $1/\epsilon$ examples. To remove one of them reliably takes a few such rounds, and to remove all of $\sym{H}{|\mathcal H|}$ takes a number of rounds that grows with the logarithm, because every round removes a fixed *share*.
-
-$$
-n\ \ge\ \frac1\epsilon\Big(\log\sym{H}{|\mathcal H|}+\log\frac1\delta\Big)\quad\Longrightarrow\quad \mathbf P\big(\mathcal R(\hat c)\le\sym{e}{\epsilon}\big)\ge1-\sym{d}{\delta}\quad\text{(success probability)},\qquad \mathbf P\big(\sym{b}{\mathcal R(\hat c)>\epsilon}\big)\le\sym{d}{\delta}\quad\text{(error probability)}
-$$
 
 Equivalently <Supplementary />: with probability at least $1 - \sym{d}{\delta}$, $\mathcal R(\hat c) \le \frac1n\big(\ln\sym{H}{|\mathcal H|} + \ln\frac1\delta\big)$.
 

@@ -70,13 +70,13 @@ $$
 
 Here $\sym{al}{\alpha_i}$ is the **pre-activation** and $\sym{z}{z_i}$ the **activation** (output) of layer $i$; $\sym{Ld}{d_i}$ is its width. Unrolled, the network is a nested function, and its parameter count is the sum over layers of weights plus biases:
 
-**Why matrices?** One unit computes a weighted sum of all outputs of the previous layer plus a bias. Row $j$ of $W_i$ holds the weights of unit $j$, so one matrix–vector product computes the whole layer. That fixes the shape: as many rows as units in this layer ($\sym{Ld}{d_i}$), as many columns as units in the previous one ($d_{i-1}$).
-
-**Counting parameters** <Supplementary />. A network 784–100–10 has $100 \cdot (784 + 1) = 78\,500$ parameters in the first layer and $10 \cdot (100 + 1) = 1010$ in the second. The $+1$ is the bias of each unit.
-
 $$
 \sym{th}{f(x\mid\theta)} = \phi_L\Big(W_L\,\phi_{L-1}\big(\cdots\phi_2(W_2\,\phi_1(W_1x+b_1)+b_2)\cdots\big)+b_L\Big),\qquad |\sym{th}{\theta}| = \sum_{i=1}^L \sym{Ld}{d_i\,(d_{i-1}+1)}
 $$
+
+**Why matrices?** One unit computes a weighted sum of all outputs of the previous layer plus a bias. Row $j$ of $W_i$ holds the weights of unit $j$, so one matrix–vector product computes the whole layer. That fixes the shape: as many rows as units in this layer ($\sym{Ld}{d_i}$), as many columns as units in the previous one ($d_{i-1}$).
+
+**Counting parameters** <Supplementary />. A network 784–100–10 has $100 \cdot (784 + 1) = 78\,500$ parameters in the first layer and $10 \cdot (100 + 1) = 1010$ in the second. The $+1$ is the bias of each unit.
 
 **Without activations it collapses.** If every $\sym{phi}{\phi_i}$ is the identity,
 

@@ -75,11 +75,11 @@ $$
 
 **The primal as a min–max game.** For fixed $w$, the supremum of $L$ over $\lambda$ and $\alpha \ge 0$ is $+\infty$ if $w$ violates any constraint (send $\lambda_i \to \pm\infty$ or $\alpha_j \to \infty$) and $f(w)$ if $w$ is feasible (attained at $\alpha = 0$). Swapping the order gives the dual, and weak duality is the max–min inequality:
 
-**Reading $\min_w\sup_{\lambda,\alpha}L$.** The inner supremum is an opponent who sets the prices after seeing your $w$. If you break a rule, the opponent raises that price without limit and your cost is $+\infty$. If you keep all rules, the best the opponent can do is charge nothing, and your cost is just $f(w)$. So this odd-looking formula is simply the original problem, with the constraints built into the objective.
-
 $$
 \sym{p}{p^*} = \min_w\ \sup_{\lambda,\ \sym{al}{\alpha\ge0}}\sym{L}{L(\lambda,\alpha,w)},\qquad \sym{d}{d^*} = \max_{\lambda,\ \sym{al}{\alpha\ge0}}\ \sym{inf}{\inf_w}\sym{L}{L(\lambda,\alpha,w)}\ \le\ \sym{p}{p^*},\qquad \sym{gap}{p^*-d^*}\ge0\ \text{(duality gap)}
 $$
+
+**Reading $\min_w\sup_{\lambda,\alpha}L$.** The inner supremum is an opponent who sets the prices after seeing your $w$. If you break a rule, the opponent raises that price without limit and your cost is $+\infty$. If you keep all rules, the best the opponent can do is charge nothing, and your cost is just $f(w)$. So this odd-looking formula is simply the original problem, with the constraints built into the objective.
 
 Weak duality is useful even with a positive gap: any dual-feasible $(\lambda, \alpha)$ certifies a lower bound on the best achievable objective. Read backwards: if the primal is unbounded below ($\sym{p}{p^*} = -\infty$), no dual-feasible point can exist. $p^*$ and $\sym{d}{d^*}$ live in $\mathbb R \cup \{\pm\infty\}$.
 

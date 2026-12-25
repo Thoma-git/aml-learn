@@ -55,11 +55,11 @@ Because both classes must push equally hard ($\sum\sym{a}{\alpha_i}y_i = 0$), $\
 
 **Primal** (margin error: $\sym{xi}{\xi_i^* > 0}$, i.e. $y_i(w^{*\top}x_i + b^*) < \sym{rho}{\rho^*}$; support vector: $\sym{a}{\alpha_i^* > 0}$):
 
-**Reading the objective.** Compared with the C-SVM there is one new term, $-\sym{nu}{\nu\rho}$, and the street edge is now at $\pm\sym{rho}{\rho}$ instead of $\pm1$. Making $\rho$ larger by one unit earns $\nu$, but every point that is then too close needs one more unit of slack and costs $1/n$. So $\rho$ grows until the *fraction* of points paying reaches $\nu$. This balance is what gives $\nu$ its meaning.
-
 $$
 \min_{w,b,\sym{rho}{\rho},\xi}\ \tfrac12\|w\|^2 - \sym{nu}{\nu\rho} + \sym{n}{\frac1n}\sum_{i\le n}\sym{xi}{\xi_i}\quad\text{s.t.}\ \ y_i(w^\top x_i + b)\ge\sym{rho}{\rho}-\sym{xi}{\xi_i},\ \ \sym{xi}{\xi_i\ge 0},\ \ \sym{rho}{\rho\ge 0}
 $$
+
+**Reading the objective.** Compared with the C-SVM there is one new term, $-\sym{nu}{\nu\rho}$, and the street edge is now at $\pm\sym{rho}{\rho}$ instead of $\pm1$. Making $\rho$ larger by one unit earns $\nu$, but every point that is then too close needs one more unit of slack and costs $1/n$. So $\rho$ grows until the *fraction* of points paying reaches $\nu$. This balance is what gives $\nu$ its meaning.
 
 **Dual** (multipliers $\sym{a}{\alpha_i}$ for the margin constraints, $\mu_i$ for $\sym{xi}{\xi_i} \ge 0$, $\beta$ for $\sym{rho}{\rho} \ge 0$):
 
