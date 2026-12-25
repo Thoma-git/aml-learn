@@ -156,39 +156,11 @@ In Gram-matrix terms <Supplementary />: $K_+ = K_a + K_b$ is PSD as a sum of PSD
 
 <Layer kind="insights">
 
-<Question id="q1" q="Which feature map shows that k(x, z) = 1 + xz is a valid kernel on ℝ?">
-
-$\varphi(x) = (1, x)^\top$, since $\varphi(x)^\top\varphi(z) = 1 + xz$: the polynomial kernel with $p = 1$. Note $k(1, -2) = -1$: a valid kernel can take negative values.
-
-<Fragment slot="trap">$\varphi(x) = (1, \sqrt2x, x^2)^\top$ – it gives $1 + 2xz + x^2z^2 = (1 + xz)^2$, the polynomial kernel with $p = 2$.</Fragment>
-</Question>
-
-<Question id="q2" q="cos(x − z) takes negative values, for example cos(0 − π) = −1. Is it a valid kernel on ℝ?">
-
-Yes: $\cos(x - z) = \varphi(x)^\top\varphi(z)$ with $\varphi(x) = (\cos x, \sin x)^\top$, so every Gram matrix has the form $\Phi\Phi^\top \succeq 0$. Positive semi-definiteness asks $\sym{c}{c^\top Kc} \ge 0$ for all $c$, not non-negative entries; and periodic kernels are perfectly valid.
-
-<Fragment slot="trap">"no, a kernel must be non-negative" – confuses positive semi-definite with positive entries.</Fragment>
-</Question>
-
-<Question id="q3" q="Why is exp(−(x − z)⁴) not a valid kernel, although it is symmetric and lies between 0 and 1?">
-
-Its Gram matrix on $-\tfrac12, 0, \tfrac12$ gives $\sym{c}{c^\top Kc} = 6 - 8e^{-1/16} + 2e^{-1} \approx -0.78 < 0$ for $c = (1, -2, 1)^\top$. It passes the simple checks and still fails; only a counterexample decides.
-
-<Fragment slot="trap">"the exponential of a valid kernel is never valid" – false, $\exp(k)$ of a valid $k$ is valid. The rule simply does not apply, because $-(x - z)^4$ is not a kernel; but that proves nothing either – $-(x - z)^2$ is not a kernel, yet the RBF kernel is valid.</Fragment>
-</Question>
-
 <Question id="q4" kind="calculate" q="For k(τ) = exp(−|τ|ᵖ), the points 0, h, 2h and c = (1, −2, 1)ᵀ give cᵀKc ≈ 2hᵖ(4 − 2ᵖ) for small h. For which p does this prove that k is not a kernel?">
 
-For every $p > 2$ ($p = 4$ is the previous card). $k(h) \approx 1 - h^p$ and $k(2h) \approx 1 - 2^ph^p$ give $2h^p(4 - 2^p)$, negative exactly when $2^p > 4$. For $p = 2$ the leading term vanishes and for $p < 2$ it is positive: the test proves nothing there – and in fact the family is valid for $0 < p \le 2$. Such a test can prove invalidity, never validity.
+For every $p > 2$ ($p = 4$ is $k_4$ in the worked example). $k(h) \approx 1 - h^p$ and $k(2h) \approx 1 - 2^ph^p$ give $2h^p(4 - 2^p)$, negative exactly when $2^p > 4$. For $p = 2$ the leading term vanishes and for $p < 2$ it is positive: the test proves nothing there – and in fact the family is valid for $0 < p \le 2$. Such a test can prove invalidity, never validity.
 
 <Fragment slot="trap">"$p < 2$" – there the expression is positive, which shows nothing (and those kernels are valid).</Fragment>
-</Question>
-
-<Question id="q5" q="If kₐ and k_b have feature maps φₐ(x) ∈ ℝ^dₐ and φ_b(x) ∈ ℝ^d_b, what is a feature map of kₐ + k_b?">
-
-The stacked vector $(\sym{ab}{\varphi_a(x); \varphi_b(x)}) \in \mathbb R^{d_a+d_b}$: the inner product of stacked vectors is the sum of the blocks' inner products. The vector of all products $\varphi_{a,i}(x)\varphi_{b,j}(x)$, of dimension $d_ad_b$, belongs to the product $k_ak_b$ instead.
-
-<Fragment slot="trap">$\varphi_a(x) + \varphi_b(x)$ – it needs $d_a = d_b$, and even then its inner product carries the cross terms $\varphi_a(x)^\top\varphi_b(z) + \varphi_b(x)^\top\varphi_a(z)$.</Fragment>
 </Question>
 
 <Question id="q6" q="Of sum, product, positive multiple and difference of two valid kernels, which is not guaranteed to be a kernel?">
