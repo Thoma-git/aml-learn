@@ -20,18 +20,27 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
 import BackpropStepper from '~/components/widgets/m10/BackpropStepper.svelte';
 import LossLandscape from '~/components/widgets/m10/LossLandscape.svelte';
+import StepSizes from '~/components/figures/m10/StepSizes.astro';
 
 <Symbols items={[
-  { tex: '\\theta', meaning: 'all weights and biases' },
-  { tex: '\\eta', meaning: 'learning rate (step size)' },
-  { tex: '\\nabla_\\theta\\mathcal L', meaning: 'gradient, from backpropagation', concept: 'lik' },
-  { tex: 'T', meaning: 'annealing temperature' },
-  { tex: '\\Delta\\mathcal L', meaning: 'change of the loss caused by a proposed step' },
+  { id: 'th', tex: '\\theta', meaning: 'all weights and biases',
+    detail: 'Everything that training may change, collected in one long vector.' },
+  { id: 'eta', tex: '\\eta', meaning: 'learning rate (step size)', sketch: 'downhill-steps',
+    detail: 'How far we walk in the direction of the negative gradient. Too small: slow. Too large: we jump over the valley.',
+    example: 'Gradient 4, $\\eta = 0.1$: the weight changes by −0.4.' },
+  { id: 'g', tex: '\\nabla_\\theta\\mathcal L', meaning: 'gradient, from backpropagation', concept: 'lik', sketch: 'downhill-steps',
+    detail: 'For each weight, how fast the loss rises when the weight grows. The minus sign in the update makes us go down.' },
+  { id: 'T', tex: 'T', meaning: 'annealing temperature', sketch: 'hot-and-cold',
+    detail: 'How willingly the search accepts a worse solution.' },
+  { id: 'D', tex: '\\Delta\\mathcal L', meaning: 'change of the loss caused by a proposed step', sketch: 'hot-and-cold',
+    detail: 'New loss minus old loss. Positive means the proposed step is worse.' },
 ]} />
 
 <Layer kind="L1">
 
-Training repeats three things: a forward pass, a backward pass (<UnitLink id="M10.3" />), and a small step against the gradient, $\theta \leftarrow \theta - \eta\nabla\mathcal L$. The **learning rate** $\eta$ sets the step size.
+Training repeats three things: a forward pass, a backward pass (<UnitLink id="M10.3" />), and a small step against the gradient, $\sym{th}{\theta} \leftarrow \theta - \sym{eta}{\eta}\nabla\mathcal L$. The **learning rate** $\eta$ sets the step size.
+
+<StepSizes />
 
 One step by hand on a 2–2–1 network with a ReLU hidden layer (worked example below) lowers the loss from 0.5 to 0.0136. One hidden unit has a negative pre-activation; it gets no gradient at all, so its incoming and outgoing weights stay where they are. Step through it here, then keep training:
 
@@ -39,7 +48,7 @@ One step by hand on a 2–2–1 network with a ReLU hidden layer (worked example
 
 Unlike logistic regression or the SVM, the loss of a network is **non-convex**: it can have many valleys. Gradient descent only goes downhill, so it stops in the first local minimum it reaches, and where training ends depends on where it starts.
 
-**Simulated annealing** is one way out. It also accepts a step that *raises* the loss by $\Delta\mathcal L \gt 0$, with probability $e^{-\Delta\mathcal L/T}$, and lowers the temperature $T$ over time. Early on, when $T$ is large, the search can climb out of a shallow valley; later it behaves like descent.
+**Simulated annealing** is one way out. It also accepts a step that *raises* the loss by $\sym{D}{\Delta\mathcal L} \gt 0$, with probability $e^{-\Delta\mathcal L/\sym{T}{T}}$, and lowers the temperature $T$ over time. Early on, when $T$ is large, the search can climb out of a shallow valley; later it behaves like descent.
 
 <LossLandscape client:visible />
 
@@ -52,20 +61,24 @@ Unlike logistic regression or the SVM, the loss of a network is **non-convex**: 
 **Gradient descent.** Over a training set the loss is an average, and so is its gradient:
 
 $$
-\theta \leftarrow \theta - \eta\,\htmlClass{c-lik}{\nabla_\theta\mathcal L},\qquad \nabla_\theta\Big(\frac1n\sum_{i\le n}\mathcal L_i\Big) = \frac1n\sum_{i\le n}\nabla_\theta\mathcal L_i
+\sym{th}{\theta} \leftarrow \sym{th}{\theta} - \sym{eta}{\eta}\,\htmlClass{c-lik}{\sym{g}{\nabla_\theta\mathcal L}},\qquad \nabla_{\sym{th}{\theta}}\Big(\frac1n\sum_{i\le n}\mathcal L_i\Big) = \frac1n\sum_{i\le n}\nabla_{\sym{th}{\theta}}\mathcal L_i
 $$
 
 **Stochastic gradient descent (SGD)** applies the same update with the gradient of one example, or of a small batch of examples <Supplementary />, instead of the whole average.
 
-<Correction>One worked sheet in the course material writes the update with a plus sign, $W \leftarrow W + \eta\,\partial\mathcal L/\partial W$. That step goes uphill – gradient ascent – and raises the loss. The update is $\theta \leftarrow \theta - \eta\nabla\mathcal L$, as everywhere else in the course.</Correction>
+**Why is one example enough?** Its gradient is a noisy estimate of the full gradient: right on average, that is, unbiased (<UnitLink id="M2.5" />). With a million examples, one exact step costs as much as a million noisy ones – and a noisy step in roughly the right direction is worth far more than its price <Supplementary />.
+
+<Correction>One worked sheet in the course material writes the update with a plus sign, $W \leftarrow W + \sym{eta}{\eta}\,\partial\mathcal L/\partial W$. That step goes uphill – gradient ascent – and raises the loss. The update is $\sym{th}{\theta} \leftarrow \theta - \eta\nabla\mathcal L$, as everywhere else in the course.</Correction>
 
 **Simulated annealing.**
 
 $$
-\text{accept a step with }\Delta\mathcal L\gt0\text{ with probability }e^{-\Delta\mathcal L/T},\quad T\ \text{lowered over time}
+\text{accept a step with }\sym{D}{\Delta\mathcal L}\gt0\text{ with probability }e^{-\sym{D}{\Delta\mathcal L}/\sym{T}{T}},\quad \sym{T}{T}\ \text{lowered over time}
 $$
 
 Steps that lower the loss are always accepted.
+
+**In numbers** <Supplementary />. A step that raises the loss by 0.5 is accepted with probability $e^{-0.5} = 0.61$ at $\sym{T}{T} = 1$, with 0.0067 at $T = 0.1$. A hot search wanders almost freely, a cold one only goes down. The formula is that of the Gibbs weights in <UnitLink id="M1.4" />: the same extra cost always costs the same factor in probability.
 
 </Layer>
 
@@ -140,7 +153,7 @@ A network with a sigmoid output is trained by minimising a loss $L$ over its wei
 
 <InsightCard question="Which sign does the gradient step have?">
 
-Minus: $\theta \leftarrow \theta - \eta\nabla\mathcal L$. The gradient points in the direction of steepest *increase*, so a small step against it lowers the loss.
+Minus: $\sym{th}{\theta} \leftarrow \theta - \sym{eta}{\eta}\nabla\mathcal L$. The gradient points in the direction of steepest *increase*, so a small step against it lowers the loss.
 
 <Fragment slot="trap">"Plus, to follow the gradient." That is gradient ascent; it maximises the loss.</Fragment>
 </InsightCard>
@@ -154,7 +167,7 @@ Then all units of a layer would compute the same value, receive the same error s
 
 <InsightCard question="Which problem does simulated annealing address?">
 
-Getting stuck in local minima of a non-convex loss. It accepts uphill moves with probability $e^{-\Delta\mathcal L/T}$ and cools $T$, so it can leave a shallow valley early and settle later.
+Getting stuck in local minima of a non-convex loss. It accepts uphill moves with probability $e^{-\sym{D}{\Delta\mathcal L}/\sym{T}{T}}$ and cools $T$, so it can leave a shallow valley early and settle later.
 
 <Fragment slot="trap">"Vanishing gradients." Annealing only needs loss values, not gradients, and does nothing about how gradients flow through depth (<UnitLink id="M10.5" />).</Fragment>
 </InsightCard>

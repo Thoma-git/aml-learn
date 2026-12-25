@@ -1,0 +1,23 @@
+---
+/** M10.5: three activations, their slopes, and ten layers of the best case. */
+import Fig from '../Fig.astro';
+import { area, base, curve, line, note, text } from '../../../lib/draw';
+
+const s = (a: number) => 1 / (1 + Math.exp(-a));
+const A = [
+  { n: 'sigmoid', f: (a: number) => s(a), d: (a: number) => s(a) * (1 - s(a)), m: 'largest slope ¼', t: 'ten layers: ¼¹⁰ ≈ 0.000001' },
+  { n: 'tanh', f: (a: number) => (Math.tanh(a) + 1) / 2, d: (a: number) => 1 - Math.tanh(a) ** 2, m: 'slope 1, but only at 0', t: 'ten layers: 1 at best' },
+  { n: 'ReLU', f: (a: number) => Math.max(0, a) / 4.6, d: (a: number) => (a > 0 ? 1 : 0), m: 'slope 1 for every a > 0', t: 'ten layers: 1 while active' },
+];
+const svg = A.flatMap((k, i) => {
+  const x0 = 106 + i * 214;
+  const a = (x: number) => (x - x0) / 18;
+  return [text(x0, 16, k.n, { at: 'middle', b: true }), base(x0 - 84, x0 + 84, 72), curve((x) => 72 - 44 * k.f(a(x)), x0 - 82, x0 + 82, { c: 'est' }), line(x0, 26, x0, 138, { w: 0.8, dash: true }),
+    base(x0 - 84, x0 + 84, 138), area((x) => 138 - 46 * k.d(a(x)), x0 - 82, x0 + 82, 138, { fill: 'lik' }, 400), curve((x) => 138 - 46 * k.d(a(x)), x0 - 82, x0 + 82, { c: 'lik' }, 400), text(x0, 158, k.m, { at: 'middle', c: 'lik' }), note(x0, 176, k.t, { at: 'middle', size: 12 })];
+}).join('');
+---
+
+<Fig title="What each layer lets through" size={[640, 184]} svg={svg} label="Sigmoid, tanh and ReLU above, their slopes below on one scale. The sigmoid slope never exceeds one quarter, the tanh slope reaches one only at zero, the ReLU slope is one for all positive inputs.">
+  Top: the activation. Bottom: its slope, all three on the same scale. The error signal is multiplied by this slope in every layer. Dashed:
+  a = 0.
+</Fig>

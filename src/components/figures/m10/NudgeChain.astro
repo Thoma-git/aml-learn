@@ -1,0 +1,25 @@
+---
+/** M10.3: the chain rule as a nudge travelling through one neuron. */
+import Fig from '../Fig.astro';
+import { arrow, box, note, text } from '../../../lib/draw';
+
+const x = 2, w = 0.5, y = 1, dw = 0.01;
+const sig = (a: number) => 1 / (1 + Math.exp(-a));
+const al = w * x, z = sig(al), L = (z - y) ** 2;
+const d1 = x, d2 = z * (1 - z), d3 = 2 * (z - y);
+const f = (v: number, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const s = (v: number, d: number) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d);
+const N = [['weight W', f(w), s(dw, 2)], ['pre-activation α', f(al), s(dw * d1, 2)], ['output z', f(z), s(dw * d1 * d2, 4)], ['loss', f(L, 3), s(dw * d1 * d2 * d3, 4)]];
+const X = (i: number) => 14 + i * 172;
+const svg = [
+  ...N.flatMap(([n, v, d], i) => [box(X(i), 40, 96, 34, [v!], { size: 13, b: true }), text(X(i) + 48, 28, n!, { at: 'middle' }), text(X(i) + 48, 96, d!, { at: 'middle', c: 'est', b: true })]),
+  ...[[`× input ${f(d1, 0)}`, 0], [`× slope ${f(d2, 3)}`, 1], [`× 2(z − y) = ${f(d3, 3)}`, 2]].map(([t, i]) => arrow(X(i as number) + 100, 57, X((i as number) + 1) - 4, 57) + text(X(i as number) + 134, i === 2 ? 122 : 122, t as string, { at: 'middle', c: 'lik', size: 12 })),
+  note(14, 116, 'nudge ↑', { size: 12 }),
+  text(14, 152, `derivative = ${f(d1, 0)} · ${f(d2, 3)} · (${f(d3, 3)}) = ${f(d1 * d2 * d3, 3)}`, { c: 'lik', b: true }), note(320, 152, `check: ${s(dw * d1 * d2 * d3, 4)} / 0.01 = ${f(d1 * d2 * d3)}`, { size: 12 }),
+].join('');
+---
+
+<Fig title="Push the weight a little and follow the push" size={[640, 162]} svg={svg} label="A neuron with input 2, weight 0.5 and target 1. Raising the weight by 0.01 raises the pre-activation by 0.02, the output by 0.0039 and lowers the loss by 0.0021. The derivative is the product of the three local factors, minus 0.21.">
+  Input 2, sigmoid unit, target 1. Every station multiplies the push by its own factor. That product is the chain rule; backpropagation only
+  computes it starting from the right.
+</Fig>

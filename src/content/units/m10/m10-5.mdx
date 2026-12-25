@@ -20,13 +20,25 @@ import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import GradientFlow from '~/components/widgets/m10/GradientFlow.svelte';
 import DeadReLU from '~/components/widgets/m10/DeadReLU.svelte';
+import SlopesSideBySide from '~/components/figures/m10/SlopesSideBySide.astro';
 
 <Symbols items={[
-  { tex: '\\phi\'(a)', meaning: 'slope of the activation at pre-activation a' },
-  { tex: 'D_i = \\operatorname{diag}(\\phi_i\'(\\alpha_i))', meaning: 'all slopes of layer i' },
-  { tex: '\\delta_1,\\ \\delta_L', meaning: 'error signals of the first and the last layer', concept: 'lik' },
-  { tex: '\\lVert W_i\\rVert', meaning: 'size (norm) of the weight matrix' },
-  { tex: '\\beta', meaning: 'small slope of leaky ReLU for a < 0' },
+  { id: 'ph', tex: '\\phi\'(a)', meaning: 'slope of the activation at pre-activation a', sketch: 'activation-slope',
+    detail: 'How strongly the unit reacts to a small change of its weighted sum. The error signal is multiplied by it.',
+    example: 'Sigmoid at 0: 0.25; at 5: 0.0066.' },
+  { id: 'D', tex: 'D_i = \\operatorname{diag}(\\phi_i\'(\\alpha_i))', meaning: 'all slopes of layer i',
+    detail: 'A matrix with the slopes of layer $i$ on the diagonal. Multiplying by it scales every unit by its own slope.' },
+  { id: 'd', tex: '\\delta_1,\\ \\delta_L', meaning: 'error signals of the first and the last layer', concept: 'lik', sketch: 'shrinking-signal',
+    detail: '$\\delta_L$ is the blame at the output, $\\delta_1$ what is left of it in the first layer. If almost nothing is left, the first layer hardly learns.' },
+  { id: 'W', tex: '\\lVert W_i\\rVert', meaning: 'size (norm) of the weight matrix',
+    detail: 'The largest factor by which the matrix can stretch a vector.' },
+  { id: 'b', tex: '\\beta', meaning: 'small slope of leaky ReLU for a < 0', sketch: 'leaky-relu',
+    detail: 'A small slope for negative inputs, so that a unit can recover from being switched off.',
+    example: '$\\beta = 0.01$.' },
+  { id: 'L', tex: 'L', meaning: 'number of layers', strip: false, sketch: 'layer-net',
+    detail: 'The signal passes $L - 1$ layers on its way to layer 1.' },
+  { id: 'w', tex: 'w', meaning: 'weight in the scalar chain', strip: false,
+    detail: 'One unit per layer, all with the same weight.' },
 ]} />
 
 <Layer kind="L1">
@@ -39,7 +51,9 @@ The slopes differ a lot between activations:
 - **tanh:** the slope is at most 1 (at $a = 0$) and also goes to 0 for large $|a|$;
 - **ReLU:** the slope is 1 on the whole half-line $a \gt 0$, and 0 below.
 
-Sigmoid and tanh **saturate**: far from 0 they are flat. With sigmoid units and $\lVert W_i\rVert \le 1$, the error signal shrinks at least like $4^{-(L-1)}$ – about $3.8\cdot10^{-6}$ for $L = 10$. The first layers barely learn: the **vanishing-gradient problem**. If instead $\lVert W_i\rVert\max|\phi'| \gt 1$ in every layer, the product can grow exponentially: **exploding gradients**.
+<SlopesSideBySide />
+
+Sigmoid and tanh **saturate**: far from 0 they are flat. With sigmoid units and $\sym{W}{\lVert W_i\rVert} \le 1$, the error signal shrinks at least like $\sym{L}{4^{-(L-1)}}$ – about $3.8\cdot10^{-6}$ for $L = 10$. The first layers barely learn: the **vanishing-gradient problem**. If instead $\lVert W_i\rVert\sym{ph}{\max|\phi'|} \gt 1$ in every layer, the product can grow exponentially: **exploding gradients**.
 
 The figure simulates random 10-layer networks of width 64, with weights drawn from $\mathcal N(0, 1/64)$ for sigmoid and tanh and $\mathcal N(0, 2/64)$ for ReLU. About 0.0002 % of the output's error signal reaches the first layer with sigmoid, about a quarter with tanh and about 90 % with ReLU. Tanh loses much less than the sigmoid although both saturate: its slope reaches 1 at 0, and its outputs are centred on 0.
 
@@ -62,31 +76,35 @@ Remedies in practice: ReLU-type activations, variance-preserving initialisation,
 **Slopes.**
 
 $$
-\sigma'(a) = \sigma(a)\big(1-\sigma(a)\big)\le\tfrac14,\qquad \tanh'(a) = 1-\tanh^2(a)\le 1,\qquad \operatorname{ReLU}(a) = \max(0,a),\ \ \operatorname{ReLU}'(a) = \mathbb 1\lbrace a\gt0\rbrace
+\sym{ph}{\sigma'(a)} = \sigma(a)\big(1-\sigma(a)\big)\le\tfrac14,\qquad \sym{ph}{\tanh'(a)} = 1-\tanh^2(a)\le 1,\qquad \operatorname{ReLU}(a) = \max(0,a),\ \ \operatorname{ReLU}'(a) = \mathbb 1\lbrace a\gt0\rbrace
 $$
 
-**The unrolled recursion.** With $D_i = \operatorname{diag}(\phi_i'(\alpha_i))$:
+**The unrolled recursion.** With $\sym{D}{D_i} = \operatorname{diag}(\sym{ph}{\phi_i'(\alpha_i)})$:
+
+**Where the bound comes from.** Insert the recursion $\delta_i = \sym{D}{D_i}W_{i+1}^\top\delta_{i+1}$ into itself until $\sym{d}{\delta_L}$ is reached. Each $D_i$ is diagonal, so it can stretch a vector by at most its largest entry, the steepest slope of the activation. Each $W_i^\top$ stretches it by at most $\sym{W}{\lVert W_i\rVert}$. Multiply the worst cases, and you have the bound.
+
+**In numbers** <Supplementary />. If every layer lets half of the signal through, ten layers leave $0.5^{10} \approx 0.001$. If every layer multiplies it by 1.5, ten layers give 58. A deep product is only harmless when its factors stay close to 1.
 
 $$
-\htmlClass{c-lik}{\delta_1} = D_1W_2^\top D_2W_3^\top\cdots D_{L-1}W_L^\top\,\htmlClass{c-lik}{\delta_L},\qquad \|\delta_1\| \le \Big(\prod_{i=1}^{L-1}\max_a|\phi_i'(a)|\Big)\Big(\prod_{i=2}^{L}\|W_i\|\Big)\|\delta_L\|
+\htmlClass{c-lik}{\sym{d}{\delta_1}} = \sym{D}{D_1W_2^\top} D_2W_3^\top\cdots D_{L-1}W_L^\top\,\htmlClass{c-lik}{\sym{d}{\delta_L}},\qquad \|\sym{d}{\delta_1}\| \le \Big(\prod_{i=1}^{L-1}\max_a|\phi_i'(a)|\Big)\Big(\prod_{i=2}^{L}\sym{W}{\|W_i\|}\Big)\|\sym{d}{\delta_L}\|
 $$
 
 Three cases follow.
 
-- Sigmoid with $\lVert W_i\rVert \le 1$: $\lVert\delta_1\rVert \le 4^{-(L-1)}\lVert\delta_L\rVert$ – vanishing.
-- $\lVert W_i\rVert\max|\phi'| \gt 1$ in every layer: the product can grow exponentially – exploding.
+- Sigmoid with $\sym{W}{\lVert W_i\rVert} \le 1$: $\lVert\sym{d}{\delta_1}\rVert \le \sym{L}{4^{-(L-1)}}\lVert\delta_L\rVert$ – vanishing.
+- $\lVert W_i\rVert\sym{ph}{\max|\phi'|} \gt 1$ in every layer: the product can grow exponentially – exploding.
 - ReLU: $\phi' = 1$ on active units, so nothing shrinks there; inactive units pass nothing.
 
 **A scalar sigmoid chain** with the same weight $w$ in every layer:
 
 $$
-z_i = \sigma(wz_{i-1}+b_i):\qquad \Big|\frac{\partial z_L}{\partial z_0}\Big| = \prod_{i=1}^L|w|\,\sigma'(wz_{i-1}+b_i) \le \Big(\frac{|w|}{4}\Big)^L,\qquad w = 1,\ L = 10:\ 4^{-10}\approx 9.5\cdot10^{-7}
+\sym{w}{z_i = \sigma(wz_{i-1}+b_i)}:\qquad \Big|\frac{\partial z_L}{\partial z_0}\Big| = \prod_{i=1}^L|w|\,\sigma'(wz_{i-1}+b_i) \le \Big(\frac{|w|}{4}\Big)^L,\qquad w = 1,\ L = 10:\ 4^{-10}\approx 9.5\cdot10^{-7}
 $$
 
-**Non-saturating variants** for $a \lt 0$, with a small $\beta \gt 0$:
+**Non-saturating variants** for $a \lt 0$, with a small $\sym{b}{\beta} \gt 0$:
 
 $$
-\text{leaky ReLU: }\max(\beta a, a),\ \ 0\lt\beta\ll1;\qquad \text{ELU: } a\ (a\ge0),\ \ \beta(e^a-1)\ (a\lt0)
+\text{leaky ReLU: }\max(\sym{b}{\beta} a, a),\ \ \sym{b}{0\lt\beta\ll1};\qquad \text{ELU: } a\ (a\ge0),\ \ \sym{b}{\beta}(e^a-1)\ (a\lt0)
 $$
 
 </Layer>
@@ -155,14 +173,14 @@ $$
 
 <InsightCard question="What is the largest value of the sigmoid's derivative, and why do deep sigmoid networks learn their early layers slowly?">
 
-$\sigma'(a) \le \frac14$, attained at $a = 0$. Each layer multiplies the error signal by such a factor (times $\lVert W\rVert$), so the gradients vanish, shrinking layer by layer on their way back: with $\lVert W_i\rVert \le 1$ the first layer receives at most $4^{-(L-1)}$ of it.
+$\sym{ph}{\sigma'(a)} \le \frac14$, attained at $a = 0$. Each layer multiplies the error signal by such a factor (times $\lVert W\rVert$), so the gradients vanish, shrinking layer by layer on their way back: with $\sym{W}{\lVert W_i\rVert} \le 1$ the first layer receives at most $\sym{L}{4^{-(L-1)}}$ of it.
 
-<Fragment slot="trap">"The gradients explode." Exploding needs $\lVert W_i\rVert\max|\phi'| \gt 1$ in every layer; with sigmoids the factor $\frac14$ makes shrinking the typical case.</Fragment>
+<Fragment slot="trap">"The gradients explode." Exploding needs $\sym{W}{\lVert W_i\rVert}\sym{ph}{\max|\phi'|} \gt 1$ in every layer; with sigmoids the factor $\frac14$ makes shrinking the typical case.</Fragment>
 </InsightCard>
 
 <InsightCard question="Why does a step activation break backpropagation?">
 
-Its derivative is 0 wherever it exists. Then $\delta_i = \phi_i'(\alpha_i) \odot (W_{i+1}^\top\delta_{i+1}) = 0$, and every gradient of that layer and of all earlier layers is 0: nothing before the step units can learn.
+Its derivative is 0 wherever it exists. Then $\delta_i = \sym{ph}{\phi_i'(\alpha_i)} \odot (W_{i+1}^\top\delta_{i+1}) = 0$, and every gradient of that layer and of all earlier layers is 0: nothing before the step units can learn.
 
 <Fragment slot="trap">"Because it is not differentiable at 0." That single point is harmless (ReLU has one too); the trouble is the zero slope everywhere else.</Fragment>
 </InsightCard>
