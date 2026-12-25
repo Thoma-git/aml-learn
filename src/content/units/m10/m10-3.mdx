@@ -58,6 +58,21 @@ Collect the last two factors of each chain into the **error signal** $\sym{d}{\d
 
 <BackpropStepper client:visible />
 
+<Question id="q4" kind="calculate" q="A tiny network with one unit per layer: what are the derivatives of the loss for both weights and both biases?">
+<Fragment slot="setup">Input $x = 2$. Hidden unit: $\alpha_1 = 3x - 4$ and $z_1 = \operatorname{ReLU}(\alpha_1)$. Output: $z_2 = -z_1 + 5$. Loss: $(z_2 - 1)^2$.</Fragment>
+<Fragment slot="hint">Go forward first and write down every number. Then start at the loss: how strongly does it react to z₂?</Fragment>
+<Fragment slot="hint2">Each step back multiplies by the slope of the activation and by the weight in between. Mind the sign of the second weight.</Fragment>
+
+**Forward.** $\alpha_1 = 3 \cdot 2 - 4 = 2$, $z_1 = 2$, $z_2 = -2 + 5 = 3$, loss $(3 - 1)^2 = 4$.
+
+**Backward.** $\delta_2 = 2(z_2 - 1) = 4$. So the derivative is $\delta_2 z_1 = 8$ for the second weight and $4$ for its bias.
+
+One layer further back, $\delta_1 = 1 \cdot (-1) \cdot 4 = -4$: slope of the ReLU times weight times error signal. So the derivative is $\delta_1 x = -8$ for the first weight and $-4$ for its bias.
+
+**Check the sign.** Raise the first weight. Then $z_1$ rises, $z_2$ falls because of the weight $-1$, and it comes closer to the target 1. The loss falls, so the derivative has to be negative.
+
+</Question>
+
 Over $n$ examples the loss is an average, so its gradient is the average of the per-example gradients. The alternative, finite differences, needs one extra forward pass per parameter – about 80,000 passes for a small 784–100–10 image classifier, against about three for backpropagation.
 
 </Layer>
@@ -78,6 +93,10 @@ $$
 
 **Error signals and gradients.**
 
+$$
+\htmlClass{c-lik}{\sym{d}{\delta_i}} := \frac{\partial\mathcal L}{\partial\sym{al}{\alpha_i}}\in\mathbb R^{d_i}:\qquad \sym{d}{\delta_L} = \sym{ph}{\phi_L'(\alpha_L)}\sym{o}{\odot}\sym{gr}{\nabla_{z_L}\mathcal L},\qquad \sym{d}{\delta_i} = \sym{ph}{\phi_i'(\alpha_i)}\sym{o}{\odot}\big(\sym{W}{W_{i+1}^\top}\sym{d}{\delta_{i+1}}\big),\qquad \frac{\partial\mathcal L}{\partial W_i} = \htmlClass{c-lik}{\sym{d}{\delta_i}}\,\htmlClass{c-est}{\sym{z}{z_{i-1}^\top}},\quad \frac{\partial\mathcal L}{\partial b_i} = \htmlClass{c-lik}{\sym{d}{\delta_i}}
+$$
+
 **Reading the recursion from right to left.**
 
 $$
@@ -85,10 +104,6 @@ $$
 $$
 
 **Why go backwards?** Every weight's chain ends with the same factors near the loss. Starting there, each of them is computed once and shared by all weights further left. Starting at the weights would compute them again for every single weight.
-
-$$
-\htmlClass{c-lik}{\sym{d}{\delta_i}} := \frac{\partial\mathcal L}{\partial\sym{al}{\alpha_i}}\in\mathbb R^{d_i}:\qquad \sym{d}{\delta_L} = \sym{ph}{\phi_L'(\alpha_L)}\sym{o}{\odot}\sym{gr}{\nabla_{z_L}\mathcal L},\qquad \sym{d}{\delta_i} = \sym{ph}{\phi_i'(\alpha_i)}\sym{o}{\odot}\big(\sym{W}{W_{i+1}^\top}\sym{d}{\delta_{i+1}}\big),\qquad \frac{\partial\mathcal L}{\partial W_i} = \htmlClass{c-lik}{\sym{d}{\delta_i}}\,\htmlClass{c-est}{\sym{z}{z_{i-1}^\top}},\quad \frac{\partial\mathcal L}{\partial b_i} = \htmlClass{c-lik}{\sym{d}{\delta_i}}
-$$
 
 With sigmoid layers and the binary cross-entropy, $\sym{d}{\delta_L} = z_L - y$ and $\delta_i = z_i \sym{o}{\odot} (1 - z_i) \odot (\sym{W}{W_{i+1}^\top}\delta_{i+1})$. Here the $\sym{al}{\alpha_i}$ need not be stored, since $\sigma'(\alpha_i)$ is a function of $z_i$.
 
@@ -146,6 +161,8 @@ Binary classification: $d_L = 1$, $z_L \in (0, 1)$ is the predicted probability 
 4. Combine parts 1–3 into an algorithm for the gradient with respect to all parameters. Which quantities must be stored during the forward pass? Count the multiplications of one forward and one backward pass and compare.
 
 </Fragment>
+<Fragment slot="hint">Part 1: through which single number does the weight $(W_i)_{jk}$ reach the loss?</Fragment>
+<Fragment slot="hint2">Part 3: unit $k$ reaches the loss through *every* unit of the next layer. Add up these paths, then recognise the sum as a product with a transposed matrix.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -189,25 +206,26 @@ $$
 
 <Layer kind="insights">
 
-<Question id="q1" q="How does backpropagation compute all the gradients of a network, and what does one backward pass cost compared with a forward pass?">
+<Question id="q5" kind="think" q="What if all inputs of a unit are positive? Which directions can its weight vector then move in during one step?">
+<Fragment slot="hint">Write down the gradient for the weights of a single unit. Which factor do all its entries share?</Fragment>
 
-By the chain rule, in one backward pass that reuses the error signals $\sym{d}{\delta_i}$; its cost is of the same order as one forward pass. The recursion $\delta_i = \sym{ph}{\phi_i'(\alpha_i)} \sym{o}{\odot} (\sym{W}{W_{i+1}^\top}\delta_{i+1})$ needs one matrix–vector product per layer, and the gradients $\delta_i\sym{z}{z_{i-1}^\top}$ one outer product per layer: at most about twice the forward cost.
+Only two kinds: all weights go up together, or all go down together. The gradient for the weights of unit $j$ is $(\delta_i)_j\, z_{i-1}^\top$. The error signal $(\delta_i)_j$ is a single number, and if all entries of $z_{i-1}$ are positive, every entry of the gradient has its sign <Supplementary />.
 
-<Fragment slot="trap">"One forward pass per weight." That is the cost of finite differences, which backpropagation avoids.</Fragment>
+If the best change would be "first weight up, second weight down", the unit has to get there in a zigzag over many steps. This holds for one example; averaged over several examples with different error signals the signs can differ.
+
+That is a reason to centre the inputs around 0, and one of the reasons why tanh is often easier to train than the sigmoid, whose outputs are always positive.
+
 </Question>
 
-<Question id="q2" q="What must the forward pass store for backpropagation?">
+<Question id="q6" kind="think" q="A network has one input and 1000 outputs, and you want the derivative of every output with respect to the input. Is going backwards still the best choice?">
 
-The activations $z_i$, and the pre-activations $\sym{al}{\alpha_i}$ unless $\phi'$ can be computed from $z_i$ – as for the sigmoid, where $\sigma' = z(1 - z)$. The gradients $\sym{d}{\delta_i}\sym{z}{z_{i-1}^\top}$ need the inputs $z_{i-1}$, and the recursion needs $\phi'(\alpha_i)$.
+No. A backward pass starts at *one* number and gives its derivative with respect to everything before it. For 1000 outputs you would need 1000 backward passes.
 
-<Fragment slot="trap">"Only the output and the loss." The backward pass needs every layer's input to form its weight gradient.</Fragment>
-</Question>
+Going forwards is cheaper here. Push the single input a little and carry the derivative along through the layers: after one pass you know how all 1000 outputs react <Supplementary />.
 
-<Question id="q3" q="What is the gradient of the loss with respect to the weights W_i, in terms of the error signal?">
+Training is the opposite case: millions of parameters, and one number at the end, the loss. That is why backpropagation goes backwards. The direction follows from the shape of the problem, not from the chain rule.
 
-$\partial\mathcal L/\partial W_i = \sym{d}{\delta_i}\sym{z}{z_{i-1}^\top}$: the error signal of layer $i$ times the input that layer received, an outer product with the shape of $W_i$. Entry $(j, k)$ is $(\delta_i)_j(z_{i-1})_k$ – a weight changes only if its input is active and its target unit has an error.
-
-<Fragment slot="trap">"$z_{i-1}\sym{d}{\delta_i}^\top$." That has the transposed shape $d_{i-1} \times d_i$, not the shape of $W_i$.</Fragment>
+<Fragment slot="trap">"Backpropagation is always the cheapest way to differentiate." It is cheapest when many inputs lead to one output.</Fragment>
 </Question>
 
 </Layer>

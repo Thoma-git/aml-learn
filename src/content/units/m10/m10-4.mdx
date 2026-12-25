@@ -42,6 +42,17 @@ Training repeats three things: a forward pass, a backward pass (<UnitLink id="M1
 
 <StepSizes />
 
+<Question id="q4" kind="calculate" q="The loss is 50a² + ½b², steep in a and flat in b. Up to which learning rate does gradient descent converge? What does that mean for b?">
+<Fragment slot="hint">Do it as in the picture: by which factor does one step multiply a, and by which factor b?</Fragment>
+
+The gradient is $(100a,\ b)$, so a step multiplies $a$ by $1 - 100\eta$ and $b$ by $1 - \eta$. Convergence needs both factors between $-1$ and $1$. The steep direction decides: $\eta \lt \frac{2}{100} = 0.02$.
+
+But then $b$ shrinks by less than 2 % per step. After 100 steps about $0.98^{100} \approx 13\,\%$ of it is left, while $a$ can be finished after a handful of steps.
+
+So the steepest direction limits the step size and the flattest one pays for it. This is why badly scaled inputs make training slow, and why it helps to bring them to a similar scale first.
+
+</Question>
+
 One step by hand on a 2–2–1 network with a ReLU hidden layer (worked example below) lowers the loss from 0.5 to 0.0136. One hidden unit has a negative pre-activation; it gets no gradient at all, so its incoming and outgoing weights stay where they are. Step through it here, then keep training:
 
 <BackpropStepper client:visible train />
@@ -51,6 +62,18 @@ Unlike logistic regression or the SVM, the loss of a network is **non-convex**: 
 **Simulated annealing** is one way out. It also accepts a step that *raises* the loss by $\sym{D}{\Delta\mathcal L} \gt 0$, with probability $e^{-\Delta\mathcal L/\sym{T}{T}}$, and lowers the temperature $T$ over time. Early on, when $T$ is large, the search can climb out of a shallow valley; later it behaves like descent.
 
 <LossLandscape client:visible />
+
+<Question id="q5" kind="figure" figure="loss-landscape" q="From how far left can gradient descent start and still reach the deepest valley?">
+<Fragment slot="setup">Stay with gradient descent and a learning rate of 0.40. Find a start at 1.85 or further left from which the run ends at the global minimum.</Fragment>
+<Fragment slot="hint">Look for the top of the ridge between the last two valleys.</Fragment>
+
+From about $\theta_0 = 1.65$. There is the top of the ridge between the middle and the deepest valley. A little further left the slope points the other way, and the run ends in the middle valley.
+
+So the ridges divide the line into regions, and with a small learning rate the region of the start decides everything. The deepest valley collects only the starts to the right of 1.6: about a third of the line shown here. A deep valley is not automatically one that is easy to hit.
+
+This is why people train from several random starts, and why the noise of SGD can be useful: it pushes a run over low ridges.
+
+</Question>
 
 **Initialisation** matters for the same reason. The weights start *random*, so that the hidden units differ: if all weights were equal, every unit of a layer would compute the same value and receive the same update, and the symmetry would never break. And they start *small*, so that the units do not begin saturated (<UnitLink id="M10.5" />).
 
@@ -80,6 +103,16 @@ Steps that lower the loss are always accepted.
 
 **In numbers** <Supplementary />. A step that raises the loss by 0.5 is accepted with probability $e^{-0.5} = 0.61$ at $\sym{T}{T} = 1$, with 0.0067 at $T = 0.1$. A hot search wanders almost freely, a cold one only goes down. The formula is that of the Gibbs weights in <UnitLink id="M1.4" />: the same extra cost always costs the same factor in probability.
 
+<Question id="q6" kind="calculate" q="At which temperature is a step that raises the loss by 0.5 accepted every second time?">
+
+Solve $e^{-0.5/T} = \frac12$: $T = \frac{0.5}{\ln 2} \approx 0.72$.
+
+At this temperature a rise of 1 is accepted every fourth time and a rise of 1.5 every eighth time. So the temperature has a plain meaning: $T \ln 2$ is the rise that halves the chance.
+
+This also tells you how to choose the start temperature. It should be of the size of the ridges you want to cross. Far above that the search only wanders about, far below it hardly ever gets over one.
+
+</Question>
+
 </Layer>
 
 <Layer kind="examples">
@@ -96,6 +129,8 @@ $$
 Run one forward pass, one backward pass and one gradient step $\theta \leftarrow \theta - \eta\nabla\mathcal L$, then recompute the loss.
 
 </Fragment>
+<Fragment slot="hint">Forward: first $\alpha_1$, then $z_1$, then $z_2$. One of the two hidden units is switched off.</Fragment>
+<Fragment slot="hint2">Backward: start with $\delta_2 = z_2 - y$. The switched-off unit gets the error signal 0. What does that mean for its weights?</Fragment>
 <Derivation label="Solution">
 <Step>Forward pass. $\alpha_1 = W_1x + b_1 = (1 - 2 + 0,\ 0.5 + 2 - 1)^\top = (-1, 1.5)^\top$, so $z_1 = \operatorname{ReLU}(\alpha_1) = (0, 1.5)^\top$.</Step>
 <Step>$\alpha_2 = z_2 = W_2z_1 + b_2 = 2\cdot0 + 1\cdot1.5 + 0.5 = 2$ (identity output), and $\mathcal L = \frac12(2 - 1)^2 = 0.5$.</Step>
@@ -139,6 +174,7 @@ $$
 A network with a sigmoid output is trained by minimising a loss $L$ over its weights. Which issue does the simulated annealing procedure address?
 
 </Fragment>
+<Fragment slot="hint">What does the procedure allow that gradient descent never does?</Fragment>
 <Derivation label="Solution">
 <Step>Local minima. The loss of a network is non-convex, and gradient descent stops in the first local minimum it reaches.</Step>
 <Step>Simulated annealing also accepts a step that increases the loss by $\Delta\mathcal L \gt 0$, with probability $e^{-\Delta\mathcal L/T}$, and lowers the temperature $T$ over time.</Step>
@@ -151,25 +187,11 @@ A network with a sigmoid output is trained by minimising a loss $L$ over its wei
 
 <Layer kind="insights">
 
-<Question id="q1" q="Which sign does the gradient step have?">
-
-Minus: $\sym{th}{\theta} \leftarrow \theta - \sym{eta}{\eta}\nabla\mathcal L$. The gradient points in the direction of steepest *increase*, so a small step against it lowers the loss.
-
-<Fragment slot="trap">"Plus, to follow the gradient." That is gradient ascent; it maximises the loss.</Fragment>
-</Question>
-
 <Question id="q2" q="Why are the weights not all initialised to the same value?">
 
 Then all units of a layer would compute the same value, receive the same error signal and get the same update – forever. The symmetry never breaks, and the layer behaves like a single unit. Random initial weights make the units differ from the start.
 
 <Fragment slot="trap">"Equal weights are fine as long as they are small." Small is good (<UnitLink id="M10.5" />), but equal keeps the units identical however long we train.</Fragment>
-</Question>
-
-<Question id="q3" q="Which problem does simulated annealing address?">
-
-Getting stuck in local minima of a non-convex loss. It accepts uphill moves with probability $e^{-\sym{D}{\Delta\mathcal L}/\sym{T}{T}}$ and cools $T$, so it can leave a shallow valley early and settle later.
-
-<Fragment slot="trap">"Vanishing gradients." Annealing only needs loss values, not gradients, and does nothing about how gradients flow through depth (<UnitLink id="M10.5" />).</Fragment>
 </Question>
 
 </Layer>

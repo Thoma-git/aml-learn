@@ -56,6 +56,17 @@ Put a squared loss on a sigmoid instead, and $\delta_L$ picks up the factor $\si
 
 <SoftmaxByHand />
 
+<Question id="q4" kind="calculate" q="Keep the scores 2, 1 and 0, but now the true class is the fox. What are the loss and the error signal? Which scores does a training step move?">
+<Fragment slot="hint">The probabilities have not changed. Only the target has.</Fragment>
+
+The probabilities stay $0.67$, $0.24$ and $0.09$; they do not know the label. The loss is now $-\ln 0.09 = 2.41$ instead of $0.41$.
+
+The error signal is $p - y = (0.67,\ 0.24,\ -0.91)$. A step goes *against* it: the score of the fox rises by a lot, the cat falls, the dog falls a little. The three entries add up to 0.
+
+Compare with the picture, where the cat was right: there the largest entry was $-0.33$. The more surprised the network is, the stronger it learns.
+
+</Question>
+
 <OutputLoss client:visible />
 
 </Layer>
@@ -119,6 +130,8 @@ A network with parameters $\theta$ maps $x$ to the pre-activation $\alpha_L(x)$ 
 5. For $y \in \lbrace 0, 1\rbrace$ and $z = \sigma(\alpha_L)$, compute $\partial\mathcal L/\partial\alpha_L$ for the binary cross-entropy and for the squared loss $\frac12(z - y)^2$. Evaluate both for $y = 1$, $\alpha_L = -5$, and explain why a sigmoid output trained with the squared loss learns slowly when it is confidently wrong.
 
 </Fragment>
+<Fragment slot="hint">In every part, write down the probability of one label $y_n$, take the negative logarithm, and drop what does not depend on $\theta$.</Fragment>
+<Fragment slot="hint2">Part 3: only the true class $c$ contributes to the loss. Part 4: translate the label with $t = (1 + y)/2$ and the output in the same way.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -175,25 +188,24 @@ The constant $N\log 2$ does not affect the minimisation. The output unit is a re
 
 <Layer kind="insights">
 
-<Question id="q1" q="What is the output error signal of a softmax output trained with the cross-entropy?">
+<Question id="q5" kind="think" q="What changes in the softmax probabilities if you add 10 to every score? And if you multiply every score by 10?">
 
-$p - \sym{y}{y}$: the predicted probabilities minus the one-hot target. The $-\log$ of the softmax is $-\sym{c}{(\alpha_L)_c} + \log\sum_me^{(\sym{al}{\alpha_L})_m}$, whose derivative is $-y_j + p_j$.
+Adding changes nothing. Every exponential gets the same factor $e^{10}$, and it cancels in the fraction. Only the *differences* between the scores count.
 
-<Fragment slot="trap">"$p(1 - p)$, the softmax derivative." The softmax's own derivative cancels against the logarithm in the loss; it never appears in $\delta_L$.</Fragment>
+Multiplying changes a lot, because it makes the differences ten times as large. From the scores 2, 1, 0 with probabilities $0.67$, $0.24$, $0.09$ you get 20, 10, 0 and practically $1$, $0$, $0$. The order stays, the confidence explodes.
+
+So the size of the scores says how sure the network is. A network can lower its loss on examples it already gets right just by making its weights larger, and that is one way to become overconfident.
+
+<Fragment slot="trap">"Larger scores mean larger probabilities." Only for a class whose score grows more than the others.</Fragment>
 </Question>
 
-<Question id="q2" q="Why does a sigmoid output trained with the squared loss learn slowly when it is confidently wrong?">
+<Question id="q6" kind="calculate" q="A classifier gives the true class 99 % in 99 cases and 1 % in one case. Which share of the total cross-entropy comes from that one case?">
+<Fragment slot="hint">Each case costs −ln of the probability that the true class got.</Fragment>
 
-Its error signal $(z - \sym{y}{y})\sigma'(\sym{al}{\alpha_L})$ carries the sigmoid's derivative, which is almost 0 where the sigmoid saturates – exactly where a confident prediction sits. At $\alpha_L = -5$ with $y = 1$ the gradient is about 150 times smaller than with the cross-entropy.
+About 82 %. The 99 good cases cost $99 \cdot (-\ln 0.99) \approx 99 \cdot 0.01005 = 0.995$ together. The one bad case costs $-\ln 0.01 = 4.605$. That is $4.605/5.600 \approx 0.82$.
 
-<Fragment slot="trap">"Because the squared loss is not convex in the prediction." It is convex in $z$; the problem is the flat sigmoid between $\sym{al}{\alpha_L}$ and $z$.</Fragment>
-</Question>
+This is what we want when the case is a real mistake: training concentrates on it. But if its *label* is wrong, the network spends most of its effort on learning an error. So with noisy labels it pays to look at the examples with the largest loss.
 
-<Question id="q3" q="Which output unit and loss does Gaussian noise on the targets give?">
-
-The identity output and the sum-of-squares error. The negative log-likelihood of $\mathcal N(\sym{al}{\alpha_L}, \sym{s2}{s^2}I)$ is $\frac{1}{2s^2}\sum\lVert \sym{y}{y} - \alpha_L\rVert^2$ plus a constant, so the noise variance only rescales the loss.
-
-<Fragment slot="trap">"A sigmoid output, to keep predictions bounded." Gaussian targets can take any real value; squashing them would bias the fit and add the stalling factor $\sigma'$.</Fragment>
 </Question>
 
 </Layer>

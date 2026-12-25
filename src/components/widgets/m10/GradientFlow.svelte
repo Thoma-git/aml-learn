@@ -78,6 +78,8 @@
 </script>
 
 <Widget
+  name="gradient-flow"
+  state={{ act: chosen, depth: Math.round(L), width: Math.round(width), scale, residual }}
   title="Gradient flow across depth"
   onreset={() => {
     chosen = 'sigmoid';
