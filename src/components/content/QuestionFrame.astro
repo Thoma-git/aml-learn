@@ -1,0 +1,102 @@
+---
+/**
+ * The shared frame of questions and worked examples: a collapsed row with the question, and inside it
+ * the answer, collapsed again. Native <details>, so it works without JavaScript; src/scripts/questions.ts
+ * adds the marks, the "show all answers" switch and the figure checks.
+ */
+import { QUESTION_KINDS, type QuestionKind } from '../../lib/questions';
+
+interface Props {
+  /** unique within the unit and never changed: marks are stored under it (q1, q2, …; e1, e2, … for examples) */
+  id: string;
+  text: string;
+  kind: QuestionKind;
+  answerLabel?: string;
+  /** name of the figure a "Try it in the figure" question belongs to */
+  figure?: string;
+}
+const { id, text, kind, answerLabel = 'answer', figure } = Astro.props;
+// a slot passed on by Question or WorkedExample exists even when it is empty, so look at what it renders
+const rendered = await Promise.all(['hint', 'hint2'].map(async (s) => (Astro.slots.has(s) ? ((await Astro.slots.render(s)) ?? '') : '')));
+const hints = rendered.filter((html) => html.trim());
+---
+
+<details class="question not-prose my-4 scroll-mt-28 rounded-lg border border-border bg-surface font-sans" id={id} data-question={id} data-figure={figure}>
+  <summary class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg px-4 py-2.5 select-none hover:bg-surface-2">
+    <span class="flex min-w-0 flex-1 basis-72 gap-2">
+      <span aria-hidden="true" class="question-caret self-start text-muted">▸</span>
+      <span class="font-medium">{text}</span>
+    </span>
+    <span class="ml-5 flex shrink-0 items-baseline gap-2 text-xs sm:ml-0">
+      <span data-mark-badge class="font-medium"></span>
+      <span class="rounded bg-surface-2 px-1.5 py-0.5 text-muted">{QUESTION_KINDS[kind]}</span>
+    </span>
+  </summary>
+  <div class="space-y-3 border-t border-border px-4 py-3">
+    <slot name="setup" />
+    {
+      hints.map((html, i) => (
+        <details class="question-part text-sm">
+          <summary class="cursor-pointer text-muted hover:text-text">{i ? 'Another hint' : 'Hint'}</summary>
+          <div class="prose mt-1 max-w-none pl-4 text-[1rem]">
+            <Fragment set:html={html} />
+          </div>
+        </details>
+      ))
+    }
+    {
+      figure && (
+        <p class="text-sm text-muted">
+          <a href={`#fig-${figure}`}>Go to the figure</a>
+          <span data-solved role="status" class="ml-2 font-medium text-c-truth" />
+        </p>
+      )
+    }
+    <details class="question-part" data-answer>
+      <summary class="inline-flex cursor-pointer list-none rounded-md border border-border px-3 py-1 text-sm hover:border-link">
+        <span class="when-closed">Show {answerLabel}</span><span class="when-open">Hide {answerLabel}</span>
+      </summary>
+      <div class="mt-3">
+        <slot />
+        <div data-marks hidden class="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-sm">
+          <button type="button" data-mark="got" aria-pressed="false" class="mark-btn">✓ Got it</button>
+          <button type="button" data-mark="review" aria-pressed="false" class="mark-btn">↻ Review again</button>
+        </div>
+      </div>
+    </details>
+  </div>
+</details>
+
+<style is:global>
+  .question > summary::-webkit-details-marker,
+  .question [data-answer] > summary::-webkit-details-marker {
+    display: none;
+  }
+  .question[open] > summary .question-caret {
+    transform: rotate(90deg);
+  }
+  .question-part[open] > summary .when-closed,
+  .question-part:not([open]) > summary .when-open {
+    display: none;
+  }
+  .question[data-marked='got'] [data-mark-badge] {
+    color: var(--c-truth-ink);
+  }
+  .question[data-marked='review'] [data-mark-badge] {
+    color: var(--link);
+  }
+  .mark-btn {
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    padding: 0.2rem 0.65rem;
+    color: var(--text);
+  }
+  .mark-btn:hover {
+    border-color: var(--link);
+  }
+  .mark-btn[aria-pressed='true'] {
+    border-color: var(--link);
+    background: var(--surface-2);
+    font-weight: 600;
+  }
+</style>

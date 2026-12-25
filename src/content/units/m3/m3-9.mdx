@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import AveragingVariance from '~/components/widgets/m3/AveragingVariance.svelte';
@@ -126,7 +126,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="optimal weighting of two correlated estimators">
+<WorkedExample id="e1" title="optimal weighting of two correlated estimators">
 <Fragment slot="statement">
 
 At a fixed input $x$ two regressors $\hat f_1(x)$, $\hat f_2(x)$ are both unbiased for $f^*(x)$, with $\operatorname{Var}_{\mathcal D}[\hat f_1(x)] = \sigma_1^2$, $\operatorname{Var}_{\mathcal D}[\hat f_2(x)] = \sigma_2^2$ and $\operatorname{Cov}_{\mathcal D}[\hat f_1(x), \hat f_2(x)] = c$; assume $\sigma_1^2 + \sigma_2^2 - 2c \gt 0$. Combine them as $\hat f_v(x) = v\hat f_1(x) + (1 - v)\hat f_2(x)$ with a fixed $v \in \mathbb R$.
@@ -159,7 +159,7 @@ $$
 <Fragment slot="takeaway">averaging two unbiased estimators always keeps the bias at zero, but only for equally good members is the plain average optimal; otherwise the best weights follow from the covariances and may be negative.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: the ensemble beats its members">
+<WorkedExample id="e2" title="old exam question: the ensemble beats its members">
 <Fragment slot="statement">
 
 Let $f : \mathbb R^d \to \mathbb R$ and $p$ a distribution on $\mathbb R^d$. Draw $Z = \{X_1, \dots, X_n\}$ from $p$ and train $M$ regression functions $f_1, \dots, f_M$ by repeatedly running a randomised algorithm on $\{(X_1, f(X_1)), \dots, (X_n, f(X_n))\}$. Assume $\mathbb E_Z[f_i(x)] = f(x)$ for all $x \in \mathbb R^d$ and $i \le M$, and let $\bar f(x) = \frac1M\sum_{i\le M}f_i(x)$. Show that the ensemble is a better estimator of $f$ than any $f_i$: for every $i \in \{1, \dots, M\}$,
@@ -194,33 +194,33 @@ With a common correlation $\rho$ this is $\operatorname{Var}[\bar f(x)] = \sigma
 
 <Layer kind="insights">
 
-<InsightCard question="Ten models with correlation ρ = 0.5 are averaged. Which fraction of σ² remains?">
+<Question id="q1" kind="calculate" q="Ten models with correlation ρ = 0.5 are averaged. Which fraction of σ² remains?">
 
 $0.5 + 0.5/10 = 0.55$. The correlated half survives untouched; only the uncorrelated half is divided by 10. Even infinitely many such models leave $0.5\sym{s2}{\sigma^2}$.
 
 <Fragment slot="trap">"$\sym{s2}{\sigma^2}/10$" – the rule for uncorrelated models.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="When B models with the same bias are averaged, what happens to the bias, and which kind of error cancels?">
+<Question id="q2" q="When B models with the same bias are averaged, what happens to the bias, and which kind of error cancels?">
 
 The ensemble has exactly the same bias as each model; averaging cancels random error (variance), not systematic error (bias). By linearity the ensemble bias is the average of the members' biases. The centred deviations $Z_i$ have mean zero and partly cancel in the sum; a shared offset adds up instead. Strictly, only the uncorrelated part of the random error cancels.
 
 <Fragment slot="trap">"The bias becomes B times smaller." That is the variance of an average of uncorrelated models, not its bias.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="B models each have variance σ² and pairwise correlation ρ. What is the variance of their average?">
+<Question id="q3" kind="calculate" q="B models each have variance σ² and pairwise correlation ρ. What is the variance of their average?">
 
 $\sym{rho}{\rho\sigma^2} + (1 - \rho)\sym{s2}{\sigma^2}/\sym{B}{B}$: $B$ variance terms and $B(B - 1)$ ordered covariance terms $\rho\sigma^2$, divided by $B^2$. Checks: $\rho = 0$ gives $\sigma^2/B$; $\rho = 1$ gives $\sigma^2$.
 
 <Fragment slot="trap">$(1 - \sym{rho}{\rho})\sym{s2}{\sigma^2} + \rho\sigma^2/\sym{B}{B}$ – roles swapped: the correlated part survives averaging and the uncorrelated part is divided by $B$. At $\rho = 1$ this would wrongly give $\sigma^2/B$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="If all B models are identical (ρ = 1), by how much does averaging them reduce the variance?">
+<Question id="q4" q="If all B models are identical (ρ = 1), by how much does averaging them reduce the variance?">
 
 Not at all: the variance stays $\sym{s2}{\sigma^2}$. The average of $\sym{B}{B}$ copies of the same prediction is that prediction. Diversity, not the number of models, is what averaging exploits.
 
 <Fragment slot="trap">"By a factor $\sym{B}{B}$." The $\sym{s2}{\sigma^2}/B$ rule holds only for uncorrelated models.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

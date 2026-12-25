@@ -13,7 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -98,19 +98,19 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Why is a union bound over the whole class needed, rather than Hoeffding for the ERM hypothesis alone?">
+<Question id="q1" q="Why is a union bound over the whole class needed, rather than Hoeffding for the ERM hypothesis alone?">
 
 $\sym{cn}{\hat c^*_n}$ is chosen with the sample, so its error indicators are not a fresh independent sample, and Hoeffding does not apply to it. Controlling every hypothesis at once covers whichever one is chosen.
 
 <Fragment slot="trap">"Hoeffding holds for any hypothesis." For any hypothesis fixed before the data – not for one selected by them (<UnitLink id="M8.2" />).</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="How does the sample size scale with ε here, and in the noise-free case?">
+<Question id="q2" q="How does the sample size scale with ε here, and in the noise-free case?">
 
 Like $1/\epsilon^2$ with noisy labels (here) and like $1/\sym{e}{\epsilon}$ in the realisable case (<UnitLink id="M8.6" />). Estimating an error rate near $1/2$ to accuracy $\epsilon$ needs about $1/\epsilon^2$ samples. Ruling out a hypothesis that errs with probability $\epsilon$ needs only about $1/\epsilon$: a single mistake exposes it.
 
 <Fragment slot="trap">"Both like $1/\sym{e}{\epsilon}$; noise only changes the constant." Halving $\epsilon$ quadruples the noisy sample size.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

@@ -14,7 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -148,19 +148,19 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Which distribution on N outcomes has maximal entropy, and what is that entropy?">
+<Question id="q1" q="Which distribution on N outcomes has maximal entropy, and what is that entropy?">
 
 The uniform one, $\sym{p}{p(x)} = 1/N$, with $H = \sym{N}{\log N}$. It is the only maximiser: $\log N - \sym{H}{H(p)}$ is the Kullback–Leibler divergence from uniform, which is zero only when $p$ is uniform. For a die: $\log 6 \approx 1.79$ nats.
 
 <Fragment slot="trap">"A distribution with one very rare outcome, because rare outcomes are very surprising." Their surprise is large, but it is weighted by their small probability, and $p\log(1/p) \to 0$ as $p \to 0$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="A die shows face 1 with probability 0.9 and every other face with probability 0.02. How does its entropy compare with the fair die's?">
+<Question id="q2" kind="calculate" q="A die shows face 1 with probability 0.9 and every other face with probability 0.02. How does its entropy compare with the fair die's?">
 
 $H = -(0.9\log0.9 + 5\cdot0.02\log0.02) \approx 0.095 + 0.391 = 0.486$ nats, against $\log 6 \approx 1.792$ for the fair die. Although the five rare faces each surprise by $-\log0.02 \approx 3.9$ nats, together they are thrown only 10 % of the time.
 
 <Fragment slot="trap">"About 1.79, because all six faces can still come up." Entropy depends on the probabilities, not on how many outcomes are possible.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import CausalGraph from '~/components/plot/CausalGraph.svelte';
@@ -103,7 +103,7 @@ Choose a distance $\sym{D}{\Delta}$ between distributions that is zero exactly w
 
 <Layer kind="examples">
 
-<WorkedExample title="which independence for scenarios A and B">
+<WorkedExample id="e1" title="which independence for scenarios A and B">
 <Fragment slot="statement">
 
 For scenarios A (the boring session, anti-causal) and B (the Marsh Guard recruits, causal) of <UnitLink id="M7.4" />: which independence does the theorem guarantee for a counterfactually invariant $f$, $f(X) \indep W$ or $f(X) \indep W \mid Y$?
@@ -119,7 +119,7 @@ For scenarios A (the boring session, anti-causal) and B (the Marsh Guard recruit
 <Fragment slot="takeaway">condition on $Y$ when the label causes the features, not when the features cause the label.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="invariance on a causal graph with a hidden confounder">
+<WorkedExample id="e2" title="invariance on a causal graph with a hidden confounder">
 <Fragment slot="statement">
 
 In the graph below, $U$ is a hidden confounder, $W$ an environment variable, $X = (X^{\perp}_W, X_{W\&Y}, X^{\perp}_Y)$ the features and $Y$ the target; $f$ predicts $Y$ from $X$.
@@ -150,19 +150,19 @@ In the graph below, $U$ is a hidden confounder, $W$ an environment variable, $X 
 
 <Layer kind="insights">
 
-<InsightCard question="In the causal scenario, why is f(X) ⊥⊥ W | Y the wrong check for an invariant f?">
+<Question id="q1" q="In the causal scenario, why is f(X) ⊥⊥ W | Y the wrong check for an invariant f?">
 
 Because $Y$ is a collider: $\sym{XW}{X^{\perp}_W} \to Y \leftarrow X_{W\&Y} \leftarrow W$. Conditioning on $Y$ opens this path, so even a perfectly invariant $f$ that reads only $X^{\perp}_W$ would fail the check. Among recruits who passed, the ones with the harder trainer had to be less clumsy.
 
 <Fragment slot="trap">"Conditioning on more information is always safer." Conditioning on a collider creates a dependence that was not there.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="A classifier satisfies f(X) ⊥⊥ W | Y on the training data. Is it counterfactually invariant?">
+<Question id="q2" q="A classifier satisfies f(X) ⊥⊥ W | Y on the training data. Is it counterfactually invariant?">
 
 Not necessarily. The independence is a *necessary* condition: every invariant $f$ satisfies it, but a non-invariant $f$ can satisfy it too, for instance by changing individual guesses between environments in ways that cancel within each label. It is the best we can check without counterfactual data.
 
 <Fragment slot="trap">"Yes, the theorem says so." The theorem goes from invariance to independence, not back.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

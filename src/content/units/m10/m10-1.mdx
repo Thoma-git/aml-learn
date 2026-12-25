@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import XorLab from '~/components/widgets/m10/XorLab.svelte';
@@ -116,7 +116,7 @@ At $i = L$, collect the terms: $f(x \mid \sym{th}{\theta}) = \sym{tW}{\tilde W}x
 
 <Layer kind="examples">
 
-<WorkedExample title="old exam question: XOR with a single-layer perceptron and with one hidden layer">
+<WorkedExample id="e1" title="old exam question: XOR with a single-layer perceptron and with one hidden layer">
 <Fragment slot="statement">
 
 Training set $\mathcal Z = \lbrace ((1, 1), A), ((-1, -1), A), ((1, -1), B), ((-1, 1), B)\rbrace$. A pattern is class A if the network output $y$ is below zero and class B otherwise.
@@ -161,7 +161,7 @@ $$
 <Fragment slot="takeaway">what one linear unit cannot separate, a layer of non-linear features can map to a space where a single line suffices.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: a network with linear hidden units">
+<WorkedExample id="e2" title="old exam question: a network with linear hidden units">
 <Fragment slot="statement">
 
 A network has an input layer $x = (x_1, x_2, x_3) \in \mathbb R^3$, one hidden layer of four units (fully connected to the inputs), and one output unit connected to all four hidden units. The input and hidden layers have linear activation functions with no additive constants; the output activation is the sigmoid $h(a_\text{out}) = 1/(1 + \exp(-a_\text{out}))$.
@@ -188,7 +188,7 @@ $$
 <Fragment slot="takeaway">stacking linear layers buys nothing; with a sigmoid on top the network is logistic regression, and its decision boundary is a plane through the origin.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: why not one huge hidden layer?">
+<WorkedExample id="e3" title="old exam question: why not one huge hidden layer?">
 <Fragment slot="statement">
 
 A perceptron with one hidden layer can approximate every continuous function arbitrarily well. Why is this not typically done in practice?
@@ -207,26 +207,26 @@ A perceptron with one hidden layer can approximate every continuous function arb
 
 <Layer kind="insights">
 
-<InsightCard question="What is a deep network with identity activations equivalent to, and what gives depth its extra expressive power?">
+<Question id="q1" q="What is a deep network with identity activations equivalent to, and what gives depth its extra expressive power?">
 
 A single affine model $f(x) = \sym{tW}{\tilde W}x + \tilde b$. The power comes from the non-linear activations between the layers: a composition of affine maps is affine, with $\tilde W = W_L\cdots W_1$ and $\tilde b = \sum_i W_L\cdots W_{i+1}b_i$, and only a non-linear $\phi$ between the layers prevents the collapse.
 
 <Fragment slot="trap">"More bias vectors." All the bias vectors collapse into the single $\tilde b$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="A linear network maps 100 inputs to 100 outputs through one hidden layer of width 5. What is the largest possible rank of its overall matrix?">
+<Question id="q2" kind="calculate" q="A linear network maps 100 inputs to 100 outputs through one hidden layer of width 5. What is the largest possible rank of its overall matrix?">
 
 5. The overall matrix is $\sym{tW}{\tilde W} = W_2W_1$ with $W_1 \in \mathbb R^{5\times100}$, and $\operatorname{rank}(W_2W_1) \le \operatorname{rank}W_1 \le 5$. Everything passes through a five-dimensional bottleneck.
 
 <Fragment slot="trap">"100, because the overall matrix is 100 × 100." Its size says nothing about its rank; the narrowest layer decides.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="How many parameters does a 2–2–1 network have?">
+<Question id="q3" kind="calculate" q="How many parameters does a 2–2–1 network have?">
 
 9. Each layer has $\sym{Ld}{d_i}(d_{i-1} + 1)$ parameters – weights plus one bias per unit: $2\cdot(2 + 1) + 1\cdot(2 + 1) = 6 + 3 = 9$.
 
 <Fragment slot="trap">"6, the number of edges." That counts only the weights and forgets the three biases.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

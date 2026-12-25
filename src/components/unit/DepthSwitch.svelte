@@ -4,7 +4,7 @@
   const options: { value: Depth; label: string; hint: string }[] = [
     { value: 'intuition', label: 'Intuition', hint: 'big picture and intuition' },
     { value: 'standard', label: 'Standard', hint: 'adds the formal statements' },
-    { value: 'everything', label: 'Everything', hint: 'opens derivations and worked examples too' },
+    { value: 'everything', label: 'Everything', hint: 'opens the derivations too' },
   ];
 
   function choose(v: Depth) {

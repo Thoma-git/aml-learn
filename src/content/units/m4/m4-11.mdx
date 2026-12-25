@@ -11,7 +11,7 @@ contribution: "Applications: safe control, fMRI decoding"
 summary: "GPs tune controllers safely – exploring only where performance is likely above a threshold – and decode decisions from brain scans."
 ---
 import Layer from '~/components/content/Layer.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import SafeExplore from '~/components/widgets/m4/SafeExplore.svelte';
 import Supplementary from '~/components/content/Supplementary.astro';
@@ -50,12 +50,12 @@ Uncertainty sampling picks C, because it is the least known. Plain optimism also
 
 <Layer kind="insights">
 
-<InsightCard question="Uncertainty sampling evaluates where the posterior variance is largest and so maximises the information per evaluation. Why is it a poor strategy for finding the maximum of f?">
+<Question id="q1" q="Uncertainty sampling evaluates where the posterior variance is largest and so maximises the information per evaluation. Why is it a poor strategy for finding the maximum of f?">
 
 It ignores the predicted values $\sym{m}{\mu_{t-1}}$, so it keeps exploring regions that are clearly bad – where even an optimistic estimate, the mean plus a few standard deviations, lies below the best value found so far. Bayesian optimisation therefore balances the mean (exploitation) against the uncertainty (exploration), and safe optimisation also restricts evaluations to inputs that are safe with high probability. Switch the figure to uncertainty sampling to see it.
 
 <Fragment slot="trap">"it always evaluates the same input" – after an evaluation the variance there is small, so the next one goes elsewhere. (Nor is it expensive: the variance is cheap and does not even depend on the observed values.)</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

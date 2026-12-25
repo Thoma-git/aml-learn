@@ -12,7 +12,7 @@ summary: "Nature fixes a target concept (a subset of the instance space) and an 
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import PACStoryboard from '~/components/widgets/m8/PACStoryboard.svelte';
@@ -74,19 +74,19 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Which quantities does the learner not know, and what follows?">
+<Question id="q1" q="Which quantities does the learner not know, and what follows?">
 
 The concept $c$ and the distribution $\sym{D}{\mathcal D}$. So the learner cannot compute $\sym{R}{\mathcal R(\hat c)}$: it can count its mistakes on the sample, but not the probability mass of the disagreement region.
 
 <Fragment slot="trap">"It does not know the hypothesis class." The learner chooses $\sym{CH}{\mathcal H}$ itself; only nature's choices are hidden.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="The hypothesis class consists of circles and the concept is a rectangle. Can the error reach 0?">
+<Question id="q2" q="The hypothesis class consists of circles and the concept is a rectangle. Can the error reach 0?">
 
 Not in general. A circle cannot coincide with a rectangle, so some disagreement region always remains. It carries error whenever $\sym{D}{\mathcal D}$ puts mass there – which a distribution with mass near the corners does. Only if $\mathcal D$ ignores those regions can the error vanish.
 
 <Fragment slot="trap">"Yes, with enough data." More data shrink the estimation error, not the mismatch between the classes (<UnitLink id="M8.7" />).</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

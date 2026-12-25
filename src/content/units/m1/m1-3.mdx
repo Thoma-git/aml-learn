@@ -11,7 +11,7 @@ summary: "Measurements = stable signal + unpredictable noise; repeated measureme
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import ExperimentGraph from '~/components/content/ExperimentGraph.astro';
 import Measurements from '~/components/widgets/m1/Measurements.svelte';
@@ -97,11 +97,11 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="In the graphical model, why must the test set not influence h?">
+<Question id="q1" q="In the graphical model, why must the test set not influence h?">
 
 It would break the conditional independence that makes the test error an honest estimate: if $\sym{h}{h}$ depended on $\sym{Xtest}{X''}$, then $\sym{Xtest}{X''}$ would no longer be a fresh measurement for $\sym{h}{h}$, and the test error would come out too optimistic (<UnitLink id="M1.10" />, <UnitLink id="M1.11" />).
 
-</InsightCard>
+</Question>
 
 </Layer>
 

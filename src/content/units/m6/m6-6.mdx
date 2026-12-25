@@ -13,7 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import MaxEntFamilies from '~/components/widgets/m6/MaxEntFamilies.svelte';
@@ -152,19 +152,19 @@ With $a = \sym{D}{\Delta}$ the integral becomes $\frac1{\sqrt{2\pi}\Delta}\cdot\
 
 <Layer kind="insights">
 
-<InsightCard question="Which maximum-entropy distribution corresponds to the LASSO prior?">
+<Question id="q1" q="Which maximum-entropy distribution corresponds to the LASSO prior?">
 
 The Laplace distribution, $p(w) \propto e^{-\lvert w\rvert/\sym{D}{\Delta}}$. Its negative logarithm is $\lvert w\rvert/\Delta$ + const, the $\ell_1$ penalty of the LASSO (<UnitLink id="M3.7" />). It is the max-ent density for a Gaussian whose variance is itself uncertain, with only its average known.
 
 <Fragment slot="trap">"The Gaussian." That is the max-ent density for a fixed variance; its negative logarithm $w^2/(2\sym{m}{\sigma^2})$ is the ridge penalty (<UnitLink id="M3.6" />).</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="A Laplace and a Gaussian density have the same variance. Which has more entropy?">
+<Question id="q2" q="A Laplace and a Gaussian density have the same variance. Which has more entropy?">
 
 The Gaussian: with variance $s^2$ it has $\tfrac12\log(2\pi e) + \log s \approx 1.419 + \log s$, against $1 + \log(\sqrt2 s) \approx 1.347 + \log s$ for the Laplace density. Among all densities on $\mathbb R$ with a given variance the Gaussian has maximal entropy. The Laplace density wins under a different constraint: a random variance with a known average, or a fixed mean absolute value $E\lvert X\rvert = \sym{D}{\Delta}$ <Supplementary />.
 
 <Fragment slot="trap">"The Laplace, because its heavier tails spread the mass more." Its peak at zero is sharper too. Heavy tails alone do not mean high entropy.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

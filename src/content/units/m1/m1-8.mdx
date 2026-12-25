@@ -10,7 +10,7 @@ contribution: "Data types by arity (monadic, dyadic, pairwise, polyadic)"
 summary: "A measurement maps a tuple of objects (possibly from different sets) to a value; the arity defines the data type."
 ---
 import Layer from '~/components/content/Layer.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import DataTypeGallery from '~/components/content/DataTypeGallery.astro';
 import Symbols from '~/components/content/Symbols.astro';
@@ -72,11 +72,11 @@ Examples: feature vectors $X : \mathcal O \to \mathbb R^d$; classification data 
 
 <Layer kind="insights">
 
-<InsightCard question="Is a user × movie rating matrix monadic, dyadic or pairwise?">
+<Question id="q1" q="Is a user × movie rating matrix monadic, dyadic or pairwise?">
 
 Dyadic: each rating relates an object from one set (users) to an object from another set (movies).
 
-</InsightCard>
+</Question>
 
 </Layer>
 

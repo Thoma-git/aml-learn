@@ -81,7 +81,7 @@ test('marking a unit as understood shows on the map', async ({ page }) => {
 
 test('every internal link on the main pages resolves under the base path', async ({ page, request }) => {
   const seen = new Set<string>();
-  for (const path of ['', 'map/', 'm3/', 'm3/m3-4/', 'glossary/', 'about/', 'search/']) {
+  for (const path of ['', 'map/', 'm3/', 'm3/m3-4/', 'glossary/', 'about/', 'search/', 'review/']) {
     await page.goto(path);
     const hrefs = await page.$$eval('a[href]', (as) => as.map((a) => a.getAttribute('href') ?? ''));
     for (const href of hrefs) {
@@ -96,7 +96,7 @@ test('every internal link on the main pages resolves under the base path', async
   }
 });
 
-for (const path of ['', 'map/', 'm3/m3-4/', 'm3/', 'm4/m4-0/', 'glossary/', 'about/']) {
+for (const path of ['', 'map/', 'm3/m3-4/', 'm3/', 'm4/m4-0/', 'glossary/', 'about/', 'review/']) {
   test(`no serious accessibility violations on /${path}`, async ({ page }) => {
     await page.goto(path);
     const results = await new AxeBuilder({ page }).options({ resultTypes: ['violations'] }).setLegacyMode(true).analyze();

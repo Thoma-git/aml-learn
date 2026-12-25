@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -100,7 +100,7 @@ The first term rewards data fit, the second penalises complexity: too short an $
 
 <Layer kind="examples">
 
-<WorkedExample title="reading hyperparameters off four posterior plots">
+<WorkedExample id="e1" title="reading hyperparameters off four posterior plots">
 <Fragment slot="statement">
 
 The four plots A–D show GP regression on the same four observations with the RBF kernel $k(x, z) = \sigma_f^2\exp(-(x - z)^2/(2\ell^2))$, zero prior mean and noise variance $\sigma_n^2 = 0.01$. The line is the posterior mean, the band the mean ± one posterior standard deviation of $f$ (without observation noise); all plots share the axes. Match the plots to the combinations 1: $(\sigma_f^2, \ell) = (0.25, 0.35)$; 2: $(0.25, 1.2)$; 3: $(2.25, 0.35)$; 4: $(2.25, 1.2)$.
@@ -121,47 +121,47 @@ The four plots A–D show GP regression on the same four observations with the R
 
 <Layer kind="insights">
 
-<InsightCard question="In plot A above, the band spans about ±1.5 far from the observations. What does this tell you?">
+<Question id="q1" q="In plot A above, the band spans about ±1.5 far from the observations. What does this tell you?">
 
 $\sym{sf}{\sigma_f} \approx 1.5$, i.e. $\sigma_f^2 = 2.25$. Far from the data $k \approx 0$, so the posterior reverts to the prior: mean 0, variance $k(x, x) = \sigma_f^2$. $\sym{l}{\ell}$ decides how quickly the band widens away from the data, not its final width.
 
 <Fragment slot="trap">$\sym{l}{\ell} \approx 1.5$ – confuses the two hyperparameters. (Nor is $\sym{sf}{\sigma_f}$ the standard deviation of the data: the prior variance is a modelling choice.)</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Which two of the plots A–D share the short lengthscale, and which features give the lengthscale away?">
+<Question id="q2" q="Which two of the plots A–D share the short lengthscale, and which features give the lengthscale away?">
 
 B and D: their means return towards 0 between neighbouring observations and their bands reopen there. With a short lengthscale $f$ decorrelates over short distances, so each observation informs only a narrow neighbourhood. The same two cues settle any such matching: the far-field band gives $\sym{sf}{\sigma_f}$; whether the band reopens and the mean sags between observations about $3\sym{l}{\ell}$ apart gives $\ell$.
 
 <Fragment slot="trap">A and D – they share $\sym{sf}{\sigma_f^2} = 2.25$ (wide far-field bands), not $\sym{l}{\ell}$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why does plot B reopen almost to its prior width midway between the observations at −1 and 0.5, while plot C stays narrow there?">
+<Question id="q3" q="Why does plot B reopen almost to its prior width midway between the observations at −1 and 0.5, while plot C stays narrow there?">
 
 The midpoint is 0.75 from both observations. At that distance the correlation between $f$-values is about 0.10 for $\sym{l}{\ell} = 0.35$ but about 0.82 for $\ell = 1.2$. One observation at correlation $\rho$ removes roughly the fraction $\rho^2$ of the prior variance when the noise is small: about 1 % for $\ell = 0.35$, about two thirds for $\ell = 1.2$. Rule of thumb: an observation informs $f$ only within about one lengthscale.
 
 <Fragment slot="trap">"plot B has more noise, so it trusts the observations less" – $\sym{sn}{\sigma_n^2} = 0.01$ in every plot, and B and C share $\sym{sf}{\sigma_f^2} = 0.25$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Two samples from a zero-mean RBF GP prior on [0, 20] each cross zero 5 or 6 times. Roughly what lengthscale produced them?">
+<Question id="q4" kind="calculate" q="Two samples from a zero-mean RBF GP prior on [0, 20] each cross zero 5 or 6 times. Roughly what lengthscale produced them?">
 
 $\sym{l}{\ell} \approx 1$. A sample crosses its mean on average once every $\pi\ell$, so $\ell = 1$ predicts $20/\pi \approx 6.4$ crossings; $\ell = 0.1$ would give about 64, $\ell = 4$ about 1.6. The rule is about samples: a posterior mean crosses zero only where the data force it.
 
 <Fragment slot="trap">reading "a bump every 3–4 units" as $\sym{l}{\ell} \approx 4$ – the spacing of zero crossings is $\pi\ell$, not $\ell$ <Supplementary />.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Of two GP priors with lengthscale 1, one RBF and one exponential exp(−|x − z|), which produces continuous but jagged samples?">
+<Question id="q5" q="Of two GP priors with lengthscale 1, one RBF and one exponential exp(−|x − z|), which produces continuous but jagged samples?">
 
 The exponential kernel. Smoothness is set by the kernel near $x = z$: the exponential kernel decays like $1 - |x - z|$, with a kink at 0, so neighbouring values decorrelate quickly – samples are continuous but nowhere differentiable. The RBF kernel is flat at 0 and its samples are infinitely differentiable. They are $p = 1$ and $p = 2$ of the family $\exp(-|x - z|^p)$.
 
 <Fragment slot="trap">blaming the roughness on a shorter lengthscale – both use $\sym{l}{\ell} = 1$; the kink of the kernel at 0 does it <Supplementary />.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Of three GP fits to the same 14 observations (σ_f² = 1, σ_n² = 0.04) with ℓ = 0.15, 1 and 6, which has the highest evidence?">
+<Question id="q6" q="Of three GP fits to the same 14 observations (σ_f² = 1, σ_n² = 0.04) with ℓ = 0.15, 1 and 6, which has the highest evidence?">
 
 $\sym{l}{\ell} = 1$. On the data of the evidence figure above, the log evidence is about $-7.1$ for $\ell = 1$, against $-16.6$ for $\ell = 0.15$ and $-53.3$ for $\ell = 6$. A tiny lengthscale could have explained almost any data set, so it gives low probability to this one; a long lengthscale cannot follow the data. The evidence rewards simplicity only as long as the model still explains the data.
 
 <Fragment slot="trap">$\sym{l}{\ell} = 0.15$ "because its mean comes closest to the observations" – the overfitting trap: a close fit alone does not maximise the evidence.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

@@ -11,7 +11,7 @@ summary: "A class is PAC learnable if one algorithm, given a number of samples p
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -95,26 +95,26 @@ Complete proofs follow for rectangles (<UnitLink id="M8.4" />) and for every fin
 
 <Layer kind="insights">
 
-<InsightCard question="What do ε and δ bound?">
+<Question id="q1" q="What do ε and δ bound?">
 
 $\sym{e}{\epsilon}$ bounds the error of the returned hypothesis; $\sym{d}{\delta}$ bounds the probability that this error bound fails, over the random sample. "With probability at least $1 - \delta$, the error is at most $\epsilon$."
 
 <Fragment slot="trap">"$\sym{d}{\delta}$ is a second error tolerance." It is a probability over samples, not an error rate.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why can PAC not demand error at most ε with certainty?">
+<Question id="q2" q="Why can PAC not demand error at most ε with certainty?">
 
 Every finite sample has positive probability of being unrepresentative – all points might fall where the concept is constant. No algorithm can rule that out, so the guarantee must allow a small failure probability $\sym{d}{\delta}$.
 
 <Fragment slot="trap">"With a large enough sample it can." The probability of a misleading sample shrinks with $n$ but never reaches zero.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="May the sufficient sample size depend on the distribution D?">
+<Question id="q3" q="May the sufficient sample size depend on the distribution D?">
 
 No. The algorithm and the polynomial come first; then an adversary picks $c$ and $\mathcal D$. A sample size that works only once you know $\mathcal D$ is not a PAC guarantee.
 
 <Fragment slot="trap">"Yes, a skewed distribution simply needs more data." In the figure, switching $\mathcal D$ changes the histogram – but above the certified $n$, never the verdict.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

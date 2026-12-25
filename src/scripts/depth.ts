@@ -3,7 +3,7 @@ import type { Depth } from '../lib/stores';
 /** Which layers start open at each depth. L0 is always visible and not a layer. */
 const OPEN: Record<Depth, Set<string>> = {
   intuition: new Set(['L1', 'insights', 'L4']),
-  standard: new Set(['L1', 'L2', 'recipe', 'insights', 'L4']),
+  standard: new Set(['L1', 'L2', 'recipe', 'examples', 'insights', 'L4']),
   everything: new Set(['L1', 'L2', 'recipe', 'L3', 'examples', 'insights', 'L4']),
 };
 

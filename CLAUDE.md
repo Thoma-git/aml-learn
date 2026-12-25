@@ -30,8 +30,15 @@ A unit passes when a reader can say, **without leaving the page**: what each sym
 - **Why at all:** say what a concept is for before using it. In derivations, no step without its reason.
 - Length: Intuition may grow to about 500 words in short paragraphs with bold lead-ins. Explanations beyond the course carry the "supplementary" badge; course formulas stay as they are.
 
-### No quizzing
-The app never asks the learner to answer: no scores, no answer options, no generated questions. Check items and multiple-choice quiz items render as **key-insight cards** (question as heading, answer and reasoning visible, plus the tempting wrong answer and why it fails). Exercises and old exam questions render as **worked examples** (statement, then the solution step by step with "show all"). Trainers are explorers, games are pre-sorted galleries.
+### Questions (replaces the old "no quizzing" rule, agreed 25 Dec 2026)
+The app may ask; it never scores, says "wrong", offers answer options or holds up progress. Questions help understanding first, the exam second.
+- **Format:** `<Question id="q1" kind="think|calculate|figure" q="…?">`, collapsed, with the answer collapsed again inside (default slot). Slots: `setup`, `hint`, `hint2`, `trap` (the tempting wrong answer and why it fails; shown with the answer). Exercises and old exam questions are `<WorkedExample id="e1" title="…">`: statement, try it yourself, optional hints, hidden solution step by step.
+- **IDs never change** (marks are stored as `M4.9#q1`); a new question takes the next free number, wherever it stands on the page.
+- **Where:** next to the text or figure it belongs to; only questions about the whole unit go into "Check yourself" at the bottom. 2–4 per unit (M0 and stories exempt), at least one "why" or "what if", none that only asks for a definition.
+- **Figure questions** ("Try it in the figure"): only where finding the setting teaches something, at most two per figure. The widget passes `name` and `state` to `Widget`; the rule goes into `src/lib/checks.ts` with the widget's start state and a solution (both tested). Accept a sensible range, computed from the mathematics rather than from slider values where possible. The app reacts only to a right setting held for a second, while the question is open and its answer closed.
+- **Sources:** exercises may be reworded with new numbers, never cited. Check every calculated answer numerically. "Supplementary" badge only when a question goes beyond the course.
+- **Looking things up** stays easy: "Show all answers" is remembered, answers are searchable and open without JavaScript.
+- Trainers are explorers, galleries are pre-sorted.
 
 ## Stack (all OSI open source; verified Nov 2026)
 
@@ -71,12 +78,12 @@ GitHub Pages gotchas: set `site` and `base: '/aml-learn'`, `trailingSlash: 'alwa
 
 ## App structure
 
-- **Pages:** Home (continue and one suggested next unit, roadmap), all connections (`/map/`, the full prerequisite graph), module pages (story hook, stages touched, units), unit pages, glossary and notation, search, About (notice, content notice, export/import progress).
-- **Unit page order:** pipeline bar + breadcrumb → title, L0, "where are we", builds-on / leads-to strip → symbol strip → L1 + widget → L2 → Recipe box → L3 stepper → worked examples → key-insight cards → L4 + transition card → previous / next on the recommended path, "I understand this". Depth switch Intuition / Standard (default: L0–L2 open) / Everything, remembered.
+- **Pages:** Review (`/review/`: questions marked "review again", grouped or shuffled), Home (continue and one suggested next unit, roadmap), all connections (`/map/`, the full prerequisite graph), module pages (story hook, stages touched, units), unit pages, glossary and notation, search, About (notice, content notice, export/import progress).
+- **Unit page order:** pipeline bar + breadcrumb → title, L0, "where are we", builds-on / leads-to strip → symbol strip → L1 + widget → L2 → Recipe box → L3 stepper → worked examples → "Check yourself" questions → L4 + transition card → previous / next on the recommended path, "I understand this". Questions also stand inside L1–L3 where they fit. Depth switch Intuition / Standard (default: all but L3 open) / Everything, and "Show all answers", both remembered.
 - **Roadmap:** `src/data/tracks.ts` is the single source: a trunk (M1 → M2 → M3.1–M3.8), branches that can be learned one at a time, and the M0 toolbox. It also defines the recommended path. A new module needs a place in a track (a test checks this). Links between branches show as a note on the unit, not as lines.
 - **Unit states:** done / ready now / needs X first, from "I understand this" alone (`src/lib/progress.ts`). Un-marking a unit leaves later finished units done. **Prerequisites never lock**; M0 refreshers never block. Every state change can be undone: toggle, and reset with undo for a unit, a track or everything.
 - **Unit roles** (frontmatter `role`): `core` (default), `optional` (side trip: last in its section, not counted, skipped by previous/next) and `story` (opens a branch, nothing to tick off). No unit may need an optional unit or a story.
-- **State:** localStorage only (progress, last unit, theme, depth); export/import as JSON. No accounts, no backend.
+- **State:** localStorage only (progress, last unit, question marks, theme, depth, show answers); export/import as JSON. No accounts, no backend.
 - **Privacy:** no analytics, cookies or third-party requests; everything self-hosted.
 - **Browsers:** current and previous versions of Chrome/Edge, Firefox, Safari, desktop and mobile. Desktop-first; tablets fully usable including touch drag; phones readable, widgets may simplify.
 - **Later, not now:** offline/PWA mode.
@@ -91,11 +98,11 @@ GitHub Pages gotchas: set `site` and `base: '/aml-learn'`, `trailingSlash: 'alwa
 ## Working in this repo
 
 - Tooling: Node 24, pnpm via corepack (`corepack pnpm …` if `corepack enable` is not active). Commands: `pnpm dev | check | test | build | budget | test:e2e` (see README).
-- Unit files: `src/content/units/m<k>/m<k>-<n>.mdx`. Frontmatter: `id, title, kind (lecture|recap|refresher), status (stub|draft|reviewed), prereqs, role? (core|optional|story), stage {primary, secondary?}, contribution, summary`. The body uses `Layer` (L1, L2, recipe, L3, examples, insights, L4), `Recipe`, `InsightCard` and `UnitLink` from `src/components/content/`.
+- Unit files: `src/content/units/m<k>/m<k>-<n>.mdx`. Frontmatter: `id, title, kind (lecture|recap|refresher), status (stub|draft|reviewed), prereqs, role? (core|optional|story), stage {primary, secondary?}, contribution, summary`. The body uses `Layer` (L1, L2, recipe, L3, examples, insights, L4), `Recipe`, `Question`, `WorkedExample` and `UnitLink` from `src/components/content/`.
 - When the spec changes: `python3 -I scripts/sync-stubs-from-spec.py "references/AML Master Curriculum – Content Spec for the Learning App.md" .` – creates missing stubs and refreshes stub metadata; never touches units whose status is draft or reviewed.
 - Every internal link goes through `src/lib/urls.ts` (`url`, `unitUrl`, `moduleUrl`) or `<UnitLink>`; never hard-code `/aml-learn/`.
 - Mark pages that host an interactive widget with a `data-widget` element; the JS budget applies to all other pages. The `Widget` frame sets it.
-- Content components (`src/components/content/`): `Layer`, `Symbols` (symbol strip, KaTeX at build time), `Derivation` + `Step` (one step per click), `WorkedExample` (named slots via `<Fragment slot="statement">` / `"takeaway"`), `InsightCard`, `Recipe`, `UnitLink`, `Supplementary` (badge for *(added)* material). Layers render open in their Standard-depth state, so the default view has no layout shift.
+- Content components (`src/components/content/`): `Layer`, `Symbols` (symbol strip, KaTeX at build time), `Derivation` + `Step` (one step per click), `WorkedExample` (named slots via `<Fragment slot="statement">` / `"takeaway"`), `Question`, `Recipe`, `UnitLink`, `Supplementary` (badge for *(added)* material). Layers render open in their Standard-depth state, so the default view has no layout shift.
 - Plot kit (`src/components/plot/`): `Plot` (scales via context), `Line`, `Dots`, `Area`, `Region`, `Handle` (pointer + arrow keys, Shift ×10), `Slider`, `Segmented`, `StackBars`, `Widget`. Widgets live in `src/components/widgets/m<k>/`, their seeded synthetic data in `src/lib/data/m<k>.ts`; maths they rely on gets a Vitest test in `tests/unit/math.test.ts`.
 - MDX: LaTeX (braces included) is fine inside `$…$`; outside maths avoid `{`, `}` and `<` (write comparisons as `$q<1$`). Load widgets with `client:visible`.
 - Astro 7 specifics checked against the installed package: Markdown uses `unified()` from `@astrojs/markdown-remark` (MDX inherits its plugins); persisted islands only receive new props when `transition:persist` sits on the island itself; `compressHTML: true` keeps spaces around inline maths.

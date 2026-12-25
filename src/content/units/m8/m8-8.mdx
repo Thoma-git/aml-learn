@@ -11,7 +11,7 @@ summary: "The general PAC model allows noisy labels and asks only that the learn
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -69,19 +69,19 @@ ERM guarantees of exactly this form follow for finite classes (<UnitLink id="M8.
 
 <Layer kind="insights">
 
-<InsightCard question="In the general (agnostic) model, what does ε bound?">
+<Question id="q1" q="In the general (agnostic) model, what does ε bound?">
 
 The excess risk over the best hypothesis in the class, $\mathcal R(\hat c) - \inf_{\mathcal C}\mathcal R$ – not the error itself. With 15 % label noise, the learned threshold's error stays near 0.15 however much data you add; only the excess shrinks.
 
 <Fragment slot="trap">"The error of $\hat c$, as in the noise-free model." That target is out of reach once the best in class errs.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="When does the general model reduce to the noise-free one?">
+<Question id="q2" q="When does the general model reduce to the noise-free one?">
 
 When some $c \in \mathcal C$ labels every example correctly – $\sym{D}{\mathcal D}$ puts all its mass on pairs $(x, c(x))$. Then $\inf_{\mathcal C}\mathcal R = 0$ and the excess risk is the error itself. In the figure: flip rate 0.
 
 <Fragment slot="trap">"When the Bayes error is zero." That is necessary but not sufficient: the perfect rule must also be in the class.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

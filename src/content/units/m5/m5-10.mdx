@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import NuSVM from '~/components/widgets/m5/NuSVM.svelte';
@@ -77,7 +77,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="the ν-SVM: duality and what ν controls">
+<WorkedExample id="e1" title="the ν-SVM: duality and what ν controls">
 <Fragment slot="statement">
 
 Data $\{(x_i, y_i)\}_{i\le n} \subset \mathbb R^d \times \{-1, +1\}$ with $n_+ \ge 1$ positive and $n_- \ge 1$ negative examples, and the ν-SVM primal above.
@@ -150,17 +150,17 @@ This agrees with weak duality (<UnitLink id="M5.3" />): a primal unbounded below
 
 <Layer kind="insights">
 
-<InsightCard question="n = 200 and ν = 0.05: what do you know about the ν-SVM solution before training?">
+<Question id="q1" q="n = 200 and ν = 0.05: what do you know about the ν-SVM solution before training?">
 
 At most 10 margin errors and at least 10 support vectors ($\sym{nu}{\nu} n = 10$), provided $\sym{rho}{\rho^*} > 0$.
 
-</InsightCard>
+</Question>
 
-<InsightCard question="Why can ν not exceed 2 min(n₊, n₋)/n?">
+<Question id="q2" q="Why can ν not exceed 2 min(n₊, n₋)/n?">
 
 $\sum\sym{a}{\alpha_i}y_i = 0$ forces both classes to push equally hard, and with at most $1/n$ per point each class supplies at most $\min(\sym{np}{n_+, n_-})/n$. The total $\sum\alpha_i$ therefore cannot reach a larger $\sym{nu}{\nu}$: the dual is infeasible.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import CausalMask from '~/components/widgets/m11/CausalMask.svelte';
@@ -88,7 +88,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="the mask, training in one pass, and cross-attention without a mask">
+<WorkedExample id="e1" title="the mask, training in one pass, and cross-attention without a mask">
 <Fragment slot="statement">
 
 One attention layer maps rows $E \in \mathbb R^{n\times d}$ to new rows $O$: $Q = EW_Q$, $K = EW_K$, $V = EW_V$, $A = QK^\top/\sqrt{d_k}$, $S = \operatorname{softmax}(A)$ in every row, $O = SV$; $e_i, q_i, k_i, v_i, o_i$ denote row $i$ of $E, Q, K, V, O$. Masked attention adds $M \in \mathbb R^{n\times n}$ to $A$ before the softmax, with $M_{ij} = -\infty$ for $j \gt i$ and 0 otherwise.
@@ -128,26 +128,26 @@ A small language model trained this way, with and without positions, is the seco
 
 <Layer kind="insights">
 
-<InsightCard question="Why can a language model be trained on all n next-word predictions of a sentence in one pass?">
+<Question id="q1" q="Why can a language model be trained on all n next-word predictions of a sentence in one pass?">
 
 Because of the mask, row $i$ depends only on words $1, \dots, i$ – exactly as when the model writes – and never reads word $i + 1$. So all $n$ rows can be computed at once, each predicting its own next word.
 
 <Fragment slot="trap">"Because the words are independent." They are not; the mask is what keeps each prediction from seeing its answer.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="What happens if a language model is trained without the causal mask?">
+<Question id="q2" q="What happens if a language model is trained without the causal mask?">
 
 Row $i$ can read word $i + 1$ and simply copies it: the training loss falls to almost 0, and the model learns nothing about predicting the next word. When it then writes, the next word is not there to copy.
 
 <Fragment slot="trap">"It learns faster because it sees more context." The extra context is the answer itself.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why does the cross-attention of a translation decoder need no mask?">
+<Question id="q3" q="Why does the cross-attention of a translation decoder need no mask?">
 
 The English sentence is complete before writing starts, so reading all of it is allowed at every step. The German words not yet written are already hidden by the masked self-attention one layer earlier.
 
 <Fragment slot="trap">"It does need one, for the English words after the current position." Translation reads the whole source sentence; only the target is written word by word.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

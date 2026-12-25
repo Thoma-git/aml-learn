@@ -8,11 +8,18 @@
     controls?: Snippet;
     caption?: Snippet;
     onreset?: () => void;
+    /** set both to let "Try it in the figure" questions follow what the learner does */
+    name?: string;
+    state?: Record<string, unknown>;
   }
-  let { title, children, controls, caption, onreset }: Props = $props();
+  let { title, children, controls, caption, onreset, name, state: shown }: Props = $props();
+
+  $effect(() => {
+    if (name) document.dispatchEvent(new CustomEvent('aml:figure', { detail: { name, state: $state.snapshot(shown) } }));
+  });
 </script>
 
-<figure data-widget class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
+<figure data-widget id={name ? `fig-${name}` : undefined} class="scroll-mt-28 not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
   <div class="mb-2 flex items-start justify-between gap-3">
     <p class="text-sm font-semibold">{title}</p>
     {#if onreset}

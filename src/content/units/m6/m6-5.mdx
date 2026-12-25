@@ -14,7 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import GibbsMaxEnt from '~/components/widgets/m6/GibbsMaxEnt.svelte';
@@ -118,19 +118,19 @@ The $-1$ comes from $(p + \sym{dp}{\delta p})\cdot\delta p/p = \delta p + O(\del
 
 <Layer kind="insights">
 
-<InsightCard question="Maximum entropy with the single constraint E[R(h)] = μ gives P(h) ∝ exp(−λR(h)). How does λ depend on μ?">
+<Question id="q1" q="Maximum entropy with the single constraint E[R(h)] = μ gives P(h) ∝ exp(−λR(h)). How does λ depend on μ?">
 
 $\lambda$ is chosen so that the average risk comes out as $\mu$. The average $E_\lambda[R]$ decreases as $\lambda$ grows (its derivative is $-\mathrm{Var}_\lambda[R]$). A smaller $\mu$ therefore needs a larger $\lambda$, which concentrates the distribution on low risk. $\mu$ equal to the uniform average gives $\lambda = 0$; a larger $\mu$ needs $\lambda < 0$.
 
 <Fragment slot="trap">"$\lambda$ is a free hyperparameter unrelated to the constraint." In max-ent, $\lambda$ is determined by $\mu$. Treating $\sym{b}{\beta}$ as free, as <UnitLink id="M1.5" /> does, is the same as choosing which average risk to demand.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why can the max-ent solution never put zero probability on an outcome that the constraints allow?">
+<Question id="q2" q="Why can the max-ent solution never put zero probability on an outcome that the constraints allow?">
 
 The entropy's slope $-\log p - 1$ tends to $+\infty$ as $p \downarrow 0$: moving a little mass to an outcome with zero probability always increases entropy faster than any finite multiplier can penalise it. The solution $e^{-\sum_j\sym{lam}{\lambda_j}\sym{r}{r_j(x)}}/\sym{Z}{Z}$ is positive wherever $r_j$ is finite.
 
 <Fragment slot="trap">"It can, if that outcome has a high cost." A high cost only makes its probability small – exponentially small – but never zero, unless $\lambda \to \infty$.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

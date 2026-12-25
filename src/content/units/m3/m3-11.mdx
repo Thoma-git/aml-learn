@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import AdaBoostStepper from '~/components/widgets/m3/AdaBoostStepper.svelte';
@@ -108,7 +108,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="AdaBoost: weights, label noise and training error">
+<WorkedExample id="e1" title="AdaBoost: weights, label noise and training error">
 <Fragment slot="statement">
 
 AdaBoost with weak classifiers $c_b(x) \in \{-1, +1\}$ and labels $y_i \in \{-1, +1\}$: $w_i^{(1)} = 1/n$, $\alpha_b = \frac12\log((1 - \varepsilon_b)/\varepsilon_b)$, $w_i^{(b+1)} = w_i^{(b)}\exp(-\alpha_by_ic_b(x_i))/Z_b$ with normalising constant $Z_b$, and $F_b(x) = \sum_{k\le b}\alpha_kc_k(x)$. Assume $0 \lt \varepsilon_b \lt \frac12$ in every round.
@@ -159,7 +159,7 @@ $$
 <Fragment slot="takeaway">AdaBoost's weights are the exponential losses of the current ensemble – which drives the training error down geometrically and, on mislabelled points, blows up exponentially.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: AdaBoost weights">
+<WorkedExample id="e2" title="old exam question: AdaBoost weights">
 <Fragment slot="statement">
 
 At each boosting iteration the whole dataset $(x_1, y_1), \dots, (x_n, y_n)$ is fed to the new weak learner $\hat c_b(x)$, $b \in \{1, \dots, B\}$, from some family of classifiers, but each data point carries a weight $w_i$. You use AdaBoost and have just fitted the $b$-th weak learner ($b \ge 2$), whose empirical (weighted) loss is $\varepsilon_b$.
@@ -196,7 +196,7 @@ $$
 <Fragment slot="takeaway">a learner's say is the log-odds of its weighted accuracy (halved), and its mistakes are up-weighted until it is exactly a coin flip.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: bagging or boosting?">
+<WorkedExample id="e3" title="old exam question: bagging or boosting?">
 <Fragment slot="statement">
 
 You have two datasets and a distinct classification task on each. For each, say whether bagging or boosting is more promising, and briefly give reasons. Dataset 1: you believe your model is overfitting. Dataset 2: you believe your model is underfitting.
@@ -210,7 +210,7 @@ You have two datasets and a distinct classification task on each. For each, say 
 <Fragment slot="takeaway">diagnose first – variance problems call for averaging (bagging), bias problems for a richer additive model (boosting).</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: match the decision boundaries">
+<WorkedExample id="e4" title="old exam question: match the decision boundaries">
 <Fragment slot="statement">
 
 A binary classification dataset on $[0, 1]^2$ with some noisy labels, and three classifiers trained on it; the figure shows their decision regions. C1: one clean square region inside the square domain, straight axis-aligned edges, isolated noisy points ignored. C2: a roughly square-to-round region with jagged, axis-aligned edges and small rectangular pockets around individual points. C3: a round region with irregular, rounded islands around individual points. Match to the plots: AdaBoost with deep decision trees, a shallow decision tree, a 1-NN classifier.
@@ -233,40 +233,40 @@ The figure is our own re-creation on synthetic data <Supplementary />, not the o
 
 <Layer kind="insights">
 
-<InsightCard question="Which weight does a weak learner with weighted error ε = 0.5 get?">
+<Question id="q1" q="Which weight does a weak learner with weighted error ε = 0.5 get?">
 
 $\sym{al}{\alpha_b} = \frac12\log((1 - 0.5)/0.5) = \frac12\log1 = 0$: it is ignored. $\alpha_b$ is half the log-odds of the learner's weighted accuracy; $\sym{eps}{\varepsilon_b} \lt \frac12$ gives $\alpha_b \gt 0$, $\varepsilon_b \gt \frac12$ flips the vote, and $\varepsilon_b \to 0$ gives $\alpha_b \to \infty$.
 
 <Fragment slot="trap">"$\infty$." That is the limit for a perfect learner, $\sym{eps}{\varepsilon_b} \to 0$, not for a coin flip.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="By which factor does AdaBoost multiply a misclassified example's weight after round b, before normalisation?">
+<Question id="q2" q="By which factor does AdaBoost multiply a misclassified example's weight after round b, before normalisation?">
 
 $e^{+\sym{al}{\alpha_b}}$. The update factor is $\exp(-\alpha_b\sym{y}{y_i}\sym{c}{c_b(x_i)})$, and a mistake has $y_ic_b(x_i) = -1$. Correct examples get $e^{-\alpha_b} \lt 1$. The next learner therefore concentrates on the hard examples.
 
 <Fragment slot="trap">$e^{-\sym{al}{\alpha_b}}$ – the factor for correctly classified examples.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Your model overfits on one task and underfits on another. Bagging or boosting?">
+<Question id="q3" q="Your model overfits on one task and underfits on another. Bagging or boosting?">
 
 Overfitting: bagging. Underfitting: boosting. Overfitting is high variance, which averaging lowers at unchanged bias. Underfitting is high bias, which averaging cannot touch; boosting adds learners into a richer model $F_B = \sum_b\sym{al}{\alpha_b}\sym{c}{c_b}$ and lowers the bias.
 
 <Fragment slot="trap">"Average several copies of the underfitting model." Averaging does not change the bias.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="How are AdaBoost's example weights initialised, and what is the constant Z_b in the update for?">
+<Question id="q4" q="How are AdaBoost's example weights initialised, and what is the constant Z_b in the update for?">
 
 Uniformly, $\sym{w}{w_i^{(1)}} = 1/\sym{n}{n}$; $\sym{Z}{Z_b}$ renormalises the updated weights so that they sum to 1. After multiplying by $e^{\mp\sym{al}{\alpha_b}}$ the weights no longer sum to 1; dividing by $Z_b$ restores a distribution, so the next weighted error is again a probability in $[0, 1]$.
 
 <Fragment slot="trap">"$\sym{Z}{Z_b}$ is a learning rate." $Z_b$ is determined by the weights and $\sym{al}{\alpha_b}$; the step size of a round is $\alpha_b$, optionally shrunk by $\nu \lt 1$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="In which order are the models of bagging and of boosting trained?">
+<Question id="q5" q="In which order are the models of bagging and of boosting trained?">
 
 Bagging trains its models in parallel (independently), boosting in sequence. A bagged model needs only its own bootstrap set; a boosting round needs the example weights produced by all previous rounds.
 
 <Fragment slot="trap">The reverse pairing – boosting cannot be parallelised across rounds, because each round depends on the previous one's mistakes.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

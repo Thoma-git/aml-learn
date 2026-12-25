@@ -13,7 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -92,19 +92,19 @@ The lecture does not prove the bound. **Outline** of the standard proof <Supplem
 
 <Layer kind="insights">
 
-<InsightCard question="Why does the polynomial factor n^V not spoil convergence?">
+<Question id="q1" q="Why does the polynomial factor n^V not spoil convergence?">
 
 $e^{-n\epsilon^2/32}$ decays faster than any polynomial grows: $\ln$ of the bound is $\ln 9 + V\ln n - n\epsilon^2/32$, and the linear term wins. The figure shows the price: the bound first climbs far above 1 – saying nothing – before it collapses.
 
 <Fragment slot="trap">"It does: $n^V \to \infty$." Each factor alone diverges or vanishes; their product goes to 0.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="What happens when the VC dimension is infinite?">
+<Question id="q2" q="What happens when the VC dimension is infinite?">
 
 No bound of this form holds: the class can produce all $2^n$ labellings on some $n$ points for every $n$, and nature can put the distribution there. The universal class of <UnitLink id="M8.5" /> is the example – it is not learnable.
 
 <Fragment slot="trap">"The bound just converges more slowly." With $V = \infty$ there is no polynomial to beat.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

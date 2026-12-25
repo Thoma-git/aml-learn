@@ -128,7 +128,7 @@ A convex problem without Slater can even keep a real gap <Supplementary />: $\mi
 
 <Layer kind="examples">
 
-<WorkedExample title="convex programming: true or false">
+<WorkedExample id="e1" title="convex programming: true or false">
 <Fragment slot="statement">
 
 Primal: $\min f_0(x)$ s.t. $f_i(x) \le 0$ ($i \le n$), $Ax = b$. Lagrange dual: maximise $\theta(\alpha, \lambda) = \inf_x[f_0(x) + \sum_i\alpha_if_i(x) + \lambda^\top(Ax - b)]$ over $\alpha \ge 0$ and $\lambda$. Values $p^*$, $d^*$ in $\mathbb R \cup \{\pm\infty\}$. True or false:
@@ -154,7 +154,7 @@ Primal: $\min f_0(x)$ s.t. $f_i(x) \le 0$ ($i \le n$), $Ax = b$. Lagrange dual: 
 <Fragment slot="takeaway">weak duality is free; strong duality and the usefulness of KKT need convexity, and KKT necessity additionally needs a constraint qualification such as Slater.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="a second dual by hand, with Slater and a case split">
+<WorkedExample id="e2" title="a second dual by hand, with Slater and a case split">
 <Fragment slot="statement">
 
 $\min x^2 + y^2$ s.t. $x + y \ge 1$: compute the dual, check Slater, and solve the KKT conditions by cases.
@@ -169,7 +169,7 @@ $\min x^2 + y^2$ s.t. $x + y \ge 1$: compute the dual, check Slater, and solve t
 <Fragment slot="takeaway">under Slater the peak of the dual function equals $p^*$, and its maximiser is the KKT multiplier.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="optimal allocation of a budget">
+<WorkedExample id="e3" title="optimal allocation of a budget">
 <Fragment slot="statement">
 
 $a_1, \dots, a_d > 0$; split a unit budget over $d$ tasks by solving $\min\sum_ia_i^2/x_i$ s.t. $\sum_ix_i \le 1$, $x_i > 0$. Throughout $S := \sum_ja_j$.
@@ -207,7 +207,7 @@ For $\alpha > 0$ each term has minimiser $a_i/\sqrt\alpha$ and value $2a_i\sqrt\
 <Fragment slot="takeaway">KKT and the dual give the same answer and the same multiplier; the multiplier $S^2$ is the marginal value of the budget.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="strong duality although the primal infimum is not attained">
+<WorkedExample id="e4" title="strong duality although the primal infimum is not attained">
 <Fragment slot="statement">
 
 $\min_{x\in\mathbb R^2} x_2 - x_1$ s.t. $\sqrt{x_1^2 + 1} - x_2 \le 0$.

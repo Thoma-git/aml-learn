@@ -11,7 +11,7 @@ summary: "An inference algorithm maps random data to hypotheses, so its output i
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PosteriorJitter from '~/components/widgets/m1/PosteriorJitter.svelte';
 import MeasurementChannel from '~/components/content/MeasurementChannel.astro';
@@ -81,11 +81,11 @@ So a "correctness certificate" for a learning algorithm cannot be a single deter
 
 <Layer kind="insights">
 
-<InsightCard question="Why can't the correctness of an ML algorithm be certified on one dataset?">
+<Question id="q1" q="Why can't the correctness of an ML algorithm be certified on one dataset?">
 
 Its output is a random variable. Another measurement of the same items would give another output, so one run shows one draw from the posterior, not the behaviour of the algorithm.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

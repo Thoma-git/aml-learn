@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import KernelRidge from '~/components/widgets/m4/KernelRidge.svelte';
 import GramByHand from '~/components/figures/m4/GramByHand.astro';
@@ -154,7 +154,7 @@ The same point gives 1, distant points give almost 0.
 
 <Layer kind="examples">
 
-<WorkedExample title="kernel ridge regression needs only kernel values">
+<WorkedExample id="e1" title="kernel ridge regression needs only kernel values">
 <Fragment slot="statement">
 
 Training data $(x_i, y_i)$, $i \le n$, a feature map $\varphi : \mathcal X \to \mathbb R^m$, $\Phi \in \mathbb R^{n\times m}$ with rows $\varphi(x_i)^\top$, $k(x, z) = \varphi(x)^\top\varphi(z)$, and $\hat w = \arg\min_{w\in\mathbb R^m}\|y - \Phi w\|^2 + \lambda\|w\|^2$, $\lambda > 0$.
@@ -204,25 +204,25 @@ with $k_* = (k(x_*, x_1), \dots, k(x_*, x_n))^\top$.
 
 <Layer kind="insights">
 
-<InsightCard question="Why can the infinite-dimensional least-squares problem be solved at all?">
+<Question id="q1" q="Why can the infinite-dimensional least-squares problem be solved at all?">
 
 The solution lies in the span of the training features, $\hat w = \sym{Phi}{\Phi}^\top\sym{al}{\alpha}$, so only the $n$ coefficients $\alpha$ are unknown – and computing them needs only the $n \times n$ Gram matrix of inner products, which the kernel delivers without ever forming a feature vector.
 
-</InsightCard>
+</Question>
 
-<InsightCard question="In kernel ridge regression with ŵ = Φᵀα and K = ΦΦᵀ, what is the coefficient vector α?">
+<Question id="q2" q="In kernel ridge regression with ŵ = Φᵀα and K = ΦΦᵀ, what is the coefficient vector α?">
 
 $\sym{al}{\alpha} = (\sym{K}{K} + \sym{lam}{\lambda} I_n)^{-1}y$. The normal equation rearranges to $\hat w = \sym{Phi}{\Phi}^\top(y - \Phi\hat w)/\lambda = \Phi^\top\alpha$ with $\lambda\alpha = y - K\alpha$. The matrix is always invertible: $K \succeq 0$, so all eigenvalues of $K + \lambda I_n$ are at least $\lambda > 0$.
 
 <Fragment slot="trap">$\sym{K}{K}^{-1}y$ – the limit $\sym{lam}{\lambda} \to 0$, which needs an invertible $K$ (it fails for repeated inputs or when there are fewer features than data points) and interpolates the training data.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="With the Gaussian kernel (infinite-dimensional features) and n = 1000 training points, which form of kernel ridge regression can be computed?">
+<Question id="q3" q="With the Gaussian kernel (infinite-dimensional features) and n = 1000 training points, which form of kernel ridge regression can be computed?">
 
 The dual: solve the $1000 \times 1000$ system $(\sym{K}{K} + \sym{lam}{\lambda} I)\sym{al}{\alpha} = y$, then predict with $\sum_i \alpha_i \sym{k}{k(x_*, x_i)}$ – $O(n^2)$ kernel evaluations for $K$, $O(n^3)$ operations for $\alpha$, $n$ evaluations per prediction. The primal $(\sym{Phi}{\Phi}^\top\Phi + \lambda I_m)^{-1}\Phi^\top y$ would invert an $m \times m$ matrix with $m = \infty$. When $m \ll n$, the primal is the cheaper one.
 
 <Fragment slot="trap">"neither: infinite-dimensional features cannot be used" – exactly what the kernel trick avoids; the features are never formed.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

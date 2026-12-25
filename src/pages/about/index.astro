@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { url } from '../../lib/urls';
 import ProgressIO from '../../components/ProgressIO.svelte';
 ---
 
@@ -20,13 +21,14 @@ import ProgressIO from '../../components/ProgressIO.svelte';
     <h2>How it works</h2>
     <p>
       Each unit covers one idea at several depths: a short summary, the intuition with an interactive figure, the formal statement,
-      the derivation step by step, worked examples and connections to other units. Nothing is locked and nothing is graded – the
+      the derivation step by step, worked examples and connections to other units. Questions along the way hide their answers, so you
+      can try first; marking one “review again” puts it on your <a href={url('review/')}>review page</a>. Nothing is locked and nothing is graded – the
       roadmap shows what is ready for you and what builds on what, so you can start anywhere.
     </p>
 
     <h2>Your data</h2>
     <p>
-      Your progress (units you visited or marked as understood), the theme and the depth setting are stored only in this browser's local
+      Your progress (units you visited or marked as understood, questions you marked), the theme and the depth setting are stored only in this browser's local
       storage. There are no accounts, no cookies, no analytics and no requests to third parties: everything, fonts included, is served
       from this site. To move your progress to another device, export it here and import the file there. You can also reset it, for one unit, one part of the roadmap or everything.
     </p>

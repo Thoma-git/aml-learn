@@ -60,6 +60,8 @@ export default defineConfig({
   compressHTML: true,
   integrations: [svelte(), mdx(), pagefind()],
   markdown: {
+    // the default theme's grey comments are too faint to read (contrast 3:1)
+    shikiConfig: { theme: 'github-dark-high-contrast' },
     // Astro 7's default Sätteri processor mishandles display maths; keep remark/rehype.
     processor: unified({
       remarkPlugins: [remarkMath],

@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -136,7 +136,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="hard-margin SVM on two points">
+<WorkedExample id="e1" title="hard-margin SVM on two points">
 <Fragment slot="statement">
 
 $x_1 = (1, 1)$ with $y_1 = +1$ and $x_2 = (-1, -1)$ with $y_2 = -1$. Solve the hard-margin SVM through its dual and read off $w^*$, $w_0^*$ and the street width.
@@ -153,7 +153,7 @@ $x_1 = (1, 1)$ with $y_1 = +1$ and $x_2 = (-1, -1)$ with $y_2 = -1$. Solve the h
 <Fragment slot="takeaway">the dual turns the SVM into a one-variable concave maximisation here; the margin equals the distance between the classes' convex hulls (two single points), with $A = \tfrac14 = 2/d^2$ for $d^2 = 8$.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="a geometric interpretation of SVMs">
+<WorkedExample id="e2" title="a geometric interpretation of SVMs">
 <Fragment slot="statement">
 
 A linearly separable dataset in $\mathbb R^d$; $C_+$ and $C_-$ are the convex hulls of the positive and negative examples, and $d = \min_{p\in C_+, q\in C_-}\|p - q\|_2$. The hard-margin SVM solves $\min\tfrac12\|w\|^2$ s.t. $y_i(w^\top x_i + b) \ge 1$ ($b = w_0$).
@@ -220,17 +220,17 @@ By part 1 no feasible $w$ has $\|w\| < 2/d$, so this is optimal: the street is e
 
 <Layer kind="insights">
 
-<InsightCard question="What happens to the hard-margin solution if a point far from the street is removed?">
+<Question id="q1" q="What happens to the hard-margin solution if a point far from the street is removed?">
 
 Nothing: its $\sym{a}{\alpha_i} = 0$, so it does not appear in $\sym{w}{w^*} = \sum\alpha_i^*y_ix_i$ or in the intercept. Only support vectors carry the solution.
 
-</InsightCard>
+</Question>
 
-<InsightCard question="Which training points determine the hard-margin separator geometrically?">
+<Question id="q2" q="Which training points determine the hard-margin separator geometrically?">
 
 Those spanning the closest points of the two convex hulls. They lie on the margin and are exactly the support vectors.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

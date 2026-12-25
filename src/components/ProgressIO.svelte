@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { exportState, importState, progress } from '../lib/stores';
+  import { exportState, importState, marks, progress } from '../lib/stores';
   import ResetProgress from './ResetProgress.svelte';
 
   let message = $state('');
@@ -27,7 +27,7 @@
 
 <div class="space-y-3">
   <p class="text-sm text-muted">
-    On this device: {$progress.visited.length} units visited, {$progress.understood.length} marked as understood.
+    On this device: {$progress.visited.length} units visited, {$progress.understood.length} marked as understood, {Object.keys($marks).length} questions marked.
   </p>
   <div class="flex flex-wrap gap-2">
     <button type="button" onclick={download} class="rounded-md border border-border px-3 py-1.5 text-sm hover:border-link">Export progress</button>

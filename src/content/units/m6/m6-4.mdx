@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import DualityFlow from '~/components/content/DualityFlow.astro';
@@ -144,7 +144,7 @@ The slope of $\theta$ is the constraint violation at the minimiser. Maximising t
 
 <Layer kind="examples">
 
-<WorkedExample title="old exam question: the maximum-entropy Lagrangian and the uniform optimum">
+<WorkedExample id="e1" title="old exam question: the maximum-entropy Lagrangian and the uniform optimum">
 <Fragment slot="statement">
 
 Let $\mathcal X = \{1, \dots, m\}$, $p$ a probability distribution on $\mathcal X$ and $H(p) = -\sum_ip_i\log p_i$ (natural logarithm, $0\log0 := 0$). Consider
@@ -181,26 +181,26 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="With n inequality constraints pᵢ ≥ 0 there are 2ⁿ cases of which constraints are active. Why does maximum entropy need no case split?">
+<Question id="q1" q="With n inequality constraints pᵢ ≥ 0 there are 2ⁿ cases of which constraints are active. Why does maximum entropy need no case split?">
 
 One structural argument kills every case with an active constraint at once. The slope of $\sym{p}{p_i}\log p_i$ is $\log p_i + 1 \to -\infty$ as $p_i \downarrow 0$, so stationarity cannot hold at $p_i = 0$. Hence every $p_i > 0$, and complementary slackness gives $\sym{m}{\alpha_i} = 0$ for all $i$.
 
 <Fragment slot="trap">"Try all $2^n$ patterns of zero and non-zero $\sym{p}{p_i}$." It is correct but hopeless for a die, and unnecessary: look for an argument that rules out whole families of cases.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="The dual function of the normalisation-only problem is θ(λ) = −n e^(−1−λ) − λ. What does its slope θ′(λ) measure?">
+<Question id="q2" q="The dual function of the normalisation-only problem is θ(λ) = −n e^(−1−λ) − λ. What does its slope θ′(λ) measure?">
 
 The constraint violation at the Lagrangian's minimiser: $\theta'(\sym{m}{\lambda}) = \sum_i\sym{p}{p_i}(\lambda) - 1$ with $p_i(\lambda) = e^{-1-\lambda}$. A positive slope means the $p_i$ sum to more than one, so raising $\lambda$ – the price of probability mass – helps. The dual is maximised exactly when $p(\lambda)$ is normalised.
 
 <Fragment slot="trap">"The entropy of $p(\sym{m}{\lambda})$." The value of the dual equals the optimal objective only at $\lambda^*$; its slope is about feasibility, not entropy.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Is H(p) + λ(Σpᵢ − 1) − Σαᵢpᵢ a valid Lagrangian for maximising H?">
+<Question id="q3" q="Is H(p) + λ(Σpᵢ − 1) − Σαᵢpᵢ a valid Lagrangian for maximising H?">
 
 No: it mixes the two conventions. The valid forms are $L_{\min} = -H + \sym{m}{\lambda}(\sum_i\sym{p}{p_i} - 1) - \sum_i\alpha_ip_i$ for $\min(-H)$, and $\sym{L}{L_{\max}} = -L_{\min} = H - \lambda(\sum_ip_i - 1) + \sum_i\alpha_ip_i$ for $\max H$. At a feasible $p$, $L_{\max} = H + \sum_i\alpha_ip_i \ge H$, so it bounds the maximum from above, as it must. The mixture gives $H - \sum_i\alpha_ip_i \le H$ – the wrong direction. Its stationarity condition $\log p_i = \lambda - 1 - \alpha_i$ has $\alpha_i$ with the wrong sign.
 
 <Fragment slot="trap">"It is fine, the sign of a multiplier does not matter." That is true for the equality multiplier $\sym{m}{\lambda}$, which is free in sign. It is false for $\alpha_i \ge 0$, whose sign is fixed.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

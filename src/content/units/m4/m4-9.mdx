@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Correction from '~/components/content/Correction.astro';
 import GPRegression from '~/components/widgets/m4/GPRegression.svelte';
@@ -45,6 +45,17 @@ import OneObservation from '~/components/figures/m4/OneObservation.astro';
 A GP prediction is one step of conditioning. Stack the training outputs and the new output into one jointly Gaussian vector; observe the training part; the rest is the conditional distribution of a Gaussian given some of its coordinates – again Gaussian, with a closed-form mean and variance. Prediction returns a whole distribution, and functions can be sampled from it.
 
 <GPRegression client:visible />
+
+<Question id="q4" kind="figure" figure="gp-regression" q="Can the band pinch at every observation while the prediction is useless everywhere in between?">
+<Fragment slot="setup">Change the figure until the GP is sure of itself at every observation, but midway between neighbouring observations it is back at the prior: mean near 0 and a band of full width.</Fragment>
+<Fragment slot="hint">What decides how far the information of one observation reaches?</Fragment>
+
+Yes: with a very short lengthscale, for example $\ell = 0.15$ and little noise. The kernel value between an observation and a point halfway to its neighbour is $\exp(-d^2/(2\ell^2))$. With $d = 0.45$, half of the smallest gap here, that is $0.85$ at the $\ell = 0.8$ the figure starts with, but only $0.01$ at $\ell = 0.15$. The point hears from no observation, so its prediction is the prior: mean $0$, standard deviation $\sigma_f$.
+
+A band that pinches at the data therefore says nothing about how good the predictions are between the data. That depends on whether $\ell$ spans the gaps.
+
+<Fragment slot="trap">"the band pinches at all points, so the fit is good" – with a short lengthscale, every GP with little noise does that, whatever the data.</Fragment>
+</Question>
 
 **The prediction with one observation.** Before the general formula, here is everything in five numbers:
 
@@ -103,7 +114,7 @@ Both are the conditional Gaussian theorem with $\sym{u}{u_1} = u_2 = 0$: the mat
 
 <Layer kind="examples">
 
-<WorkedExample title="the joint and the predictive distribution of a GP">
+<WorkedExample id="e1" title="the joint and the predictive distribution of a GP">
 <Fragment slot="statement">
 
 $y_i = f(x_i) + \varepsilon_i$, $i \le n$, with $f \sim \mathrm{GP}(0, k)$ and $\varepsilon_i \sim \mathcal N(0, \sigma_n^2)$ i.i.d. and independent of $f$; $y_{n+1} = f(x_{n+1}) + \varepsilon_{n+1}$ is a new noisy measurement at a test input.
@@ -181,25 +192,25 @@ One noisy measurement never pins down another exactly.
 
 <Layer kind="insights">
 
-<InsightCard question="Where is the predictive variance of a GP largest?">
+<Question id="q1" q="Where is the predictive variance of a GP largest?">
 
 Far from the training inputs, where $k \approx 0$: there $\sym{k}{k^\top} \sym{C}{C_n^{-1}}k \approx 0$ and the variance returns to the prior variance $\sym{c}{c}$. Near the data it shrinks towards $\sigma_n^2$ (for a new measurement) or towards 0 (for $f$, with little noise).
 
-</InsightCard>
+</Question>
 
-<InsightCard question="With the RBF kernel σ_f² exp(−(x − z)²/(2ℓ²)) and σ_n² = 0.01, why do the posterior means for σ_f² = 2.25 and σ_f² = 0.25 (same ℓ) almost coincide?">
+<Question id="q2" q="With the RBF kernel σ_f² exp(−(x − z)²/(2ℓ²)) and σ_n² = 0.01, why do the posterior means for σ_f² = 2.25 and σ_f² = 0.25 (same ℓ) almost coincide?">
 
 $\sigma_f^2$ enters the mean only through the ratio $\sigma_n^2/\sigma_f^2$, which is small in both cases (about 0.004 and 0.04): with $k = \sigma_f^2\tilde k$, the mean is $\tilde k^\top(\tilde K + (\sigma_n^2/\sigma_f^2)I)^{-1}y$. The variance, in contrast, scales with $\sigma_f^2$, which is why the bands differ. Compare panels A and C in <UnitLink id="M4.10" />.
 
 <Fragment slot="trap">"the posterior mean does not depend on any hyperparameter" – it depends strongly on $\ell$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="What changes in a GP posterior plot when the noise variance σ_n² grows from far below σ_f² to σ_f²?">
+<Question id="q3" q="What changes in a GP posterior plot when the noise variance σ_n² grows from far below σ_f² to σ_f²?">
 
 The mean stops passing through the observations (it is pulled towards 0) and the band stops pinching at them. At an isolated observation the posterior variance of $f$ is $\sigma_f^2\sigma_n^2/(\sigma_f^2 + \sigma_n^2)$: about 0.01 for $\sigma_f^2 = 0.25$, $\sigma_n^2 = 0.01$, but 0.125 when $\sigma_n^2 = \sigma_f^2 = 0.25$. Ordered by increasing noise, the posteriors go from interpolating with pinches, to passing close to the points, to flat and missing them. Try the noise slider in the figure above.
 
 <Fragment slot="trap">reading the flat, smooth mean at $\sigma_n^2 = \sigma_f^2$ as a good fit with a longer lengthscale – it is smooth because the GP distrusts the data. (Also tempting: "nothing changes, because the band excludes observation noise".)</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

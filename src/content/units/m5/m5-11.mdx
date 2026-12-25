@@ -11,7 +11,7 @@ contribution: "Recap: the chain of tools and the checks to run"
 summary: "One page that chains the tools – Lagrange multipliers to kernels – and lists the checks to run on every problem."
 ---
 import Layer from '~/components/content/Layer.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import DualityFlow from '~/components/content/DualityFlow.astro';
 import ToolChain from '~/components/widgets/m5/ToolChain.svelte';
@@ -83,17 +83,17 @@ Each tool builds on the previous one, so learn them as a chain, not in isolation
 
 <Layer kind="insights">
 
-<InsightCard question="When are the KKT conditions necessary and sufficient?">
+<Question id="q1" q="When are the KKT conditions necessary and sufficient?">
 
 For a convex problem satisfying Slater's condition. Sufficiency alone needs only convexity; necessity needs a constraint qualification such as Slater.
 
-</InsightCard>
+</Question>
 
-<InsightCard question="Where does the dual constraint Σ αᵢyᵢ = 0 come from?">
+<Question id="q2" q="Where does the dual constraint Σ αᵢyᵢ = 0 come from?">
 
 $L$ is linear in the intercept $w_0$, with coefficient $-\sum\alpha_iy_i$. Unless that coefficient vanishes, sending $w_0 \to \pm\infty$ drives the infimum to $-\infty$.
 
-</InsightCard>
+</Question>
 
 </Layer>
 
