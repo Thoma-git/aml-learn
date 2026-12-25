@@ -51,6 +51,18 @@ The idea is to look for a **test function** whose average differs between the tw
 
 <MMDExplorer client:visible />
 
+<Question id="q3" kind="figure" figure="mmd" q="Can two distributions differ and the test still say 'no evidence that they differ'?">
+<Fragment slot="setup">Keep the Gaussian kernel, leave the bandwidth and the two standard deviations near 1, and move the means so that they are still at least 0.3 apart while the permutation p-value is above 0.05.</Fragment>
+<Fragment slot="hint">Start by moving the two means closer together and watch the p-value in the caption.</Fragment>
+
+Yes. With means $0.3$ to $0.5$ apart, the distributions are different and the Gaussian kernel is universal, yet 30 points per sample give a p-value above $0.05$. For a distance of $0.4$, only about one sample in four reveals the difference.
+
+The statement "$\mathrm{MMD} = 0$ exactly if $p = q$" is about the *distributions*. The test only sees samples, and two samples from the *same* distribution also differ a little. A small difference disappears in this noise until you have more data.
+
+So "no evidence of a difference" is not "evidence of no difference" <Supplementary />. For the training penalty this means: a value near zero on a small batch says little.
+
+</Question>
+
 **By hand, with four numbers.** Nothing is needed but a table of similarities:
 
 <MmdByHand />
@@ -110,6 +122,17 @@ Skip $i = i'$: a point paired with itself is not two independent draws. In the f
 - Any finite feature map compares finitely many averages and misses some differences.
 - Only a universal kernel gives $\mathrm{MMD} = 0 \iff p = q$. That is needed here, because invariance asks for equal *distributions* of $f(X)$, not equal means. For outputs in $\{0, 1\}$ the linear kernel suffices: a distribution on $\{0, 1\}$ is fixed by its mean.
 
+<Question id="q4" kind="calculate" q="p takes the values 0 and 2 with probability ½ each, q is always 1. How large is MMD² for the linear kernel, and how large for the features (x, x²)?">
+<Fragment slot="hint">Average the features under each distribution, then take the squared distance of the two averages.</Fragment>
+
+Linear kernel: both means are $1$, so $\mathrm{MMD}^2 = 0$. It does not see the difference.
+
+Features $(x, x^2)$: the mean embeddings are $\mu_p = (1, \frac{0 + 4}2) = (1, 2)$ and $\mu_q = (1, 1)$, so $\mathrm{MMD}^2 = 0^2 + 1^2 = 1$.
+
+The second feature sees what the mean hides, namely that $p$ is spread out. Every feature you add can reveal one more kind of difference.
+
+</Question>
+
 **Training penalty** (anti-causal):
 
 $$
@@ -168,6 +191,8 @@ $p, q$ are distributions on a compact $\mathcal X \subseteq \mathbb R^d$; $\math
 4. (a) Linear kernel: show $\mathrm{MMD}^2 = \|\mathbb E_pX - \mathbb E_qY\|^2$ and give $p \ne q$ on $[-1, 1]$ with $\mathrm{MMD} = 0$. (b) $d = 1$, $\varphi(x) = (x, x^2)$: what does the MMD compare? Give $p \ne q$ on $[-1, 1]$ with $\mathrm{MMD} = 0$. (c) Why use a universal kernel, such as the Gaussian, to check that two distributions are equal?
 
 </Fragment>
+<Fragment slot="hint">Part 1: leave out the pairs $i = i^\prime$. How many pairs remain in each block?</Fragment>
+<Fragment slot="hint2">Parts 2 and 3: the expectation is linear, so it can be moved past $\theta_f$. Then use Cauchy–Schwarz.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -230,6 +255,8 @@ Scenario A of <UnitLink id="M7.4" />: $f(x) \in [0, 1]$ is the predicted probabi
 5. If a classifier reaches penalty 0 on the training photos, is it counterfactually invariant?
 
 </Fragment>
+<Fragment slot="hint">Part 1: is the scenario causal or anti-causal? This decides whether the penalty is split by the label.</Fragment>
+<Fragment slot="hint2">Part 3: with the linear kernel, each term is the squared difference of two averages of zeros and ones.</Fragment>
 <Derivation label="Solution">
 <Step>
 

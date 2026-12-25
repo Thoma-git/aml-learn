@@ -14,6 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Approximation from '~/components/widgets/m7/Approximation.svelte';
 import Supplementary from '~/components/content/Supplementary.astro';
@@ -86,15 +87,39 @@ The $k$-th bump is the probability of $k$ successes in $n$ trials with success p
 
 Weight each bump by the value of $f$ at its peak:
 
-**The smallest case by hand** <Supplementary />. For $n = 2$ the bumps are $(1 - x)^2$, $2x(1 - x)$ and $x^2$. At $x = \tfrac12$ they have the values $\tfrac14, \tfrac12, \tfrac14$, so $B_2(\tfrac12) = \tfrac14f(0) + \tfrac12f(\tfrac12) + \tfrac14f(1)$: a weighted average that listens most to the nearest point.
-
 $$
 \sym{B}{B_n(x)} = \sum_{k\le n} \sym{f}{f\Big(\frac kn\Big)}\binom nk x^k(1-x)^{n-k}
 $$
 
+**The smallest case by hand** <Supplementary />. For $n = 2$ the bumps are $(1 - x)^2$, $2x(1 - x)$ and $x^2$. At $x = \tfrac12$ they have the values $\tfrac14, \tfrac12, \tfrac14$, so $B_2(\tfrac12) = \tfrac14f(0) + \tfrac12f(\tfrac12) + \tfrac14f(1)$: a weighted average that listens most to the nearest point.
+
 </Step>
 <Step>The bumps narrow as $n$ grows: the number of successes concentrates around $nx$, with spread of order $\sqrt n$. So $\sym{B}{B_n(x)}$ averages $f$ over a shrinking neighbourhood of $x$, and by uniform continuity $B_n \to f$ uniformly. In the figure, compare $n = 4$ with $n = 40$.</Step>
 </Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q1" kind="calculate" q="Approximate f(x) = |x − ½| by Bernstein polynomials. What do the polynomials for n = 2 and n = 4 give at x = ½, where f is 0?">
+<Fragment slot="hint">$B_n(\frac12)$ is a weighted average of the values $f(\frac kn)$, with the weights $\binom nk / 2^n$.</Fragment>
+
+For $n = 2$ the weights at $x = \frac12$ are $\frac14, \frac12, \frac14$ and the values of $f$ are $\frac12, 0, \frac12$. So $B_2(\frac12) = \frac14$.
+
+For $n = 4$ the weights are $\frac1{16}, \frac4{16}, \frac6{16}, \frac4{16}, \frac1{16}$ and the values $\frac12, \frac14, 0, \frac14, \frac12$. So $B_4(\frac12) = \frac3{16} \approx 0.19$.
+
+The error shrinks, but slowly: for $n = 16$ it is still $0.10$. The kink is the hardest point, because the polynomial averages over a neighbourhood in which $f$ is larger on both sides. This construction is there to *prove* that polynomials suffice, not to approximate well in practice.
+
+</Question>
+
+<Question id="q2" q="The proof needs a set A whose boundary carries no probability. What if the two distributions differ only in the probability of a single point?">
+<Fragment slot="hint">Must it be exactly this set, or would a similar one also do?</Fragment>
+
+Then choose a slightly larger set. A single point is its own boundary, so the construction gives $f = \frac12$ there instead of $1$. Replace the point by a small interval around it, whose boundary is two other points.
+
+A probability can sit on at most countably many single points, so for almost every width the two ends of the interval carry none <Supplementary />. And if the interval is short enough, its probability is as close as we like to that of the point. So $p$ and $q$ still differ on it, and the proof continues with this interval.
+
+</Question>
 
 </Layer>
 

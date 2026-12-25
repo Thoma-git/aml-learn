@@ -43,6 +43,8 @@
 </script>
 
 <Widget
+  name="shortcut-toy"
+  state={{ off, swapped: accSwap }}
   title="Shortcut learning: cows on grass, camels in the desert"
   onreset={() => {
     off = 0;

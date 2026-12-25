@@ -67,6 +67,7 @@ It is a requirement on each individual prediction: the same cow gets the same an
 A causal graph contains a hidden confounder $U$, an environment variable $W$, features $X = (X^{\perp}_W, X_{W\&Y}, X^{\perp}_Y)$ and a target $Y$; $f$ predicts $Y$ from $X$. Define counterfactual invariance of $f$ with respect to $W$.
 
 </Fragment>
+<Fragment slot="hint">Compare one unit with itself. What must stay the same if only the environment is changed?</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -89,6 +90,8 @@ $$
 *Scenario B – the Marsh Guard.* A classifier predicts from a training report whether a recruit of the Marsh Guard passes the final exercise. Each recruit is trained, and the report written, either by a sergeant of the Guard or by an officer of the allied Hill Legion. Features: how often the report uses the Marsh word "oyah"; how clumsy the recruit is (an inborn trait); how much of the briefings the recruit understood (the sergeant briefs in the Marsh dialect, the officer in the common tongue, and understanding the briefings makes passing more likely). Take the report on a recruit trained by the sergeant; describe it had the officer trained the same recruit.
 
 </Fragment>
+<Fragment slot="hint">Go through the features one by one. Can the environment reach this feature?</Fragment>
+<Fragment slot="hint2">If it can, do you also know by how much the feature would change?</Fragment>
 <Derivation label="Solution">
 <Step>Scenario A: the photo of the same, equally boring session had it taken place on Friday. The same number of yawns; the Friday room in the background; more students on their phones – the bored ones plus the weekend planners.</Step>
 <Step>How many more phones cannot be read off the Wednesday photo, so the counterfactual cannot be produced by editing it. It can never be observed either: other students attend the Friday session.</Step>
@@ -107,6 +110,24 @@ $$
 Not necessarily. Equal rates in the two groups are a consequence of invariance, not a proof of it: the classifier could be right on different cows in the two settings. Invariance asks that *each* cow gets the same answer in both settings – a statement about counterfactual pairs we never observe.
 
 <Fragment slot="trap">"Yes, the environment does not change its accuracy." Equal group statistics can hide individual answers that flip and cancel out.</Fragment>
+</Question>
+
+<Question id="q2" kind="calculate" q="Suppose the number of phones were 2 + 4·[Friday] + luck, and a classifier says 'boring' from 6 phones on. On a Friday you count 7 phones. What would it have said on Wednesday?">
+<Fragment slot="hint">First find the luck of this session. It stays the same when the day changes.</Fragment>
+
+"Not boring". On Friday $7 = 2 + 4 + \text{luck}$, so the luck of this session was $1$. The counterfactual Wednesday keeps the luck and changes only the day: $2 + 0 + 1 = 3$ phones, fewer than 6.
+
+The same session gets two different answers, so the classifier is not counterfactually invariant. One such session is enough to show it. The reverse is much harder: to prove invariance you would have to check every session, and in practice you do not know the formula <Supplementary />.
+
+</Question>
+
+<Question id="q3" q="You cut the background out of every photo before training. Is the classifier now invariant to the place where the photo was taken?">
+<Fragment slot="hint">What else in the photo would be different if the same animal stood somewhere else?</Fragment>
+
+Only if the place influenced nothing but the background. Often it does more: desert light changes the colours of the animal, sand hides its hooves, and photographers stand further away in open country. All this remains in the cut-out animal, and a classifier can still use it.
+
+The question to ask is therefore not "have I removed the background?" but "which parts of the photo does the place reach?" The answer comes from knowing how the photos arise, which is what a causal graph writes down (<UnitLink id="M7.4" />).
+
 </Question>
 
 </Layer>

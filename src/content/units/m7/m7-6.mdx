@@ -48,6 +48,16 @@ Counterfactual invariance is about pairs we never observe. But it has consequenc
 
 <SplitByLabel />
 
+<Question id="q3" kind="calculate" q="Among day workers 10 % are sick, among shift workers 30 %. A classifier says 'sick' for 80 % of the sick and 10 % of the healthy, whatever the job. How often does it say 'sick' in each group?">
+<Fragment slot="hint">Split each group into the sick and the healthy, and add up the two contributions.</Fragment>
+
+- Day workers: $0.1 \cdot 0.8 + 0.9 \cdot 0.1 = 0.17$
+- Shift workers: $0.3 \cdot 0.8 + 0.7 \cdot 0.1 = 0.31$
+
+So its answers depend on the job, although it treats everybody alike. If you demanded equal rates, $17\,\%$ and $31\,\%$, you would force it to miss sick shift workers or to alarm healthy day workers. The demand $f(X) \indep W \mid Y$ is satisfied: $80\,\%$ and $10\,\%$ in both groups.
+
+</Question>
+
 The explorer below holds the general graphs. Check that $\sym{XW}{X^{\perp}_W}$ and $W$ are d-separated given $Y$ in the anti-causal graph, and given nothing in the causal one – and that the other choice fails.
 
 <DSepExplorer client:visible presets={INVARIANCE_PRESETS} title="Which independence does an invariant predictor satisfy?" />
@@ -109,6 +119,7 @@ Choose a distance $\sym{D}{\Delta}$ between distributions that is zero exactly w
 For scenarios A (the boring session, anti-causal) and B (the Marsh Guard recruits, causal) of <UnitLink id="M7.4" />: which independence does the theorem guarantee for a counterfactually invariant $f$, $f(X) \indep W$ or $f(X) \indep W \mid Y$?
 
 </Fragment>
+<Fragment slot="hint">Is the label the cause of the features, or the features the cause of the label? The theorem has a different condition for each.</Fragment>
 <Derivation label="Solution">
 <Step>Scenario A is anti-causal, so $f(X) \indep W \mid Y$: once we know how boring a session is, the day should add nothing to $f$'s guess. The yawn counter satisfies it. The phone counter does not: among equally boring sessions it says "boring" more often on Friday.</Step>
 <Step>Remark: in this particular graph $f(X) \indep W$ holds as well. The only path $X^{\perp}_W \leftarrow Y \to X_{W\&Y} \leftarrow W$ is blocked by the collider $X_{W\&Y}$, observed $Y$ or not. It fails as soon as $W$ and $Y$ are linked, for example by a hidden cause $U \to W$, $U \to Y$: then $X^{\perp}_W \leftarrow Y \leftarrow U \to W$ is open unless $Y$ is observed. The theorem states the condition that holds in every anti-causal graph.</Step>
@@ -135,6 +146,8 @@ In the graph below, $U$ is a hidden confounder, $W$ an environment variable, $X 
 (Part 1 of this exercise, the definition, is in <UnitLink id="M7.3" />.)
 
 </Fragment>
+<Fragment slot="hint">Parts 1 and 2: along which open path does $W$ reach $Y$?</Fragment>
+<Fragment slot="hint2">Part 4: it is enough to study the one feature that $f$ may read. Which nodes on its paths to $W$ are colliders?</Fragment>
 <Derivation label="Solution">
 <Step>Edge (b), $X_{W\&Y} \to Y$.</Step>
 <Step>Without (b), $Y$'s only parent is $X^{\perp}_W$, and the only path between $Y$ and $W$ is $Y \leftarrow X^{\perp}_W \leftarrow U \to X_{W\&Y} \leftarrow W$. On it $X_{W\&Y}$ is a collider – unobserved, and now without descendants, since its only child was $Y$. The path is blocked: $Y$ and $W$ are d-separated, $Y \indep W$. Removing (a), (c) or (d) instead leaves the open chain $W \to X_{W\&Y} \to Y$ <Supplementary />.</Step>

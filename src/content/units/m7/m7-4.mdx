@@ -15,6 +15,7 @@ import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
 import Question from '~/components/content/Question.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import CausalGraph from '~/components/plot/CausalGraph.svelte';
 import ScenarioGraph from '~/components/widgets/m7/ScenarioGraph.svelte';
@@ -82,6 +83,18 @@ An invariant $f$ may read only $\sym{XW}{X^{\perp}_W}$: it is the only part that
 
 **How can A win twice and lose overall?** Look at who gets which treatment. A is given to 263 patients with large stones and only 87 with small ones; B the other way round, 80 and 270. Large stones are harder to treat. So A's overall rate is pulled down by its hard cases, not by the treatment. The fair comparison is within each stone size.
 
+<Question id="q3" kind="calculate" q="Of the 700 kidney patients, 357 had small stones and 343 large ones. What success rate would you expect if all 700 had received treatment A? And for B?">
+<Fragment slot="hint">Use the success rates within each stone size. How should the two be weighted so that both treatments face the same patients?</Fragment>
+
+Take the success rate within each stone size and weight it by how common that size is among *all* patients <Supplementary />:
+
+- A: $\frac{357}{700}\cdot0.93 + \frac{343}{700}\cdot0.73 \approx 0.83$
+- B: $\frac{357}{700}\cdot0.87 + \frac{343}{700}\cdot0.69 \approx 0.78$
+
+Now A wins, by the same five points by which it lost in the raw numbers. The raw rates weight the sizes differently for each treatment (A mostly large stones, B mostly small ones). Here both treatments face the same mix. This is only a fair answer if stone size is the only confounder.
+
+</Question>
+
 *Selection and colliders.* Among all people, good looks and professional success are independent: a quarter of people fall in each combination. Mary's contacts, however, are people who are good-looking *or* successful. Among them, $P(\text{successful} \mid \text{good-looking}) = \tfrac12$ but $P(\text{successful} \mid \text{plain}) = 1$. A node where two arrows meet head to head (looks → contact ← success) is a **collider**. Filtering on it relates its causes.
 
 <ColliderFilter />
@@ -117,6 +130,8 @@ Selection has misled people for a long time:
 For scenarios A (the boring session) and B (the Marsh Guard recruits) of <UnitLink id="M7.3" />: (1) name $Y$ and $W$ and sort the three features into $X^{\perp}_W$, $X^{\perp}_Y$ and $X_{W\&Y}$; (2) is the scenario causal or anti-causal? (3) draw the causal graph over $W$, $Y$ and the three features.
 
 </Fragment>
+<Fragment slot="hint">For each feature ask two questions: does $W$ influence it, and is it linked with $Y$?</Fragment>
+<Fragment slot="hint2">For the direction, ask what comes first in time: the label or the features?</Fragment>
 <Derivation label="Solution">
 <Step>Scenario A. $Y$ = whether the session is boring; $W$ = the session (Wednesday room or Friday room). Yawns = $X^{\perp}_W$: they depend only on boredom, and the full night's sleep rules out a Friday effect. Room = $X^{\perp}_Y$: fixed by the session, unrelated to boredom. Phones = $X_{W\&Y}$: driven by boredom and by Friday afternoons.</Step>
 <Step>Anti-causal: the label comes first and produces what the photo shows. Students yawn and take out their phones *because* the session is boring.</Step>

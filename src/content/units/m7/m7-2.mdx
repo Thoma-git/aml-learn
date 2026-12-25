@@ -36,6 +36,18 @@ A classifier does not know which features *make* an image a cow. It uses whateve
 
 <ShortcutToy client:visible />
 
+<Question id="q2" kind="figure" figure="shortcut-toy" q="How few photos with the other background are enough to make the classifier look at the animal?">
+<Fragment slot="setup">Bring the accuracy on the photos with swapped backgrounds to at least 95 %, with as few counterexamples in the training data as possible.</Fragment>
+<Fragment slot="hint">The caption shows the accuracy on swapped backgrounds. Raise the slider in small steps.</Fragment>
+
+Three out of 40 per class, 7.5 %. Without them, the classifier gets 48 % of the photos with swapped backgrounds right; with them, 98 %.
+
+As long as *every* cow stands on grass, the background is a perfect predictor and gets as much weight as the shape. Three cows in the desert are enough to show that the background is sometimes wrong and the shape never is. The training accuracy is 100 % before and after, so it would never have told you about the problem.
+
+What counts is that the counterexamples exist, not that they are many. In practice the difficulty is to know which counterexamples are missing. Here the two features are also cleanly separated, which real photos do not offer.
+
+</Question>
+
 In the figure the horizontal axis is the animal's shape (the cause) and the vertical axis the background (a mere companion of the label). Trained on the diagonal, the classifier leans on both and its boundary tilts. Training accuracy is perfect either way. A cow in the desert reveals the difference.
 
 **This happens in practice.** A few published cases:
@@ -83,6 +95,15 @@ A high score on a test set drawn from $\sym{p}{p_{\text{train}}}$ cannot tell a 
 No. The held-out set comes from the same environments, where the hospital, the scanner or a marker token goes with the label just as in training. A shortcut scores as well there as the cause. Only data from new environments – or reasoning about how the data arose (<UnitLink id="M7.4" />) – can tell them apart.
 
 <Fragment slot="trap">"Yes, the test set was never used for training." Independence from the training *points* does not mean independence from the training *environment*.</Fragment>
+</Question>
+
+<Question id="q3" kind="calculate" q="A model gives three sick patients the scores 0.9, 0.5 and 0.3 and two healthy ones 0.4 and 0.1. What is its AUC, and what if every score is halved?">
+<Fragment slot="hint">Compare every sick patient with every healthy one.</Fragment>
+
+There are $3 \cdot 2 = 6$ pairs of a sick and a healthy patient. The scores $0.9$ and $0.5$ beat both healthy ones (4 pairs), $0.3$ beats only $0.1$ (1 pair). So the AUC is $5/6 \approx 0.83$.
+
+Halving all scores changes nothing, because the order stays the same. The AUC only measures how well the model *ranks* patients. It does not tell you whether a score of $0.9$ really means a risk of 90 %, nor where to set the threshold.
+
 </Question>
 
 </Layer>
