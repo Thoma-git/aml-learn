@@ -1,0 +1,20 @@
+---
+/** M8.10: intervals on three points: eight labellings, one impossible. */
+import Fig from '../Fig.astro';
+import { dot, line, note, rect, text } from '../../../lib/draw';
+
+const L = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [0, 1, 1], [1, 1, 1], [1, 0, 1]];
+const svg = L.map((l, i) => {
+  const x = 14 + (i % 4) * 157;
+  const y = 14 + Math.floor(i / 4) * 78;
+  const on = l.flatMap((v, j) => (v ? [j] : []));
+  const gap = l[0] && !l[1] && l[2];
+  const P = (j: number) => x + 28 + j * 42;
+  return rect(x, y, 143, 66, { w: gap ? 2 : 0.8, c: gap ? 'post' : 'muted', rx: 5 }) + line(x + 8, y + 26, x + 135, y + 26, { w: 1 }) + (on.length && !gap ? rect(P(on[0]!) - 12, y + 16, P(on[on.length - 1]!) - P(on[0]!) + 24, 20, { c: 'est', fill: 'est', fo: 0.25, w: 1.6, rx: 4 }) : '') + l.map((v, j) => dot(P(j), y + 26, { r: 5.5, fill: v ? 'data' : 'surface', w: 1.6 })).join('') + (gap ? text(x + 71, y + 56, 'impossible: a gap', { at: 'middle', c: 'post', size: 11.5 }) : note(x + 71, y + 56, on.length ? 'one interval' : 'interval elsewhere', { at: 'middle', size: 11.5 }));
+}).join('');
+---
+
+<Fig title="Can one interval produce every labelling of three points?" size={[640, 166]} svg={svg} label="All eight ways to label three points on a line. Seven can be produced by a single interval. The labelling with the outer points positive and the middle one negative cannot.">
+  Filled points must be inside the interval, hollow ones outside. One labelling fails, whatever the three numbers are. So intervals shatter
+  two points but never three: their VC dimension is 2.
+</Fig>

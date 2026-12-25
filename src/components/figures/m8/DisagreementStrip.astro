@@ -1,0 +1,23 @@
+---
+/** M8.1: generalisation error = probability mass of the disagreement region, on ten instances. */
+import Fig from '../Fig.astro';
+import { note, rect, text } from '../../../lib/draw';
+
+const p = [0.05, 0.05, 0.1, 0.15, 0.2, 0.15, 0.1, 0.1, 0.05, 0.05];
+const c = (i: number) => i >= 3 && i <= 7;
+const h = (i: number) => i >= 4 && i <= 9;
+const X = (i: number) => 150 + (i - 1) * 46;
+const bad = p.map((_, k) => c(k + 1) !== h(k + 1));
+const mass = p.reduce((s, v, k) => s + (bad[k] ? v : 0), 0);
+const row = (y: number, name: string, f: (i: number) => boolean, col: 'truth' | 'est') => text(14, y + 18, name) + p.map((_, k) => rect(X(k + 1), y, 42, 26, { w: 1, ...(f(k + 1) ? { fill: col, fo: 0.35 } : {}) }) + text(X(k + 1) + 21, y + 18, f(k + 1) ? '1' : '0', { at: 'middle' })).join('');
+const svg = [
+  text(14, 22, 'instance'), ...p.map((_, k) => text(X(k + 1) + 21, 22, String(k + 1), { at: 'middle', b: true })),
+  row(34, 'concept c', c, 'truth'), row(68, 'our hypothesis ĉ', h, 'est'),
+  text(14, 122, 'probability'), ...p.map((v, k) => (bad[k] ? rect(X(k + 1), 104, 42, 26, { c: 'post', w: 2, fill: 'post', fo: 0.2 }) : '') + text(X(k + 1) + 21, 122, String(v), { at: 'middle', b: bad[k]! })),
+  text(14, 156, `error = ${p.filter((_, k) => bad[k]).join(' + ')} = ${mass.toFixed(2)}`, { c: 'post', b: true }), note(330, 156, 'counted by probability, not by the number of instances', { size: 12 }),
+].join('');
+---
+
+<Fig title="The error is the probability of the places where the two disagree" size={[640, 166]} svg={svg} label={`Ten instances with their probabilities. The concept labels 3 to 7 with one, the hypothesis labels 4 to 9 with one. They disagree on 3, 8 and 9, which together have probability ${mass.toFixed(2)}.`}>
+  Highlighted: instances on which c and ĉ differ, written c △ ĉ. A disagreement on an instance that hardly ever occurs costs hardly anything.
+</Fig>

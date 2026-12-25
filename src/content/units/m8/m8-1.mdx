@@ -16,15 +16,27 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import PACStoryboard from '~/components/widgets/m8/PACStoryboard.svelte';
+import DisagreementStrip from '~/components/figures/m8/DisagreementStrip.astro';
 
 <Symbols items={[
-  { tex: '\\mathcal X', meaning: 'instance space' },
-  { tex: 'c \\subseteq \\mathcal X', meaning: 'concept (target)', concept: 'truth' },
-  { tex: '\\mathcal C,\\ \\mathcal H', meaning: 'concept class, hypothesis class' },
-  { tex: '\\mathcal D', meaning: 'unknown distribution on X' },
-  { tex: 'Z', meaning: 'labelled sample', concept: 'data' },
-  { tex: '\\hat c \\in \\mathcal H', meaning: 'trained hypothesis', concept: 'est' },
-  { tex: '\\mathcal R(\\hat c)', meaning: 'generalisation error' },
+  { id: 'X', tex: '\\mathcal X', meaning: 'instance space', sketch: 'outcome-set',
+    detail: 'Everything the learner might be asked to label.',
+    example: 'All points of the plane, or all possible e-mails.' },
+  { id: 'c', tex: 'c \\subseteq \\mathcal X', meaning: 'concept (target)', concept: 'truth', sketch: 'concept-shape',
+    detail: 'The true rule, seen as the set of instances with label 1. The learner never sees it directly.',
+    example: '"All points inside this rectangle".' },
+  { id: 'CH', tex: '\\mathcal C,\\ \\mathcal H', meaning: 'concept class, hypothesis class', sketch: 'many-shapes',
+    detail: '$\\mathcal C$: all rules nature may pick from. $\\mathcal H$: all rules the learner may answer with. They need not be the same.' },
+  { id: 'D', tex: '\\mathcal D', meaning: 'unknown distribution on X', sketch: 'two-domains',
+    detail: 'Decides how often each instance occurs, in training and later. The learner does not know it.' },
+  { id: 'Z', tex: 'Z', meaning: 'labelled sample', concept: 'data', sketch: 'sample-dots',
+    detail: 'The training data: instances drawn independently, each with its true label.' },
+  { id: 'ch', tex: '\\hat c \\in \\mathcal H', meaning: 'trained hypothesis', concept: 'est', sketch: 'fitted-shape',
+    detail: 'The rule the learner returns after seeing the sample.' },
+  { id: 'R', tex: '\\mathcal R(\\hat c)', meaning: 'generalisation error', sketch: 'disagreement',
+    detail: 'The probability of drawing an instance on which our rule and the truth differ.' },
+  { id: 'tri', tex: 'c\\,\\triangle\\,\\hat c', meaning: 'symmetric difference', strip: false, sketch: 'disagreement',
+    detail: 'Everything that lies in exactly one of the two sets: called 1 by one rule and 0 by the other.' },
 ]} />
 
 <Layer kind="L1">
@@ -41,17 +53,21 @@ The learner's class need not contain the concept. Circles never match a rectangl
 
 **Ingredients.**
 
-- **Instance space** $\mathcal X$: the set of instances or objects in the learner's world.
-- **Concept**: a subset $c \subseteq \mathcal X$, equivalently a function $c : \mathcal X \to \{0, 1\}$.
-- **Concept class** $\mathcal C$: the set of concepts we wish to learn.
+- **Instance space** $\sym{X}{\mathcal X}$: the set of instances or objects in the learner's world.
+- **Concept**: a subset $\sym{c}{c \subseteq \mathcal X}$, equivalently a function $c : \mathcal X \to \{0, 1\}$.
+- **Concept class** $\sym{CH}{\mathcal C}$: the set of concepts we wish to learn.
 - **Hypothesis class** $\mathcal H$: another set of concepts, which we use to learn a target concept from the concept class.
-- **No prior knowledge of the distribution** $\mathcal D$ on $\mathcal X$ is available – unlike Bayesian approaches, which need a prior.
-- **Labelled sample** $Z = \{(x_1, y_1), \dots, (x_n, y_n)\}$ with $x_i$ drawn i.i.d. from $\mathcal D$ and $y_i = c(x_i)$; the **trained hypothesis** is $\hat c \in \mathcal H$.
+- **No prior knowledge of the distribution** $\sym{D}{\mathcal D}$ on $\mathcal X$ is available – unlike Bayesian approaches, which need a prior.
+- **Labelled sample** $\sym{Z}{Z = \{(x_1, y_1), \dots, (x_n, y_n)\}}$ with $x_i$ drawn i.i.d. from $\mathcal D$ and $y_i = c(x_i)$; the **trained hypothesis** is $\sym{ch}{\hat c \in \mathcal H}$.
 
-**Generalisation error.** The probability, under $\mathcal D$, that the hypothesis disagrees with the concept – the mass of the region where they differ <Supplementary />:
+**Generalisation error.** The probability, under $\sym{D}{\mathcal D}$, that the hypothesis disagrees with the concept – the mass of the region where they differ <Supplementary />:
+
+<DisagreementStrip />
+
+**Why measure by probability?** Because we only pay for mistakes on instances that actually occur. A spam filter that would misjudge e-mails nobody ever writes is a perfect spam filter.
 
 $$
-\mathcal R(\hat c) = \mathbf P_{X\sim\mathcal D}\big(\hat c(X)\neq c(X)\big) = \mathcal D\big(c\,\triangle\,\hat c\big),\qquad c\,\triangle\,\hat c = (c\setminus\hat c)\cup(\hat c\setminus c)
+\sym{R}{\mathcal R(\hat c)} = \mathbf P_{X\sim\sym{D}{\mathcal D}}\big(\hat c(X)\neq c(X)\big) = \sym{D}{\mathcal D}\big(\sym{tri}{c\,\triangle\,\hat c}\big),\qquad \sym{tri}{c\,\triangle\,\hat c} = (c\setminus\hat c)\cup(\hat c\setminus c)
 $$
 
 </Layer>
@@ -60,14 +76,14 @@ $$
 
 <InsightCard question="Which quantities does the learner not know, and what follows?">
 
-The concept $c$ and the distribution $\mathcal D$. So the learner cannot compute $\mathcal R(\hat c)$: it can count its mistakes on the sample, but not the probability mass of the disagreement region.
+The concept $c$ and the distribution $\sym{D}{\mathcal D}$. So the learner cannot compute $\sym{R}{\mathcal R(\hat c)}$: it can count its mistakes on the sample, but not the probability mass of the disagreement region.
 
-<Fragment slot="trap">"It does not know the hypothesis class." The learner chooses $\mathcal H$ itself; only nature's choices are hidden.</Fragment>
+<Fragment slot="trap">"It does not know the hypothesis class." The learner chooses $\sym{CH}{\mathcal H}$ itself; only nature's choices are hidden.</Fragment>
 </InsightCard>
 
 <InsightCard question="The hypothesis class consists of circles and the concept is a rectangle. Can the error reach 0?">
 
-Not in general. A circle cannot coincide with a rectangle, so some disagreement region always remains. It carries error whenever $\mathcal D$ puts mass there – which a distribution with mass near the corners does. Only if $\mathcal D$ ignores those regions can the error vanish.
+Not in general. A circle cannot coincide with a rectangle, so some disagreement region always remains. It carries error whenever $\sym{D}{\mathcal D}$ puts mass there – which a distribution with mass near the corners does. Only if $\mathcal D$ ignores those regions can the error vanish.
 
 <Fragment slot="trap">"Yes, with enough data." More data shrink the estimation error, not the mismatch between the classes (<UnitLink id="M8.7" />).</Fragment>
 </InsightCard>

@@ -1,0 +1,18 @@
+---
+/** M8.9: why the ERM winner loses at most twice the largest gap. */
+import Fig from '../Fig.astro';
+import { arrow, cross, dot, line, note, scale, text } from '../../../lib/draw';
+
+const X = scale(0.1, 0.42, 150, 600);
+const rows = [{ n: 'best rule c°', t: 0.24, m: 0.28, y: 56 }, { n: 'ERM winner', t: 0.31, m: 0.27, y: 112 }];
+const svg = [
+  ...rows.flatMap((r) => [text(14, r.y + 4, r.n, { b: true }), line(X(0.1), r.y, X(0.42), r.y, { w: 1 }), line(X(r.t - 0.05), r.y, X(r.t + 0.05), r.y, { c: 'constraint', w: 7, o: 0.35 }), dot(X(r.t), r.y, { c: 'truth', r: 6 }), cross(X(r.m), r.y, { c: 'est', r: 6, w: 2.6 })]),
+  text(X(0.24), 38, 'true 0.24', { at: 'middle', c: 'truth' }), text(X(0.28) + 4, 38, 'measured 0.28', { c: 'est' }), text(X(0.31), 138, 'true 0.31', { at: 'middle', c: 'truth' }), text(X(0.27) - 8, 138, 'measured 0.27', { c: 'est', at: 'end' }),
+  arrow(X(0.24), 84, X(0.31), 84, { both: true, c: 'post' }), text(X(0.31) + 8, 88, 'lost: 0.07 ≤ 0.05 + 0.05', { c: 'post', b: true }), note(14, 162, 'band: the true error ± 0.05, where every measured error must lie', { size: 12 }),
+].join('');
+---
+
+<Fig title="If every measurement is off by at most ε/2, the winner is off by at most ε" size={[640, 170]} svg={svg} label="Two hypotheses. The best one has true error 0.24 and measured error 0.28, the winner has true error 0.31 and measured error 0.27. Each measurement is within 0.05 of the truth, so the loss of 0.07 is below 0.10.">
+  Dot: true error, cross: measured error. The worst case needs two pieces of bad luck at once: the best rule looks worse than it is and
+  the winner looks better than it is.
+</Fig>

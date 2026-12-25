@@ -21,16 +21,26 @@ import Correction from '~/components/content/Correction.astro';
 import ERMBias from '~/components/widgets/m8/ERMBias.svelte';
 
 <Symbols items={[
-  { tex: '\\mathcal R(\\hat c)', meaning: 'generalisation error (not computable)', concept: 'truth' },
-  { tex: '\\hat{\\mathcal R}_n(\\hat c)', meaning: 'empirical (training) error', concept: 'est' },
-  { tex: '\\mathbf 1_{\\hat c(x_i)\\neq c(x_i)}', meaning: 'mistake on example i' },
+  { id: 'R', tex: '\\mathcal R(\\hat c)', meaning: 'generalisation error (not computable)', concept: 'truth', sketch: 'disagreement',
+    detail: 'The error on all instances that may ever come. We would need the truth and the distribution to compute it.' },
+  { id: 'Rn', tex: '\\hat{\\mathcal R}_n(\\hat c)', meaning: 'empirical (training) error', concept: 'est', sketch: 'mistake-count',
+    detail: 'The share of training examples the rule gets wrong. We can count it.',
+    example: '2 mistakes in 8 examples: 0.25.' },
+  { id: 'one', tex: '\\mathbf 1_{\\hat c(x_i)\\neq c(x_i)}', meaning: 'mistake on example i', sketch: 'mistake-count',
+    detail: '1 if the rule is wrong on example $i$, otherwise 0. Averaging these ones and zeros gives the error rate.' },
+  { id: 'H', tex: '\\mathcal H', meaning: 'hypothesis class', strip: false, sketch: 'many-shapes',
+    detail: 'All rules the learner may choose from.' },
+  { id: 'arg', tex: '\\arg\\min', meaning: 'the minimiser, not the minimum', strip: false, sketch: 'cost-order',
+    detail: 'Returns which rule has the smallest error, not how small it is.' },
 ]} />
 
 <Layer kind="L1">
 
-The **empirical error** counts the training points a hypothesis gets wrong. For a hypothesis chosen *before* seeing the data it is an honest estimate of the generalisation error: each sample point is an independent trial that fails with probability $\mathcal R(\hat c)$.
+The **empirical error** counts the training points a hypothesis gets wrong. For a hypothesis chosen *before* seeing the data it is an honest estimate of the generalisation error: each sample point is an independent trial that fails with probability $\sym{R}{\mathcal R(\hat c)}$.
 
 **Empirical risk minimisation (ERM)** picks the hypothesis with the fewest training mistakes. The training error of the winner is then no longer honest: the minimum of many noisy estimates favours hypotheses that happened to be lucky on this sample <Supplementary />.
+
+**Why the winner looks too good** <Supplementary />. Let 100 people guess ten coin flips each. The best of them will get eight or nine right – not because of a gift, but because we picked the luckiest of 100. Hypotheses compete in the same way: some have a training error below their true error by luck, and the search for the minimum finds exactly those.
 
 <ERMBias client:visible />
 
@@ -41,19 +51,21 @@ The **empirical error** counts the training points a hypothesis gets wrong. For 
 **Empirical risk minimiser.**
 
 $$
-\hat c = \arg\min_{\hat c\in\mathcal H}\frac1n\sum_{i=1}^n\mathbf 1_{\hat c(x_i)\neq c(x_i)}
+\hat c = \sym{arg}{\arg\min_{\hat c\in\mathcal H}}\frac1n\sum_{i=1}^n\sym{one}{\mathbf 1_{\hat c(x_i)\neq c(x_i)}}
 $$
 
 **Two errors.**
 
 $$
-\mathcal R(\hat c) := \mathbf P\big(\hat c(X)\neq c(X)\big)\ \ \text{(generalization error, not computable by the learner)},\qquad \hat{\mathcal R}_n(\hat c) := \frac1n\sum_{i\le n}\mathbf 1_{\hat c(x_i)\neq c(x_i)}\ \ \text{(empirical error, computable)}
+\sym{R}{\mathcal R(\hat c)} := \mathbf P\big(\hat c(X)\neq c(X)\big)\ \ \text{(generalization error, not computable by the learner)},\qquad \sym{Rn}{\hat{\mathcal R}_n(\hat c)} := \frac1n\sum_{i\le n}\sym{one}{\mathbf 1_{\hat c(x_i)\neq c(x_i)}}\ \ \text{(empirical error, computable)}
 $$
 
 **Unbiasedness**, for a hypothesis fixed independently of the sample:
 
+**With numbers** <Supplementary />. A fixed rule with true error 0.3 is tested on $n = 100$ examples. Its training error is 0.3 on average, with standard deviation $\sqrt{0.3 \cdot 0.7/100} = 0.046$: typically between 0.25 and 0.35. With 10 000 examples the deviation is 0.0046. Four digits of data give two digits of certainty.
+
 $$
-\mathbb E_{X_1,\dots,X_n}\big[\hat{\mathcal R}_n(\hat c)\big] = \mathcal R(\hat c)\qquad\text{for a hypothesis }\hat c\text{ fixed independently of the sample}
+\mathbb E_{X_1,\dots,X_n}\big[\sym{Rn}{\hat{\mathcal R}_n(\hat c)}\big] = \sym{R}{\mathcal R(\hat c)}\qquad\text{for a hypothesis }\hat c\text{ fixed independently of the sample}
 $$
 
 <Correction>The course material states the identity without the condition that $\hat c$ be fixed independently of the sample. Without it the identity is false: for the ERM hypothesis the training error is biased downwards (step 5 below).</Correction>
@@ -63,11 +75,11 @@ $$
 <Layer kind="L3">
 
 <Derivation>
-<Step>Linearity of expectation: $\mathbb E\,\hat{\mathcal R}_n(\hat c) = \frac1n\sum_i\mathbb E\big[\mathbf 1_{\hat c(X_i)\neq c(X_i)}\big]$.</Step>
-<Step>Each $X_i \sim \mathcal D$, and $\hat c$ does not depend on the sample, so $\mathbb E\big[\mathbf 1_{\hat c(X_i)\neq c(X_i)}\big] = \mathbf P\big(\hat c(X_i) \neq c(X_i)\big) = \mathcal R(\hat c)$.</Step>
+<Step>Linearity of expectation: $\mathbb E\,\sym{Rn}{\hat{\mathcal R}_n(\hat c)} = \frac1n\sum_i\mathbb E\big[\mathbf 1_{\hat c(X_i)\neq c(X_i)}\big]$.</Step>
+<Step>Each $X_i \sim \mathcal D$, and $\hat c$ does not depend on the sample, so $\mathbb E\big[\mathbf 1_{\hat c(X_i)\neq c(X_i)}\big] = \mathbf P\big(\hat c(X_i) \neq c(X_i)\big) = \sym{R}{\mathcal R(\hat c)}$.</Step>
 <Step>The average of $n$ equal terms is $\mathcal R(\hat c)$.</Step>
 <Step>The indicators are i.i.d. Bernoulli($\mathcal R(\hat c)$), so $n\hat{\mathcal R}_n(\hat c) \sim \text{Binomial}(n, \mathcal R(\hat c))$ and $\operatorname{Var}\hat{\mathcal R}_n(\hat c) = \mathcal R(\hat c)(1 - \mathcal R(\hat c))/n$: the estimate tightens like $1/\sqrt n$. Its tails are exponentially small (<UnitLink id="M8.9" />) <Supplementary />.</Step>
-<Step>For the ERM winner $\hat c$ on the same sample, $\hat{\mathcal R}_n(\hat c) \le \hat{\mathcal R}_n(h)$ for every $h \in \mathcal H$. Hence $\mathbb E\,\hat{\mathcal R}_n(\hat c) \le \mathbb E\,\hat{\mathcal R}_n(h) = \mathcal R(h)$ for every fixed $h$, so $\mathbb E\,\hat{\mathcal R}_n(\hat c) \le \inf_h\mathcal R(h) \le \mathbb E\,\mathcal R(\hat c)$: the training error of ERM is optimistic <Supplementary />.</Step>
+<Step>For the ERM winner $\hat c$ on the same sample, $\hat{\mathcal R}_n(\hat c) \le \hat{\mathcal R}_n(h)$ for every $h \in \sym{H}{\mathcal H}$. Hence $\mathbb E\,\hat{\mathcal R}_n(\hat c) \le \mathbb E\,\hat{\mathcal R}_n(h) = \mathcal R(h)$ for every fixed $h$, so $\mathbb E\,\hat{\mathcal R}_n(\hat c) \le \inf_h\mathcal R(h) \le \mathbb E\,\mathcal R(\hat c)$: the training error of ERM is optimistic <Supplementary />.</Step>
 </Derivation>
 
 </Layer>
@@ -76,14 +88,14 @@ $$
 
 <InsightCard question="Is the training error of the ERM hypothesis an unbiased estimate of its generalisation error?">
 
-No. Unbiasedness needs a hypothesis fixed before the sample is drawn. ERM picks the winner *because* of its training error, so the winner's training error is biased downwards: $\mathbb E\,\hat{\mathcal R}_n(\hat c) \le \inf_h\mathcal R(h) \le \mathbb E\,\mathcal R(\hat c)$.
+No. Unbiasedness needs a hypothesis fixed before the sample is drawn. ERM picks the winner *because* of its training error, so the winner's training error is biased downwards: $\mathbb E\,\sym{Rn}{\hat{\mathcal R}_n(\hat c)} \le \inf_h\mathcal R(h) \le \mathbb E\,\sym{R}{\mathcal R(\hat c)}$.
 
 <Fragment slot="trap">"Yes, the training points are i.i.d." They are – but the choice of $\hat c$ depends on them, so the mistakes of $\hat c$ are not independent fresh trials.</Fragment>
 </InsightCard>
 
 <InsightCard question="Why can the learner not compute the generalisation error?">
 
-$\mathcal R(\hat c) = \mathbf P(\hat c(X) \neq c(X))$ requires the unknown concept $c$ and the unknown distribution $\mathcal D$. The learner only has the sample, from which it can compute $\hat{\mathcal R}_n$.
+$\sym{R}{\mathcal R(\hat c)} = \mathbf P(\hat c(X) \neq c(X))$ requires the unknown concept $c$ and the unknown distribution $\mathcal D$. The learner only has the sample, from which it can compute $\hat{\mathcal R}_n$.
 
 <Fragment slot="trap">"With enough training data it equals the training error." Only for a hypothesis fixed in advance, and only in the limit; the generalisation error itself stays out of reach.</Fragment>
 </InsightCard>

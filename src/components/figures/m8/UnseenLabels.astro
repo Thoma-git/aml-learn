@@ -1,0 +1,20 @@
+---
+/** M8.5: all labellings consistent with the sample: unseen points are 50:50. */
+import Fig from '../Fig.astro';
+import { dot, note, rect, text } from '../../../lib/draw';
+
+const seen = [1, 0, null, 1, null] as const;
+const cell = (x: number, y: number, v: number | null, own = false) => rect(x, y, 34, 26, { w: own ? 1.6 : 1, rx: 3, ...(own ? { c: 'est' as const } : {}) }) + (v === null ? text(x + 17, y + 18, '?', { at: 'middle', c: 'muted' }) : dot(x + 17, y + 13, { r: 6, fill: v ? 'data' : 'surface', w: 1.6 }));
+const opts = [[1, 1], [1, 0], [0, 1], [0, 0]];
+const svg = [
+  text(14, 16, 'What you have seen', { b: true }), ...seen.map((v, i) => cell(14 + i * 40, 60, v)), ...seen.map((_, i) => note(31 + i * 40, 52, String(i + 1), { at: 'middle', size: 11.5 })), note(14, 108, 'filled: label 1, hollow: label 0', { size: 12 }), note(14, 126, 'points 3 and 5 are not in the sample', { size: 12 }),
+  text(260, 16, 'All concepts that agree with it', { b: true }),
+  ...opts.flatMap(([a, b], r) => { let k = 0; return seen.map((v, i) => cell(260 + i * 40, 32 + r * 31, v === null ? [a, b][k++]! : v, v === null)); }),
+  text(486, 16, 'Point 3', { b: true }), text(486, 48, '2 concepts say 1'), text(486, 68, '2 concepts say 0'), text(486, 100, 'you can only guess', { c: 'post', b: true }), note(486, 120, 'the same for point 5', { size: 12 }),
+].join('');
+---
+
+<Fig title="If every labelling is allowed, the sample says nothing about the rest" size={[640, 164]} svg={svg} label="Five points, three of them labelled in the sample. Four labellings of all five points agree with the sample. For each unseen point, two of them say one and two say zero.">
+  Framed: the unseen points. Whatever the sample shows, exactly half of the remaining concepts give an unseen point the label 1. Only a
+  restricted class breaks this tie.
+</Fig>

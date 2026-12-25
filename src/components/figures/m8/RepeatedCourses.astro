@@ -1,0 +1,24 @@
+---
+/** M8.3: "probably approximately correct" as twenty repetitions of the whole training. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { axes, dot, line, note, scale, text } from '../../../lib/draw';
+
+const g = rng(31);
+const eps = 0.1;
+const errs = Array.from({ length: 20 }, () => Math.min(0.088, 0.042 * Math.exp(0.55 * g.normal())));
+errs[13] = 0.128;
+const X = (i: number) => 66 + i * 26;
+const Y = scale(0, 0.15, 140, 30);
+const out = errs.filter((e) => e > eps).length;
+const svg = [
+  axes(50, 140, 590, 26), ...[0, 0.05, 0.1].map((v) => note(44, Y(v) + 4, String(v), { at: 'end', size: 11.5 })), line(50, Y(eps), 590, Y(eps), { c: 'constraint', dash: true, w: 2 }), text(586, Y(eps) - 6, 'ε = 0.1', { c: 'constraint', at: 'end' }),
+  ...errs.map((e, i) => dot(X(i), Y(Math.min(e, 0.148)), { r: 5, c: e > eps ? 'post' : 'est' })), text(X(13) + 12, Y(0.128) + 4, 'unlucky sample', { c: 'post' }),
+  note(50, 158, 'training run 1 to 20, each with a fresh sample', { size: 12 }), text(590, 158, `${out} of 20 above ε, and δ = 0.05 allows about 1`, { at: 'end' }), note(14, 20, 'error of the learned rule', { size: 12 }),
+].join('');
+---
+
+<Fig title="Repeat the whole training twenty times" size={[640, 168]} svg={svg} label={`Errors of twenty independently trained hypotheses. Nineteen lie below the tolerated error 0.1, one unlucky run lies above it.`}>
+  “Approximately correct” is the dashed line: how large an error we accept. “Probably” is the share of runs that stay below it. Illustrative
+  values.
+</Fig>

@@ -1,0 +1,20 @@
+---
+/** M8.7: the Bayes error on three patient groups. */
+import Fig from '../Fig.astro';
+import { base, line, note, rect, text } from '../../../lib/draw';
+
+const G = [{ n: 'group A', p: 0.5, e: 0.9 }, { n: 'group B', p: 0.3, e: 0.4 }, { n: 'group C', p: 0.2, e: 0.7 }];
+const err = G.map((g) => g.p * Math.min(g.e, 1 - g.e));
+let x = 24;
+const cols = G.map((g) => { const w = g.p * 300; const s = rect(x, 140 - 100 * g.e, w - 3, 100 * g.e, { w: 0, fill: 'est', fo: g.e > 0.5 ? 0.7 : 0.25 }) + rect(x, 40, w - 3, 100 * (1 - g.e), { w: 0, fill: 'data', fo: g.e > 0.5 ? 0.12 : 0.4 }) + note(x + w / 2, 156, g.n, { at: 'middle', size: 11.5 }) + text(x + w / 2, 34, `η = ${g.e}`, { at: 'middle', size: 11.5 }); x += w; return s; });
+const svg = [
+  text(14, 16, 'Who recovers in which group?', { b: true }), base(20, 326, 140), ...cols, line(20, 90, 326, 90, { dash: true, w: 1 }), note(330, 94, '½', { size: 12 }),
+  text(370, 16, 'Say the more likely answer', { b: true }), ...G.map((g, i) => text(370, 48 + i * 24, `${g.n}: say ${g.e > 0.5 ? 1 : 0}, wrong ${Math.min(g.e, 1 - g.e).toFixed(1)} · ${g.p} = ${err[i]!.toFixed(2)}`)),
+  text(370, 132, `Bayes error ${err.map((v) => v.toFixed(2)).join(' + ')} = ${err.reduce((a, b) => a + b, 0).toFixed(2)}`, { c: 'post', b: true }), note(370, 152, 'no rule based on the group does better', { size: 12 }),
+].join('');
+---
+
+<Fig title="The best possible rule still makes mistakes" size={[640, 164]} svg={svg} label={`Three groups with shares 0.5, 0.3 and 0.2 and recovery probabilities 0.9, 0.4 and 0.7. Predicting the more likely outcome in each group gives errors ${err.map((v) => v.toFixed(2)).join(', ')}, together ${err.reduce((a, b) => a + b, 0).toFixed(2)}.`}>
+  Column width: share of the group. Blue: recovers (label 1), grey: does not. Two patients of the same group look alike to the rule, so
+  the smaller part of each column is lost.
+</Fig>
