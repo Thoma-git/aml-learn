@@ -71,6 +71,10 @@ The probability is over the sample and any internal randomness of $\sym{A}{\math
 
 **All quantifiers in one line** <Supplementary />:
 
+$$
+\exists\,\sym{A}{\mathcal A}\ \exists\,\mathrm{poly}\ \ \forall c\in\mathcal C\ \ \forall\mathcal D\ \ \forall\sym{e}{\epsilon},\sym{d}{\delta}\in(0,\tfrac12):\quad n\ge\sym{poly}{\mathrm{poly}\big(\tfrac1\epsilon,\tfrac1\delta,\mathrm{size}(c)\big)}\ \Rightarrow\ \sym{P}{\mathbf P_{\mathcal Z\sim\mathcal D^n}}\big(\sym{R}{\mathcal R(\hat c)}\le\sym{e}{\epsilon}\big)\ge1-\sym{d}{\delta}
+$$
+
 **Reading it from left to right.** The order says who moves first.
 
 | Part | In words |
@@ -82,10 +86,6 @@ The probability is over the sample and any internal randomness of $\sym{A}{\math
 | $\mathbf P(\mathcal R \le \epsilon) \ge 1 - \delta$ | … and the promise must hold. |
 
 **Why two parameters?** Neither can be zero. An unlucky sample is always possible, so $\sym{d}{\delta} = 0$ cannot be promised; and a finite sample never shows every corner of the rule, so $\sym{e}{\epsilon} = 0$ cannot either.
-
-$$
-\exists\,\sym{A}{\mathcal A}\ \exists\,\mathrm{poly}\ \ \forall c\in\mathcal C\ \ \forall\mathcal D\ \ \forall\sym{e}{\epsilon},\sym{d}{\delta}\in(0,\tfrac12):\quad n\ge\sym{poly}{\mathrm{poly}\big(\tfrac1\epsilon,\tfrac1\delta,\mathrm{size}(c)\big)}\ \Rightarrow\ \sym{P}{\mathbf P_{\mathcal Z\sim\mathcal D^n}}\big(\sym{R}{\mathcal R(\hat c)}\le\sym{e}{\epsilon}\big)\ge1-\sym{d}{\delta}
-$$
 
 <Correction>The course material defines learning one concept and then calls a class learnable if an algorithm "can learn any concept in it". Read literally, each concept could get its own polynomial. The intended reading is one polynomial for the whole class – which is why $\sym{size}{\mathrm{size}(c)}$ is one of its arguments.</Correction>
 

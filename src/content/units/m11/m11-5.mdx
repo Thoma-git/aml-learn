@@ -70,11 +70,11 @@ $$
 
 **A stack of $L$ blocks**, written out <Supplementary />, with $E$ the word rows and $P$ the positions (<UnitLink id="M11.4" />):
 
-**What the two halves do.** Attention lets a word collect information *from other words*. The feed-forward network then works on each row alone and turns what was collected into something useful. In both halves the input is added back, so a block only computes a change (<UnitLink id="M10.6" />).
-
 $$
 \sym{X}{X_0} = E + P,\qquad \sym{H}{H_\ell} = \sym{X}{X_{\ell-1}} + \sym{F}{\operatorname{MHA}_{\text{masked}}}(\sym{X}{X_{\ell-1}}),\qquad \sym{X}{X_\ell} = \sym{H}{H_\ell} + \sym{F}{\operatorname{FFN}}(\sym{H}{H_\ell})\ \ (\text{row by row}),\qquad \sym{L}{\ell = 1,\dots,L}
 $$
+
+**What the two halves do.** Attention lets a word collect information *from other words*. The feed-forward network then works on each row alone and turns what was collected into something useful. In both halves the input is added back, so a block only computes a change (<UnitLink id="M10.6" />).
 
 After the last block, a final layer with a softmax over the vocabulary turns row $i$ of $\sym{X}{X_L}$ into the chances of word $i + 1$. The training loss is the next-word cross-entropy (<UnitLink id="M10.2" />), summed over the positions <Supplementary />:
 

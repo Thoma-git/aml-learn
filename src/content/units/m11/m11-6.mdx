@@ -64,13 +64,13 @@ $$
 
 **With the cache**, per block and new word, then over the text:
 
-**Reading the terms.** $3d^2$: three matrix products for the new row's query, key and value. $2\sym{t}{(t+1)d}$: one inner product of width $d$ with each stored key, and one weighted sum over the stored values. $d^2$: the product with $W_O$. $8d^2$: a feed-forward network with a hidden layer four times as wide, $d \to 4d \to d$, that is $4d^2 + 4d^2$.
-
-**In numbers** <Supplementary />. For $d = 512$ and $t = 1000$ the new word costs about $12 \cdot 512^2 + 2 \cdot 1001 \cdot 512 \approx 4.2$ million multiplications per block. Recomputing all rows costs about a thousand times as much.
-
 $$
 3d^2 + 2\sym{t}{(t+1)d} + d^2 + 8d^2 = \sym{O}{O(td+d^2)},\qquad \sum_{t=1}^{\sym{n}{n}}O\big(L(td+d^2)\big) = \sym{O}{O\big(L(n^2d+nd^2)\big)}
 $$
+
+**Reading the terms.** $3d^2$: three matrix products for the new row's query, key and value. $2\sym{t}{(t+1)d}$: one inner product of width $d$ with each stored key, and one weighted sum over the stored values. $d^2$: the product with $W_O$. $8d^2$: a feed-forward network with a hidden layer four times as wide, $d \to 4d \to d$, that is $4d^2 + 4d^2$.
+
+**In numbers** <Supplementary />. For $d = 512$ and $t = 1000$ the new word costs about $12 \cdot 512^2 + 2 \cdot 1001 \cdot 512 \approx 4.2$ million multiplications per block. Recomputing all rows costs about a thousand times as much.
 
 **Cache size.** Each of the $h$ heads stores $\sym{n}{n}$ keys of width $d_k$ and $n$ values of width $d_v$:
 
