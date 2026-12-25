@@ -105,6 +105,7 @@ GitHub Pages gotchas: set `site` and `base: '/aml-learn'`, `trailingSlash: 'alwa
 - Content components (`src/components/content/`): `Layer`, `Symbols` (symbol strip, KaTeX at build time), `Derivation` + `Step` (one step per click), `WorkedExample` (named slots via `<Fragment slot="statement">` / `"takeaway"`), `Question`, `Recipe`, `UnitLink`, `Supplementary` (badge for *(added)* material). Layers render open in their Standard-depth state, so the default view has no layout shift.
 - Plot kit (`src/components/plot/`): `Plot` (scales via context), `Line`, `Dots`, `Area`, `Region`, `Handle` (pointer + arrow keys, Shift ×10), `Slider`, `Segmented`, `StackBars`, `Widget`. Widgets live in `src/components/widgets/m<k>/`, their seeded synthetic data in `src/lib/data/m<k>.ts`; maths they rely on gets a Vitest test in `tests/unit/math.test.ts`.
 - MDX: LaTeX (braces included) is fine inside `$…$`; outside maths avoid `{`, `}` and `<` (write comparisons as `$q<1$`). Load widgets with `client:visible`.
+- KaTeX: `pnpm-workspace.yaml` makes rehype-katex use the same version as `package.json`; change both together, or exponents lose their size. Inline formulas break only at relations and operators: put `\allowbreak` into long lists, so that they fit a phone.
 - Astro 7 specifics checked against the installed package: Markdown uses `unified()` from `@astrojs/markdown-remark` (MDX inherits its plugins); persisted islands only receive new props when `transition:persist` sits on the island itself; `compressHTML: true` keeps spaces around inline maths.
 
 ## Workflow

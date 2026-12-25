@@ -119,7 +119,7 @@ At $i = L$, collect the terms: $f(x \mid \sym{th}{\theta}) = \sym{tW}{\tilde W}x
 <WorkedExample id="e1" title="old exam question: XOR with a single-layer perceptron and with one hidden layer">
 <Fragment slot="statement">
 
-Training set $\mathcal Z = \lbrace ((1, 1), A), ((-1, -1), A), ((1, -1), B), ((-1, 1), B)\rbrace$. A pattern is class A if the network output $y$ is below zero and class B otherwise.
+Training set $\mathcal Z = \lbrace ((1, 1), A), \allowbreak ((-1, -1), A), \allowbreak ((1, -1), B), \allowbreak ((-1, 1), B)\rbrace$. A pattern is class A if the network output $y$ is below zero and class B otherwise.
 
 1. A single-layer perceptron with bias $b$, weights $w_{11}, w_{12}$ and identity output computes $y = w_{11}x_1 + w_{12}x_2 + b$. Prove formally that it cannot classify $\mathcal Z$ correctly.
 2. A two-layer network has two hidden units $z_1, z_2$ with step activation (0 if the input is below zero, 1 otherwise). A bias input $-1$ enters both hidden units with weight 1; $x_1$ enters $z_1$ with weight 1 and $z_2$ with weight $-1$; $x_2$ enters $z_1$ with weight $-1$ and $z_2$ with weight 1. The output unit's two weights and bias are unknown. Show that the network can classify $\mathcal Z$ correctly by choosing them.

@@ -113,3 +113,15 @@ test('dark theme survives navigation', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`${BASE}m1/m1-2/$`));
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('exponents are smaller than their base (the formulas match the KaTeX stylesheet)', async ({ page }) => {
+  await page.goto('m3/m3-8/');
+  // one formula from the text (rendered by rehype-katex) and one from the symbol strip (rendered by Symbols.astro)
+  for (const formula of [page.locator('main p .katex:has(.msupsub)').first(), page.locator('.katex:has(.msupsub)').first()]) {
+    const ratio = await formula.evaluate((k) => {
+      const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+      return size(k.querySelector('.msupsub .mtight .mord')!) / size(k);
+    });
+    expect(ratio).toBeLessThan(0.85);
+  }
+});

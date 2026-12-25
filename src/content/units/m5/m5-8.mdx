@@ -53,7 +53,7 @@ A kernel measures similarity. The prediction $\sum_{i\in SV}\sym{a}{\alpha_i^*}y
 
 <Layer kind="L2">
 
-**Transformations.** Linear $w^\top x$; polynomial $w^\top\tilde\varphi(x)$ with $w, \tilde\varphi(x) \in \mathbb R^\infty$, $\tilde\varphi(x) = (1, x_1, \dots, x_d, x_1^2, \dots, x_ix_j, \dots, x_ix_jx_k, \dots)$; with rescaling, $\sym{phi}{\varphi(x)^\top}\varphi(x') = K_{RBF}(x, x') = \exp(-\sym{g}{\gamma}\|x - x'\|^2)$, $\gamma > 0$.
+**Transformations.** Linear $w^\top x$; polynomial $w^\top\tilde\varphi(x)$ with $w, \tilde\varphi(x) \in \mathbb R^\infty$, $\tilde\varphi(x) = (1, x_1, \dots, x_d, \allowbreak x_1^2, \dots, x_ix_j, \dots, \allowbreak x_ix_jx_k, \dots)$; with rescaling, $\sym{phi}{\varphi(x)^\top}\varphi(x') = K_{RBF}(x, x') = \exp(-\sym{g}{\gamma}\|x - x'\|^2)$, $\gamma > 0$.
 
 **Training and classification.**
 
