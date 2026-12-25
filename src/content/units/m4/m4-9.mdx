@@ -125,6 +125,8 @@ $y_i = f(x_i) + \varepsilon_i$, $i \le n$, with $f \sim \mathrm{GP}(0, k)$ and $
 4. For general $n$, write the mean as $\sum_i w_iy_i$ with $w = C_n^{-1}k$. What do the weights depend on? Show that the variance does not depend on $y$ and never exceeds $c$. What happens far from the training inputs?
 
 </Fragment>
+<Fragment slot="hint">Part 1: write all measurements as function values plus noise, and compute the covariance of the sum.</Fragment>
+<Fragment slot="hint2">Part 2: use the conditional Gaussian theorem with $a_1 = y$ and $a_2 = y_{n+1}$. Part 3 is the case where all blocks are single numbers.</Fragment>
 <Derivation label="Solution">
 <Step>By the definition of a GP, $f_+ = (f(x_1), \dots, f(x_{n+1}))^\top \sim \mathcal N(0, K_+)$ with $K_+ = [[K, k], [k^\top, \kappa]]$, $\kappa = k(x_{n+1}, x_{n+1})$. The noise $\varepsilon_+ \sim \mathcal N(0, \sigma_n^2I_{n+1})$ is independent of $f_+$, so $(f_+, \varepsilon_+)$ is jointly Gaussian, and $(y, y_{n+1}) = f_+ + \varepsilon_+$ is a linear function of it, hence Gaussian with mean 0.</Step>
 <Step>

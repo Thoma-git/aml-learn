@@ -44,6 +44,15 @@ import Symbols from '~/components/content/Symbols.astro';
 
 Uncertainty sampling picks C, because it is the least known. Plain optimism also picks C, because it *could* be the best. Safe optimisation rules C out: its lower bound is far below the threshold, so it might crash. Among A and B it takes B, which is safe and still has something to teach us.
 
+<Question id="q2" kind="calculate" q="A fourth candidate D has mean 1.2 and standard deviation 0.4. Is it safe by the same rule, and would safe optimisation prefer it to B?">
+<Fragment slot="hint">Compute the lower bound and the optimistic value as in the table.</Fragment>
+
+It is safe: its lower bound is $1.2 - 2.5 \cdot 0.4 = 0.2$, above the threshold 0.
+
+But B stays the better choice. D's optimistic value is $1.2 + 2 \cdot 0.4 = 2.0$, well below that of B ($2.8$), and D is less uncertain than B, so we would also learn less from it. Being safe only gets a candidate onto the list; after that, it must promise something.
+
+</Question>
+
 **Decoding decisions from fMRI.** Participants make left or right button presses in a scanner that records one volume of about 50 000 voxels every 3 seconds, for at most 160 trials per person. GP classification, evaluated by leave-one-out cross-validation, reaches 61 % accuracy – significantly above chance ($p < 0.01$). The coefficients $\sym{b}{\hat\beta = X^\top C^{-1}y}$ that differ significantly from zero form a brain map: voxels for right presses in the left hemisphere, and vice versa.
 
 </Layer>
@@ -55,6 +64,15 @@ Uncertainty sampling picks C, because it is the least known. Plain optimism also
 It ignores the predicted values $\sym{m}{\mu_{t-1}}$, so it keeps exploring regions that are clearly bad – where even an optimistic estimate, the mean plus a few standard deviations, lies below the best value found so far. Bayesian optimisation therefore balances the mean (exploitation) against the uncertainty (exploration), and safe optimisation also restricts evaluations to inputs that are safe with high probability. Switch the figure to uncertainty sampling to see it.
 
 <Fragment slot="trap">"it always evaluates the same input" – after an evaluation the variance there is small, so the next one goes elsewhere. (Nor is it expensive: the variance is cheap and does not even depend on the observed values.)</Fragment>
+</Question>
+
+<Question id="q3" q="What if the best controller lies in a second safe region, with unsafe parameters in between?">
+<Fragment slot="hint">How does the safe set grow from one evaluation to the next?</Fragment>
+
+Then safe optimisation may never find it. It grows the safe set step by step from its starting point, and each step needs evaluations close by. If the gap is wider than the GP can bridge with confidence, the lower bound stays below the threshold on the other side, and the algorithm stops at the best value it can reach *safely*.
+
+This is no flaw but the price of the guarantee: without risking a crash, nobody can know that there is a safe region beyond. What helps is knowledge from elsewhere, such as a second safe starting point or a simulation.
+
 </Question>
 
 </Layer>

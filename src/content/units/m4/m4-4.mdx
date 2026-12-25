@@ -49,6 +49,18 @@ So we never build $\varphi$. The old strategy went data → features → least s
 
 <KernelRidge client:visible />
 
+<Question id="q4" kind="figure" figure="kernel-ridge" q="Your laptop has 16 GB of memory. For how many training points can it store the Gram matrix at all?">
+<Fragment slot="setup">Move the slider $\log_{10} n$ to the largest value for which the matrix $K$ still fits into 16 GB.</Fragment>
+<Fragment slot="hint">The table below the plot shows the size of the largest matrix.</Fragment>
+
+For about $45\,000$. The matrix has $n^2$ entries of 8 bytes, so $8n^2 \le 16 \cdot 10^9$ gives $n \le 44\,700$. The last slider step below it is $10^{4.6} \approx 40\,000$, with 13 GB.
+
+Twice the memory does not double $n$, it only gives a factor $\sqrt2$. And the time grows even faster: solving the system takes about $n^3 \approx 6 \cdot 10^{13}$ operations here.
+
+So exact kernel methods are for thousands or tens of thousands of points. For more, you need an approximation such as the random features of <UnitLink id="M4.5" />.
+
+</Question>
+
 **What the kernel fit looks like.** The prediction is a sum of bumps, one centred at each training point. Solving for $\sym{al}{\alpha}$ only decides how high each bump must be:
 
 <GramByHand />
@@ -164,6 +176,7 @@ Training data $(x_i, y_i)$, $i \le n$, a feature map $\varphi : \mathcal X \to \
 3. Write the prediction at a new point $x_*$ using only $k$ and $\alpha$. Can the feature vectors be infinite-dimensional?
 
 </Fragment>
+<Fragment slot="hint">For part 2, compare $(\Phi^\top\Phi + \lambda I_m)\Phi^\top$ with $\Phi^\top(\Phi\Phi^\top + \lambda I_n)$.</Fragment>
 <Derivation label="Solution">
 <Step>
 

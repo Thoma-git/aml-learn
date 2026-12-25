@@ -108,6 +108,8 @@ The four plots A–D show GP regression on the same four observations with the R
 <MatchPanels />
 
 </Fragment>
+<Fragment slot="hint">Look far away from all observations first. Which of the two parameters can you read there?</Fragment>
+<Fragment slot="hint2">Then look between two neighbouring observations: does the band open again?</Fragment>
 <Derivation label="Solution">
 <Step>Far from every observation $k \approx 0$, so the posterior returns to the prior: mean 0, standard deviation $\sigma_f$. The band ends at about $\pm1.5$ in A and D ($\sigma_f^2 = 2.25$) and at about $\pm0.5$ in B and C ($\sigma_f^2 = 0.25$).</Step>
 <Step>$\ell$ sets how far an observation's influence reaches. In A and C the mean varies gradually and the band stays narrow between the observations: the long lengthscale $\ell = 1.2$. In B and D the mean returns towards 0 between neighbouring observations and the band reopens: $\ell = 0.35$. Midway between $-1$ and $0.5$ (0.75 from both) the correlation of $f$-values is about 0.10 for $\ell = 0.35$ and 0.82 for $\ell = 1.2$.</Step>
