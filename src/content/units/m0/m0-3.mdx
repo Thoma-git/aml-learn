@@ -87,11 +87,11 @@ Convergence in probability means $P(|X_n - X| \gt \varepsilon) \to 0$ for every 
 
 **Hoeffding's inequality.** For independent $X_1, \dots, X_B \in [0, 1]$ with mean $p$ and every $t \gt 0$:
 
-**In numbers** <Supplementary />. For $B = 100$ and $t = 0.1$ the bound is $e^{-2} = 0.14$, for $B = 1000$ it is $e^{-20}$, about two in a billion. Averages of many independent things are almost never far off.
-
 $$
 P\Big(\frac1B\sum_{i\le B}X_i-p\ge t\Big)\le e^{-2Bt^2}
 $$
+
+**In numbers** <Supplementary />. For $B = 100$ and $t = 0.1$ the bound is $e^{-2} = 0.14$, for $B = 1000$ it is $e^{-20}$, about two in a billion. Averages of many independent things are almost never far off.
 
 It bounds majority votes (<UnitLink id="M3.10" />) and drives PAC learning (<UnitLink id="M8.9" />).
 

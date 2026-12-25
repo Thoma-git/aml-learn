@@ -81,13 +81,13 @@ $$
 
 **The unrolled recursion.** With $\sym{D}{D_i} = \operatorname{diag}(\sym{ph}{\phi_i'(\alpha_i)})$:
 
-**Where the bound comes from.** Insert the recursion $\delta_i = \sym{D}{D_i}W_{i+1}^\top\delta_{i+1}$ into itself until $\sym{d}{\delta_L}$ is reached. Each $D_i$ is diagonal, so it can stretch a vector by at most its largest entry, the steepest slope of the activation. Each $W_i^\top$ stretches it by at most $\sym{W}{\lVert W_i\rVert}$. Multiply the worst cases, and you have the bound.
-
-**In numbers** <Supplementary />. If every layer lets half of the signal through, ten layers leave $0.5^{10} \approx 0.001$. If every layer multiplies it by 1.5, ten layers give 58. A deep product is only harmless when its factors stay close to 1.
-
 $$
 \htmlClass{c-lik}{\sym{d}{\delta_1}} = \sym{D}{D_1W_2^\top} D_2W_3^\top\cdots D_{L-1}W_L^\top\,\htmlClass{c-lik}{\sym{d}{\delta_L}},\qquad \|\sym{d}{\delta_1}\| \le \Big(\prod_{i=1}^{L-1}\max_a|\phi_i'(a)|\Big)\Big(\prod_{i=2}^{L}\sym{W}{\|W_i\|}\Big)\|\sym{d}{\delta_L}\|
 $$
+
+**Where the bound comes from.** Insert the recursion $\delta_i = \sym{D}{D_i}W_{i+1}^\top\delta_{i+1}$ into itself until $\sym{d}{\delta_L}$ is reached. Each $D_i$ is diagonal, so it can stretch a vector by at most its largest entry, the steepest slope of the activation. Each $W_i^\top$ stretches it by at most $\sym{W}{\lVert W_i\rVert}$. Multiply the worst cases, and you have the bound.
+
+**In numbers** <Supplementary />. If every layer lets half of the signal through, ten layers leave $0.5^{10} \approx 0.001$. If every layer multiplies it by 1.5, ten layers give 58. A deep product is only harmless when its factors stay close to 1.
 
 Three cases follow.
 

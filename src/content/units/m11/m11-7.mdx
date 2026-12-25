@@ -58,16 +58,16 @@ import OneWordInAverage from '~/components/figures/m11/OneWordInAverage.astro';
 
 **The two bounds**, for $\sym{AB}{|a_t| \le A}$ and $\lVert v_t\rVert \le B$ for all $t$:
 
+$$
+\sym{T}{\frac{e^{-2A}}{T}}\le \sym{s}{s_t}\le\sym{T}{\frac{e^{2A}}{T}},\qquad \sym{o}{\|o-o'\|}\le\frac{3B\,e^{2A}}{T}\ \ \text{(one word changed)}
+$$
+
 **Where the factors come from.**
 
 - **Weights.** The largest numerator is $e^{A}$ and the smallest possible sum is $Te^{-A}$; dividing gives $e^{2A}/T$. The smallest numerator over the largest sum gives $e^{-2A}/T$.
 - **Output.** Changing one word has three effects of size at most $Be^{2A}/T$: its old contribution disappears, its new one appears, and all other weights are rescaled a little. Hence the 3.
 
 **In numbers** <Supplementary />. With $A = 1$ and $B = 1$ the bound is $3e^2/T \approx 22/T$: 0.22 for 100 words, 0.0022 for 10 000.
-
-$$
-\sym{T}{\frac{e^{-2A}}{T}}\le \sym{s}{s_t}\le\sym{T}{\frac{e^{2A}}{T}},\qquad \sym{o}{\|o-o'\|}\le\frac{3B\,e^{2A}}{T}\ \ \text{(one word changed)}
-$$
 
 **Consequence for the answer** $\sym{y}{\hat y = \sigma(ow^\top)}$:
 

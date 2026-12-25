@@ -70,11 +70,11 @@ $$
 
 **Bernoulli label**, $P(\sym{y}{y} = 1 \mid x) = \sym{s}{\sigma(\alpha_L(x))}$, with $\sigma_n = \sigma(\sym{al}{\alpha_L(x_n)})$:
 
-**Why does the loss have two terms?** For each example only one of them counts: with $\sym{y}{y_n} = 1$ the second factor is 0 and $-\log\sym{s}{\sigma_n}$ remains; with $y_n = 0$ only $-\log(1-\sigma_n)$ remains. In both cases it is minus the logarithm of the probability given to what really happened. A prediction of 0.9 for the right label costs 0.11, a prediction of 0.01 costs 4.6.
-
 $$
 \sym{L}{\mathcal L} = -\sum_{n=1}^N\Big[\sym{y}{y_n}\log\sym{s}{\sigma_n} + (1-\sym{y}{y_n})\log(1-\sym{s}{\sigma_n})\Big]
 $$
+
+**Why does the loss have two terms?** For each example only one of them counts: with $\sym{y}{y_n} = 1$ the second factor is 0 and $-\log\sym{s}{\sigma_n}$ remains; with $y_n = 0$ only $-\log(1-\sigma_n)$ remains. In both cases it is minus the logarithm of the probability given to what really happened. A prediction of 0.9 for the right label costs 0.11, a prediction of 0.01 costs 4.6.
 
 **Categorical label**, one-hot $\sym{y}{y}$, softmax output; $c$ is the true class:
 

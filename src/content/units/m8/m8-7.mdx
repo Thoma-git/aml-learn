@@ -73,11 +73,11 @@ $$
 
 **Decomposition** <Supplementary />. With $\sym{eta}{\eta(x) := \mathbf P(y = 1 \mid x)}$, the Bayes error is $\sym{Rs}{\mathcal R^*} = \mathbb E_x[\min(\eta(x), 1 - \eta(x))]$, and
 
-**What each part tells you to do.** A large estimation error: collect more data or shrink the class. A large approximation error: use a richer class. If both are small and the error is still too high, the noise is in the labels, and only better features can help – with them, two patients who look alike today may turn out to be different.
-
 $$
 \sym{R}{\mathcal R(\hat c)}-\sym{Rs}{\mathcal R^*} = \underbrace{\Big(\sym{R}{\mathcal R(\hat c)}-\sym{inf}{\inf_{c\in\mathcal C}\mathcal R(c)}\Big)}_{\text{estimation error}} + \underbrace{\Big(\sym{inf}{\inf_{c\in\mathcal C}\mathcal R(c)}-\sym{Rs}{\mathcal R^*}\Big)}_{\text{approximation error}}
 $$
+
+**What each part tells you to do.** A large estimation error: collect more data or shrink the class. A large approximation error: use a richer class. If both are small and the error is still too high, the noise is in the labels, and only better features can help – with them, two patients who look alike today may turn out to be different.
 
 </Layer>
 
