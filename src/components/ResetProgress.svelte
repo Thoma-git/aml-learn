@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { progress, resetUnits, restoreUnits, type Progress } from '../lib/stores';
+  import { marks, progress, resetUnits, restoreUnits, touchedUnits, type Removed } from '../lib/stores';
 
-  /** Clears "visited" and "understood" for some units (or all of them), with undo. */
+  /** Clears "visited", "understood" and question marks for some units (or all of them), with undo. */
   interface Props {
     /** units to reset; everything when omitted */
     ids?: string[];
@@ -12,9 +12,9 @@
   let { ids, label, confirm = false }: Props = $props();
 
   let asking = $state(false);
-  let removed = $state<Progress | null>(null);
+  let removed = $state<Removed | null>(null);
   const affected = $derived.by(() => {
-    const seen = new Set([...$progress.visited, ...$progress.understood]);
+    const seen = touchedUnits($progress, $marks);
     return ids ? ids.filter((id) => seen.has(id)).length : seen.size;
   });
   const units = (n: number) => `${n} unit${n === 1 ? '' : 's'}`;

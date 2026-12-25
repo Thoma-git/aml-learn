@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import KVCache from '~/components/widgets/m11/KVCache.svelte';
@@ -82,7 +82,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="writing n words, and the key–value cache">
+<WorkedExample id="e1" title="writing n words, and the key–value cache">
 <Fragment slot="statement">
 
 A language model of $L$ blocks writes one word at a time. To write word $t + 1$ it needs row $t$ of the last block, computed from the $t$ words so far. One block on $t$ rows takes $c(td^2 + t^2d)$ multiplications for a constant $c$ (the feed-forward network adds a multiple of $td^2$).
@@ -111,7 +111,7 @@ $$
 <Fragment slot="takeaway">the causal mask freezes earlier rows, so their keys and values can be kept; that turns a cubic cost of writing into a quadratic one, at the price of memory that grows with the text.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="timing the key–value cache">
+<WorkedExample id="e2" title="timing the key–value cache">
 <Fragment slot="statement">
 
 Write a function that generates text with the key–value store, check that it computes the same rows as the function without a store, and time both for texts of 64 to 1024 words.
@@ -139,26 +139,26 @@ For a model of $L = 2$ blocks with $d = 32$ (seconds; the numbers vary from comp
 
 <Layer kind="insights">
 
-<InsightCard question="Why may the keys and values of earlier words be reused when writing the next word?">
+<Question id="q1" q="Why may the keys and values of earlier words be reused when writing the next word?">
 
 With the causal mask, rows $1, \dots, t$ of every block do not change when word $t + 1$ is added, and they enter the new row only through their keys and values. So computing those once and storing them loses nothing.
 
 <Fragment slot="trap">"Because the weights do not change during writing." True, but not enough: without the mask, every old row would change when a word is added.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="How many numbers does the key–value cache hold after n words?">
+<Question id="q2" kind="calculate" q="How many numbers does the key–value cache hold after n words?">
 
 $\sym{C}{2Lnd}$: in each of the $L$ blocks, $\sym{n}{n}$ keys and $n$ values, of total width $d$ over all heads. For $L = 32$, $d = n = 4096$ that is $2^{30}$ numbers, about 2.1 GB at 2 bytes each – for one text.
 
 <Fragment slot="trap">"$L\sym{n}{n}d$, one vector per word and block." Keys and values are both stored: two vectors per word and block.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="In a text-to-image cross-attention layer, which blocks can be computed once for all denoising steps?">
+<Question id="q3" q="In a text-to-image cross-attention layer, which blocks can be computed once for all denoising steps?">
 
 $K$ and $V$: they depend only on the prompt and the weights. $Q$ depends on the image, which changes in every step, and is recomputed each time.
 
 <Fragment slot="trap">"$Q$, because the queries always come from the same positions." The positions stay, but their contents – the image – change in every step.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

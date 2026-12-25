@@ -10,7 +10,7 @@ contribution: "Why the pipeline exists: data → algorithms → values"
 summary: "ML turns observations of reality into decisions (values); algorithms are the link between data and values."
 ---
 import Layer from '~/components/content/Layer.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Timeline from '~/components/content/Timeline.astro';
 import ReasoningDirections from '~/components/content/ReasoningDirections.astro';
@@ -86,17 +86,17 @@ The scientific method – ask, hypothesise, experiment, analyse, conclude – ha
 
 <Layer kind="insights">
 
-<InsightCard question="What are the three pillars of scientific knowledge, with one example each?">
+<Question id="q1" q="What are the three pillars of scientific knowledge, with one example each?">
 
 The mathematical model (theory: Einstein's field equations), the empirical model (experiment: LIGO detecting gravitational waves) and the computational model (simulation: a black-hole merger).
 
-</InsightCard>
+</Question>
 
-<InsightCard question="Which of the four open problems does validation address?">
+<Question id="q2" q="Which of the four open problems does validation address?">
 
 Problem III – when algorithms generalise over noise or model mismatch. Validation checks that what an algorithm found is really in the data and not in the noise (<UnitLink id="M1.5" />).
 
-</InsightCard>
+</Question>
 
 </Layer>
 

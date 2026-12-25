@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import CausalGraph from '~/components/plot/CausalGraph.svelte';
@@ -85,7 +85,7 @@ in every distribution that arises from the graph.
 
 <Layer kind="examples">
 
-<WorkedExample title="d-separation warm-up">
+<WorkedExample id="e1" title="d-separation warm-up">
 <Fragment slot="statement">
 
 For each question, list every path between the two variables, decide for each path whether it is blocked, and conclude.
@@ -134,19 +134,19 @@ Part 3. Three paths: $p_1$: $A \leftarrow U \to B$ (fork), $p_2$: $A \to E \left
 
 <Layer kind="insights">
 
-<InsightCard question="In A → B ← C → D, with E a child of B and E observed: are A and D d-separated?">
+<Question id="q1" q="In A → B ← C → D, with E a child of B and E observed: are A and D d-separated?">
 
 No. The only path is $\sym{co}{A \to B \leftarrow C} \to D$. $B$ is a collider, unobserved – but its descendant $E$ is observed, which opens it. The fork at $C$ is unobserved and open too. So the path is open and $A$ and $D$ are dependent given $E$. (Preset "observed descendant" in the explorer.)
 
 <Fragment slot="trap">"Yes, $B$ is an unobserved collider." Observing any descendant of a collider opens it, just like observing the collider itself.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="B and C are independent given A. Can they become dependent when we also observe D?">
+<Question id="q2" q="B and C are independent given A. Can they become dependent when we also observe D?">
 
 Yes. In the diamond $A \to B \to D \leftarrow C \leftarrow A$, observing $A$ closes the fork $B \leftarrow A \to C$, and the collider path $B \to D \leftarrow C$ is closed while $D$ is unobserved. Observing $D$ opens that collider path. More information can create a dependence.
 
 <Fragment slot="trap">"Conditioning on more variables can only remove dependences." It removes them through chains and forks, but creates them through colliders.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

@@ -13,6 +13,12 @@ const showEverything = async (page: Page) => {
   const radio = page.getByRole('radio', { name: 'Everything' });
   await expect(page.locator('astro-island[ssr]').filter({ has: radio })).toHaveCount(0);
   await radio.click();
+  const answers = page.getByRole('switch', { name: 'Show all answers' });
+  if (!(await answers.count())) return;
+  await expect(page.locator('astro-island[ssr]').filter({ has: answers })).toHaveCount(0);
+  await answers.click();
+  // opening everything moves the page under the pointer; hovering a formula term dims the others on purpose
+  await page.mouse.move(0, 0);
 };
 
 test('derivation steps reveal one at a time, and "Show all" shows them all', async ({ page }) => {

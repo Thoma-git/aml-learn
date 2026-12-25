@@ -11,7 +11,7 @@ contribution: "Scales and the invariances a model must respect"
 summary: "The scale type says which transformations leave the information unchanged; the structure definition must respect those invariances."
 ---
 import Layer from '~/components/content/Layer.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import ScaleInvariance from '~/components/widgets/m1/ScaleInvariance.svelte';
 import Symbols from '~/components/content/Symbols.astro';
@@ -74,17 +74,17 @@ If the measurements are invariant under $\sym{T}{\mathcal T}$ but the structure 
 
 <Layer kind="insights">
 
-<InsightCard question="Which scale is temperature in Celsius?">
+<Question id="q1" q="Which scale is temperature in Celsius?">
 
 Interval: $0\,^\circ\mathrm C$ is an arbitrary zero, so ratios of temperatures are meaningless, but ratios of temperature differences survive the change to Fahrenheit.
 
-</InsightCard>
+</Question>
 
-<InsightCard question="Which transformations does an ordinal-scale method have to be invariant to?">
+<Question id="q2" q="Which transformations does an ordinal-scale method have to be invariant to?">
 
 All strictly increasing maps: only the order of the values carries information, so any method whose result changes under a monotone warp is reading something that is not in the data.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

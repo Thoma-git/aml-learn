@@ -101,6 +101,11 @@ export interface GPPost {
 }
 
 /** GP posterior on a grid: mean kᵀC⁻¹y and latent variance κ − kᵀC⁻¹k, C = K + σ_n²I */
+/** the kernels of the GP figures, by name; the periodic one has period 2.5 */
+export type KernelKind = 'rbf' | 'exp' | 'per';
+export const gpKernel = (kind: KernelKind, ell: number, sf: number): Kernel =>
+  kind === 'rbf' ? rbf(ell, sf * sf) : kind === 'exp' ? expKernel(ell, sf * sf) : periodic(ell, 2.5, sf * sf);
+
 export function gpPosterior(k: Kernel, xs: number[], ys: number[], sn2: number, grid: number[]): GPPost {
   if (!xs.length) return { mean: grid.map(() => 0), varF: grid.map((g) => k(g, g)) };
   const L = cholesky(gram(k, xs), sn2 + 1e-10)!;

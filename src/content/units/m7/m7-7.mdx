@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import MMDExplorer from '~/components/widgets/m7/MMDExplorer.svelte';
@@ -157,7 +157,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="the MMD and the choice of kernel">
+<WorkedExample id="e1" title="the MMD and the choice of kernel">
 <Fragment slot="statement">
 
 $p, q$ are distributions on a compact $\mathcal X \subseteq \mathbb R^d$; $\mathcal H$ is an RKHS with feature map $\varphi$ and kernel $k(x, y) = \varphi(x)^\top\varphi(y)$; every $f \in \mathcal H$ is $f(x) = \theta_f^\top\varphi(x)$ with $\|f\| = \|\theta_f\|$; $\mu_p = \mathbb E_{X\sim p}[\varphi(X)]$ (likewise $\mu_q$); $\mathcal F = \{f \in \mathcal H : \|f\| \le 1\}$.
@@ -218,7 +218,7 @@ It vanishes for $p = \tfrac14\delta_{-1} + \tfrac12\delta_0 + \tfrac14\delta_1$ 
 <Fragment slot="takeaway">the MMD is the distance between mean embeddings and needs only kernel averages; the kernel decides which differences it can see, and only a universal kernel sees them all.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="enforcing invariance with an MMD penalty">
+<WorkedExample id="e2" title="enforcing invariance with an MMD penalty">
 <Fragment slot="statement">
 
 Scenario A of <UnitLink id="M7.4" />: $f(x) \in [0, 1]$ is the predicted probability that the session on photo $x$ is boring. The photos were not taken at random: on Wednesdays at a fixed time, on Friday afternoons only when the room is visibly bored. So 2 of the 10 Wednesday photos show a boring session, but 8 of the 10 Friday photos. Two classifiers: the *yawn counter* outputs 1 when it sees many yawns and 0 otherwise, and photos show many yawns exactly in the boring sessions; the *phone counter* outputs 1 when it sees many students on their phones, which on Wednesday happens exactly in the boring sessions and on Friday on every photo.
@@ -258,19 +258,19 @@ $p_y$ is the distribution of $f(X)$ on the Wednesday photos with $Y = y$, $q_y$ 
 
 <Layer kind="insights">
 
-<InsightCard question="Why does the MMD restrict the test functions to the unit ball of the RKHS?">
+<Question id="q1" q="Why does the MMD restrict the test functions to the unit ball of the RKHS?">
 
 Otherwise scaling $f$ makes the supremum infinite whenever $p \ne q$: if some $f$ has gap $g > 0$, then $cf$ has gap $cg$ for every $c > 0$. With $\|f\| \le 1$ the supremum is finite and equals $\|\sym{mu}{\mu_p} - \mu_q\|$.
 
 <Fragment slot="trap">"To make the witness smooth." Smoothness comes from the kernel; the norm bound is about scale.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="The unbiased MMD² estimate of two samples comes out at −0.01. Is something wrong?">
+<Question id="q2" q="The unbiased MMD² estimate of two samples comes out at −0.01. Is something wrong?">
 
 No. The unbiased estimator drops the diagonal terms $k(x_i, x_i)$, and without them it can fall below zero, although the true $\mathrm{MMD}^2$ is never negative. Values near 0, of either sign, mean the samples show no clear difference. Two identical samples $(0, 1)$ give $-\tfrac12$ with the linear kernel.
 
 <Fragment slot="trap">"A squared distance cannot be negative, so the code has a bug." The quantity is a square; its unbiased estimate is not.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

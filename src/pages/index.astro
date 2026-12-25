@@ -6,7 +6,7 @@ import { trackOf } from '../data/tracks';
 import { allUnits } from '../lib/units';
 import { isBlocking } from '../lib/graph';
 import { recommendedPath } from '../lib/path';
-import { unitUrl } from '../lib/urls';
+import { unitUrl, url } from '../lib/urls';
 
 const units = await allUnits();
 const byId = new Map(units.map((u) => [u.data.id, u.data]));
@@ -32,7 +32,7 @@ const others = [...byId.keys()].filter((id) => !order.includes(id)).map(link);
   </section>
 
   <div class="mt-6">
-    <NextUp client:load path={path} others={others} />
+    <NextUp client:load path={path} others={others} reviewUrl={url('review/')} />
   </div>
 
   <div class="mt-10">

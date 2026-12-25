@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import CounterfactualGrid from '~/components/widgets/m7/CounterfactualGrid.svelte';
 import Supplementary from '~/components/content/Supplementary.astro';
@@ -61,7 +61,7 @@ It is a requirement on each individual prediction: the same cow gets the same an
 
 <Layer kind="examples">
 
-<WorkedExample title="defining counterfactual invariance">
+<WorkedExample id="e1" title="defining counterfactual invariance">
 <Fragment slot="statement">
 
 A causal graph contains a hidden confounder $U$, an environment variable $W$, features $X = (X^{\perp}_W, X_{W\&Y}, X^{\perp}_Y)$ and a target $Y$; $f$ predicts $Y$ from $X$. Define counterfactual invariance of $f$ with respect to $W$.
@@ -81,7 +81,7 @@ $$
 <Fragment slot="takeaway">invariance compares one unit with itself in two environments, not two groups of units. The rest of this example is in <UnitLink id="M7.6" />.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="describing the counterfactual of a scenario">
+<WorkedExample id="e2" title="describing the counterfactual of a scenario">
 <Fragment slot="statement">
 
 *Scenario A – a boring exercise session?* A classifier predicts from a photo of the class, taken halfway through the session, whether the students find the session boring. The photos come from two weekly sessions: Wednesday in one room, Friday afternoon in another. Features: the number of students on their phones (bored students reach for their phones, and on a Friday afternoon everyone plans the weekend anyway); the room in the background; the number of yawns (these depend only on how boring the session is – everyone slept a full eight hours). Take the photo of a boring Wednesday session; describe the photo had the session been on Friday.
@@ -102,12 +102,12 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="A cow classifier answers 'cow' on 95 % of grass photos and on 95 % of desert photos of cows. Is it counterfactually invariant?">
+<Question id="q1" q="A cow classifier answers 'cow' on 95 % of grass photos and on 95 % of desert photos of cows. Is it counterfactually invariant?">
 
 Not necessarily. Equal rates in the two groups are a consequence of invariance, not a proof of it: the classifier could be right on different cows in the two settings. Invariance asks that *each* cow gets the same answer in both settings – a statement about counterfactual pairs we never observe.
 
 <Fragment slot="trap">"Yes, the environment does not change its accuracy." Equal group statistics can hide individual answers that flip and cancel out.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

@@ -12,7 +12,7 @@ summary: "Strong PAC learning demands an arbitrarily small error ε; weak learni
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -65,19 +65,19 @@ Weak learners are needed to build ensemble classifiers.
 
 <Layer kind="insights">
 
-<InsightCard question="What error must a weak learner reach in binary classification?">
+<Question id="q1" q="What error must a weak learner reach in binary classification?">
 
 At most $1/2 - \sym{g}{\gamma}$ for a fixed $\gamma \gt 0$: better than a coin, by a margin that does not shrink. In the figure, $\gamma = 0.1$ means error 0.4.
 
 <Fragment slot="trap">"Anything below 1/2." Without a fixed margin $\sym{g}{\gamma}$, the learner could approach coin flipping, and no ensemble could amplify it efficiently.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why is error ε = 1/2 trivial?">
+<Question id="q2" q="Why is error ε = 1/2 trivial?">
 
 Guessing labels by a fair coin achieves error $1/2$ without any data, whatever the distribution. That is why the PAC definitions restrict $\epsilon \lt 1/2$ (<UnitLink id="M8.3" />).
 
 <Fragment slot="trap">"Because always predicting the majority class achieves it." Only on balanced data; the coin achieves $1/2$ on every distribution.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

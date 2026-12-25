@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import BaggingLab from '~/components/widgets/m3/BaggingLab.svelte';
@@ -98,7 +98,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="majority vote with correlated classifiers">
+<WorkedExample id="e1" title="majority vote with correlated classifiers">
 <Fragment slot="statement">
 
 At a fixed test point, a bagged ensemble of $B$ classifiers ($B$ odd) votes by majority. With probability $\lambda \in [0, 1]$ all $B$ output the same label, which is wrong with probability $p$; with probability $1 - \lambda$ they err independently, each with probability $p$; $0 \lt p \lt \frac12$. Let $E_b = 1$ if classifier $b$ is wrong and 0 otherwise.
@@ -147,7 +147,7 @@ $$
 <Fragment slot="takeaway">a majority vote removes independent mistakes exponentially fast but leaves the shared mistakes untouched; diversity, not the number of voters, sets the limit.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: bootstrap points drawn exactly once">
+<WorkedExample id="e2" title="old exam question: bootstrap points drawn exactly once">
 <Fragment slot="statement">
 
 At each bootstrap iteration we draw $n$ times with replacement from a dataset of size $n$. What is the expected number of data points drawn exactly once? Simplify as far as possible (no numerical estimate needed). Hint: if $X \sim \text{Binomial}(n, p)$, $\Pr\{X = x\} = \binom nxp^x(1 - p)^{n-x}$ for $x \in \{0, \dots, n\}$.
@@ -174,40 +174,40 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="About what fraction of the training points appears in a bootstrap sample when n is large?">
+<Question id="q1" q="About what fraction of the training points appears in a bootstrap sample when n is large?">
 
 $1 - 1/e \approx 63\,\%$. Each point is missed by all $\sym{n}{n}$ draws with probability $(1 - 1/n)^n \to e^{-1} \approx 0.368$.
 
 <Fragment slot="trap">"All of them, since the sample has size n." Drawing with replacement repeats some points and misses others.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="What does the ensemble variance approach as B → ∞ when 0 < ρ < 1, and why can bagging not push it to zero?">
+<Question id="q2" q="What does the ensemble variance approach as B → ∞ when 0 < ρ < 1, and why can bagging not push it to zero?">
 
 The floor $\sym{rho}{\rho\sigma^2}$. In bagging $\rho \gt 0$ because the bootstrap sets overlap: every one is drawn from the same dataset and holds about 63 % of its distinct points, so any two share much of their data and the models trained on them are positively correlated.
 
 <Fragment slot="trap">"Because the majority vote is non-linear." The floor already appears for plain averages; for votes it is $\sym{lam}{\lambda} \sym{p}{p}$, for the same reason.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="How is a bootstrap sample of size n drawn from a training set of size n?">
+<Question id="q3" q="How is a bootstrap sample of size n drawn from a training set of size n?">
 
 With replacement. Drawing $\sym{n}{n}$ of $n$ without replacement would just reproduce the training set; with replacement some points appear several times and about 37 % not at all, so every bootstrap set is a different perturbation of the data.
 
 <Fragment slot="trap">"Only from the misclassified points." That is boosting's idea – reweighting hard examples – not bagging's.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="How do random forests lower the correlation between their trees?">
+<Question id="q4" q="How do random forests lower the correlation between their trees?">
 
 By considering only a random subset of the features at each split. Trees grown on overlapping bootstrap sets tend to choose the same strong features near the root and end up alike; restricting each split to random features forces different trees, which lowers $\sym{rho}{\rho}$ and with it the floor $\rho\sigma^2$.
 
 <Fragment slot="trap">"By reweighting the examples." That is AdaBoost (<UnitLink id="M3.11" />), and it makes the models depend on each other rather than decorrelating them.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Which kind of base learner is best suited to bagging?">
+<Question id="q5" q="Which kind of base learner is best suited to bagging?">
 
 A low-bias, high-variance learner, such as a deep decision tree. Bagging leaves the bias unchanged and removes only variance, so it pays off when the learner's error is mostly variance.
 
 <Fragment slot="trap">"High bias, low variance, such as stumps." Bagging cannot remove their bias; stumps are boosting's learners.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

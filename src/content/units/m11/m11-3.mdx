@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import HeadsWidget from '~/components/widgets/m11/HeadsWidget.svelte';
@@ -98,7 +98,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="multi-head attention: why several heads, and what they cost">
+<WorkedExample id="e1" title="multi-head attention: why several heads, and what they cost">
 <Fragment slot="statement">
 
 Parts 1–3: $n = 10$ words, and we want $o \approx \frac12(v_a + v_b)$. The key of word $a$ is $k_a = \lambda u_a$: it points in its usual direction $u_a$, and its length $\lambda \gt 0$ changes from sentence to sentence. All other keys are $k_j = u_j$, with $u_1, \dots, u_n$ orthonormal; $1/\sqrt{d_k}$ is absorbed into the queries.
@@ -169,26 +169,26 @@ No term depends on $h$: one head with $d_k = d_v = d$ takes exactly as many. The
 
 <Layer kind="insights">
 
-<InsightCard question="Does changing the number of heads h at a fixed width d change the number of weights?">
+<Question id="q1" q="Does changing the number of heads h at a fixed width d change the number of weights?">
 
 No: always $4d^2$. Each of the $h$ heads has $3d\cdot(\sym{h}{d/h})$ weights for its query, key and value maps, $3d^2$ together, and $\sym{WO}{W_O}$ adds $d^2$.
 
 <Fragment slot="trap">"Yes, h times as many." Only if every head kept the full width $d$; with $\sym{dk}{d_k} = d_v = \sym{h}{d/h}$ the heads share the width.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="For which sentence lengths do the score blocks dominate the cost of a layer?">
+<Question id="q2" q="For which sentence lengths do the score blocks dominate the cost of a layer?">
 
 For $n \gt 2d$. The score and mixing blocks cost $2\sym{n}{n^2d}$, the products with the weights $4nd^2$; the first is larger exactly when $n \gt 2d$ – beyond 1024 words for $d = 512$.
 
 <Fragment slot="trap">"Always, because attention is quadratic." For sentences shorter than $2d$ the weight products cost more.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why does a single head jump between v_a and v_b when the key of a changes slightly?">
+<Question id="q3" q="Why does a single head jump between v_a and v_b when the key of a changes slightly?">
 
 Its weights satisfy $s_a/s_b = e^{\sym{b}{\beta}(\sym{l}{\lambda} - 1)}$, and $\beta$ must be large to silence the other words. At $\beta = 10$, $\lambda = 0.5$ or 1.5 gives the factor $e^{\mp5}$, about 1/148 or 148: one word takes almost all the weight.
 
 <Fragment slot="trap">"Because the softmax is not continuous." It is smooth; the steep factor $e^{\sym{b}{\beta}(\sym{l}{\lambda} - 1)}$ makes it change fast.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

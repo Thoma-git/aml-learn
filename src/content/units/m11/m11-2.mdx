@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import WhoReadsWhom from '~/components/widgets/m11/WhoReadsWhom.svelte';
@@ -97,7 +97,7 @@ Row $i$ of $\sym{S}{S}$ holds the weights of German word $i$ on the $m$ English 
 
 <Layer kind="examples">
 
-<WorkedExample title="cross-attention: sizes, weights and an image reading a prompt">
+<WorkedExample id="e1" title="cross-attention: sizes, weights and an image reading a prompt">
 <Fragment slot="statement">
 
 One attention layer maps rows to new rows: $Q = EW_Q$, $K = EW_K$, $V = EW_V$, $A = QK^\top/\sqrt{d_k}$, $S = \operatorname{softmax}(A)$ in every row, $O = SV$, with $W_Q, W_K \in \mathbb R^{d\times d_k}$ and $W_V \in \mathbb R^{d\times d_v}$. In translation, the $n$ rows $E_{\mathrm{de}} \in \mathbb R^{n\times d}$ of the German sentence give the queries, and the $m$ rows $E_{\mathrm{en}} \in \mathbb R^{m\times d}$ of the English sentence give the keys and values.
@@ -121,26 +121,26 @@ One attention layer maps rows to new rows: $Q = EW_Q$, $K = EW_K$, $V = EW_V$, $
 
 <Layer kind="insights">
 
-<InsightCard question="What size is the score block A in cross-attention from n German words to m English words?">
+<Question id="q1" q="What size is the score block A in cross-attention from n German words to m English words?">
 
 $n \times m$: one row per German word (a query), one column per English word (a key). Each row of $\sym{S}{S} = \operatorname{softmax}(\sym{A}{A})$ is that German word's distribution over the English words.
 
 <Fragment slot="trap">"$n \times n$." That is self-attention, where queries and keys come from the same sentence.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Does the number of weights of an attention layer grow with the sentence length?">
+<Question id="q2" q="Does the number of weights of an attention layer grow with the sentence length?">
 
 No: it is $2d\sym{d}{d_k} + dd_v$, fixed by the widths. The same $\sym{W}{W_Q}$, $W_{\sym{Q}{K}}$, $W_V$ are applied to every row, so a longer sentence only makes the computed blocks $Q, K, V, \sym{A}{A}, \sym{S}{S}, \sym{O}{O}$ larger.
 
 <Fragment slot="trap">"Yes, because A grows with n." $\sym{A}{A}$ is computed for each sentence, not learned; it holds no weights.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="When is cross-attention the same as self-attention?">
+<Question id="q3" q="When is cross-attention the same as self-attention?">
 
 When both inputs are the same rows, $\sym{E}{E_{\mathrm{en}}} = E_{\mathrm{de}}$: then queries, keys and values all come from one sentence and $m = n$.
 
 <Fragment slot="trap">"When $\sym{W}{W_Q} = W_{\sym{Q}{K}}$." Equal maps make the scores symmetric, but the queries and keys still come from two different sentences.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

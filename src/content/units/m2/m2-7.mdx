@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import VarianceBound from '~/components/widgets/m2/VarianceBound.svelte';
@@ -131,7 +131,7 @@ and adding the squared bias gives the bound on the mean squared error, $\mathbb 
 
 <Layer kind="examples">
 
-<WorkedExample title="the same mean, two noise levels">
+<WorkedExample id="e1" title="the same mean, two noise levels">
 <Fragment slot="statement">
 
 Two normal distributions share the same unknown mean $\mu$: $\mathcal N(\mu, 1)$ and $\mathcal N(\mu, 4)$ (standard deviation 2). From each, draw $n$ i.i.d. samples and compute the unbiased estimator of $\mu$ with minimum variance. Which of the two estimators has the lower MSE? Justify with the Cramér–Rao bound (the same bound, with the names in the other order).
@@ -157,12 +157,12 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Which inequality is the heart of the Rao–Cramér proof?">
+<Question id="q1" q="Which inequality is the heart of the Rao–Cramér proof?">
 
 Cauchy–Schwarz: the covariance of the score and the estimator equals $1 + b'$, and a squared covariance is at most the product of the variances, $I \cdot \sym{V}{\mathbb V[\hat\theta]}$.
 
 <Fragment slot="trap">Jensen's inequality – it also bounds expectations, but the proof needs a bound on a covariance by two variances, which is exactly Cauchy–Schwarz.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

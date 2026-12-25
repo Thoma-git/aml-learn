@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import CausalGraph from '~/components/plot/CausalGraph.svelte';
 import ScenarioGraph from '~/components/widgets/m7/ScenarioGraph.svelte';
@@ -111,7 +111,7 @@ Selection has misled people for a long time:
 
 <Layer kind="examples">
 
-<WorkedExample title="reading two scenarios">
+<WorkedExample id="e1" title="reading two scenarios">
 <Fragment slot="statement">
 
 For scenarios A (the boring session) and B (the Marsh Guard recruits) of <UnitLink id="M7.3" />: (1) name $Y$ and $W$ and sort the three features into $X^{\perp}_W$, $X^{\perp}_Y$ and $X_{W\&Y}$; (2) is the scenario causal or anti-causal? (3) draw the causal graph over $W$, $Y$ and the three features.
@@ -144,19 +144,19 @@ Graph (arrows enter $Y$): $W \to X^{\perp}_Y$, $W \to X_{W\&Y}$, $X_{W\&Y} \to Y
 
 <Layer kind="insights">
 
-<InsightCard question="Among Mary's contacts – people who are good-looking or successful – success and looks are strongly related. Among everyone they are independent. What happened?">
+<Question id="q1" q="Among Mary's contacts – people who are good-looking or successful – success and looks are strongly related. Among everyone they are independent. What happened?">
 
 Selection on a collider. Looks → contact ← success: being a contact is caused by either trait. Restricting to contacts means conditioning on the collider, and that opens a path between its causes. Within the contacts, a plain person must be successful, or they would not be there.
 
 <Fragment slot="trap">"Good looks help a career." Nothing in the population supports it; the relation is created by the filter.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Recruits briefed in a language they barely understand really do fail more often. Should an invariant classifier reproduce that?">
+<Question id="q2" q="Recruits briefed in a language they barely understand really do fail more often. Should an invariant classifier reproduce that?">
 
 No, by design. Invariance constrains the *guess*, not the world: $\sym{WY}{Y}$ may depend on $W$, and an invariant $f$ deliberately ignores that effect, because it passes through $\sym{XWY}{X_{W\&Y}}$. The price is accuracy in the training environments; the gain is robustness when the environment changes, or fairness when the effect is one we do not want to reproduce.
 
 <Fragment slot="trap">"An invariant classifier means the environment has no effect on the outcome." It means only that the classifier does not use the environment's effect.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

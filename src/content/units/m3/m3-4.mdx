@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import BiasVarianceFan from '~/components/widgets/m3/BiasVarianceFan.svelte';
 import BiasVarianceNumbers from '~/components/figures/m3/BiasVarianceNumbers.astro';
@@ -90,7 +90,7 @@ The proof adds and subtracts the right quantities and lets the averages kill the
 
 <Layer kind="examples">
 
-<WorkedExample title="the decomposition, pointwise and on average">
+<WorkedExample id="e1" title="the decomposition, pointwise and on average">
 <Fragment slot="statement">
 
 Let $Y = f(X) + \varepsilon$ with $\mathbb E[\varepsilon] = 0$ and $\operatorname{Var}(\varepsilon) = \sigma^2$; $\hat f$ is learned from training data $D$; $D$, the test input $X$ and the test noise $\varepsilon$ are independent. (1) Prove the decomposition at a fixed test point $x$ and show that the noise term equals $\sigma^2$. (2) Deduce the decomposition of $\mathbb E_{D,X,Y}[(\hat f(X) - Y)^2]$ over random test inputs.
@@ -125,11 +125,11 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Which term can no model reduce?">
+<Question id="q1" q="Which term can no model reduce?">
 
 The noise $\sym{s2}{\sigma^2}$. Bias and variance depend on the model and the data; the noise is the scatter of $\sym{Y}{Y}$ around $\sym{fs}{\mathbb E(Y \mid X = x)}$ itself, so even the true function pays it.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

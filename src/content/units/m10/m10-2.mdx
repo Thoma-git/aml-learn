@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import OutputLoss from '~/components/widgets/m10/OutputLoss.svelte';
@@ -107,7 +107,7 @@ The Gaussian row's error signal is for one example and the ½-scaled sum of squa
 
 <Layer kind="examples">
 
-<WorkedExample title="output units and loss functions">
+<WorkedExample id="e1" title="output units and loss functions">
 <Fragment slot="statement">
 
 A network with parameters $\theta$ maps $x$ to the pre-activation $\alpha_L(x)$ of its last layer; the output unit turns $\alpha_L$ into a prediction, and the loss is chosen to match. The data $\lbrace (x_n, y_n)\rbrace_{n=1}^N$ are i.i.d.
@@ -175,26 +175,26 @@ The constant $N\log 2$ does not affect the minimisation. The output unit is a re
 
 <Layer kind="insights">
 
-<InsightCard question="What is the output error signal of a softmax output trained with the cross-entropy?">
+<Question id="q1" q="What is the output error signal of a softmax output trained with the cross-entropy?">
 
 $p - \sym{y}{y}$: the predicted probabilities minus the one-hot target. The $-\log$ of the softmax is $-\sym{c}{(\alpha_L)_c} + \log\sum_me^{(\sym{al}{\alpha_L})_m}$, whose derivative is $-y_j + p_j$.
 
 <Fragment slot="trap">"$p(1 - p)$, the softmax derivative." The softmax's own derivative cancels against the logarithm in the loss; it never appears in $\delta_L$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why does a sigmoid output trained with the squared loss learn slowly when it is confidently wrong?">
+<Question id="q2" q="Why does a sigmoid output trained with the squared loss learn slowly when it is confidently wrong?">
 
 Its error signal $(z - \sym{y}{y})\sigma'(\sym{al}{\alpha_L})$ carries the sigmoid's derivative, which is almost 0 where the sigmoid saturates – exactly where a confident prediction sits. At $\alpha_L = -5$ with $y = 1$ the gradient is about 150 times smaller than with the cross-entropy.
 
 <Fragment slot="trap">"Because the squared loss is not convex in the prediction." It is convex in $z$; the problem is the flat sigmoid between $\sym{al}{\alpha_L}$ and $z$.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Which output unit and loss does Gaussian noise on the targets give?">
+<Question id="q3" q="Which output unit and loss does Gaussian noise on the targets give?">
 
 The identity output and the sum-of-squares error. The negative log-likelihood of $\mathcal N(\sym{al}{\alpha_L}, \sym{s2}{s^2}I)$ is $\frac{1}{2s^2}\sum\lVert \sym{y}{y} - \alpha_L\rVert^2$ plus a constant, so the noise variance only rescales the loss.
 
 <Fragment slot="trap">"A sigmoid output, to keep predictions bounded." Gaussian targets can take any real value; squashing them would bias the fit and add the stalling factor $\sigma'$.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

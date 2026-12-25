@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import AttentionLab from '~/components/widgets/m11/AttentionLab.svelte';
@@ -122,7 +122,7 @@ With the scale $\beta$, the entropy weight becomes $1/\beta$.
 
 <Layer kind="examples">
 
-<WorkedExample title="copying and averaging with attention">
+<WorkedExample id="e1" title="copying and averaging with attention">
 <Fragment slot="statement">
 
 One word with query $q \in \mathbb R^{1\times d_k}$ reads $n$ words with keys $k_1, \dots, k_n \in \mathbb R^{1\times d_k}$ and values $v_1, \dots, v_n \in \mathbb R^{1\times d_v}$, as in cross-attention. Scores $a_j = qk_j^\top$, weights $s_j = e^{a_j}/\sum_{l\le n}e^{a_l}$, new row $o = \sum_js_jv_j$; the factor $1/\sqrt{d_k}$ is absorbed into $q$.
@@ -163,7 +163,7 @@ For large $\beta$, $s_a = s_b \to \frac12$ and $o \to \frac12(v_a + v_b)$. For f
 <Fragment slot="takeaway">the length of the query acts as a temperature. Large enough, attention copies one word or averages a chosen few – and the length it needs grows only logarithmically, but it must grow with the sentence.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="attention in a dozen lines of code">
+<WorkedExample id="e2" title="attention in a dozen lines of code">
 <Fragment slot="statement">
 
 Write a function `attention(Q, K, V, mask)` that computes the scores, applies the mask, takes the softmax of every row and returns the new rows and the weights. Also write `multi_head(E, heads, W_O)`. Check them on the toy sentence "bootet kat divin feesh" and against the numbers of the example above.
@@ -205,26 +205,26 @@ causal = lambda n: np.triu(np.full((n, n), -np.inf), k=1)
 
 <Layer kind="insights">
 
-<InsightCard question="What is the output when one score exceeds all the others by a large gap?">
+<Question id="q1" q="What is the output when one score exceeds all the others by a large gap?">
 
 About the value of that word. Its weight is at least $1/(1 + (n - 1)e^{-\sym{g}{\gamma}})$, which tends to 1 as the gap $\gamma$ grows, so $\sym{o}{o} \approx \sym{v}{v_j}$: the word copies one value.
 
 <Fragment slot="trap">"Exactly $\sym{v}{v_j}$." The softmax never gives weight exactly 0 or 1; copying is a limit.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why must β grow with n for a query to read only two words?">
+<Question id="q2" q="Why must β grow with n for a query to read only two words?">
 
 The other $n - 2$ words together keep $(n - 2)/(2e^\beta + n - 2)$ of the weight. That is small only if $e^\beta \gg n$, that is $\beta \gtrsim \ln n$ – for 99 % exactly $\beta \ge \ln(49.5(n - 2))$.
 
 <Fragment slot="trap">"Each other word gets almost nothing, so β can stay fixed." Each one does, but there are $n - 2$ of them, and their weights add up.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="What does scaling the query do to the softmax weights?">
+<Question id="q3" q="What does scaling the query do to the softmax weights?">
 
 It multiplies every score by the same factor, so it acts as an inverse temperature: a larger scale makes the weights sharper (towards copying the best match), a smaller one flatter (towards the plain average).
 
 <Fragment slot="trap">"Nothing, because the softmax normalises." The softmax ignores *adding* a constant to all scores, not multiplying them.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

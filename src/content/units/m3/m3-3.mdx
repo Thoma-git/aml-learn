@@ -91,7 +91,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="the Gauss–Markov proof">
+<WorkedExample id="e1" title="the Gauss–Markov proof">
 <Fragment slot="statement">
 
 Let $Y = X\beta + \varepsilon$ with $\varepsilon \sim \mathcal N(0, \sigma^2 I)$, $X \in \mathbb R^{n\times d}$ containing a column of ones for the intercept, and $X^\top X$ invertible. (1) Show that $\hat\beta = (X^\top X)^{-1}X^\top Y$ is unbiased. (2) For another unbiased estimator $\tilde\beta = CY$, show $\operatorname{Var}(a^\top\tilde\beta) \ge \operatorname{Var}(a^\top\hat\beta)$ for every $a \in \mathbb R^d$, using the given fact $\operatorname{Var}(a^\top\tilde\beta) = a^\top\operatorname{Cov}(\tilde\beta)\,a \ge a^\top\sigma^2(X^\top X)^{-1}a$.

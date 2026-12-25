@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -84,7 +84,7 @@ Steps that lower the loss are always accepted.
 
 <Layer kind="examples">
 
-<WorkedExample title="one training step by hand on a 2–2–1 ReLU network">
+<WorkedExample id="e1" title="one training step by hand on a 2–2–1 ReLU network">
 <Fragment slot="statement">
 
 A 2–2–1 network has a ReLU hidden layer ($\phi_1 = \operatorname{ReLU}$), an identity output ($\phi_2(a) = a$) and the loss $\mathcal L = \frac12(z_2 - y)^2$. Input $x = (1, 2)^\top$, target $y = 1$,
@@ -133,7 +133,7 @@ $$
 <Fragment slot="takeaway">one forward pass, one backward pass and one step already cut the loss from 0.5 to 0.0136 – and only the active path moves.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: what is simulated annealing for?">
+<WorkedExample id="e2" title="old exam question: what is simulated annealing for?">
 <Fragment slot="statement">
 
 A network with a sigmoid output is trained by minimising a loss $L$ over its weights. Which issue does the simulated annealing procedure address?
@@ -151,26 +151,26 @@ A network with a sigmoid output is trained by minimising a loss $L$ over its wei
 
 <Layer kind="insights">
 
-<InsightCard question="Which sign does the gradient step have?">
+<Question id="q1" q="Which sign does the gradient step have?">
 
 Minus: $\sym{th}{\theta} \leftarrow \theta - \sym{eta}{\eta}\nabla\mathcal L$. The gradient points in the direction of steepest *increase*, so a small step against it lowers the loss.
 
 <Fragment slot="trap">"Plus, to follow the gradient." That is gradient ascent; it maximises the loss.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why are the weights not all initialised to the same value?">
+<Question id="q2" q="Why are the weights not all initialised to the same value?">
 
 Then all units of a layer would compute the same value, receive the same error signal and get the same update – forever. The symmetry never breaks, and the layer behaves like a single unit. Random initial weights make the units differ from the start.
 
 <Fragment slot="trap">"Equal weights are fine as long as they are small." Small is good (<UnitLink id="M10.5" />), but equal keeps the units identical however long we train.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Which problem does simulated annealing address?">
+<Question id="q3" q="Which problem does simulated annealing address?">
 
 Getting stuck in local minima of a non-convex loss. It accepts uphill moves with probability $e^{-\sym{D}{\Delta\mathcal L}/\sym{T}{T}}$ and cools $T$, so it can leave a shallow valley early and settle later.
 
 <Fragment slot="trap">"Vanishing gradients." Annealing only needs loss values, not gradients, and does nothing about how gradients flow through depth (<UnitLink id="M10.5" />).</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

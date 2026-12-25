@@ -14,7 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -110,26 +110,26 @@ The last line holds because $2^{\sym{VC}{\mathrm{VC}}}$ labellings need $2^{\mat
 
 <Layer kind="insights">
 
-<InsightCard question="To prove that the VC dimension is at least 3, must every set of three points be shattered?">
+<Question id="q1" q="To prove that the VC dimension is at least 3, must every set of three points be shattered?">
 
 No – one shattered set of three points suffices. Rectangles fail on three collinear points, yet their VC dimension is 4. The upper bound is the hard direction: there you must show that *no* set of $d + 1$ points is shattered.
 
 <Fragment slot="trap">"Yes, shattering must work for all point sets." That would be a different, much stronger notion; the VC dimension asks only for some set.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="What is the VC dimension of intervals on ℝ?">
+<Question id="q2" q="What is the VC dimension of intervals on ℝ?">
 
 2. Two distinct points are shattered. For three points $x_1 \lt x_2 \lt x_3$, the labelling "outer two positive, middle negative" needs an interval with a gap.
 
 <Fragment slot="trap">"Two, because an interval has two parameters." The answer is right, but the reason is not: the number of parameters does not determine the VC dimension in general (see L4).</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="What is the VC dimension of axis-aligned rectangles in ℝ²?">
+<Question id="q3" q="What is the VC dimension of axis-aligned rectangles in ℝ²?">
 
 4. The diamond $(\pm1, 0)$, $(0, \pm1)$ is shattered. Of any five points, at most four are extreme (leftmost, rightmost, topmost, bottommost), and a remaining point lies inside their bounding box, so "extremes +, that point −" is impossible.
 
 <Fragment slot="trap">"3, because some sets of four points cannot be shattered." Some sets failing does not matter; one shattered set of four is enough.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

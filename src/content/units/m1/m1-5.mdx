@@ -11,7 +11,7 @@ summary: "A good posterior is both sharp (informative) and stable across two dat
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PosteriorAgreement from '~/components/widgets/m1/PosteriorAgreement.svelte';
 import AgreementSteps from '~/components/figures/m1/AgreementSteps.astro';
@@ -129,11 +129,11 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Why is a very sharp posterior not automatically good?">
+<Question id="q1" q="Why is a very sharp posterior not automatically good?">
 
 It may not agree across datasets. A posterior that is sharp because it fits the noise of its own sample points somewhere else on the next measurement – that is overfitting.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

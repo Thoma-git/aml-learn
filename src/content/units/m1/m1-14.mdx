@@ -101,7 +101,7 @@ with equality for $w = v_1$.
 
 <Layer kind="examples">
 
-<WorkedExample title="principal component analysis, start to finish">
+<WorkedExample id="e1" title="principal component analysis, start to finish">
 <Fragment slot="statement">
 
 Let $x_1, \dots, x_n \in \mathbb R^d$ be centred, $S = \frac1n X^\top X$ with eigenvalues $\lambda_1 \ge \dots \ge \lambda_d \ge 0$ and orthonormal eigenvectors $v_j$. (1) For a unit $w$ and $z_i = w^\top x_i$, show that the $z_i$ have mean 0 and mean square $w^\top S w$. (2) Show $\frac1n \sum_i \|x_i - \hat x_i\|^2 = \operatorname{tr}(S) - w^\top S w$ for $\hat x_i = (w^\top x_i)w$, and say which fraction of the variance $k$ components explain. (3) A dataset with $d = 5$ has the spectrum $\lambda = (12, 6, 1.5, 0.3, 0.2)$: how many components explain at least 90 %, and what is the reconstruction error? Why centre the data? Why do features in different units make PCA arbitrary?

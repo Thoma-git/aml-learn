@@ -13,7 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import GibbsBuilder from '~/components/widgets/m1/GibbsBuilder.svelte';
@@ -132,11 +132,11 @@ Hence $F(X) = R_{\min} - \frac{\log k}{\beta} + o(1/\beta) \to R_{\min}$: for fi
 
 <Layer kind="insights">
 
-<InsightCard question="What happens to the Gibbs posterior as β → ∞?">
+<Question id="q1" q="What happens to the Gibbs posterior as β → ∞?">
 
 The mass concentrates on $\arg\min_h R(X, h)$: the posterior becomes uniform over the empirical risk minimisers and zero everywhere else.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

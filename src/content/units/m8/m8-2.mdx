@@ -14,7 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -86,19 +86,19 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Is the training error of the ERM hypothesis an unbiased estimate of its generalisation error?">
+<Question id="q1" q="Is the training error of the ERM hypothesis an unbiased estimate of its generalisation error?">
 
 No. Unbiasedness needs a hypothesis fixed before the sample is drawn. ERM picks the winner *because* of its training error, so the winner's training error is biased downwards: $\mathbb E\,\sym{Rn}{\hat{\mathcal R}_n(\hat c)} \le \inf_h\mathcal R(h) \le \mathbb E\,\sym{R}{\mathcal R(\hat c)}$.
 
 <Fragment slot="trap">"Yes, the training points are i.i.d." They are – but the choice of $\hat c$ depends on them, so the mistakes of $\hat c$ are not independent fresh trials.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why can the learner not compute the generalisation error?">
+<Question id="q2" q="Why can the learner not compute the generalisation error?">
 
 $\sym{R}{\mathcal R(\hat c)} = \mathbf P(\hat c(X) \neq c(X))$ requires the unknown concept $c$ and the unknown distribution $\mathcal D$. The learner only has the sample, from which it can compute $\hat{\mathcal R}_n$.
 
 <Fragment slot="trap">"With enough training data it equals the training error." Only for a hypothesis fixed in advance, and only in the limit; the generalisation error itself stays out of reach.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

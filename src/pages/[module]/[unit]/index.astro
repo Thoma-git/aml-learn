@@ -6,11 +6,13 @@ import WhereAreWe from '../../../components/unit/WhereAreWe.astro';
 import DependencyStrip from '../../../components/unit/DependencyStrip.svelte';
 import UnderstoodToggle from '../../../components/unit/UnderstoodToggle.svelte';
 import DepthSwitch from '../../../components/unit/DepthSwitch.svelte';
+import AnswersSwitch from '../../../components/unit/AnswersSwitch.svelte';
 import PrevNext from '../../../components/unit/PrevNext.astro';
 import { allUnits, type Unit } from '../../../lib/units';
 import { dependentsMap, isBlocking } from '../../../lib/graph';
 import { moduleOf, moduleSlug, unitSlug } from '../../../lib/ids';
 import { neighbours } from '../../../lib/path';
+import { questionsIn } from '../../../lib/questions';
 import { unitUrl, url } from '../../../lib/urls';
 import { trackOf } from '../../../data/tracks';
 import { MODULE_BY_ID } from '../../../data/modules';
@@ -80,7 +82,8 @@ const kindNote =
     {
       Content ? (
         <>
-          <div class="mt-6 flex justify-end">
+          <div class="mt-6 flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
+            {questionsIn(unit.body ?? '').length > 0 && <AnswersSwitch client:idle />}
             <DepthSwitch client:idle />
           </div>
           <Content />
@@ -107,6 +110,7 @@ const kindNote =
 <script>
   import '../../../scripts/depth';
   import '../../../scripts/derivation';
+  import '../../../scripts/questions';
   import '../../../scripts/concept-link';
   import '../../../scripts/symbol-card';
 </script>

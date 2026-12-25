@@ -112,7 +112,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="when is the least-squares solution unique?">
+<WorkedExample id="e1" title="when is the least-squares solution unique?">
 <Fragment slot="statement">
 
 Show that $X^\top X$ is invertible if and only if $\operatorname{rank}(X) = d$, and that this requires $n \ge d$. What is the set of minimisers of $\|y - Xw\|^2$ when $\operatorname{rank}(X) < d$?
@@ -127,7 +127,7 @@ Show that $X^\top X$ is invertible if and only if $\operatorname{rank}(X) = d$, 
 <Fragment slot="takeaway">least squares is well posed only with at least as many independent examples as features; ridge (<UnitLink id="M3.6" />) repairs the other case.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="Gaussian maximum likelihood is least squares">
+<WorkedExample id="e2" title="Gaussian maximum likelihood is least squares">
 <Fragment slot="statement">
 
 Let $y = Xw + \varepsilon$ with $X \in \mathbb R^{n\times d}$ fixed and $\varepsilon \sim \mathcal N(0, \sigma^2 I)$. Show that the maximum likelihood estimator of $w$ minimises $\|y - Xw\|^2$.

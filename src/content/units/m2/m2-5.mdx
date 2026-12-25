@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import EstimatorRace from '~/components/widgets/m2/EstimatorRace.svelte';
 import Supplementary from '~/components/content/Supplementary.astro';
@@ -97,7 +97,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="first observation against sample mean; the biased variance estimator">
+<WorkedExample id="e1" title="first observation against sample mean; the biased variance estimator">
 <Fragment slot="statement">
 
 Let $x_1, \dots, x_n$ be i.i.d. $\mathcal N(\mu, \sigma^2)$ with $\mu$ unknown. Compare $\hat\mu_1 = x_1$ and $\hat\mu_n = \frac1n\sum_i x_i$, using $\text{MSE} = \text{bias}^2 + \text{variance}$, $\mathbb E[(\hat\mu - \mu)^2] = (\mathbb E[\hat\mu] - \mu)^2 + \mathbb E[(\hat\mu - \mathbb E[\hat\mu])^2]$.
@@ -142,12 +142,12 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Melchor's estimator y₁ – is it unbiased? Is it consistent?">
+<Question id="q1" q="Melchor's estimator y₁ – is it unbiased? Is it consistent?">
 
 Unbiased: yes, $\mathbb E[y_1] = \theta_0$. Consistent: no – its distribution is $\mathcal N(\theta_0, 1)$ for every $n$, so the probability of missing by more than $\sym{eps}{\epsilon}$ never shrinks.
 
 <Fragment slot="trap">"unbiased, so it converges to the truth" – unbiasedness is about the average over repetitions, consistency about the spread shrinking with $n$; $y_1$ has the first and not the second.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

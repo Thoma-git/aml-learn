@@ -11,7 +11,7 @@ summary: "Among all distributions matching the measured expectations, pick the o
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import CoinsMaxEnt from '~/components/widgets/m6/CoinsMaxEnt.svelte';
@@ -74,12 +74,12 @@ For the coins, the result is the familiar one: independent flips, each showing h
 
 <Layer kind="insights">
 
-<InsightCard question="Three coins are flipped together; on average a quarter of the coins show heads. What does maximum entropy assign to the outcome 'all heads'?">
+<Question id="q1" kind="calculate" q="Three coins are flipped together; on average a quarter of the coins show heads. What does maximum entropy assign to the outcome 'all heads'?">
 
 $(\tfrac14)^3 = \tfrac1{64}$. The max-ent distribution treats the coins as independent with $P(\text{heads}) = \tfrac14$, because the constraint $E[\tfrac13\sum_iX_i] = \tfrac14$ only enters through a factor $e^{-\lambda x_i/3}$ for each coin.
 
 <Fragment slot="trap">"¼, with all tails otherwise." This also matches the average, but it asserts that the coins always agree, a correlation nothing in the data shows. Its entropy is $\log 4 - \tfrac34\log 3 \approx 0.56$ nats, against $3(\log 4 - \tfrac34\log 3) \approx 1.69$ for independent coins.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

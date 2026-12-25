@@ -98,7 +98,7 @@ Two convexity checks of this kind start the budget-allocation and strong-duality
 
 <Layer kind="examples">
 
-<WorkedExample title="gradients written out by components">
+<WorkedExample id="e1" title="gradients written out by components">
 <Fragment slot="statement">
 
 Let $a, x, \beta \in \mathbb R^d$, $A \in \mathbb R^{d\times d}$, $X \in \mathbb R^{n\times d}$, $y \in \mathbb R^n$; gradients are column vectors, $(\nabla_xf)_k = \partial f/\partial x_k$. By writing out components, compute $\nabla_x(a^\top x)$, $\nabla_x(x^\top Ax)$ for general and for symmetric $A$, $\nabla_\beta\lVert y - X\beta\rVert^2$ and $\nabla_\beta(\lambda\lVert\beta\rVert^2)$.
@@ -121,7 +121,7 @@ $$
 <Fragment slot="takeaway">matrix gradients are ordinary derivatives done coordinate by coordinate; aᵀx and xᵀAx behave like ax and ax².</Fragment>
 </WorkedExample>
 
-<WorkedExample title="convexity: tangents below the graph, and a positive semi-definite Hessian">
+<WorkedExample id="e2" title="convexity: tangents below the graph, and a positive semi-definite Hessian">
 <Fragment slot="statement">
 
 Let $f : \mathbb R^d \to \mathbb R$ be twice differentiable and convex: $f(\lambda x + (1 - \lambda)y) \le \lambda f(x) + (1 - \lambda)f(y)$ for all $\lambda \in (0, 1)$ and $x, y \in \mathbb R^d$.

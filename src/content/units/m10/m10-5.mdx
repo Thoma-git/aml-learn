@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import GradientFlow from '~/components/widgets/m10/GradientFlow.svelte';
@@ -111,7 +111,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="vanishing gradients and dead units">
+<WorkedExample id="e1" title="vanishing gradients and dead units">
 <Fragment slot="statement">
 
 Consider the activations $\sigma(a) = 1/(1 + e^{-a})$, $\tanh(a) = (e^a - e^{-a})/(e^a + e^{-a})$ and $\operatorname{ReLU}(a) = \max(0, a)$.
@@ -142,7 +142,7 @@ $$
 <Fragment slot="takeaway">gradients are products of per-layer factors; keep each factor near 1 – non-saturating activations, small weights, identity paths – or the first layers stop learning.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="old exam question: initial weights and step activations">
+<WorkedExample id="e2" title="old exam question: initial weights and step activations">
 <Fragment slot="statement">
 
 1. Explain why weights are generally initialised to small values close to zero.
@@ -171,33 +171,33 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="What is the largest value of the sigmoid's derivative, and why do deep sigmoid networks learn their early layers slowly?">
+<Question id="q1" q="What is the largest value of the sigmoid's derivative, and why do deep sigmoid networks learn their early layers slowly?">
 
 $\sym{ph}{\sigma'(a)} \le \frac14$, attained at $a = 0$. Each layer multiplies the error signal by such a factor (times $\lVert W\rVert$), so the gradients vanish, shrinking layer by layer on their way back: with $\sym{W}{\lVert W_i\rVert} \le 1$ the first layer receives at most $\sym{L}{4^{-(L-1)}}$ of it.
 
 <Fragment slot="trap">"The gradients explode." Exploding needs $\sym{W}{\lVert W_i\rVert}\sym{ph}{\max|\phi'|} \gt 1$ in every layer; with sigmoids the factor $\frac14$ makes shrinking the typical case.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why does a step activation break backpropagation?">
+<Question id="q2" q="Why does a step activation break backpropagation?">
 
 Its derivative is 0 wherever it exists. Then $\delta_i = \sym{ph}{\phi_i'(\alpha_i)} \odot (W_{i+1}^\top\delta_{i+1}) = 0$, and every gradient of that layer and of all earlier layers is 0: nothing before the step units can learn.
 
 <Fragment slot="trap">"Because it is not differentiable at 0." That single point is harmless (ReLU has one too); the trouble is the zero slope everywhere else.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="What is the derivative of an active ReLU unit, and which gradient does a ReLU unit with pre-activation −1 receive?">
+<Question id="q3" q="What is the derivative of an active ReLU unit, and which gradient does a ReLU unit with pre-activation −1 receive?">
 
 1 when active ($a \gt 0$). At pre-activation $-1$ its derivative and its error signal are 0, so its incoming weights do not move; since it outputs 0, its outgoing weights get no gradient either. A unit inactive on every example is a dead ReLU.
 
 <Fragment slot="trap">"0.25." That is the sigmoid's largest slope, not a ReLU value.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Which proposed fix for vanishing gradients is no remedy at all?">
+<Question id="q4" q="Which proposed fix for vanishing gradients is no remedy at all?">
 
 Switching to sigmoid activations everywhere. The sigmoid's derivative $\le \frac14$ is the cause of the shrinking, so more sigmoids make it worse. The real remedies are ReLU-type activations, variance-preserving initialisation, residual connections and normalisation layers.
 
 <Fragment slot="trap">"Residual connections." They are a remedy: their Jacobian $I + J_i$ keeps a direct gradient route (<UnitLink id="M10.6" />).</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

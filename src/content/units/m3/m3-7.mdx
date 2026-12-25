@@ -14,7 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import LassoGeometry from '~/components/widgets/m3/LassoGeometry.svelte';
@@ -108,11 +108,11 @@ Small coefficients are set to zero; large ones are shifted towards zero by a con
 
 <Layer kind="insights">
 
-<InsightCard question="Which prior corresponds to LASSO?">
+<Question id="q1" q="Which prior corresponds to LASSO?">
 
 The Laplace prior, $\sym{lap}{p(\beta_i)} \propto \exp(-|\beta_i|\sym{lam}{\lambda}/(2\sigma^2))$: its negative logarithm is the absolute-value penalty, just as the Gaussian prior gives ridge's squared penalty. Its sharp peak at zero is what makes exact zeros likely.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

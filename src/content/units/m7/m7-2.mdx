@@ -11,7 +11,7 @@ summary: "An estimator uses whatever goes with the label in its training data �
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import ShortcutToy from '~/components/widgets/m7/ShortcutToy.svelte';
 import AucPairs from '~/components/figures/m7/AucPairs.astro';
@@ -78,12 +78,12 @@ A high score on a test set drawn from $\sym{p}{p_{\text{train}}}$ cannot tell a 
 
 <Layer kind="insights">
 
-<InsightCard question="A pneumonia detector reaches AUC 0.99 on a held-out test set from the same hospitals. Does that show it detects pneumonia?">
+<Question id="q1" q="A pneumonia detector reaches AUC 0.99 on a held-out test set from the same hospitals. Does that show it detects pneumonia?">
 
 No. The held-out set comes from the same environments, where the hospital, the scanner or a marker token goes with the label just as in training. A shortcut scores as well there as the cause. Only data from new environments – or reasoning about how the data arose (<UnitLink id="M7.4" />) – can tell them apart.
 
 <Fragment slot="trap">"Yes, the test set was never used for training." Independence from the training *points* does not mean independence from the training *environment*.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

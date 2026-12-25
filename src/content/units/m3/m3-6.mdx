@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import RidgeExplorer from '~/components/widgets/m3/RidgeExplorer.svelte';
@@ -115,7 +115,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="ridge always has a unique solution">
+<WorkedExample id="e1" title="ridge always has a unique solution">
 <Fragment slot="statement">
 
 Let $\lambda_1 \ge \dots \ge \lambda_d \ge 0$ be the eigenvalues of $X^\top X$ and $\lambda > 0$. Find the eigenvalues and eigenvectors of $X^\top X + \lambda I$, show that it is invertible for every $X$, bound its condition number, and show that $L_\lambda(\beta) = \|y - X\beta\|^2 + \lambda\|\beta\|^2$ has exactly one minimiser – also when $d > n$.
@@ -140,7 +140,7 @@ A tiny $\lambda_d$ means nearly collinear features; at $\lambda = 0$ the conditi
 <Fragment slot="takeaway">the ridge term turns a possibly singular or ill-conditioned problem into a well-posed one.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="bias and variance of ridge, direction by direction">
+<WorkedExample id="e2" title="bias and variance of ridge, direction by direction">
 <Fragment slot="statement">
 
 Let $X$ be fixed with SVD $X = UDV^\top$ (singular values $d_j \ge 0$, columns $v_j$ of $V$), $Y = X\beta + \varepsilon$ with $\mathbb E\varepsilon = 0$ and $\operatorname{Cov}(\varepsilon) = \sigma^2 I$, and $\beta_r = (X^\top X + \lambda I)^{-1}X^\top Y$. Compute the bias and covariance of $\beta_r$, write them per singular direction, and show that the squared bias does not decrease and the total variance does not increase as $\lambda$ grows. What happens for $\lambda \to 0$ and $\lambda \to \infty$? What does the SVD form say about multicollinearity?
@@ -179,11 +179,11 @@ Each $\lambda/(d_j^2 + \lambda)$ grows with $\lambda$, so the squared bias does 
 
 <Layer kind="insights">
 
-<InsightCard question="Which directions does ridge shrink most?">
+<Question id="q1" q="Which directions does ridge shrink most?">
 
 Those with small singular values. The factor $\sym{dj}{d_j^2}/(d_j^2 + \sym{lam}{\lambda})$ is close to 1 when $d_j^2 \gg \lambda$ and close to 0 when $d_j^2 \ll \lambda$ – and small-$d_j$ directions are exactly where the least-squares coefficients are dominated by noise.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

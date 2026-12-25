@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import KernelSVM from '~/components/widgets/m5/KernelSVM.svelte';
@@ -99,7 +99,7 @@ Typical non-kernels: $K_1 - K_2$ in general; $\sym{K}{K(x, x')} = \|x - x'\|^2$ 
 
 <Layer kind="examples">
 
-<WorkedExample title="the all-subsets kernel and a kernel nearest-centroid classifier">
+<WorkedExample id="e1" title="the all-subsets kernel and a kernel nearest-centroid classifier">
 <Fragment slot="statement">
 
 Data $(x_i, y_i)$, $i \le N$, $x_i \in \mathbb R^p$, $y_i \in \{-1, 1\}$. For each subset $A \subseteq \{1, \dots, p\}$ let $\varphi_A(x) = \prod_{k\in A}x_k$, with $\varphi_\emptyset(x) = 1$; the all-subsets embedding is $\varphi(x) = (\varphi_A(x))_A$ and $K_C(x, z) = \langle\varphi(x), \varphi(z)\rangle$.
@@ -150,11 +150,11 @@ with $K_C(z, x_i) = \prod_k(1 + z_kx_{ik})$. $b$ depends on the training data on
 
 <Layer kind="insights">
 
-<InsightCard question="In kernel SVM prediction, which training points contribute?">
+<Question id="q1" q="In kernel SVM prediction, which training points contribute?">
 
 Only those with $\sym{a}{\alpha_i} > 0$ – the support vectors. All other terms of $\sum_i\alpha_i^*y_iK(x_i, x)$ vanish, so prediction costs one kernel evaluation per support vector.
 
-</InsightCard>
+</Question>
 
 </Layer>
 

@@ -1,23 +1,29 @@
 ---
-/** A course problem shown as a worked example: the statement, then the solution step by step. Never a quiz. */
+/** A course problem to try first: the statement, optional hints, then the hidden solution step by step. */
+import QuestionFrame from './QuestionFrame.astro';
+
 interface Props {
+  id: string;
   title: string;
 }
-const { title } = Astro.props;
+const { id, title } = Astro.props;
+const has = (s: string) => Astro.slots.has(s);
 ---
 
-<article class="not-prose my-5 rounded-lg border border-border bg-surface p-4 font-sans">
-  <h4 class="font-semibold">Worked example · {title}</h4>
-  <div class="prose mt-2 max-w-none text-[1rem]">
-    <slot name="statement" />
+<QuestionFrame id={id} text={`Worked example · ${title}`} kind="example" answerLabel="solution">
+  <div slot="setup">
+    <div class="prose max-w-none text-[1rem]"><slot name="statement" /></div>
+    <p class="mt-2 text-sm text-muted">Try it yourself first – pen and paper is enough.</p>
   </div>
+  {has('hint') && <Fragment slot="hint"><slot name="hint" /></Fragment>}
+  {has('hint2') && <Fragment slot="hint2"><slot name="hint2" /></Fragment>}
   <slot />
   {
-    Astro.slots.has('takeaway') && (
+    has('takeaway') && (
       <p class="mt-3 border-t border-border pt-2 text-sm">
         <span class="font-medium">Takeaway: </span>
         <slot name="takeaway" />
       </p>
     )
   }
-</article>
+</QuestionFrame>

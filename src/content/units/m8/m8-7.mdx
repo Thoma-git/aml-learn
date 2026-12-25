@@ -14,7 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -96,19 +96,19 @@ $$
 
 <Layer kind="insights">
 
-<InsightCard question="Can any classifier have an error below the Bayes error R*?">
+<Question id="q1" q="Can any classifier have an error below the Bayes error R*?">
 
 No. $\sym{Rs}{\mathcal R^*}$ is the infimum over all measurable classifiers, and the Bayes classifier attains it: at every $x$ it picks the more probable label, so no rule can be right more often there.
 
 <Fragment slot="trap">"A flexible enough model can beat it." Flexibility can lower the approximation error to zero, never below the noise in the labels.</Fragment>
-</InsightCard>
+</Question>
 
-<InsightCard question="Why can the noisy setting not ask for error at most ε for every ε?">
+<Question id="q2" q="Why can the noisy setting not ask for error at most ε for every ε?">
 
 When even the best hypothesis in the class has positive error – because of label noise, or because the class misses the Bayes classifier – any $\epsilon$ below that error is out of reach. The guarantee is therefore stated relative to the best in class.
 
 <Fragment slot="trap">"More data eventually push the error below any ε." More data shrink only the estimation error.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

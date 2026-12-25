@@ -15,7 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import AlanUpdate from '~/components/widgets/m2/AlanUpdate.svelte';
@@ -125,7 +125,7 @@ $$
 
 <Layer kind="examples">
 
-<WorkedExample title="Poisson counts with a Gamma prior">
+<WorkedExample id="e1" title="Poisson counts with a Gamma prior">
 <Fragment slot="statement">
 
 Let $x_1, \dots, x_n$ be i.i.d. $\text{Poisson}(\lambda)$, $\lambda > 0$, with $p(x \mid \lambda) = \lambda^x e^{-\lambda}/x!$ for $x = 0, 1, 2, \dots$
@@ -190,12 +190,12 @@ A convex combination of the MLE and the prior mean, exactly like Alan's posterio
 
 <Layer kind="insights">
 
-<InsightCard question="With n = 10, how much weight does the prior mean get in Alan's posterior mean?">
+<Question id="q1" kind="calculate" q="With n = 10, how much weight does the prior mean get in Alan's posterior mean?">
 
 $\tfrac{1}{11}$. The posterior mean is $\tfrac{10}{11}\sym{Ybar}{\bar Y} + \tfrac{1}{11}\,42$: the prior counts like one extra neighbour, because its variance (1) equals the variance of a single answer.
 
 <Fragment slot="trap">one half, because prior and likelihood are both Gaussians with variance 1 – but the likelihood combines ten answers, so its precision is 10, not 1.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

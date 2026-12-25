@@ -11,7 +11,7 @@ summary: "A real correlation can come from reversed arrows, a hidden common caus
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import SpuriousWalks from '~/components/widgets/m7/SpuriousWalks.svelte';
 import SameScatter from '~/components/figures/m7/SameScatter.astro';
@@ -65,12 +65,12 @@ A correlation, however strong, is a property of the data we happened to collect.
 
 <Layer kind="insights">
 
-<InsightCard question="Among 100 unrelated series of ten yearly values, the best-matching pair has r = 0.97. What does this show?">
+<Question id="q1" q="Among 100 unrelated series of ten yearly values, the best-matching pair has r = 0.97. What does this show?">
 
 Nothing about the two series. With $\binom{100}{2} = 4950$ pairs of drifting series, a near-perfect match is expected by chance; the figure above produces one every time. A correlation found by searching many pairs has to be confirmed on fresh data, or explained by a mechanism.
 
 <Fragment slot="trap">"$r = 0.97$ is far too high to be chance." It would be for one pre-chosen pair of independent, non-trending values. It is not for the best of thousands of pairs of trending series.</Fragment>
-</InsightCard>
+</Question>
 
 </Layer>
 

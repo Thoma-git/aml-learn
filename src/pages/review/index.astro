@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ReviewList from '../../components/ReviewList.svelte';
+import { TRACKS, trackOf } from '../../data/tracks';
+import { questionKey, questionsIn } from '../../lib/questions';
+import { allUnits } from '../../lib/units';
+import { unitUrl } from '../../lib/urls';
+
+const items = (await allUnits()).flatMap((u) =>
+  questionsIn(u.body ?? '').map((q) => ({
+    key: questionKey(u.data.id, q.id),
+    unit: u.data.id,
+    track: trackOf(u.data.id)!.id,
+    kind: q.kind,
+    text: q.text,
+    url: `${unitUrl(u.data.id)}#${q.id}`,
+  })),
+);
+const tracks = TRACKS.map((t) => ({ id: t.id, title: t.title }));
+---
+
+<BaseLayout title="Review" description="The questions you marked to review again.">
+  <h1 class="text-3xl font-semibold tracking-tight">Review</h1>
+  <p class="prose mt-3">
+    Questions you marked “review again”. Answer one in your head or on paper, then open it to compare. A few days between two attempts
+    helps more than repeating straight away.
+  </p>
+  <div class="mt-6">
+    <ReviewList client:load items={items} tracks={tracks} />
+  </div>
+</BaseLayout>

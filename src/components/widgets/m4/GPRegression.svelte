@@ -9,7 +9,7 @@
   import Slider from '../../plot/Slider.svelte';
   import Segmented from '../../plot/Segmented.svelte';
   import ClickLayer from '../../plot/ClickLayer.svelte';
-  import { expKernel, gaussSamples, gpPosterior, gpPosteriorCov, normals, periodic, rbf, type Kernel } from '../../../lib/math/gp';
+  import { gaussSamples, gpKernel, gpPosterior, gpPosteriorCov, normals, type KernelKind } from '../../../lib/math/gp';
   import { rng } from '../../../lib/math/rng';
 
   /**
@@ -30,12 +30,12 @@
 
   let pts = $state<[number, number][]>([...START]);
   let next = $state(0);
-  let kind = $state<'rbf' | 'exp' | 'per'>('rbf');
+  let kind = $state<KernelKind>('rbf');
   let ell = $state(0.8);
   let sf = $state(1);
   let sn = $state(0.1);
   let band = $state<'f' | 'y'>('f');
-  const k = $derived.by((): Kernel => (kind === 'rbf' ? rbf(ell, sf * sf) : kind === 'exp' ? expKernel(ell, sf * sf) : periodic(ell, 2.5, sf * sf)));
+  const k = $derived(gpKernel(kind, ell, sf));
   const xs = $derived(pts.map((p) => p[0]));
   const ys = $derived(pts.map((p) => p[1]));
   const post = $derived(gpPosterior(k, xs, ys, sn * sn, GRID));
@@ -53,6 +53,8 @@
 
 <Widget
   title="Gaussian-process regression: click to add observations"
+  name="gp-regression"
+  state={{ kind, ell, sf, sn, pts }}
   onreset={() => {
     pts = [...START];
     next = 0;

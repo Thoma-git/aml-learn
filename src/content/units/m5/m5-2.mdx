@@ -14,7 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
-import InsightCard from '~/components/content/InsightCard.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import DroneKKT from '~/components/widgets/m5/DroneKKT.svelte';
@@ -170,7 +170,7 @@ the last step by $\sym{g}{g_i(w) = 0}$ and $\alpha_jh_j(w) = 0$. No feasible poi
 
 <Layer kind="examples">
 
-<WorkedExample title="one equality constraint">
+<WorkedExample id="e1" title="one equality constraint">
 <Fragment slot="statement">
 
 Minimise $f(x, y) = x^2 + y^2$ subject to $g(x, y) = x + y - 1 = 0$.
@@ -186,7 +186,7 @@ Minimise $f(x, y) = x^2 + y^2$ subject to $g(x, y) = x + y - 1 = 0$.
 <Fragment slot="takeaway">three equations for three unknowns; the multiplier's value is the price of the constraint.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="maximise 3x + 4y on a circle">
+<WorkedExample id="e2" title="maximise 3x + 4y on a circle">
 <Fragment slot="statement">
 
 Find the largest value of $3x + 4y$ for real $x, y$ with $x^2 + y^2 = 14x + 6y + 6$ (a competition problem, AHSME 1996). Completing the squares turns the constraint into the circle $g(x, y) = (x - 7)^2 + (y - 3)^2 - 64 = 0$.
@@ -209,7 +209,7 @@ $$
 <Fragment slot="takeaway">the optimum is where a level line of $f$ just touches the circle ($\nabla f \parallel \nabla g$); stationarity yields both the maximum and the minimum, and comparing candidates decides. The second figure above sweeps the level line.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="the largest of five numbers with fixed sum and sum of squares">
+<WorkedExample id="e3" title="the largest of five numbers with fixed sum and sum of squares">
 <Fragment slot="statement">
 
 Real numbers satisfy $a + b + c + d + e = 8$ and $a^2 + b^2 + c^2 + d^2 + e^2 = 16$ (a competition problem, USAMO 1978). How large and how small can $e$ be? (Solution supplementary.)
@@ -223,7 +223,7 @@ Real numbers satisfy $a + b + c + d + e = 8$ and $a^2 + b^2 + c^2 + d^2 + e^2 = 
 <Fragment slot="takeaway">symmetry in the stationarity equations often settles most of the unknowns at once.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="KKT case split">
+<WorkedExample id="e4" title="KKT case split">
 <Fragment slot="statement">
 
 Minimise $(x - 3)^2$ subject to $x \le 1$.
@@ -239,7 +239,7 @@ Minimise $(x - 3)^2$ subject to $x \le 1$.
 <Fragment slot="takeaway">the unconstrained minimiser $x = 3$ is infeasible, so the constraint must be active; the multiplier says how hard the wall $x = 1$ pushes back.</Fragment>
 </WorkedExample>
 
-<WorkedExample title="the person on a segment">
+<WorkedExample id="e5" title="the person on a segment">
 <Fragment slot="statement">
 
 Restrict the person of the drone example to the segment $y = 0$, $z = 0$, $0 \le x \le 1$. Write the problem as a convex optimisation problem and solve its KKT conditions. (Solution supplementary.)
@@ -257,11 +257,11 @@ Restrict the person of the drone example to the segment $y = 0$, $z = 0$, $0 \le
 
 <Layer kind="insights">
 
-<InsightCard question="In the first worked example (λ* = −1), the constraint x + y = 1 is relaxed to x + y = 1.01. How does the optimal value change?">
+<Question id="q1" kind="calculate" q="In the first worked example (λ* = −1), the constraint x + y = 1 is relaxed to x + y = 1.01. How does the optimal value change?">
 
 By about $-\lambda^*\cdot0.01 = +0.01$; exactly $(1.01)^2/2 - \tfrac12 = 0.01005$. The multiplier is the rate at which the optimal value responds to loosening the constraint.
 
-</InsightCard>
+</Question>
 
 </Layer>
 
