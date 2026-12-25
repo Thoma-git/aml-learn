@@ -1,0 +1,35 @@
+---
+/**
+ * One step of a project brief: the task (default slot), hidden hints and, hidden as well, what the learner
+ * should see (slot expect, required). The numbers in it come from a real run of the project.
+ */
+interface Props {
+  n: number;
+  title: string;
+}
+const { n, title } = Astro.props;
+if (!Astro.slots.has('expect')) throw new Error(`milestone "${title}": the slot "expect" is missing`);
+const parts = [
+  { slot: 'hint', label: 'Hint' },
+  { slot: 'hint2', label: 'Another hint' },
+  { slot: 'expect', label: 'What you should see' },
+].filter((p) => Astro.slots.has(p.slot));
+const html = await Promise.all(parts.map((p) => Astro.slots.render(p.slot)));
+---
+
+<section class="not-prose my-6 rounded-lg border border-border bg-surface px-4 py-3" data-milestone aria-labelledby={`step-${n}`}>
+  <h2 id={`step-${n}`} class="mt-0! mb-0! scroll-mt-28 text-lg!"><span class="text-muted">{n}.</span> {title}</h2>
+  <div class="prose mt-1 max-w-none"><slot /></div>
+  <div class="mt-3 space-y-2 border-t border-border pt-3 font-sans">
+    {
+      parts.map((p, i) => (
+        <details class="text-sm" data-part={p.slot}>
+          <summary class="cursor-pointer text-muted hover:text-text">{p.label}</summary>
+          <div class="prose mt-1 max-w-none pl-4 text-[1rem]">
+            <Fragment set:html={html[i]} />
+          </div>
+        </details>
+      ))
+    }
+  </div>
+</section>

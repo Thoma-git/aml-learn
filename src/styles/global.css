@@ -203,8 +203,13 @@
   margin: 0.85em 0;
   /* a shadow at the right edge while there is more to see: the cover scrolls with the table and hides it at the end */
   background:
-    linear-gradient(to left, var(--bg) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--table-bg, var(--bg)) 40%, transparent) right / 2.5rem 100% no-repeat local,
     linear-gradient(to left, color-mix(in oklab, var(--text) 28%, transparent), transparent) right / 0.9rem 100% no-repeat scroll;
+}
+/* boxes with their own background */
+.question,
+[data-milestone] {
+  --table-bg: var(--surface);
 }
 .prose-table :where(th, td) {
   padding: 0.35rem 1rem 0.35rem 0;

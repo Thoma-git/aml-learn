@@ -1,0 +1,114 @@
+---
+title: "Backpropagation with nothing but NumPy"
+track: "networks"
+order: 1
+question: "Can you train a network without a library, prove your gradients right, and then break it on purpose?"
+data: "Handwritten digits, 8 × 8 pixels, from the UCI repository (CC BY 4.0); in scikit-learn as load_digits"
+tools: "Python with NumPy and a plotting library; scikit-learn only for the data"
+uses: [M10.1, M10.2, M10.3, M10.4, M10.5, M10.6]
+---
+
+A network with a wrong gradient often still learns, only worse. So the first thing you build after the gradient is a test for it. Then you train a network that works, and make it fail in four ways that you know from the theory.
+
+Divide the pixels by 16 and use 1300 of the 1797 images for training.
+
+<Milestone n={1} title="Forward and backward">
+
+Write a network with any number of fully connected layers, sigmoid or ReLU units and a softmax output with the cross-entropy. Keep the images of a batch as the rows of a matrix.
+
+<Fragment slot="hint">
+
+With rows as examples the formulas turn round: the gradient of a weight matrix is (input of the layer)$^\top$ times (error signal).
+
+</Fragment>
+<Fragment slot="hint2">
+
+Subtract the largest score of each row before the softmax. At the output the error signal is p − y, divided by the batch size.
+
+</Fragment>
+<Fragment slot="expect">
+
+After initialisation with small weights, the loss is about 2.3. That is ln 10: the network gives all ten digits the same chance. Any other value at the start is a reason to look for a mistake.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="Test the gradient">
+
+For some weights, compare your gradient with $\frac{\mathcal L(w + h) - \mathcal L(w - h)}{2h}$. Do this for $h = 10^{-1}$, $10^{-3}$, $10^{-5}$, $10^{-8}$ and $10^{-11}$ and note the relative error. Use sigmoid units here.
+
+<Fragment slot="hint">
+
+Some corner pixels are always 0. The gradient of their weights is exactly 0; leave them out.
+
+</Fragment>
+<Fragment slot="expect">
+
+| h | typical relative error |
+|---|---|
+| 0.1 | 6 · 10⁻⁴ |
+| 0.001 | 6 · 10⁻⁸ |
+| 0.00001 | 7 · 10⁻⁹ |
+| 10⁻⁸ | 7 · 10⁻⁶ |
+| 10⁻¹¹ | 6 · 10⁻³ |
+
+A *smaller* step is not always better. First the error of the formula falls like $h^2$. Then rounding takes over, because you subtract two nearly equal numbers. If your error stays at 0.01 or more for every $h$, the gradient is wrong.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="Train it">
+
+Train a network 64–64–10 with ReLU units, batches of 32, learning rate 0.1 and 60 passes over the data. Compare it with a network without a hidden layer.
+
+<Fragment slot="expect">
+
+The network reaches about 98 % on the images it has not seen, and 99.6 % on the training images. Without a hidden layer it is already 96 %. On such small images most of the work is linear, and the hidden layer only wins the last few per cent.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="Break it, four times">
+
+Change one thing at a time and predict the result first:
+
+1. all weights start at 0;
+2. all weights start at 0.1;
+3. the learning rate is 3;
+4. ten layers of weights with sigmoid units.
+
+<Fragment slot="hint">
+
+For the fourth one, print the norm of the gradient of the first and of the last weight matrix before the first step.
+
+</Fragment>
+<Fragment slot="expect">
+
+1. About 10 %, no better than guessing. With ReLU units and zero weights no signal and no gradient passes; only the biases of the output learn.
+2. About 30 %. All 64 hidden units stay identical forever, so the network has in effect one.
+3. About 10 %. The first steps are so large that all hidden units die: they output 0 for every image.
+4. About 10 %. The gradient of the first layer is about 2 · 10⁻⁶ of that of the last one.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={5} title="Repair the deep one">
+
+Rescue the ten layers in two ways: with ReLU units, and with sigmoid units plus skip connections.
+
+<Fragment slot="hint">
+
+A skip connection changes one line in the forward pass and one in the backward pass: the gradient of the output is added to the gradient of the input. Run the test of step 2 again.
+
+</Fragment>
+<Fragment slot="expect">
+
+With ReLU units the ten layers reach 98 to 99 %, hardly more than the small network: these images do not need the depth. With sigmoid units and skip connections it is about 93 % after the same number of passes, instead of 10 %. The gradient of the first layer is now 2 % of the last one instead of 0.0002 %.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- Shift one image by a single pixel. Does your network still recognise it? What does that say about fully connected layers?
+- Give 20 % of the training images a wrong label and look at the training images with the largest loss.
