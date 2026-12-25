@@ -116,6 +116,8 @@ $f \sim \mathrm{GP}(0, k)$; observations $y_t = f(x_t) + \varepsilon_t$, $t = 1,
 5. With the chain rule, show that the $t$-th evaluation contributes $\tfrac12\log(1 + \sigma_{t-1}^2(x_t)/\sigma_n^2)$. Where should we evaluate next? Compare evaluating $x$ twice with evaluating two uncorrelated inputs, with $k(x, x) = k(x', x') = \kappa$.
 
 </Fragment>
+<Fragment slot="hint">Part 1: only one number, $y_t$, is observed. So the matrix inverse in the conditional Gaussian theorem is a simple division.</Fragment>
+<Fragment slot="hint2">Parts 4 and 5: information = entropy of the measurement minus the entropy that remains when $f$ is known. For the chain rule, replace the prior variance by the current one.</Fragment>
 <Derivation label="Solution">
 <Step>
 

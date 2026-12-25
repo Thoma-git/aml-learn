@@ -33,6 +33,8 @@
 </script>
 
 <Widget
+  name="kernel-ridge"
+  state={{ logn }}
   title="The kernel trick at work: Gram matrix, kernel ridge fit, cost"
   onreset={() => {
     ell = 0.6;

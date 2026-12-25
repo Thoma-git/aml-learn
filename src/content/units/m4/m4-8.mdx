@@ -13,6 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import TwoOutputs from '~/components/widgets/m4/TwoOutputs.svelte';
 import LinesToOutputs from '~/components/figures/m4/LinesToOutputs.astro';
@@ -49,6 +50,16 @@ Now swap that kernel for any valid one. The result is a **Gaussian process (GP)*
 Similar inputs get highly correlated outputs – a tilted ellipse in the joint density of two outputs; dissimilar inputs get almost independent ones – an axis-aligned ellipse. The kernel encodes assumptions such as smoothness. Unlike conventional regression, which fixes a model class and varies its coefficients, a GP is a **non-parametric** model.
 
 <TwoOutputs client:visible />
+
+<Question id="q1" kind="figure" figure="two-outputs" q="Can a high value at one input make us expect a low value at another?">
+<Fragment slot="setup">Find a setting where the correlation $\rho$ of the two outputs is $-0.5$ or lower.</Fragment>
+<Fragment slot="hint">The correlation has the sign of k(x₁, x₂). Which of the three kernels can be negative?</Fragment>
+
+Yes, with the linear kernel $1 + xz$ and two inputs on opposite sides of 0, for example $x_1 = -2$ and $x_2 = 2$. The covariance is $1 - 4 = -3$ and the correlation about $-0.6$, so the ellipse tilts the other way. The reason is visible in the samples: they are straight lines, and a line that is high on one side has usually come up from below on the other.
+
+With the RBF or the exponential kernel you cannot get there. Their values are always positive, so before any data, a high value never lowers the expectation elsewhere. The kernel you choose decides which such statements are possible at all.
+
+</Question>
 
 </Layer>
 
@@ -91,6 +102,28 @@ $$
 </Step>
 <Step>For $\Lambda = \lambda I_d$: $\mathrm{Cov}[\sym{y}{y}] = \lambda^{-1}(XX^\top + \lambda\sym{s}{\sigma^2I_n})$ – the ridge matrix of <UnitLink id="M4.4" />, up to a factor.</Step>
 </Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" kind="calculate" q="Two inputs have k(x, x) = k(x′, x′) = 1 and k(x, x′) = 0.8. The noise variance is 1. How strongly are the two measured outputs correlated?">
+<Fragment slot="hint">Correlation = covariance divided by both standard deviations. Where does $\sigma^2$ enter?</Fragment>
+
+Only $0.8/(1 + 1) = 0.4$. The noise adds 1 to the variance of each measurement, but nothing to their covariance, because the noise terms are independent of each other.
+
+The function values themselves have correlation $0.8$. Noise does not make them less similar; it only hides the similarity from us. That is why noisy data need more points to reveal the same function.
+
+</Question>
+
+<Question id="q3" q="What if k(x, x′) = 0 for any two different inputs?">
+<Fragment slot="hint">What does the joint ellipse look like, and what does observing y₁ change?</Fragment>
+
+Then the matrix $K$ is diagonal and all outputs are independent. Measuring the function at a thousand inputs tells you nothing about the next one, not even if it lies right beside them. Samples from this prior would look like pure noise.
+
+It is a valid kernel, but a useless one for learning. Everything a GP can predict comes from the covariance between different inputs. This is the assumption that similar inputs have similar outputs, and without some assumption of this kind there is no learning from data.
+
+</Question>
 
 </Layer>
 

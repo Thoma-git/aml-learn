@@ -8,7 +8,8 @@
   import Handle from '../../plot/Handle.svelte';
   import Slider from '../../plot/Slider.svelte';
   import Segmented from '../../plot/Segmented.svelte';
-  import { expKernel, gaussSamples, gram, linearK, normals, rbf, type Kernel } from '../../../lib/math/gp';
+  import { gaussSamples, gram, normals } from '../../../lib/math/gp';
+  import { PAIR_KERNELS, pairCorrelation } from '../../../lib/data/m4-figures';
   import { covarianceEllipse, type Sym2 } from '../../../lib/math/geometry2d';
 
   /**
@@ -16,11 +17,7 @@
    * Close inputs → tilted ellipse (strong correlation). Observing y₁ slices the ellipse: the conditional
    * mean ρ(s₂/s₁)y₁ moves with y₁, the conditional width s₂√(1 − ρ²) does not (worked example in M4.9).
    */
-  const KERNELS: Record<string, { label: string; k: (ell: number) => Kernel }> = {
-    rbf: { label: 'RBF', k: (l) => rbf(l) },
-    exp: { label: 'exponential', k: (l) => expKernel(l) },
-    lin: { label: 'linear 1 + xz', k: () => linearK(1) },
-  };
+  const KERNELS = PAIR_KERNELS;
   let kind = $state('rbf');
   let ell = $state(1);
   let sn = $state(0.2);
@@ -31,7 +28,7 @@
   const s1sq = $derived(k(x1, x1) + sn * sn);
   const s2sq = $derived(k(x2, x2) + sn * sn);
   const c12 = $derived(k(x1, x2));
-  const rho = $derived(c12 / Math.sqrt(s1sq * s2sq));
+  const rho = $derived(pairCorrelation(k, x1, x2, sn));
   const S = $derived<Sym2>([
     [s1sq, c12],
     [c12, s2sq],
@@ -48,6 +45,8 @@
 </script>
 
 <Widget
+  name="two-outputs"
+  state={{ kind, ell, sn, x1, x2 }}
   title="Two inputs, two outputs: the kernel sets their correlation"
   onreset={() => {
     kind = 'rbf';

@@ -36,6 +36,8 @@
 </script>
 
 <Widget
+  name="feature-scaling"
+  state={{ x, xp }}
   title="Taming the feature vector: factorials, a Gaussian bump, unit length"
   onreset={() => {
     x = 2;

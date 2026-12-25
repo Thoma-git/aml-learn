@@ -55,6 +55,22 @@ Kernels are also *engineered*: sums, products, positive multiples and some funct
 
 <KernelLab client:visible />
 
+<Question id="q7" kind="figure" figure="kernel-lab" q="The difference of two kernels can fail. Can it also be a kernel?">
+<Fragment slot="setup">Set the combination to k₁ − k₂ and find two different valid kernels whose difference passes the test.</Fragment>
+<Fragment slot="hint">Expand the polynomial kernel. Which other kernel from the list is hidden in it?</Fragment>
+
+Yes: polynomial minus linear works. Write it out:
+$$
+(1 + xz)^2 - xz = 1 + 2xz + x^2z^2 - xz = 1 + xz + x^2z^2 .
+$$
+This is the inner product of the features $(1, x, x^2)$, so it is a valid kernel. The polynomial kernel contains the linear one, twice in fact, and taking away one copy leaves a sum of kernels.
+
+Swap the two and it fails: $xz - (1 + xz)^2$ is negative on the diagonal at $x = 0$. The other differences in the lab all fail as well. A difference is a kernel only if the first kernel "contains" the second, and there is no rule that guarantees it, so you have to check.
+
+The lab checks 61 inputs, which can refute but not prove. Here the feature map is the proof.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">
@@ -103,6 +119,8 @@ Different kernels have different invariances – the RBF kernel is invariant to 
 2. $k_a, k_b$ are valid kernels on the same input space with feature maps $\varphi_a, \varphi_b$. Prove that $k_+ = k_a + k_b$ and $k_\times = k_ak_b$ are valid.
 
 </Fragment>
+<Fragment slot="hint">Part 1: look for a feature map first. If you find none, test a few evenly spaced points with $c = (1, -2, 1)^\top$.</Fragment>
+<Fragment slot="hint2">Part 2: for the sum, put the two feature vectors on top of each other. For the product, multiply the two sums out.</Fragment>
 <Derivation label="Solution">
 <Step>$k_1$ is valid: $\varphi_1(x) = (1, x)^\top$ gives $\varphi_1(x)^\top\varphi_1(z) = 1 + xz$, the polynomial kernel with $p = 1$. It takes negative values ($k_1(1, -2) = -1$): validity is about positive semi-definite Gram matrices, not about the sign of entries.</Step>
 <Step>$k_2$ is valid: $\varphi_2(x) = (\cos x, \sin x)^\top$ and the subtraction formula give $\varphi_2(x)^\top\varphi_2(z) = \cos x\cos z + \sin x\sin z = \cos(x - z)$. Since $\varphi_2(x + 2\pi) = \varphi_2(x)$, it treats inputs $2\pi$ apart as identical – a periodic kernel.</Step>

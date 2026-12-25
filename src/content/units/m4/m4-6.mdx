@@ -10,6 +10,7 @@ contribution: "Cost comparison of the three estimators"
 summary: "Linear, kernel and random-feature regression minimise the same loss; they differ in representation and cost."
 ---
 import Layer from '~/components/content/Layer.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 
@@ -34,6 +35,44 @@ The kernel buys infinitely many features at a cubic price; random features buy t
 | Random features | $nQ^2$ | $2.5 \cdot 10^{10}$ | almost any smooth surface |
 
 With ten times more data, the first and third row grow tenfold; the kernel row grows a thousandfold. That is the difference between "linear" and "cubic in $n$".
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q1" kind="calculate" q="Solving a kernel ridge regression with 10 000 points takes one minute. How long do 100 000 points take, and how long with random features if 10 000 points also took a minute there?">
+<Fragment slot="hint">Ten times more data. Which power of 10 does each method pay?</Fragment>
+
+The kernel needs about 1000 minutes, almost 17 hours, because its cost grows with $n^3$. With random features and a fixed $Q$ the cost grows with $n$, so it takes about 10 minutes.
+
+Such estimates are worth making before you start a computation. They need no constants, only the exponent and one measured time. (The memory for $K$ grows by a factor of 100 on top, from 0.8 to 80 GB.)
+
+</Question>
+
+<Question id="q2" kind="calculate" q="You have n = 500 patients and d = 10 000 gene measurements, and want a plain linear ridge regression. Can the kernel route help, although nothing here is non-linear?">
+<Fragment slot="hint">Compare $nd^2 + d^3$ with $n^2d + n^3$.</Fragment>
+
+Yes. Ridge regression with the *linear* kernel $k(x, x') = x^\top x'$ gives exactly the same predictions, but it solves a $500 \times 500$ system instead of a $10\,000 \times 10\,000$ one:
+
+- direct route: $d^3 = 10^{12}$ operations,
+- kernel route: $n^2d + n^3 \approx 2.6 \cdot 10^9$, about 400 times fewer.
+
+So the kernel form is not only for curved functions. It pays whenever there are more features than data points.
+
+</Question>
+
+<Question id="q3" q="Random features are fast and can draw almost any smooth surface. Why would you ever use the plain linear model?">
+<Fragment slot="hint">Think of few data, of predictions outside the data, and of explaining the result.</Fragment>
+
+Because flexibility is not free, even if the computer time is.
+
+- With little data, the flexible model has the larger variance (<UnitLink id="M3.4" />). If the truth is roughly linear, the straight line predicts better.
+- Far from the data, a Gaussian kernel fit falls back to 0, while a line continues the trend. Which one is right depends on the problem, but often a trend is the better guess.
+- Its coefficients can be read: "one more year costs 300 francs". Weights of random cosines tell nobody anything.
+
+A linear fit is also the baseline that a flexible model has to beat.
+
+</Question>
 
 </Layer>
 

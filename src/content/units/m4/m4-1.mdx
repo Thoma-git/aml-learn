@@ -11,6 +11,8 @@ summary: "Polynomials can approximate any continuous function on a bounded domai
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PolyApprox from '~/components/widgets/m4/PolyApprox.svelte';
 import DeltaTube from '~/components/figures/m4/DeltaTube.astro';
@@ -58,6 +60,28 @@ Weierstrass (1885), generalised by Stone (1948): the class $\sym{H}{\mathcal H_p
 **Why a closed, bounded region?** Far enough out, every polynomial except a constant runs off to $\pm\infty$. No polynomial can stay close to, say, a sine on the whole real line, so the promise is made only for the region where we have inputs.
 
 The theorem says nothing about how many terms are needed, nor how to find them from noisy data – that is what the rest of the module is about: polynomials as linear regression on features (<UnitLink id="M4.2" />), and how to handle infinitely many of them (<UnitLink id="M4.3" />, <UnitLink id="M4.4" />).
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q1" q="What if the target function has a jump, like a step from 0 to 1? Can a polynomial still stay as close as we like?">
+<Fragment slot="hint">Try to draw a continuous curve that stays within $\tfrac14$ of the step on both sides.</Fragment>
+
+No. A polynomial is continuous, so near the jump it must pass through all values between 0 and 1. At a point where it has the value $\tfrac12$, it is $\tfrac12$ away from the target. No polynomial, of whatever degree, gets the largest error below $\tfrac12$.
+
+The theorem does not promise it either: it asks for a *continuous* target. If we only want a small error *on average*, polynomials can do it, because the steep part can be made as narrow as we like <Supplementary />. How you measure closeness decides what can be approximated.
+
+</Question>
+
+<Question id="q2" q="A polynomial of high enough degree comes as close to the truth as you like. Why not always fit one of degree 31?">
+<Fragment slot="hint">What do we have in practice that the theorem does not mention?</Fragment>
+
+Because we never see the truth, only a few noisy points of it. The theorem says that a good polynomial *exists*; it does not say that least squares will find it. A degree-31 polynomial has 32 coefficients. With 32 points at different inputs it passes through every one of them, noise included, and swings between them.
+
+Existence is about the approximation error; finding the function from data is about the variance (<UnitLink id="M3.4" />). The rest of this module keeps the rich class and adds a penalty to control the variance.
+
+</Question>
 
 </Layer>
 

@@ -55,6 +55,15 @@ Because a cosine of a difference splits into a product of per-point terms, that 
 
 How close is close? The error falls like $1/\sqrt{\sym{Q}{2Q}}$: $Q = 5000$ gives about 0.01. Fits with $Q = 2$, 8 and 256 approach the exact kernel fit, and the random-feature Gram matrix gets its band structure back by $Q \approx 50$.
 
+<Question id="q3" q="What if you draw the frequencies from a narrower distribution, with standard deviation ½ instead of 1?">
+<Fragment slot="hint">Do slow dials for x and x′ drift apart earlier or later than fast ones?</Fragment>
+
+You get a Gaussian kernel that is twice as wide <Supplementary />. Slower dials turn less for the same distance: $\omega\tau$ with $\omega \sim \mathcal N(0, \tfrac14)$ behaves like $\omega\,\tfrac{\tau}{2}$ with $\omega \sim \mathcal N(0, 1)$. The average cosine is therefore $e^{-(\tau/2)^2/2}$, a lengthscale of 2.
+
+In general, the lengthscale is one over the standard deviation of the frequencies: smooth functions contain only low frequencies. Another distribution of frequencies gives another kernel, and this is how random features work for kernels that are not Gaussian.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">
@@ -137,6 +146,15 @@ $$
 <Question id="q1" q="Why do the random features need both a sine and a cosine per frequency?">
 
 So that the cosine of a *difference* factorises into an inner product of per-point features: $\cos(a - b) = \cos a\cos b + \sin a\sin b$. With cosines alone, $\cos a\cos b$ is not a function of $a - b$, and the kernel would not be shift-invariant.
+
+</Question>
+
+<Question id="q2" kind="calculate" q="You have n = 2000 training points and want random features with Q = 5000 for a precise kernel. Does this save anything?">
+<Fragment slot="hint">Compare $n^3$ with $nQ^2$.</Fragment>
+
+No, it costs more. The exact kernel needs about $n^3 = 8 \cdot 10^9$ operations. The random features need about $nQ^2 = 5 \cdot 10^{10}$ and then a $10\,000 \times 10\,000$ system, instead of the $2000 \times 2000$ one.
+
+Random features pay off only if $2Q$ is clearly smaller than $n$. For small data the exact kernel is both cheaper and exact. For $n = 10^6$ and the same $Q$, it is the other way round: $2.5 \cdot 10^{13}$ operations against $10^{18}$.
 
 </Question>
 
