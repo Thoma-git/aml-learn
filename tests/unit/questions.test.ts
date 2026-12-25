@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Checks } from '../../src/lib/checks/types';
 import { createWatcher } from '../../src/lib/figure-check';
 import { QUESTION_KINDS, questionKey, questionsIn } from '../../src/lib/questions';
+import { GRAPH_K, GRAPH_W } from '../../src/lib/data/m6';
+import { bisectionKey, exactBisection, noisyWeights } from '../../src/lib/math/maxent';
+import { rng } from '../../src/lib/math/rng';
 import { RETIRED } from '../../src/lib/retired';
 import { decodeMarks } from '../../src/lib/stores';
 
@@ -44,6 +47,16 @@ describe('figure checks', () => {
       expect(c.ok(c.start)).toBe(false);
       expect(c.ok(c.solution)).toBe(true);
     });
+
+  it('M6.2#q1 is reached by raising the noise', () => {
+    const best = bisectionKey(exactBisection(GRAPH_W, GRAPH_K));
+    const hits = (sigma: number) => {
+      const r = rng(1017);
+      return Array.from({ length: 150 }, () => bisectionKey(exactBisection(noisyWeights(GRAPH_W, sigma, r), GRAPH_K))).filter((k) => k === best).length;
+    };
+    expect(hits(0.02)).toBeGreaterThan(15);
+    expect(hits(0.05)).toBeLessThanOrEqual(15);
+  });
 });
 
 describe('the figure watcher', () => {

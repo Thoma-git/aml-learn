@@ -48,6 +48,15 @@ import SameRatio from '~/components/figures/m6/SameRatio.astro';
 
 Equal steps in cost, equal *factors* in probability: that is what an exponential function does. The factor depends on one number only, the multiplier $\lambda$.
 
+<Question id="q3" kind="calculate" q="Three states have costs 0, 1 and 2, and λ = log 2. What are the probabilities and the average cost?">
+<Fragment slot="hint">The weights are $e^{-\lambda r}$. Divide each by their sum.</Fragment>
+
+One more unit of cost multiplies the weight by $e^{-\log 2} = \frac12$. The weights are $1, \frac12, \frac14$ with sum $\frac74$, so the probabilities are $\frac47, \frac27, \frac17$.
+
+The average cost is $\frac27 \cdot 1 + \frac17 \cdot 2 = \frac47 \approx 0.57$. Among all distributions on these three states with average cost $\frac47$, this one has the largest entropy.
+
+</Question>
+
 <GibbsMaxEnt client:visible />
 
 Drag the required average $\mu$. To reach a low average cost, the distribution must put its mass where the cost is low, and the multiplier $\lambda$ that enforces this grows. At the average cost of the uniform distribution the constraint costs nothing and $\lambda = 0$. The density always has the shape $e^{-\lambda r(x)}$: maximum entropy adds nothing but the constraint.
@@ -130,6 +139,17 @@ $\lambda$ is chosen so that the average risk comes out as $\mu$. The average $E_
 The entropy's slope $-\log p - 1$ tends to $+\infty$ as $p \downarrow 0$: moving a little mass to an outcome with zero probability always increases entropy faster than any finite multiplier can penalise it. The solution $e^{-\sum_j\sym{lam}{\lambda_j}\sym{r}{r_j(x)}}/\sym{Z}{Z}$ is positive wherever $r_j$ is finite.
 
 <Fragment slot="trap">"It can, if that outcome has a high cost." A high cost only makes its probability small – exponentially small – but never zero, unless $\lambda \to \infty$.</Fragment>
+</Question>
+
+<Question id="q4" q="What if every cost is increased by the same amount, say by 10?">
+<Fragment slot="hint">Write $e^{-\lambda(r + 10)}$ as a product.</Fragment>
+
+The distribution stays the same. All weights are multiplied by the same factor $e^{-10\lambda}$, and so is their sum $Z$; the factor cancels.
+
+Only *differences* in cost matter. This is sensible, because a fee that everybody pays cannot influence the choice. The required average $\mu$ must of course be raised by 10 as well, otherwise the constraint asks for something new.
+
+If you *multiply* all costs by 10, the distribution does change, unless $\lambda$ is divided by 10: the multiplier carries the unit of the cost.
+
 </Question>
 
 </Layer>

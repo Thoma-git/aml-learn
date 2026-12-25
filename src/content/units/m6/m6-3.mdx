@@ -81,6 +81,24 @@ $(\tfrac14)^3 = \tfrac1{64}$. The max-ent distribution treats the coins as indep
 <Fragment slot="trap">"¼, with all tails otherwise." This also matches the average, but it asserts that the coins always agree, a correlation nothing in the data shows. Its entropy is $\log 4 - \tfrac34\log 3 \approx 0.56$ nats, against $3(\log 4 - \tfrac34\log 3) \approx 1.69$ for independent coins.</Fragment>
 </Question>
 
+<Question id="q2" q="You are told that a die shows 3.5 on average. What does maximum entropy make of this information?">
+<Fragment slot="hint">Compute the average of the fair die.</Fragment>
+
+Nothing: it returns the fair die. The uniform distribution already has the average $3.5$, so the constraint does not rule it out, and it has the largest entropy of all.
+
+This does not mean that the die *is* fair. A die that shows only 1 and 6, half the time each, also averages $3.5$. Maximum entropy says that nothing you were told speaks for such a die. If the average were $4.5$, the fair die would no longer fit, and the probabilities would have to rise from 1 to 6.
+
+</Question>
+
+<Question id="q3" q="What if you find out later that the three coins often agree? Was the independent distribution a mistake?">
+<Fragment slot="hint">What would you add to the optimisation problem?</Fragment>
+
+No, it was the right answer to what you knew then. Now you know more: measure how often neighbouring coins agree, add this average as a *second constraint*, and maximise the entropy again. The new solution contains exactly as much correlation as you have measured, and no more.
+
+This is how the principle is meant to be used. When its prediction fails, you have learned that a constraint is missing. The independent coins were the reference that made the surprise visible.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L4">

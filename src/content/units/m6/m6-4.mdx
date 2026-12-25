@@ -157,6 +157,8 @@ $$
 2. Assuming strong duality, show that $p_i^* = 1/m$ solves the problem.
 
 </Fragment>
+<Fragment slot="hint">Part 1: turn the maximum into a minimum first. Then every $\alpha_i \ge 0$ belongs to a constraint of the form $-p_i \le 0$.</Fragment>
+<Fragment slot="hint2">Part 2: the solution is given, so find multipliers for it. Which value of $\alpha_i$ does complementary slackness force if $p_i^* > 0$?</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -200,6 +202,15 @@ The constraint violation at the Lagrangian's minimiser: $\theta'(\sym{m}{\lambda
 No: it mixes the two conventions. The valid forms are $L_{\min} = -H + \sym{m}{\lambda}(\sum_i\sym{p}{p_i} - 1) - \sum_i\alpha_ip_i$ for $\min(-H)$, and $\sym{L}{L_{\max}} = -L_{\min} = H - \lambda(\sum_ip_i - 1) + \sum_i\alpha_ip_i$ for $\max H$. At a feasible $p$, $L_{\max} = H + \sum_i\alpha_ip_i \ge H$, so it bounds the maximum from above, as it must. The mixture gives $H - \sum_i\alpha_ip_i \le H$ – the wrong direction. Its stationarity condition $\log p_i = \lambda - 1 - \alpha_i$ has $\alpha_i$ with the wrong sign.
 
 <Fragment slot="trap">"It is fine, the sign of a multiplier does not matter." That is true for the equality multiplier $\sym{m}{\lambda}$, which is free in sign. It is false for $\alpha_i \ge 0$, whose sign is fixed.</Fragment>
+</Question>
+
+<Question id="q4" kind="calculate" q="For n = 6 outcomes someone gives you the multiplier λ = 1. What does this alone tell you about the largest possible entropy?">
+<Fragment slot="hint">Insert $\lambda = 1$ into $\theta(\lambda) = -ne^{-1-\lambda} - \lambda$. On which side of $-H$ does the dual lie?</Fragment>
+
+The dual function gives $\theta(1) = -6e^{-2} - 1 = -1.812$. By weak duality this is a lower bound on $\sum_i p_i\log p_i$, that is on $-H$. So *no* distribution on six outcomes has more than $1.812$ nats.
+
+The true maximum is $\log 6 = 1.792$. The bound is only $0.02$ away, although $\lambda = 1$ is not the best multiplier and we have not looked at a single distribution. Any multiplier gives a guarantee; the best one, $\lambda^* = \log 6 - 1 = 0.792$, gives the exact value.
+
 </Question>
 
 </Layer>
