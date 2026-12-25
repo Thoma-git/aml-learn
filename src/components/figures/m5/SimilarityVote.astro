@@ -1,0 +1,27 @@
+---
+/** M5.8: the kernel SVM decision as a vote, one input dimension, γ = ½. Illustrative multipliers. */
+import Fig from '../Fig.astro';
+import { base, cross, curve, dot, line, note, scale, text } from '../../../lib/draw';
+
+const sv = [[1, 1, 0.5], [2, 1, 0.5], [4, -1, 1]] as const;
+const K = (a: number, b: number) => Math.exp(-0.5 * (a - b) ** 2);
+const q = 2.5;
+const X = scale(-0.8, 6, 20, 320);
+const inv = scale(20, 320, -0.8, 6);
+const Y = scale(-1.1, 1, 158, 34);
+const f = (x: number) => sv.reduce((s, [c, y, a]) => s + a * y * K(c, x), 0);
+const n = (v: number) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(2)}`;
+const svg = [
+  text(20, 16, 'Every support vector sends out a bump', { b: true }), base(20, 324, Y(0)),
+  ...sv.map(([c, y, a]) => curve((p) => Y(a * y * K(c, inv(p))), 20, 320, { w: 1.4, dash: true })), curve((p) => Y(f(inv(p))), 20, 320, { c: 'est', w: 2.6 }),
+  dot(X(1), Y(0), { r: 4.5 }), dot(X(2), Y(0), { r: 4.5 }), cross(X(4), Y(0), { r: 5 }), line(X(q), Y(0), X(q), Y(f(q)), { c: 'post', w: 1.6 }), dot(X(q), Y(f(q)), { c: 'post', r: 5 }), text(X(q) + 6, Y(f(q)) - 8, 'new point 2.5', { c: 'post' }),
+  text(364, 16, 'The vote at x = 2.5', { b: true }), note(364, 40, 'weight × label × similarity', { size: 12 }),
+  ...sv.map(([c, y, a], i) => text(364, 64 + i * 24, `${a} · (${y > 0 ? '+1' : '−1'}) · ${K(c, q).toFixed(2)}`) + text(560, 64 + i * 24, n(a * y * K(c, q)), { at: 'end' }) + note(572, 64 + i * 24, `from ${c}`, { size: 11.5 })),
+  line(364, 122, 562, 122, { w: 1 }), text(364, 142, `sum ${n(f(q))}`, { c: 'est', b: true }), text(450, 142, f(q) > 0 ? '→ class +1' : '→ class −1', { c: 'est', b: true }),
+].join('');
+---
+
+<Fig title="A kernel SVM decides by a vote of similarities" size={[640, 166]} svg={svg} label={`Two positive support vectors at 1 and 2 and a negative one at 4 each contribute a Gaussian bump. At the new point 2.5 the votes are ${sv.map(([c, y, a]) => n(a * y * K(c, q))).join(', ')}, together ${n(f(q))}, so the class is plus one.`}>
+  Dots: positive, cross: negative; γ = ½ and w₀ = 0, illustrative multipliers. The nearest support vector has the loudest voice, and one far
+  away hardly counts.
+</Fig>

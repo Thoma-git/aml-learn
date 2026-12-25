@@ -15,12 +15,32 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import DualityFlow from '~/components/content/DualityFlow.astro';
 import ToolChain from '~/components/widgets/m5/ToolChain.svelte';
+import Symbols from '~/components/content/Symbols.astro';
 
 <DualityFlow />
 
+<Symbols items={[
+  { id: 'L', tex: 'L', meaning: 'Lagrangian: cost plus fines', strip: false, sketch: 'touch-or-free',
+    detail: 'The objective with every constraint added, each times its price.' },
+  { id: 'th', tex: '\\theta', meaning: 'dual function: a lower bound', concept: 'lik', strip: false, sketch: 'lower-bound',
+    detail: 'The smallest value of $L$ over $w$ at given prices.' },
+  { id: 'ps', tex: 'p^*', meaning: 'best cost with all rules kept', concept: 'est', strip: false, sketch: 'objective-bowl',
+    detail: 'The optimal value of the primal problem.' },
+  { id: 'ds', tex: 'd^*', meaning: 'best lower bound', concept: 'lik', strip: false, sketch: 'duality-gap-bar',
+    detail: 'The optimal value of the dual problem.' },
+  { id: 'a', tex: '\\alpha_i', meaning: 'push of point i', concept: 'lik', strip: false, sketch: 'point-pushes',
+    detail: 'Zero for every point that is not a support vector.' },
+  { id: 'xi', tex: '\\xi_i^*', meaning: 'slack of point i', concept: 'post', strip: false, sketch: 'slack-arrow',
+    detail: 'How much the point falls short of the edge of the street.' },
+  { id: 'K', tex: 'K(x, x\')', meaning: 'kernel', strip: false, sketch: 'kernel-bump',
+    detail: 'Similarity of two points, equal to an inner product of features.' },
+  { id: 'g', tex: '\\gamma', meaning: 'RBF bandwidth', strip: false, sketch: 'rbf-widths',
+    detail: 'How fast similarity falls with distance.' },
+]} />
+
 <Layer kind="L1">
 
-Each tool builds on the previous one, so learn them as a chain, not in isolation. Two links matter most. **KKT → support vectors:** complementary slackness $\alpha_i^*(1 - y_if(x_i)) = 0$ is why only points on the margin get $\alpha_i^* > 0$, and so why the SVM solution is sparse (<UnitLink id="M5.4" />, <UnitLink id="M5.6" />). **SVM dual → kernel trick:** in the dual the data enter only through inner products $x_i^\top x_j$, which can be replaced by $K(x_i, x_j)$ (<UnitLink id="M5.6" />, <UnitLink id="M5.8" />).
+Each tool builds on the previous one, so learn them as a chain, not in isolation. Two links matter most. **KKT → support vectors:** complementary slackness $\sym{a}{\alpha_i^*}(1 - y_if(x_i)) = 0$ is why only points on the margin get $\alpha_i^* > 0$, and so why the SVM solution is sparse (<UnitLink id="M5.4" />, <UnitLink id="M5.6" />). **SVM dual → kernel trick:** in the dual the data enter only through inner products $x_i^\top x_j$, which can be replaced by $K(x_i, x_j)$ (<UnitLink id="M5.6" />, <UnitLink id="M5.8" />).
 
 <ToolChain client:visible />
 
@@ -32,18 +52,18 @@ Each tool builds on the previous one, so learn them as a chain, not in isolation
 
 | Concept | Formula | Remember |
 | --- | --- | --- |
-| Lagrangian | $L = f + \sum_i\lambda_ig_i + \sum_j\alpha_jh_j$ | $\lambda_i \in \mathbb R$, $\alpha_j \ge 0$; multipliers = prices |
-| Primal | $p^* = \min_w\sup_{\lambda,\alpha\ge0}L$ | prices set after $w$ → must be feasible |
-| Dual | $\theta = \inf_wL$, $d^* = \max_{\lambda,\alpha\ge0}\theta$ | $\theta$ always concave |
+| Lagrangian | $\sym{L}{L = f + \sum_i\lambda_ig_i + \sum_j\alpha_jh_j}$ | $\lambda_i \in \mathbb R$, $\alpha_j \ge 0$; multipliers = prices |
+| Primal | $\sym{ps}{p^* = \min_w\sup_{\lambda,\alpha\ge0}L}$ | prices set after $w$ → must be feasible |
+| Dual | $\sym{th}{\theta = \inf_wL}$, $\sym{ds}{d^* = \max_{\lambda,\alpha\ge0}\theta}$ | $\theta$ always concave |
 | Weak duality | $d^* \le p^*$ | always, no convexity needed |
 | Strong duality | $d^* = p^*$ | convex + Slater (strictly feasible point) |
 | KKT | $\nabla_wL = 0$; feasibility; $\alpha_j \ge 0$; $\alpha_jh_j = 0$ | convex + Slater: necessary and sufficient |
 | Hard-margin SVM | $\min\tfrac12\|w\|^2$ s.t. $y_i(w^\top x_i + w_0) \ge 1$ | width $2/\|w\|$ |
 | SVM dual | $\max\sum\alpha_i - \tfrac12\sum\alpha_i\alpha_jy_iy_jx_i^\top x_j$ | $\alpha_i \ge 0$ (soft: $\le C$), $\sum\alpha_iy_i = 0$ |
-| Weights, intercept | $w^* = \sum_{SV}\alpha_i^*y_ix_i$, $w_0^* = y_s - w^{*\top}x_s$ | soft margin: use $0 < \alpha_s < C$ |
-| Hinge loss | $\xi_i^* = \max(0, 1 - y_if(x_i))$ | $\sum\xi_i \ge$ number of training errors |
-| Kernel | $K(x, x') = \varphi(x)^\top\varphi(x')$ | valid ⟺ symmetric, every Gram matrix PSD |
-| RBF | $\exp(-\gamma\|x - x'\|^2)$ | large $\gamma$ → overfit |
+| Weights, intercept | $w^* = \sum_{SV}\sym{a}{\alpha_i^*}y_ix_i$, $w_0^* = y_s - w^{*\top}x_s$ | soft margin: use $0 < \alpha_s < C$ |
+| Hinge loss | $\sym{xi}{\xi_i^*} = \max(0, 1 - y_if(x_i))$ | $\sum\xi_i \ge$ number of training errors |
+| Kernel | $\sym{K}{K(x, x')} = \varphi(x)^\top\varphi(x')$ | valid ⟺ symmetric, every Gram matrix PSD |
+| RBF | $\exp(\sym{g}{-\gamma}\|x - x'\|^2)$ | large $\gamma$ → overfit |
 | Maximum entropy | $p_i^* = 1/n$, $H = \log n$, $\lambda^* = \log n - 1$ | $\theta(\lambda) = -ne^{-1-\lambda} - \lambda$ |
 
 </Layer>

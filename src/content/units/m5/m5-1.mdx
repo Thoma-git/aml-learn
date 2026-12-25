@@ -13,6 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import PerceptronLines from '~/components/widgets/m5/PerceptronLines.svelte';
+import NoiseDiscs from '~/components/figures/m5/NoiseDiscs.astro';
 
 <Layer kind="L1">
 
@@ -21,6 +22,10 @@ A doctor separates sick from healthy patients by body temperature and how long t
 The **perceptron** returns whichever separating line it happens to stumble upon, and which one that is depends on the order in which it sees the patients. Some of its lines pass right next to a patient: a slightly different thermometer reading and the diagnosis flips.
 
 The **maximum-margin** line is different: of all separating lines, take the one with the widest empty street between the classes. It is unique, and robust – a new point can move by up to the margin without being misclassified. And it depends only on the points closest to the boundary.
+
+<NoiseDiscs />
+
+**Why is the widest street unique, when so many lines separate?** Suppose two different lines had equally wide empty streets. Then the line halfway between them would have a street that is even wider, because it can use the free space of both. So a tie is impossible: there is only one winner.
 
 <PerceptronLines client:visible />
 

@@ -15,19 +15,34 @@ import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import SVMStreet from '~/components/widgets/m5/SVMStreet.svelte';
+import SameLine from '~/components/figures/m5/SameLine.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: 'D = \\{(x_i, y_i)\\}_{i\\le n},\\ y_i \\in \\{\\pm1\\}', meaning: 'labelled data', concept: 'data' },
-  { tex: '\\{x : w^\\top x + w_0 = 0\\}', meaning: 'separating hyperplane', concept: 'est' },
-  { tex: 'm(w, w_0)', meaning: 'margin: half the street width' },
-  { tex: 'x_+, x_-', meaning: 'closest points of each class', concept: 'data' },
+  { id: 'D', tex: 'D = \\{(x_i, y_i)\\}_{i\\le n},\\ y_i \\in \\{\\pm1\\}', meaning: 'labelled data', concept: 'data', sketch: 'labelled-points',
+    detail: 'The training set: each point comes with its class, written as $+1$ or $-1$. The signs are chosen so that $y_i$ times the output is positive exactly when the point is on the correct side.' },
+  { id: 'H', tex: '\\{x : w^\\top x + w_0 = 0\\}', meaning: 'separating hyperplane', concept: 'est', sketch: 'street',
+    detail: 'All points where the output is exactly 0: a line in 2-D, a plane in 3-D. $w$ is perpendicular to it, $w_0$ shifts it.' },
+  { id: 'm', tex: 'm(w, w_0)', meaning: 'margin: half the street width', sketch: 'street-width',
+    detail: 'The distance from the separating line to the closest points. The whole street is $2m$ wide.' },
+  { id: 'x', tex: 'x_+, x_-', meaning: 'closest points of each class', concept: 'data', sketch: 'closest-points',
+    detail: 'The points that touch the street. They alone decide where it lies.' },
+  { id: 'nw', tex: '\\|w\\|', meaning: 'length of the weight vector', strip: false, sketch: 'street-width',
+    detail: 'How fast the output grows when you walk straight away from the line. Small length, wide street.',
+    example: '$w = (3, 4)$ has length 5.' },
+  { id: 'c', tex: 'y_i(w^\\top x_i + w_0)\\ge 1', meaning: 'on the correct side, outside the street', strip: false, sketch: 'closest-points',
+    detail: 'The output has the correct sign and is at least 1 in size.' },
+  { id: 'xi', tex: '\\xi_\\pm', meaning: 'projections onto the direction of w', concept: '|', strip: false,
+    detail: 'The shadows of the two closest points on the line through $w$. Not to be confused with the slack $\\xi_i$ of M5.7.' },
 ]} />
 
 <Layer kind="L1">
 
-$(w, w_0)$ and $(cw, cw_0)$ describe the same line for every $c > 0$, so $\|w\|$ means nothing until the scale is fixed. Fix it on the closest points – the line takes the values $+1$ and $-1$ there – and then **the widest street is the smallest $\|w\|$**.
+$(w, w_0)$ and $(cw, cw_0)$ describe the same line for every $c > 0$, so $\sym{nw}{\|w\|}$ means nothing until the scale is fixed. Fix it on the closest points – the line takes the values $+1$ and $-1$ there – and then **the widest street is the smallest $\|w\|$**.
 
-Minimising $\tfrac12\|w\|^2$ instead of $\|w\|$ is smooth and gives nicer derivatives. The result is a convex quadratic program: Hessian $I \succ 0$ and $n$ affine constraints.
+<SameLine />
+
+Minimising $\tfrac12\|w\|^2$ instead of $\sym{nw}{\|w\|}$ is smooth and gives nicer derivatives. The result is a convex quadratic program: Hessian $I \succ 0$ and $n$ affine constraints.
 
 <SVMStreet client:visible mode="primal" />
 
@@ -35,20 +50,24 @@ Minimising $\tfrac12\|w\|^2$ instead of $\|w\|$ is smooth and gives nicer deriva
 
 <Layer kind="L2">
 
-**Set-up.** $D = \{(x_i, y_i)\}_{i\le n}$, $y_i \in \{+1, -1\}$, hyperplane $\{x : w^\top x + w_0 = 0\}$ with offset $w_0 \in \mathbb R$. Separability gives $n$ constraints $y_i(w^\top x_i + w_0) > 0$. Goal: $\max_{w,w_0}2m(w, w_0)$.
+**Set-up.** $\sym{D}{D = \{(x_i, y_i)\}_{i\le n}}$, $y_i \in \{+1, -1\}$, hyperplane $\sym{H}{\{x : w^\top x + w_0 = 0\}}$ with offset $w_0 \in \mathbb R$. Separability gives $n$ constraints $y_i(w^\top x_i + w_0) > 0$. Goal: $\max_{w,w_0}\sym{m}{2m(w, w_0)}$.
 
-**Distance of a point to a hyperplane.** For $H = \{x : w^\top x + w_0 = 0\}$,
+**Distance of a point to a hyperplane.** For $H = \sym{H}{\{x : w^\top x + w_0 = 0\}}$,
 
 $$
-\operatorname{dist}(x,H) = \frac{|w^\top x + w_0|}{\|w\|}
+\operatorname{dist}(x,H) = \frac{|w^\top x + w_0|}{\sym{nw}{\|w\|}}
 $$
 
-With the scale fixed so that $y_i(w^\top x_i + w_0) \ge 1$, with equality at the closest points, those points lie at distance $1/\|w\|$ on either side: width $2/\|w\|$.
+With the scale fixed so that $y_i(w^\top x_i + w_0) \ge 1$, with equality at the closest points, those points lie at distance $1/\sym{nw}{\|w\|}$ on either side: width $2/\|w\|$.
+
+**Why divide by $\sym{nw}{\|w\|}$?** The number $w^\top x + w_0$ grows when you walk in direction $w$: one step of length 1 increases it by $\|w\|$. So a value of $v$ is reached after $v/\|w\|$ steps, and that is the distance.
+
+**With numbers** <Supplementary />. Take $w = (3, 4)$, so $\sym{nw}{\|w\|} = 5$, and $w_0 = -10$. The point $(4, 3)$ gives $12 + 12 - 10 = 14$ and lies $14/5 = 2.8$ away from the line. The point $(2, 1)$ gives 0: it lies on the line.
 
 **Primal.**
 
 $$
-\max_{w,w_0}\frac{2}{\|w\|}\ \Longleftrightarrow\ \min_{w,w_0}\ \tfrac12\|w\|^2\quad \text{s.t.}\ y_i(w^\top x_i + w_0)\ge 1,\ i\le n
+\max_{w,w_0}\frac{2}{\sym{nw}{\|w\|}}\ \Longleftrightarrow\ \min_{w,w_0}\ \tfrac12\|w\|^2\quad \text{s.t.}\ \sym{c}{y_i(w^\top x_i + w_0)\ge 1},\ i\le n
 $$
 
 A convex objective with affine constraints: a convex problem.
@@ -59,7 +78,7 @@ A convex objective with affine constraints: a convex problem.
 
 **From geometry to the QP.**
 
-1. Width via the closest points: $2m = |w^\top x_+ - w^\top x_-|/\|w\|$.
+1. Width via the closest points: $2m = |w^\top \sym{x}{x_+} - w^\top x_-|/\sym{nw}{\|w\|}$.
 2. Rescale $(cw, cw_0)$ so that $w^\top x_\pm + w_0 = \pm1$.
 3. $\max 2/\|w\| \iff \min\tfrac12\|w\|^2$.
 4. Slater: scale a feasible $(w, w_0)$ by $c > 1$ (the constraints are affine, so feasibility alone would suffice).
@@ -68,17 +87,17 @@ A convex objective with affine constraints: a convex problem.
 
 <Layer kind="L3">
 
-**The margin via projections.** With $x_+, x_-$ the closest points of each class and $\xi_\pm = \operatorname{proj}_w x_\pm$ their projections onto the direction of $w$:
+**The margin via projections.** With $\sym{x}{x_+}, x_-$ the closest points of each class and $\sym{xi}{\xi_\pm} = \operatorname{proj}_w x_\pm$ their projections onto the direction of $w$:
 
 <Derivation>
 <Step>
 
 $$
-2m(w,w_0) = \|\xi_+ - \xi_-\| = \Big\|\frac{w^\top x_+}{\|w\|^2}w - \frac{w^\top x_-}{\|w\|^2}w\Big\| = \frac{|w^\top x_+ - w^\top x_-|}{\|w\|}
+\sym{m}{2m(w,w_0)} = \|\xi_+ - \xi_-\| = \Big\|\frac{w^\top \sym{x}{x_+}}{\|w\|^2}w - \frac{w^\top \sym{x}{x_-}}{\|w\|^2}w\Big\| = \frac{|w^\top \sym{x}{x_+} - w^\top \sym{x}{x_-}|}{\sym{nw}{\|w\|}}
 $$
 
 </Step>
-<Step>**Normalisation.** $m(w, w_0)$ does not depend on $\|w\|$ or on the scale of $w_0$: if $(w', w_0')$ is optimal, so is $(\varepsilon w', \varepsilon w_0')$ for every $\varepsilon > 0$. So choose the optimum with $w^\top x_+ + w_0 = 1$ (and $\ge 1$ for all $y_i = +1$) and $w^\top x_- + w_0 = -1$ (and $\le -1$ for all $y_i = -1$): the constraints strengthen from $> 0$ to $y_i(w^\top x_i + w_0) \ge 1$.</Step>
+<Step>**Normalisation.** $\sym{m}{m(w, w_0)}$ does not depend on $\sym{nw}{\|w\|}$ or on the scale of $w_0$: if $(w', w_0')$ is optimal, so is $(\varepsilon w', \varepsilon w_0')$ for every $\varepsilon > 0$. So choose the optimum with $w^\top \sym{x}{x_+} + w_0 = 1$ (and $\ge 1$ for all $y_i = +1$) and $w^\top x_- + w_0 = -1$ (and $\le -1$ for all $y_i = -1$): the constraints strengthen from $> 0$ to $y_i(w^\top x_i + w_0) \ge 1$.</Step>
 <Step>Then $w^\top x_+ - w^\top x_- = 2$, and $2m = 2/\|w\|$.</Step>
 </Derivation>
 

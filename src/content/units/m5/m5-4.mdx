@@ -19,12 +19,22 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
 import DualityFlow from '~/components/content/DualityFlow.astro';
 import DualityGap from '~/components/widgets/m5/DualityGap.svelte';
+import ValueCurve from '~/components/figures/m5/ValueCurve.astro';
 
 <Symbols items={[
-  { tex: '(\\lambda^*, \\alpha^*)', meaning: 'optimal multipliers (dual solution)', concept: 'lik' },
-  { tex: 'w^*', meaning: 'primal solution', concept: 'est' },
-  { tex: 'w^\\circ', meaning: 'strictly feasible point (Slater)', concept: 'constraint' },
-  { tex: '\\alpha_j^* h_j(w^*) = 0', meaning: 'complementary slackness' },
+  { id: 'm', tex: '(\\lambda^*, \\alpha^*)', meaning: 'optimal multipliers (dual solution)', concept: 'lik', sketch: 'price-tag',
+    detail: 'The prices that give the best lower bound. Under strong duality they balance the solution exactly.' },
+  { id: 'w', tex: 'w^*', meaning: 'primal solution', concept: 'est', sketch: 'constraint-line',
+    detail: 'The best allowed point.' },
+  { id: 'wo', tex: 'w^\\circ', meaning: 'strictly feasible point (Slater)', concept: 'constraint', sketch: 'room-inside',
+    detail: 'Any allowed point that touches no wall. It does not have to be a good one, it only has to exist.',
+    example: 'For $x \\ge 1$, the point $x = 2$.' },
+  { id: 'cs', tex: '\\alpha_j^* h_j(w^*) = 0', meaning: 'complementary slackness', sketch: 'touch-or-free',
+    detail: 'For each constraint, the price is zero or the constraint is tight. The product of the two is always zero.' },
+  { id: 'th', tex: '\\theta(\\lambda^*, \\alpha^*)', meaning: 'the best lower bound', concept: 'lik', strip: false, sketch: 'lower-bound',
+    detail: 'The value of the dual function at the optimal prices.' },
+  { id: 'L', tex: 'L', meaning: 'Lagrangian: cost plus fines', strip: false, sketch: 'touch-or-free',
+    detail: 'The objective with every constraint added, each times its price.' },
 ]} />
 
 <DualityFlow at={3} />
@@ -33,7 +43,13 @@ import DualityGap from '~/components/widgets/m5/DualityGap.svelte';
 
 **Strong duality.** For convex problems with a little room inside the feasible set, the right prices make the lower bound exact: $d^* = p^*$. Without that room, the prices that would close the gap may need to be infinite.
 
-**Complementary slackness.** A constraint the optimum does not touch could be deleted without changing anything, so its price is zero. A positive price means the constraint pushes against the solution, so it must be tight – like a wall you lean on. Read it in both directions: $\alpha_j^* > 0 \Rightarrow h_j(w^*) = 0$ (active); $h_j(w^*) < 0 \Rightarrow \alpha_j^* = 0$ (inactive, price zero).
+**Prices as slopes.** Loosen the constraint by a little $\varepsilon$ and watch how the best cost changes. The slope of that curve is exactly the right price, and it exists only if the curve does not start vertically:
+
+<ValueCurve />
+
+This is what "a little room inside" (Slater's condition) is for: with room on both sides of the constraint, the optimal cost cannot jump or start vertically, so a finite price exists.
+
+**Complementary slackness.** A constraint the optimum does not touch could be deleted without changing anything, so its price is zero. A positive price means the constraint pushes against the solution, so it must be tight – like a wall you lean on. Read it in both directions: $\alpha_j^* > 0 \Rightarrow h_j(\sym{w}{w^*}) = 0$ (active); $h_j(w^*) < 0 \Rightarrow \alpha_j^* = 0$ (inactive, price zero).
 
 <DualityGap client:visible />
 
@@ -41,17 +57,17 @@ import DualityGap from '~/components/widgets/m5/DualityGap.svelte';
 
 <Layer kind="L2">
 
-- **Strong duality:** $\theta(\lambda^*, \alpha^*) = f(w^*)$.
-- **Slater's condition:** there is a feasible $w^\circ$ with $h_j(w^\circ) < 0$ for all $j$ (strictly feasible).
+- **Strong duality:** $\sym{th}{\theta(\lambda^*, \alpha^*)} = f(\sym{w}{w^*})$.
+- **Slater's condition:** there is a feasible $\sym{wo}{w^\circ}$ with $h_j(w^\circ) < 0$ for all $j$ (strictly feasible).
 - **Lemma 2:** for a convex problem, Slater ⇒ strong duality (the converse is false).
-- **Lemma 3:** under strong duality, $f(w^*) = L(\lambda^*, \alpha^*, w^*) = \min_wL(\lambda^*, \alpha^*, w)$: $w^*$ minimises the Lagrangian at the dual optimum, and complementary slackness $\alpha_j^*h_j(w^*) = 0$ holds.
+- **Lemma 3:** under strong duality, $f(w^*) = L(\sym{m}{\lambda^*, \alpha^*}, w^*) = \min_wL(\lambda^*, \alpha^*, w)$: $w^*$ minimises the Lagrangian at the dual optimum, and complementary slackness $\sym{cs}{\alpha_j^*h_j(w^*) = 0}$ holds.
 
 **Slater, refined.** Affine constraints need only plain feasibility; strict feasibility is required only for the non-affine inequality constraints. Slater also guarantees that the dual optimum is attained (when $p^*$ is finite) – but not that the primal optimum is attained (worked example below).
 
-**Saddle point.** Under strong duality with attained optima, $(w^*, \lambda^*, \alpha^*)$ is a saddle point of $L$: for all $w$, all $\lambda$ and all $\alpha \ge 0$,
+**Saddle point.** Under strong duality with attained optima, $(\sym{w}{w^*}, \sym{m}{\lambda^*, \alpha^*})$ is a saddle point of $L$: for all $w$, all $\lambda$ and all $\alpha \ge 0$,
 
 $$
-L(\lambda,\alpha,w^*)\ \le\ L(\lambda^*,\alpha^*,w^*)\ \le\ L(\lambda^*,\alpha^*,w)
+\sym{L}{L(\lambda,\alpha,w^*)}\ \le\ L(\sym{m}{\lambda^*,\alpha^*},\sym{w}{w^*})\ \le\ L(\sym{m}{\lambda^*,\alpha^*},w)
 $$
 
 </Layer>
@@ -62,7 +78,7 @@ $$
 
 1. Compute $\theta(\lambda, \alpha) = \inf_wL$ (easy when $\nabla_wL = 0$ can be solved for $w$).
 2. Solve the dual (only constraint $\alpha \ge 0$).
-3. By strong duality $w^*$ minimises $L(\lambda^*, \alpha^*, \cdot)$ – if the minimiser is unique, that is $w^*$.
+3. By strong duality $\sym{w}{w^*}$ minimises $L(\sym{m}{\lambda^*, \alpha^*}, \cdot)$ – if the minimiser is unique, that is $w^*$.
 4. Otherwise use complementary slackness: every $j$ with $\alpha_j^* > 0$ gives $h_j(w^*) = 0$.
 
 For SVMs, step 1 has a closed form, step 2 is a quadratic program and step 4 gives the intercept.
@@ -74,7 +90,7 @@ For SVMs, step 1 has a closed form, step 2 is a quadratic program and step 4 giv
 3. If the $h_j$ are affine, plain feasibility is enough.
 4. Conclude $d^* = p^*$: you may solve the dual instead, and KKT applies.
 
-**Verifying a guessed candidate.** When the answer is given or easy to guess, choose its multipliers from stationarity, then check primal feasibility, dual feasibility and complementary slackness; for a convex problem all four together prove global optimality. Evaluating $\theta$ at the multipliers must reproduce $f(w^*)$.
+**Verifying a guessed candidate.** When the answer is given or easy to guess, choose its multipliers from stationarity, then check primal feasibility, dual feasibility and complementary slackness; for a convex problem all four together prove global optimality. Evaluating $\theta$ at the multipliers must reproduce $f(\sym{w}{w^*})$.
 
 </Layer>
 
@@ -85,16 +101,16 @@ For SVMs, step 1 has a closed form, step 2 is a quadratic program and step 4 giv
 <Derivation>
 <Step>
 
-Chain the definitions: by strong duality, the definition of $\theta$, and weak duality at the feasible $w^*$,
+Chain the definitions: by strong duality, the definition of $\theta$, and weak duality at the feasible $\sym{w}{w^*}$,
 
 $$
-f(w^*) = \theta(\lambda^*, \alpha^*) = \inf_wL(\lambda^*, \alpha^*, w) \le L(\lambda^*, \alpha^*, w^*) \le f(w^*).
+f(\sym{w}{w^*}) = \sym{th}{\theta(\lambda^*, \alpha^*)} = \inf_wL(\sym{m}{\lambda^*, \alpha^*}, w) \le L(\sym{m}{\lambda^*, \alpha^*}, \sym{w}{w^*}) \le f(\sym{w}{w^*}).
 $$
 
-So all are equal, and the infimum is attained at $w^*$.
+So all are equal, and the infimum is attained at $\sym{w}{w^*}$.
 
 </Step>
-<Step>Expand $L$: $f(w^*) = f(w^*) + \sum_i\lambda_i^*g_i(w^*) + \sum_j\alpha_j^*h_j(w^*)$. The $g$-terms vanish, so $\sum_j\alpha_j^*h_j(w^*) = 0$.</Step>
+<Step>Expand $L$: $f(\sym{w}{w^*}) = f(w^*) + \sum_i\lambda_i^*g_i(w^*) + \sum_j\alpha_j^*h_j(w^*)$. The $g$-terms vanish, so $\sum_j\sym{cs}{\alpha_j^*h_j(w^*) = 0}$.</Step>
 <Step>Each term is $\le 0$ ($\alpha_j^* \ge 0$, $h_j(w^*) \le 0$), and a sum of non-positive terms is zero only if every term is: $\alpha_j^*h_j(w^*) = 0$ for all $j$.</Step>
 </Derivation>
 

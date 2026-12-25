@@ -17,21 +17,39 @@ import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import DualityFlow from '~/components/content/DualityFlow.astro';
+import PriceBounds from '~/components/figures/m5/PriceBounds.astro';
 
 <Symbols items={[
-  { tex: '\\theta(\\lambda, \\alpha) = \\inf_w L', meaning: 'dual function', concept: 'lik' },
-  { tex: 'p^*', meaning: 'primal optimal value', concept: 'est' },
-  { tex: 'd^*', meaning: 'dual optimal value', concept: 'lik' },
-  { tex: 'p^* - d^*', meaning: 'duality gap' },
+  { id: 'th', tex: '\\theta(\\lambda, \\alpha) = \\inf_w L', meaning: 'dual function', concept: 'lik', sketch: 'lower-bound',
+    detail: 'The lowest cost anybody could reach if breaking rules were allowed but fined at these prices. Always at most $p^*$.',
+    example: 'For $\\min x^2$ with $x \\ge 1$: $\\theta(1) = 0.75$, $\\theta(2) = 1$.' },
+  { id: 'p', tex: 'p^*', meaning: 'primal optimal value', concept: 'est', sketch: 'objective-bowl',
+    detail: 'The best cost with all rules kept.' },
+  { id: 'd', tex: 'd^*', meaning: 'dual optimal value', concept: 'lik', sketch: 'lower-bound',
+    detail: 'The best lower bound that any choice of prices gives.' },
+  { id: 'gap', tex: 'p^* - d^*', meaning: 'duality gap', sketch: 'duality-gap-bar',
+    detail: 'How far the best bound stays below the truth. Zero under strong duality.' },
+  { id: 'L', tex: 'L(\\lambda, \\alpha, w)', meaning: 'Lagrangian: cost plus fines', strip: false, sketch: 'touch-or-free',
+    detail: 'The objective with every constraint added, each times its price.' },
+  { id: 'inf', tex: '\\inf_w', meaning: 'smallest value over all w', concept: '|', strip: false,
+    detail: 'Like a minimum, but it also works when the value is only approached and never reached.' },
+  { id: 'al', tex: '\\alpha \\ge 0', meaning: 'prices of the inequality constraints', strip: false, sketch: 'wall-force',
+    detail: 'A negative price would reward breaking the rule, so it is not allowed.' },
 ]} />
 
 <DualityFlow at={2} />
 
 <Layer kind="L1">
 
-**Multipliers are prices for violating constraints.** In the primal problem the prices are set *after* you choose $w$ – and they can be made as large as needed – so you must stay feasible. In the dual the prices are fixed *first*. Each choice of prices gives a lower bound $\theta$ on the best achievable value $p^*$, and the dual looks for the best such bound.
+**Multipliers are prices for violating constraints.** In the primal problem the prices are set *after* you choose $w$ – and they can be made as large as needed – so you must stay feasible. In the dual the prices are fixed *first*. Each choice of prices gives a lower bound $\theta$ on the best achievable value $\sym{p}{p^*}$, and the dual looks for the best such bound.
 
-Charging for violations instead of forbidding them can only make the problem cheaper: feasible points are never charged extra ($\alpha_jh_j \le 0$ is a discount). So every $\theta \le p^*$ – **weak duality** – with no assumptions at all.
+Charging for violations instead of forbidding them can only make the problem cheaper: feasible points are never charged extra ($\alpha_jh_j \le 0$ is a discount). So every $\theta \le \sym{p}{p^*}$ – **weak duality** – with no assumptions at all.
+
+**The smallest example.** Minimise $x^2$ subject to $x \ge 1$. The answer is clearly $x = 1$ with cost 1. Now replace the rule by a fine: whoever goes below 1 pays $\alpha$ per unit, whoever goes above gets the same rate back.
+
+<PriceBounds />
+
+Every price gives a number at most 1, without our knowing the solution. That is the use of a dual: it *certifies* how good any answer could possibly be.
 
 The dual trades simpler constraints (only $\alpha \ge 0$) for a more complex objective. For SVMs that trade is exactly what we want (<UnitLink id="M5.6" />).
 
@@ -39,19 +57,21 @@ The dual trades simpler constraints (only $\alpha \ge 0$) for a more complex obj
 
 <Layer kind="L2">
 
-**Dual problem (Definition 4).** With the **dual function** $\theta(\lambda, \alpha) := \inf_w L(\lambda, \alpha, w)$,
+**Dual problem (Definition 4).** With the **dual function** $\sym{th}{\theta(\lambda, \alpha)} := \sym{inf}{\inf_w} \sym{L}{L(\lambda, \alpha, w)}$,
 
 $$
-\max_{\lambda\in\mathbb R^m,\ \alpha\in\mathbb R^n}\ \theta(\lambda,\alpha)\quad\text{s.t. } \alpha\ge 0 .
+\max_{\lambda\in\mathbb R^m,\ \alpha\in\mathbb R^n}\ \sym{th}{\theta(\lambda,\alpha)}\quad\text{s.t. } \sym{al}{\alpha\ge 0} .
 $$
 
 **The primal as a min–max game.** For fixed $w$, the supremum of $L$ over $\lambda$ and $\alpha \ge 0$ is $+\infty$ if $w$ violates any constraint (send $\lambda_i \to \pm\infty$ or $\alpha_j \to \infty$) and $f(w)$ if $w$ is feasible (attained at $\alpha = 0$). Swapping the order gives the dual, and weak duality is the max–min inequality:
 
+**Reading $\min_w\sup_{\lambda,\alpha}L$.** The inner supremum is an opponent who sets the prices after seeing your $w$. If you break a rule, the opponent raises that price without limit and your cost is $+\infty$. If you keep all rules, the best the opponent can do is charge nothing, and your cost is just $f(w)$. So this odd-looking formula is simply the original problem, with the constraints built into the objective.
+
 $$
-p^* = \min_w\ \sup_{\lambda,\ \alpha\ge0}L(\lambda,\alpha,w),\qquad d^* = \max_{\lambda,\ \alpha\ge0}\ \inf_wL(\lambda,\alpha,w)\ \le\ p^*,\qquad p^*-d^*\ge0\ \text{(duality gap)}
+\sym{p}{p^*} = \min_w\ \sup_{\lambda,\ \sym{al}{\alpha\ge0}}\sym{L}{L(\lambda,\alpha,w)},\qquad \sym{d}{d^*} = \max_{\lambda,\ \sym{al}{\alpha\ge0}}\ \sym{inf}{\inf_w}\sym{L}{L(\lambda,\alpha,w)}\ \le\ \sym{p}{p^*},\qquad \sym{gap}{p^*-d^*}\ge0\ \text{(duality gap)}
 $$
 
-Weak duality is useful even with a positive gap: any dual-feasible $(\lambda, \alpha)$ certifies a lower bound on the best achievable objective. Read backwards: if the primal is unbounded below ($p^* = -\infty$), no dual-feasible point can exist. $p^*$ and $d^*$ live in $\mathbb R \cup \{\pm\infty\}$.
+Weak duality is useful even with a positive gap: any dual-feasible $(\lambda, \alpha)$ certifies a lower bound on the best achievable objective. Read backwards: if the primal is unbounded below ($\sym{p}{p^*} = -\infty$), no dual-feasible point can exist. $p^*$ and $\sym{d}{d^*}$ live in $\mathbb R \cup \{\pm\infty\}$.
 
 </Layer>
 
@@ -63,7 +83,7 @@ Weak duality is useful even with a positive gap: any dual-feasible $(\lambda, \a
 2. One multiplier per constraint: $\lambda_i \in \mathbb R$, $\alpha_j \ge 0$.
 3. Minimise $L$ over $w$: solve $\nabla_wL = 0$.
 4. If $L$ is linear in some variable, its infimum is $-\infty$ unless that coefficient is 0; the condition becomes a dual constraint (SVM: the coefficient $-\sum\alpha_iy_i$ of $w_0$ gives $\sum\alpha_iy_i = 0$).
-5. Plug $w(\lambda, \alpha)$ back in to get $\theta(\lambda, \alpha)$.
+5. Plug $w(\lambda, \alpha)$ back in to get $\sym{th}{\theta(\lambda, \alpha)}$.
 6. Maximise $\theta$ over $\lambda$ and $\alpha \ge 0$.
 
 </Layer>
@@ -73,13 +93,13 @@ Weak duality is useful even with a positive gap: any dual-feasible $(\lambda, \a
 **Weak duality.**
 
 <Derivation>
-<Step>If $w$ is feasible and $\alpha \ge 0$, then $g_i(w) = 0$ and $\alpha_jh_j(w) \le 0$, so $L(\lambda, \alpha, w) = f(w) + \sum_j\alpha_jh_j(w) \le f(w)$.</Step>
+<Step>If $w$ is feasible and $\alpha \ge 0$, then $g_i(w) = 0$ and $\alpha_jh_j(w) \le 0$, so $\sym{L}{L(\lambda, \alpha, w)} = f(w) + \sum_j\alpha_jh_j(w) \le f(w)$.</Step>
 <Step>
 
 The infimum over *all* $w'$ – not only feasible ones – is at most the value at this $w$:
 
 $$
-\inf_{w'}L(\lambda, \alpha, w') \le L(\lambda, \alpha, w) \le f(w).
+\sym{inf}{\inf_{w'}}L(\lambda, \alpha, w') \le \sym{L}{L(\lambda, \alpha, w)} \le f(w).
 $$
 
 </Step>
@@ -88,7 +108,7 @@ $$
 Take $w = w^*$ and the best multipliers:
 
 $$
-\theta(\lambda,\alpha) := \inf_w L(\lambda,\alpha,w),\qquad \max_{\lambda,\ \alpha\ge 0}\theta(\lambda,\alpha)\ \le\ f(w^*)
+\sym{th}{\theta(\lambda,\alpha)} := \sym{inf}{\inf_w} \sym{L}{L(\lambda,\alpha,w)},\qquad \max_{\lambda,\ \sym{al}{\alpha\ge 0}}\sym{th}{\theta(\lambda,\alpha)}\ \le\ f(w^*)
 $$
 
 </Step>

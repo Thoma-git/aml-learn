@@ -1,0 +1,19 @@
+---
+/** M5.10: the ν-property as a counting argument: n = 10, ν = 0.3. */
+import Fig from '../Fig.astro';
+import { base, line, note, rect, text } from '../../../lib/draw';
+
+const a = [0.1, 0.1, 0.06, 0.04, 0, 0, 0, 0, 0, 0];
+const svg = [
+  text(14, 16, 'Pushes α of the ten points', { b: true }), base(14, 330, 140), line(14, 50, 330, 50, { c: 'constraint', dash: true, w: 1.8 }), text(330, 44, 'cap 1/n = 0.1', { c: 'constraint', at: 'end' }),
+  ...a.map((v, i) => rect(20 + i * 31, 140 - v * 900, 22, v * 900, { w: 0, fill: v === 0.1 ? 'post' : 'lik', fo: 0.8 }) + (v ? text(31 + i * 31, 134 - v * 900, v.toFixed(2), { at: 'middle', size: 11.5 }) : note(31 + i * 31, 134, '0', { at: 'middle', size: 11.5 }))),
+  note(14, 158, '2 margin errors, 2 on the margin, 6 at rest', { size: 12 }),
+  text(372, 16, 'Together they must reach ν = 0.3', { b: true }),
+  text(372, 46, 'If 4 points were at the cap:'), text(372, 64, '4 · 0.1 = 0.4, more than ν', { c: 'post' }), note(372, 82, 'so at most νn = 3 margin errors', { size: 12 }),
+  text(372, 110, 'If only 2 points pushed:'), text(372, 128, '2 · 0.1 = 0.2, less than ν', { c: 'lik' }), note(372, 146, 'so at least νn = 3 support vectors', { size: 12 }),
+].join('');
+---
+
+<Fig title="Why ν counts points" size={[640, 166]} svg={svg} label="Ten points with a cap of 0.1 on each push and a required total of 0.3. Two points push with 0.1, one with 0.06, one with 0.04, six not at all. At most three can be at the cap, at least three must push.">
+  Margin errors always push with the full 1/n. A total of ν leaves room for at most νn of them, and needs at least νn points to be reached.
+</Fig>

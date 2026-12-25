@@ -1,0 +1,24 @@
+---
+/** M5.2: min (x − 3)² with a wall at x ≤ 1 (active) and x ≤ 4 (not touched): the multiplier as a force. */
+import Fig from '../Fig.astro';
+import { arrow, axes, curve, dot, line, note, rect, scale, text } from '../../../lib/draw';
+
+const panel = (x0: number, wall: number) => {
+  const X = scale(-0.6, 5.6, x0, x0 + 280);
+  const inv = scale(x0, x0 + 280, -0.6, 5.6);
+  const Y = scale(0, 9.6, 140, 34);
+  const f = (x: number) => (x - 3) ** 2;
+  const opt = Math.min(3, wall);
+  const act = wall < 3;
+  return text(x0, 16, act ? 'Wall at 1: you lean on it' : 'Wall at 4: you never reach it', { b: true }) + axes(x0, 140, x0 + 284, 28) +
+    rect(X(wall), 32, x0 + 280 - X(wall), 108, { w: 0, fill: 'constraint', fo: 0.16 }) + line(X(wall), 32, X(wall), 140, { c: 'constraint', w: 3 }) + curve((p) => Y(f(inv(p))), X(-0.05), X(5.6), { c: 'est' }) +
+    dot(X(opt), Y(f(opt)), { r: 5 }) + (act ? arrow(X(opt) + 6, Y(4), X(opt) + 54, Y(4), { c: 'est', w: 2.4 }) + arrow(X(opt) - 6, Y(4), X(opt) - 54, Y(4), { c: 'constraint', w: 2.4 }) + text(X(opt) + 60, Y(4) + 4, 'pull 4', { c: 'est' }) + text(X(opt) - 34, Y(4) + 18, 'push 4', { c: 'constraint', at: 'middle' }) : '') +
+    [1, 2, 3, 4, 5].map((v) => note(X(v), 154, String(v), { at: 'middle', size: 11.5 })).join('') + text(x0, 174, act ? 'best x = 1, multiplier α = 4' : 'best x = 3, multiplier α = 0');
+};
+const svg = panel(14, 1) + panel(336, 4);
+---
+
+<Fig title="A multiplier is the force of a wall" size={[640, 182]} svg={svg} label="Minimising (x minus 3) squared. With a wall at 1 the best point is 1, where the downhill pull of size 4 is balanced by the wall. With a wall at 4 the best point is 3, the wall is not touched and its multiplier is 0.">
+  The cost (x − 3)² pulls towards 3. Shaded: forbidden. At x = 1 the curve still falls with slope 4, so the wall must push back with
+  exactly 4. A wall you do not touch pushes with 0. That is α ≥ 0 and αh = 0 in one picture.
+</Fig>

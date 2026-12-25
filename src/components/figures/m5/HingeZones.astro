@@ -1,0 +1,22 @@
+---
+/** M5.7: slack = hinge loss for three points, on the axis y·f(x). */
+import Fig from '../Fig.astro';
+import { axes, dot, line, note, poly, rect, scale, text } from '../../../lib/draw';
+
+const X = scale(-1.6, 2.6, 30, 420);
+const Y = scale(0, 2.7, 142, 34);
+const pts = [[1.6, 'safe'], [0.4, 'too close'], [-0.5, 'wrong side']] as const;
+const h = (v: number) => Math.max(0, 1 - v);
+const svg = [
+  rect(X(-1.6), 34, X(0) - X(-1.6), 108, { w: 0, fill: 'post', fo: 0.13 }), rect(X(0), 34, X(1) - X(0), 108, { w: 0, fill: 'post', fo: 0.05 }),
+  text(X(-1.55), 24, 'misclassified'), text((X(0) + X(1)) / 2, 24, 'inside the street', { at: 'middle' }), text(X(2.55), 24, 'outside', { at: 'end' }),
+  axes(30, 142, 424, 34), poly([[X(-1.6), Y(2.6)], [X(1), Y(0)], [X(2.6), Y(0)]], { c: 'lik', w: 2.8 }),
+  ...pts.flatMap(([v]) => [line(X(v), Y(0), X(v), Y(h(v)), { c: 'post', w: 1.6, dash: true }), dot(X(v), Y(h(v)), { r: 5, c: 'post' })]),
+  ...[-1, 0, 1, 2].map((v) => note(X(v), 156, String(v).replace('-', '−'), { at: 'middle', size: 11.5 })), note(424, 172, 'y f(x): how clearly correct', { at: 'end', size: 12 }),
+  text(456, 24, 'slack ξ = max(0, 1 − y f)', { b: true, size: 12 }), ...pts.map(([v, t], i) => text(456, 54 + i * 26, `y f = ${String(v).replace('-', '−')}:  ξ = ${h(v).toFixed(1)}`) + note(576, 54 + i * 26, t, { size: 11.5 })), text(456, 140, 'fine: C · (0 + 0.6 + 1.5)', { c: 'lik' }),
+].join('');
+---
+
+<Fig title="What the slack costs" size={[640, 180]} svg={svg} label="The hinge loss over y times f of x: zero above 1, then rising with slope one. A point at 1.6 pays nothing, a point at 0.4 pays 0.6, a point at minus 0.5 pays 1.5.">
+  Being on the right side is not enough: the free zone starts at 1, the edge of the street. Below it the fine grows by one unit per unit.
+</Fig>

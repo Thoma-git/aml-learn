@@ -20,12 +20,27 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
 import DualityFlow from '~/components/content/DualityFlow.astro';
 import SVMStreet from '~/components/widgets/m5/SVMStreet.svelte';
+import PushBalance from '~/components/figures/m5/PushBalance.astro';
 
 <Symbols items={[
-  { tex: '\\alpha_i \\ge 0', meaning: 'dual variable of point i: how hard it pushes', concept: 'lik' },
-  { tex: 'w = \\omega(\\alpha) = \\sum_i \\alpha_i y_i x_i', meaning: 'weights from the dual', concept: 'est' },
-  { tex: 'x_i^\\top x_j', meaning: 'inner products: the only way data enter', concept: 'data' },
-  { tex: 'C_+, C_-', meaning: 'convex hulls of the two classes', concept: 'constraint' },
+  { id: 'a', tex: '\\alpha_i \\ge 0', meaning: 'dual variable of point i: how hard it pushes', concept: 'lik', sketch: 'point-pushes',
+    detail: 'One number per training point. It is zero for all points away from the street.' },
+  { id: 'w', tex: 'w = \\omega(\\alpha) = \\sum_i \\alpha_i y_i x_i', meaning: 'weights from the dual', concept: 'est', sketch: 'street',
+    detail: 'The weights as a sum of training points, each multiplied by its label and its push.',
+    example: '$\\tfrac14(1, 2) + \\tfrac14(-1, 2) - \\tfrac12(0, 0) = (0, 1)$.' },
+  { id: 'xx', tex: 'x_i^\\top x_j', meaning: 'inner products: the only way data enter', concept: 'data', sketch: 'angle-sphere',
+    detail: 'Multiply matching coordinates and add up. The dual needs nothing else about the points.',
+    example: '$(1, 2)$ and $(-1, 2)$: $-1 + 4 = 3$.' },
+  { id: 'C', tex: 'C_+, C_-', meaning: 'convex hulls of the two classes', concept: 'constraint', sketch: 'hulls',
+    detail: 'Everything inside an elastic band around the points of one class.' },
+  { id: 'w0', tex: 'w_0^*', meaning: 'intercept', concept: 'est', strip: false, sketch: 'street',
+    detail: 'Shifts the line into the middle of the street.' },
+  { id: 'sv', tex: 'SV', meaning: 'the support vectors', strip: false, sketch: 'closest-points',
+    detail: 'The points with $\\alpha_i^* > 0$: they hold the street.' },
+  { id: 'A', tex: 'A', meaning: 'total push of one class', strip: false, sketch: 'point-pushes',
+    detail: 'Both classes push equally hard in total.' },
+  { id: 'pq', tex: 'p^*, q^*', meaning: 'closest points of the two hulls', strip: false, sketch: 'hulls',
+    detail: 'The two ends of the shortest bridge between the classes.' },
 ]} />
 
 <DualityFlow at={5} />
@@ -34,18 +49,22 @@ import SVMStreet from '~/components/widgets/m5/SVMStreet.svelte';
 
 **Why the dual.** Primal SVMs become intractable in high dimension or after feature transformations. The dual's size depends on $n$, not on $d$, and the data enter only through inner products.
 
-$w^*$ is a weighted sum of training points, and only the points on the edge of the street get weight; $\alpha_i$ is how hard point $i$ pushes on the boundary. Move or delete any other point, without letting it cross the margin, and the classifier does not change.
+$\sym{w}{w^*}$ is a weighted sum of training points, and only the points on the edge of the street get weight; $\sym{a}{\alpha_i}$ is how hard point $i$ pushes on the boundary. Move or delete any other point, without letting it cross the margin, and the classifier does not change.
 
 <SVMStreet client:visible mode="dual" />
+
+**The pushes in numbers.** Here are three points for which the solution can be read off by eye:
+
+<PushBalance />
 
 | | Primal | Dual |
 | --- | --- | --- |
 | Variables | $w \in \mathbb R^d$, $w_0$ | $\alpha \in \mathbb R^n$, one per point |
-| Data enter via | $x_i$ directly | only inner products $x_i^\top x_j$ → kernels |
+| Data enter via | $x_i$ directly | only inner products $\sym{xx}{x_i^\top x_j}$ → kernels |
 | With a feature map $\varphi$ | $D$ (even $\infty$) variables | still $n$ variables |
 | Solution | dense $w$ | sparse $\alpha$: support vectors |
 
-The second row is decisive: it is what lets <UnitLink id="M5.8" /> replace $x_i^\top x_j$ by $K(x_i, x_j)$.
+The second row is decisive: it is what lets <UnitLink id="M5.8" /> replace $\sym{xx}{x_i^\top x_j}$ by $K(x_i, x_j)$.
 
 </Layer>
 
@@ -53,19 +72,27 @@ The second row is decisive: it is what lets <UnitLink id="M5.8" /> replace $x_i^
 
 **Dual QP.**
 
-$$
-\max_\alpha\ \sum_i\alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_j y_iy_j\,x_i^\top x_j\quad\text{s.t.}\ \alpha_i\ge 0,\ \ \sum_i\alpha_i y_i = 0
-$$
-
-**Intercept.** With $x_+ \in \arg\min_{i:y_i=+1}w^{*\top}x_i$ and $x_- \in \arg\max_{i:y_i=-1}w^{*\top}x_i$, from $w^{*\top}x_+ + w_0^* = 1$ and $w^{*\top}x_- + w_0^* = -1$:
+**Reading the objective.**
 
 $$
-w_0^* = -\tfrac12\big(w^{*\top}x_+ + w^{*\top}x_-\big)
+\underbrace{\sum_i\sym{a}{\alpha_i}}_{\text{push as much as you like}} - \tfrac12\underbrace{\sum_{i,j}\sym{a}{\alpha_i\alpha_j} y_iy_j\,\sym{xx}{x_i^\top x_j}}_{=\ \|w\|^2,\ \text{the longer }w\text{, the narrower the street}}
 $$
 
-From any support vector: $y_s(w^{*\top}x_s + w_0^*) = 1$ and $y_s^2 = 1$ give $w_0^* = y_s - w^{*\top}x_s$ for any $s$ with $\alpha_s^* > 0$; numerically, average over all support vectors. The first formula is the average of this over one support vector of each class <Supplementary />.
+The second sum is nothing new: insert $w = \sum_i\sym{a}{\alpha_i}y_ix_i$ into $\|w\|^2 = w^\top w$ and multiply out. In the figure, $\sum_i\alpha_i = 1$ and $\|w\|^2 = 1$, so the dual value is $1 - \tfrac12 = \tfrac12$. The primal value is $\tfrac12\|w\|^2 = \tfrac12$ as well: no gap.
 
-**Geometric dual.** The optimal street width equals the distance $d$ between the convex hulls $C_+, C_-$ of the two classes, $\|w^*\| = 2/d$, and the separator is the perpendicular bisector of their closest points $p^*, q^*$. In dual terms <Supplementary />: with $A = \sum_{y_i=+1}\alpha_i^* = \sum_{y_i=-1}\alpha_i^*$ (equal because $\sum\alpha_iy_i = 0$), $\sum_{y_i=+1}\alpha_i^*x_i/A$ and $\sum_{y_i=-1}\alpha_i^*x_i/A$ are closest points of the hulls, $w^* = A(p^* - q^*)$ and $A = 2/d^2$: solving the SVM dual is a nearest-points problem between two convex hulls.
+$$
+\max_\alpha\ \sum_i\sym{a}{\alpha_i} - \tfrac12\sum_{i,j}\sym{a}{\alpha_i\alpha_j} y_iy_j\,\sym{xx}{x_i^\top x_j}\quad\text{s.t.}\ \sym{a}{\alpha_i\ge 0},\ \ \sum_i\sym{a}{\alpha_i} y_i = 0
+$$
+
+**Intercept.** With $x_+ \in \arg\min_{i:y_i=+1}\sym{w}{w^{*\top}}x_i$ and $x_- \in \arg\max_{i:y_i=-1}w^{*\top}x_i$, from $w^{*\top}x_+ + \sym{w0}{w_0^*} = 1$ and $w^{*\top}x_- + w_0^* = -1$:
+
+$$
+\sym{w0}{w_0^*} = -\tfrac12\big(\sym{w}{w^{*\top}}x_+ + \sym{w}{w^{*\top}}x_-\big)
+$$
+
+From any support vector: $y_s(\sym{w}{w^{*\top}}x_s + \sym{w0}{w_0^*}) = 1$ and $y_s^2 = 1$ give $w_0^* = y_s - w^{*\top}x_s$ for any $s$ with $\alpha_s^* > 0$; numerically, average over all support vectors. The first formula is the average of this over one support vector of each class <Supplementary />.
+
+**Geometric dual.** The optimal street width equals the distance $d$ between the convex hulls $\sym{C}{C_+, C_-}$ of the two classes, $\|\sym{w}{w^*}\| = 2/d$, and the separator is the perpendicular bisector of their closest points $\sym{pq}{p^*, q^*}$. In dual terms <Supplementary />: with $\sym{A}{A} = \sum_{y_i=+1}\sym{a}{\alpha_i^*} = \sum_{y_i=-1}\alpha_i^*$ (equal because $\sum\alpha_iy_i = 0$), $\sum_{y_i=+1}\alpha_i^*x_i/A$ and $\sum_{y_i=-1}\alpha_i^*x_i/A$ are closest points of the hulls, $w^* = A(p^* - q^*)$ and $A = 2/d^2$: solving the SVM dual is a nearest-points problem between two convex hulls.
 
 </Layer>
 
@@ -73,9 +100,9 @@ From any support vector: $y_s(w^{*\top}x_s + w_0^*) = 1$ and $y_s^2 = 1$ give $w
 
 **From $\alpha^*$ to the classifier.**
 
-1. Support vectors: $SV = \{i : \alpha_i^* > 0\}$.
-2. $w^* = \sum_{i\in SV}\alpha_i^*y_ix_i$.
-3. $w_0^* = y_s - w^{*\top}x_s$ for any $s \in SV$ (average over $SV$ numerically).
+1. Support vectors: $\sym{sv}{SV} = \{i : \sym{a}{\alpha_i^*} > 0\}$.
+2. $\sym{w}{w^*} = \sum_{i\in SV}\alpha_i^*y_ix_i$.
+3. $\sym{w0}{w_0^*} = y_s - w^{*\top}x_s$ for any $s \in SV$ (average over $SV$ numerically).
 4. Predict $\hat y(x) = \operatorname{sign}(w^{*\top}x + w_0^*)$.
 
 </Layer>
@@ -88,22 +115,22 @@ From any support vector: $y_s(w^{*\top}x_s + w_0^*) = 1$ and $y_s^2 = 1$ give $w
 <Step>
 
 $$
-L(\alpha,w,w_0) = \tfrac12 w^\top w + \sum_i\alpha_i - \sum_i\alpha_i y_i w^\top x_i - w_0\sum_i\alpha_i y_i,\quad \alpha_i\ge 0
+L(\alpha,w,w_0) = \tfrac12 w^\top w + \sum_i\sym{a}{\alpha_i} - \sum_i\sym{a}{\alpha_i} y_i w^\top x_i - w_0\sum_i\sym{a}{\alpha_i} y_i,\quad \sym{a}{\alpha_i\ge 0}
 $$
 
 </Step>
 <Step>
 
 $$
-\frac{\partial L}{\partial w} = w - \sum_i\alpha_i y_i x_i = 0\ \Rightarrow\ w = \sum_i\alpha_i y_i x_i =: \omega(\alpha);\qquad \frac{\partial L}{\partial w_0} = -\sum_i\alpha_i y_i
+\frac{\partial L}{\partial w} = w - \sum_i\sym{a}{\alpha_i} y_i x_i = 0\ \Rightarrow\ w = \sum_i\sym{a}{\alpha_i} y_i x_i =: \sym{w}{\omega(\alpha)};\qquad \frac{\partial L}{\partial w_0} = -\sum_i\sym{a}{\alpha_i} y_i
 $$
 
 </Step>
-<Step>$L$ is linear in $w_0$, so its infimum is $-\infty$ unless $\sum_i\alpha_iy_i = 0$ – an extra constraint of the dual.</Step>
-<Step>Insert $w = \omega(\alpha)$: the terms $\tfrac12\|\omega\|^2 - \|\omega\|^2$ combine, and $\theta(\alpha) = \sum_i\alpha_i - \tfrac12\|\omega(\alpha)\|^2$, which written out is the dual QP above.</Step>
+<Step>$L$ is linear in $w_0$, so its infimum is $-\infty$ unless $\sum_i\sym{a}{\alpha_i}y_i = 0$ – an extra constraint of the dual.</Step>
+<Step>Insert $w = \sym{w}{\omega(\alpha)}$: the terms $\tfrac12\|\omega\|^2 - \|\omega\|^2$ combine, and $\theta(\alpha) = \sum_i\alpha_i - \tfrac12\|\omega(\alpha)\|^2$, which written out is the dual QP above.</Step>
 </Derivation>
 
-**Complementary slackness** (<UnitLink id="M5.4" />): $\alpha_i^*(1 - y_i(w^{*\top}x_i + w_0^*)) = 0$, so either $\alpha_i^* = 0$ (most points) or $y_i(w^{*\top}x_i + w_0^*) = 1$ – the point lies on an edge of the street. Hence $\alpha^*$ is sparse, and $w^* = \sum\alpha_i^*y_ix_i$ is a sparse combination of the **support vectors**.
+**Complementary slackness** (<UnitLink id="M5.4" />): $\sym{a}{\alpha_i^*}(1 - y_i(\sym{w}{w^{*\top}}x_i + \sym{w0}{w_0^*})) = 0$, so either $\alpha_i^* = 0$ (most points) or $y_i(w^{*\top}x_i + w_0^*) = 1$ – the point lies on an edge of the street. Hence $\alpha^*$ is sparse, and $w^* = \sum\alpha_i^*y_ix_i$ is a sparse combination of the **support vectors**.
 
 </Layer>
 
@@ -195,7 +222,7 @@ By part 1 no feasible $w$ has $\|w\| < 2/d$, so this is optimal: the street is e
 
 <InsightCard question="What happens to the hard-margin solution if a point far from the street is removed?">
 
-Nothing: its $\alpha_i = 0$, so it does not appear in $w^* = \sum\alpha_i^*y_ix_i$ or in the intercept. Only support vectors carry the solution.
+Nothing: its $\sym{a}{\alpha_i} = 0$, so it does not appear in $\sym{w}{w^*} = \sum\alpha_i^*y_ix_i$ or in the intercept. Only support vectors carry the solution.
 
 </InsightCard>
 

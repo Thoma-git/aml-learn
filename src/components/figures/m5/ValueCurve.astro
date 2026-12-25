@@ -1,0 +1,30 @@
+---
+/** M5.4: the optimal cost as a function of how much the constraint is loosened; prices are slopes. */
+import Fig from '../Fig.astro';
+import { axes, curve, dot, line, note, scale, text } from '../../../lib/draw';
+
+const A = 14;
+const B = 340;
+const Xa = scale(-0.8, 1.6, A, A + 270);
+const ia = scale(A, A + 270, -0.8, 1.6);
+const Ya = scale(-0.6, 3, 148, 32);
+const Xb = scale(-0.5, 1.6, B, B + 270);
+const ib = scale(B, B + 270, -0.5, 1.6);
+const Yb = scale(-1.3, 0.7, 148, 32);
+const tang = (a: number) => (e: number) => -1 / (4 * a) - a * e;
+const svg = [
+  `<clipPath id="vc-a"><rect x="${A}" y="30" width="274" height="118"/></clipPath><clipPath id="vc-b"><rect x="${B}" y="30" width="274" height="118"/></clipPath>`,
+  text(A, 16, 'Room inside: a tangent exists', { b: true }), axes(A, 148, A + 274, 30), line(Xa(0), 30, Xa(0), 148, { dash: true, w: 1 }),
+  '<g clip-path="url(#vc-a)">', curve((p) => Ya(ia(p) < 1 ? (1 - ia(p)) ** 2 : 0), A, A + 270, { c: 'est', w: 2.6 }), line(Xa(-0.8), Ya(1 + 1.6), Xa(1.6), Ya(1 - 3.2), { c: 'lik', w: 2 }), '</g>',
+  dot(Xa(0), Ya(1), { c: 'est', r: 5 }), text(Xa(0) + 10, Ya(1) - 8, 'optimum 1, slope −2'), note(A, 166, 'min x², constraint x ≥ 1 − ε: price 2', { size: 12 }),
+  text(B, 16, 'No room: the curve starts vertically', { b: true }), axes(B, 148, B + 274, 30), line(Xb(0), 30, Xb(0), 148, { dash: true, w: 1 }),
+  '<g clip-path="url(#vc-b)">', curve((p) => Yb(-Math.sqrt(Math.max(0, ib(p)))), Xb(0), B + 270, { c: 'est', w: 2.6 }, 200), ...[0.5, 1, 3].map((a) => line(Xb(-0.5), Yb(tang(a)(-0.5)), Xb(1.6), Yb(tang(a)(1.6)), { c: 'lik', w: 1.6, dash: true })), '</g>',
+  dot(Xb(0), Yb(0), { c: 'est', r: 5 }), text(Xb(0) + 10, Yb(0) - 8, 'optimum 0'), note(Xb(-0.47), Yb(0.32), 'infeasible', { size: 11.5 }), note(B, 166, 'min x, constraint x² ≤ ε: no finite price', { size: 12 }),
+].join('');
+---
+
+<Fig title="Prices are slopes of the optimal-cost curve" size={[640, 174]} svg={svg} label="Optimal cost against the loosening epsilon. Left, for min x squared with x at least 1 minus epsilon, the curve has a tangent of slope minus 2 at zero. Right, for min x with x squared at most epsilon, the curve is minus the root of epsilon and starts vertically, so lines below it never reach the optimum at zero.">
+  Horizontal: how much ε the constraint is loosened. A price α is a straight line of slope −α lying below the curve; where it crosses
+  ε = 0 (dashed) is the bound θ(α). Left, the line of slope −2 touches at the optimum: no gap. Right, steeper lines come ever closer to 0,
+  but none reaches it.
+</Fig>
