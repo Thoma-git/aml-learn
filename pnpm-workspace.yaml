@@ -1,0 +1,4 @@
+overrides:
+  # rehype-katex asks for katex 0.16, but the stylesheet comes from the app's own version, which renamed classes
+  # (sizing → katex-sizing). With two versions, exponents and fractions lose their size. Keep in step with package.json.
+  'rehype-katex>katex': 0.19.1
