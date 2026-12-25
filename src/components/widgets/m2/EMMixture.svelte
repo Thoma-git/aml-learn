@@ -7,8 +7,8 @@
   import Dots from '../../plot/Dots.svelte';
   import Slider from '../../plot/Slider.svelte';
   import Segmented from '../../plot/Segmented.svelte';
-  import { emStep, mean, mixLogLik, normalPdf, responsibilities, variance, type Mix2 } from '../../../lib/math/estimation';
-  import { rng } from '../../../lib/math/rng';
+  import { MIX_DATA as XS, WIDTH_FLOOR as FLOOR, collapsedMix } from '../../../lib/data/m2-figures';
+  import { emStep, mixLogLik, normalPdf, responsibilities, type Mix2 } from '../../../lib/math/estimation';
 
   /**
    * M2.11: a two-component Gaussian mixture in 1-D. EM mode: alternate E-steps (responsibilities γᵢ₁, shown as
@@ -16,8 +16,6 @@
    * log-likelihood trace. Collapse mode: component 1 sits on one data point and its width shrinks; ℓ grows
    * without bound unless the width is floored.
    */
-  const g = rng(29);
-  const XS = [...Array.from({ length: 24 }, () => -1.6 + 0.5 * g.normal()), ...Array.from({ length: 36 }, () => 1.2 + 0.9 * g.normal())];
   // start A reaches the best fit found (ℓ ≈ −94.4); start B gets stuck in a worse local maximum (ℓ ≈ −99.1)
   const INITS: Mix2[] = [
     { pi: 0.5, mu1: -0.5, s1: 0.6, mu2: 2.8, s2: 1 },
@@ -60,13 +58,10 @@
 
   // collapse mode: component 1 pinned on x₁, component 2 covers all data
   const X1 = XS[0]!;
-  const ALL_MU = mean(XS);
-  const ALL_S = Math.sqrt(variance(XS));
   let logS1 = $state(-0.3);
   let floorOn = $state(false);
-  const FLOOR = 0.1;
   const s1 = $derived(floorOn ? Math.max(10 ** logS1, FLOOR) : 10 ** logS1);
-  const pc = $derived<Mix2>({ pi: 0.3, mu1: X1, s1, mu2: ALL_MU, s2: ALL_S });
+  const pc = $derived<Mix2>(collapsedMix(s1));
   const LS = Array.from({ length: 121 }, (_, k) => -24 + (k / 120) * 24);
   const llCurve = $derived(LS.map((l) => [10 ** l, mixLogLik(XS, { ...pc, s1: floorOn ? Math.max(10 ** l, FLOOR) : 10 ** l })] as [number, number]));
 
@@ -81,7 +76,7 @@
   const llMax = $derived(Math.max(...trace) + 3);
 </script>
 
-<Widget
+<Widget name="em-mixture" state={{ mode, logS1, floorOn }}
   title="A Gaussian mixture: EM steps, and a likelihood without a maximum"
   onreset={() => {
     restart(0);

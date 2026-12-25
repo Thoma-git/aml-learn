@@ -58,7 +58,7 @@
   }
 </script>
 
-<Widget
+<Widget name="bayes-lines" state={{ pts: [...pts], tau }}
   title="Bob's lines: from the prior to the posterior"
   onreset={() => {
     pts = [];

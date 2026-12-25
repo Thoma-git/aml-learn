@@ -50,6 +50,16 @@ And yet, in **three or more dimensions**, shrinking the whole vector towards zer
 
 <SteinParadox client:visible />
 
+<Question id="q2" kind="figure" figure="stein-paradox" q="The truth is not close to zero. Can shrinking towards zero still halve the error?">
+<Fragment slot="setup">Keep the truth at a distance of $\|\theta_0\| = 2$ or more. Find a setting where the error of James–Stein is at most half that of the MLE.</Fragment>
+<Fragment slot="hint">Compare the squared length of the truth with the squared length that the noise adds.</Fragment>
+
+Yes, if there are enough dimensions. At $\|\theta_0\| = 2$ it happens from about $d = 9$ on; the MLE then has error 9 and James–Stein about $4.4$.
+
+What counts is not the distance of the truth alone but its square compared with the noise. The noise adds $d$ to the squared length, the truth only $\|\theta_0\|^2 = 4$. With $d = 9$, more than two thirds of what we observe is noise, and most of it can be removed. Move the truth further out, and you need more dimensions.
+
+</Question>
+
 The trick is a trade: the shrinkage adds a little bias but removes more variance. It helps most when $\sym{t0}{\theta_0}$ is near the point we shrink towards, but – this is the surprise – it never hurts. Nothing is special about zero: shrinking towards any fixed point works.
 
 </Layer>
@@ -75,6 +85,15 @@ The inequality above is strict for some $\sym{t0}{\theta_0}$. The MLE's error is
 For $\sym{d}{d} = 2$ the shrinkage factor $(d - 2)\sym{s2}{\sigma^2}/\sym{n2}{\|y\|^2}$ is zero and James–Stein is the MLE; for $d = 1$ the factor would *expand* $\sym{y}{y}$. In one and two dimensions the benefit vanishes, and the MLE is admissible there: no estimator beats it everywhere.
 
 <Fragment slot="trap">because the coordinates share information – they do not: the covariance is $\sym{s2}{\sigma^2} I$, the coordinates are independent, and the gain comes only from judging all of them by one total squared error.</Fragment>
+</Question>
+
+<Question id="q3" q="James–Stein improves the total error. Does it also improve the estimate of every single coordinate?">
+<Fragment slot="hint">All coordinates are multiplied by the same factor. For which one is that a bad idea?</Fragment>
+
+No. Take five coordinates, one with true value 4 and four with true value 0, each with noise variance 1. In a simulation, the error of the four zeros falls from $1$ to $0.72$ each, but the error of the large one *rises* from $1$ to $1.59$: it is shrunk together with the others although there is little noise to remove. The total still falls, from 5 to about $4.5$.
+
+So the paradox holds for the sum. If you care about one particular coordinate – the speed of light, say – then mixing it with shoe sizes and tea prices may make its estimate worse.
+
 </Question>
 
 </Layer>
