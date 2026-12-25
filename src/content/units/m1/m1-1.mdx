@@ -86,15 +86,30 @@ The scientific method – ask, hypothesise, experiment, analyse, conclude – ha
 
 <Layer kind="insights">
 
-<Question id="q1" q="What are the three pillars of scientific knowledge, with one example each?">
+<Question id="q1" q="Gravitational waves were found with theory, experiment and simulation. What would have been missing without each of the three?">
 
-The mathematical model (theory: Einstein's field equations), the empirical model (experiment: LIGO detecting gravitational waves) and the computational model (simulation: a black-hole merger).
+Each pillar does something the other two cannot.
+
+- **Without the theory** – Einstein's field equations – nobody would have known that such waves should exist, let alone built a detector for them.
+- **Without the simulation** of two merging black holes, nobody would have known which shape to look for in the noise. The equations are known, but for a merger they cannot be solved with pen and paper.
+- **Without the experiment**, LIGO, the waves would have stayed a prediction.
 
 </Question>
 
 <Question id="q2" q="Which of the four open problems does validation address?">
 
 Problem III – when algorithms generalise over noise or model mismatch. Validation checks that what an algorithm found is really in the data and not in the noise (<UnitLink id="M1.5" />).
+
+</Question>
+
+<Question id="q3" q="A deduction can be proven correct. Why does learning from data give up this certainty, and what does it get in return?">
+<Fragment slot="hint">Which of the two can tell you something about a case nobody has seen yet?</Fragment>
+
+Deduction only unfolds what the axioms already contain. If they are true, the conclusion is true, but it says nothing about the world that was not assumed at the start.
+
+Induction goes beyond what was observed: from the patients seen so far to the next one. That is what makes it useful, and also what makes it uncertain, because the next case may differ and the data contain noise.
+
+So learning cannot ask for a proof. It has to ask *how well* a conclusion will hold on new data, which is the reason validation gets a stage of its own.
 
 </Question>
 

@@ -11,6 +11,7 @@ contribution: "Hearing-aid case study through every stage"
 summary: "A full ML pipeline: features → classifier → post-processing → scoring → device control."
 ---
 import Layer from '~/components/content/Layer.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import HearingAidClassifier from '~/components/widgets/m1/HearingAidClassifier.svelte';
 import HearingPipeline from '~/components/figures/m1/HearingPipeline.astro';
@@ -24,6 +25,15 @@ A modern hearing instrument listens to its surroundings and decides which of fou
 3. **Post-processing** (stage 4). Stabilise the output and suppress rapid flickering between classes over time.
 4. **Scoring** (stage 5). Evaluate the decisions – which then control the device.
 
+<Question id="q2" q="What could go wrong if the hearing aid acted on every single decision without post-processing?">
+<Fragment slot="hint">How often does the device decide, and how long does a real situation last?</Fragment>
+
+It would flicker. Near the boundary between two classes, tiny changes in the sound flip the decision, and the wearer would hear the processing jump back and forth. Even a classifier that is right 95 % of the time makes a mistake every few seconds when it decides several times per second.
+
+Smoothing over time removes these isolated mistakes, because real situations last for seconds or minutes. The price is delay: when the wearer walks from a quiet room into a concert, the device notices a little later.
+
+</Question>
+
 The candidate features include the broadband signal-to-noise ratio, the mean and the variance of the **spectral centre of gravity**, common onsets across frequency bands, tonality, pitch variance, the balance of low versus high frequencies, wind and telephone detectors, the mean RMS level and low-frequency power. The spectral centre of gravity is a good psychoacoustic feature because the shape of a spectrum stays the same when the overall level changes.
 
 <HearingPipeline />
@@ -31,6 +41,15 @@ The candidate features include the broadband signal-to-noise ratio, the mean and
 **Overfitting, made visible.** With two features, compare one Gaussian per class (a smooth boundary), ten Gaussians per class, a nearest-neighbour classifier – both of which memorise the training set – and a tuned non-linear classifier.
 
 <HearingAidClassifier client:visible />
+
+<Question id="q1" q="The nearest-neighbour classifier gets every training sound right. Why does this say nothing about how good it is?">
+<Fragment slot="hint">Which training point is closest to a training point?</Fragment>
+
+Because it could not have been otherwise. The nearest neighbour of a training point is the point itself, so the classifier simply looks up the label it was given. It would also reach 100 % if the labels had been assigned by tossing a coin.
+
+A result that a method achieves on any data cannot tell us anything about these data. Only sounds it has never heard count.
+
+</Question>
 
 </Layer>
 

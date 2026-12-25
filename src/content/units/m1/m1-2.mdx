@@ -56,6 +56,17 @@ Here is the key step. Measurements are **random variables**: measure the same it
 
 <PosteriorJitter client:visible />
 
+<Question id="q2" q="With little noise, the split lands in almost the same place every time. Does that show that it is the right split?">
+<Fragment slot="hint">Think of an algorithm whose output never changes at all.</Fragment>
+
+No. It shows that the algorithm is **stable**, not that it is right. An algorithm that ignores the data and always answers 0.3 would be even more stable.
+
+A narrow posterior means that the noise in the measurements hardly affects the answer. Whether the answer describes the items is a second question: 2-means returns a split even when the items form three groups, or none at all.
+
+Both are needed: an answer that repeats, and one that says something about the data. <UnitLink id="M1.5" /> calls them robustness and informativity.
+
+</Question>
+
 So a "correctness certificate" for a learning algorithm cannot be a single deterministic statement about its output. The right object to study is the distribution of outputs given the data – a **posterior**.
 
 **The conceptual foundation of inference, in five points.**
@@ -84,6 +95,15 @@ So a "correctness certificate" for a learning algorithm cannot be a single deter
 <Question id="q1" q="Why can't the correctness of an ML algorithm be certified on one dataset?">
 
 Its output is a random variable. Another measurement of the same items would give another output, so one run shows one draw from the posterior, not the behaviour of the algorithm.
+
+</Question>
+
+<Question id="q3" q="What if the sensor were perfect: would the learned hypothesis then be certain?">
+<Fragment slot="hint">What else, besides the sensor, can change from one measurement to the next?</Fragment>
+
+Not in general. The sensor is only one source of chance. The items themselves vary: a face looks different tomorrow, and another group of patients would give other values. As long as the data could have come out differently, so could the hypothesis.
+
+Only if every repetition delivered exactly the same numbers would a deterministic algorithm always return the same hypothesis. The posterior would then be a single spike.
 
 </Question>
 

@@ -10,6 +10,7 @@ contribution: "Objects, measurements, features"
 summary: "Data are measurements of objects; the chosen feature space fixes the metric – the first big design decision."
 ---
 import Layer from '~/components/content/Layer.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import PixelsVsFeatures from '~/components/figures/m1/PixelsVsFeatures.astro';
@@ -30,6 +31,15 @@ The choice of representation is the first big design decision: the feature space
 
 <PixelsVsFeatures />
 
+<Question id="q1" kind="calculate" q="In the figure, the 1 consists of six dark pixels. In raw pixels, is it closer to its copy shifted by one column or to a completely empty image?">
+<Fragment slot="hint">Count the pixels that change in each case.</Fragment>
+
+To the empty image. The shifted copy differs in 12 pixels: six are missing in the old place and six are new. The empty image differs in only 6.
+
+So for a method that compares raw pixels, *no digit at all* resembles the 1 more than the same 1 next to it. The method is not to blame, since it uses the distance it was given. The representation never told it that moving a digit does not matter.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">
@@ -37,6 +47,19 @@ The choice of representation is the first big design decision: the feature space
 The **measurement space** $\sym{Xspace}{\mathcal X}$ can be numerical ($\mathbb R^d$), boolean ($\mathbb B$) or categorical ($\{1, \dots, k\}$).
 
 **Features** are derived, indirect quantities that compress the information in raw measurements: edges, corners and motion vectors for images and video; mel-cepstral features for acoustics; wavelet amplitudes for seismology.
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="Features are computed from the raw measurements, so they cannot contain anything new. Why can they still make learning easier?">
+<Fragment slot="hint">What does a feature leave out, and why might that be helpful?</Fragment>
+
+Because learning is not limited only by how much information there is, but also by how easy it is to find. Good features throw away what does not matter for the task – where the digit sits, how loud the sound is – and what is left is close together exactly when it means the same.
+
+With fewer irrelevant directions, fewer examples are enough to see the pattern. The price: what a feature drops is gone. The height and width of the ink cannot tell a 6 from a 9, however good the classifier is.
+
+</Question>
 
 </Layer>
 

@@ -5,6 +5,7 @@
   import Dots from '../../plot/Dots.svelte';
   import Slider from '../../plot/Slider.svelte';
   import Segmented from '../../plot/Segmented.svelte';
+  import { itemPaths } from '../../../lib/data/m1-figures';
   import { rng } from '../../../lib/math/rng';
 
   /** M1.3: a static item measured repeatedly (μ + σξ), and an evolving item (dX = μ dt + σ dW). */
@@ -17,21 +18,10 @@
   const g0 = rng(77);
   const xi = Array.from({ length: 40 }, () => g0.normal());
   const jitter = Array.from({ length: 40 }, () => g0.uniform());
-  const STEPS = 100;
-  const g1 = rng(78);
-  const dW = Array.from({ length: 12 }, () => Array.from({ length: STEPS }, () => g1.normal() * Math.sqrt(1 / STEPS)));
-  const paths = $derived(
-    dW.map((incs) => {
-      let xv = 0;
-      return [[0, 0] as [number, number], ...incs.map((w, k) => {
-        xv += drift / STEPS + diffusion * w;
-        return [(k + 1) / STEPS, xv] as [number, number];
-      })];
-    }),
-  );
+  const paths = $derived(itemPaths(drift, diffusion));
 </script>
 
-<Widget
+<Widget name="measurements" state={{ tab, drift, diffusion }}
   title="Signal plus noise"
   onreset={() => {
     sigma = 0.5;

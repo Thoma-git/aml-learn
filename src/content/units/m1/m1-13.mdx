@@ -11,6 +11,7 @@ contribution: "Prerequisites from Introduction to ML"
 summary: "What the course assumes you know – and where it is used again."
 ---
 import Layer from '~/components/content/Layer.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PrereqChecklist from '~/components/widgets/m1/PrereqChecklist.svelte';
 import Symbols from '~/components/content/Symbols.astro';
@@ -33,6 +34,30 @@ This course builds on an introductory machine-learning course. The key ideas it 
 <PrereqChecklist client:visible />
 
 **What this course adds:** formal statistical learning theory, more depth (validation, structured SVMs) and advanced topics – PAC learning (<UnitLink id="M8.0" />) and sequences, taught through attention and transformers (<UnitLink id="M11.1" />).
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q1" q="Both a discriminative and a generative model can tell cats from dogs. What can only the generative one do?">
+<Fragment slot="hint">Which distribution can you compute from $P(X, Y)$ but not from $P(Y \mid X)$?</Fragment>
+
+It can judge the *input* itself, because it also knows $P(X)$. Show it a picture of a car: under $P(X \mid Y)$ the picture is unlikely for cats and for dogs, so the model can report that something is wrong. It can also produce new examples by sampling.
+
+The discriminative model only knows $P(Y \mid X)$, which must add up to 1 over the labels. It will call the car a cat or a dog, perhaps with great confidence.
+
+The price of the extra ability: describing how whole images are distributed is much harder than finding the boundary between two classes.
+
+</Question>
+
+<Question id="q2" q="Why does cross-validation choose the strength of the regulariser, and not the training error?">
+<Fragment slot="hint">What happens to the training error when you make the regulariser stronger?</Fragment>
+
+Because the training error always prefers no regularisation at all. A regulariser keeps the model from fitting the training data as closely as it could, so any amount of it makes the training error larger or leaves it equal.
+
+What it is meant to improve is the error on *new* data, and that has to be measured on data that were not used for fitting.
+
+</Question>
 
 </Layer>
 

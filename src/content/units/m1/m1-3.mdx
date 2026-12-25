@@ -65,9 +65,30 @@ An **experiment** is a controlled observation. Measure the same item again and y
 
 <Measurements client:visible />
 
+<Question id="q2" kind="figure" figure="measurements" q="An item drifts upwards, but noise pushes it around. How strong must the drift be for a single path to show its direction?">
+<Fragment slot="setup">Switch to the evolving item and keep the diffusion at $\sigma = 0.5$ or more. Change the drift until all twelve paths end on the side the drift points to.</Fragment>
+<Fragment slot="hint">Compare where the paths end with zero. How large is the typical random part at the end?</Fragment>
+
+About twice as strong as the noise: with $\sigma = 0.6$, a drift of about $1.25$ or more, upwards or downwards. At the start setting, $\mu = 1$, two of the twelve paths still end on the wrong side.
+
+At time $t = 1$ a path has moved by $\mu$ plus a random amount with standard deviation $\sigma$. It ends on the wrong side when the noise exceeds the signal, and for $\mu = 2\sigma$ this happens in only about 2 % of all cases.
+
+Patience helps as well: over a time $t$, the signal grows like $t$ but the noise only like $\sqrt t$. Watch long enough, and even a weak drift becomes visible.
+
+</Question>
+
 Training data and test data are two measurements of the **same experiment**. Their only link is the experiment itself: given the experiment, the two are independent. That independence is what makes the error on the test data an honest estimate of how well a hypothesis will do in the future.
 
 <ExperimentGraph />
+
+<Question id="q4" q="Training and test data look alike because they measure the same thing. How can they be called independent?">
+<Fragment slot="hint">Imagine you already knew the true value. What would the first measurement still tell you about the second?</Fragment>
+
+They are independent **given the experiment**. Look at one item with true value $\mu$: if you know $\mu$, the first reading tells you nothing more about the second one, because the two noise terms have nothing to do with each other.
+
+If you do not know $\mu$, they are *not* independent: a high first reading makes a high second one more likely. This is exactly why learning works. What the training data teach us about the test data is what they teach us about the experiment, and nothing else.
+
+</Question>
 
 The core question of learning can then be phrased in information terms: how much information do the test data and the hypothesis learned from the training data share?
 
@@ -101,6 +122,16 @@ $$
 
 It would break the conditional independence that makes the test error an honest estimate: if $\sym{h}{h}$ depended on $\sym{Xtest}{X''}$, then $\sym{Xtest}{X''}$ would no longer be a fresh measurement for $\sym{h}{h}$, and the test error would come out too optimistic (<UnitLink id="M1.10" />, <UnitLink id="M1.11" />).
 
+</Question>
+
+<Question id="q3" kind="calculate" q="One reading has noise σ = 0.5. How many readings of the same static item must you average to bring the noise down to 0.1?">
+<Fragment slot="hint">How does the variance of an average of independent readings depend on their number?</Fragment>
+
+25. The average of $n$ independent readings has standard deviation $\sigma/\sqrt n$, so $0.5/\sqrt n = 0.1$ gives $\sqrt n = 5$.
+
+The signal $\mu$ is the same in every reading and survives the average; the noise is fresh each time and partly cancels. The square root makes precision expensive: ten times less noise needs a hundred times more readings.
+
+<Fragment slot="trap">"5 readings, because the noise must become 5 times smaller" – the variance falls like $1/n$, the standard deviation only like $1/\sqrt n$.</Fragment>
 </Question>
 
 </Layer>

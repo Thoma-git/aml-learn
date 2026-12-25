@@ -7,33 +7,20 @@
   import Segmented from '../../plot/Segmented.svelte';
   import { fStar } from '../../../lib/data/m3';
   import { rng } from '../../../lib/math/rng';
-  import { polyDesign, polyRow, ridgeSolve, dot, type Vec } from '../../../lib/math/regression';
+  import { N_POINTS as N, fitPoly as fit, noisyCurve as sample, polyError as mse, trainTest } from '../../../lib/data/m1-figures';
+  import { polyRow, dot } from '../../../lib/math/regression';
 
   /**
    * M1.10: training error falls with complexity while test error is U-shaped. And choosing the model
    * by its test error makes the reported test error too optimistic.
    */
-  const DEG = Array.from({ length: 13 }, (_, k) => k);
-  const SIG = 0.3;
-  const N = 20;
   const DEG_SELECT = Array.from({ length: 10 }, (_, k) => k); // candidates for model selection
-  const sample = (g: ReturnType<typeof rng>, n: number) => {
-    const xs = Array.from({ length: n }, (_, i) => (i + g.uniform()) / n);
-    return { xs, ys: xs.map((x) => fStar(x) + SIG * g.normal()) };
-  };
-  const fit = (xs: Vec, ys: Vec, k: number) => ridgeSolve(polyDesign(xs, k, [0, 1]), ys, 0, 1e-9);
-  const mse = (w: Vec, k: number, xs: Vec, ys: Vec) => xs.reduce((s, x, i) => s + (dot(polyRow(x, k, [0, 1]), w) - ys[i]!) ** 2, 0) / xs.length;
 
   let degree = $state(3);
   let mode = $state<'honest' | 'peek'>('honest');
 
   // one dataset for the curves
-  const g = rng(31);
-  const train = sample(g, N);
-  const test = sample(g, N);
-  const fits = DEG.map((k) => fit(train.xs, train.ys, k));
-  const trainErr = DEG.map((k) => mse(fits[k]!, k, train.xs, train.ys));
-  const testErr = DEG.map((k) => mse(fits[k]!, k, test.xs, test.ys));
+  const { train, test, degrees: DEG, fits, trainErr, testErr } = trainTest();
 
   // the peeking experiment, repeated 200 times
   const REPS = 400;
@@ -60,7 +47,7 @@
   const cap = (v: number) => Math.min(v, yCap);
 </script>
 
-<Widget
+<Widget name="train-test" state={{ degree }}
   title="Training error, test error, and why you must not peek"
   onreset={() => {
     degree = 3;

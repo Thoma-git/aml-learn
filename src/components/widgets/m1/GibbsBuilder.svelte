@@ -108,7 +108,7 @@
   </svg>
 {/snippet}
 
-<Widget title="Building the Gibbs distribution: risk → weight → probability" onreset={reset}>
+<Widget name="gibbs-builder" state={{ risks: [...risks], beta }} title="Building the Gibbs distribution: risk → weight → probability" onreset={reset}>
   <div class="grid items-start gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
     <div>
       <p class="text-center text-sm font-semibold">1 · risk R(X, h)</p>
