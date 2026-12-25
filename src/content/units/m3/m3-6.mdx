@@ -64,6 +64,19 @@ which is close to 1 for strong directions and close to 0 for weak ones: a soft, 
 
 <RidgeExplorer client:visible />
 
+<Question id="q2" kind="figure" figure="ridge-explorer" q="How much ridge makes this degree-9 polynomial as flexible as a cubic?">
+<Fragment slot="setup">Raise λ until the ridge fit has about as many effective parameters as a cubic polynomial.</Fragment>
+<Fragment slot="hint">How many coefficients does a cubic have? Compare with the effective degrees of freedom.</Fragment>
+
+About $\lambda = 0.05$. A cubic has four free coefficients, so we look for $\mathrm{df}(\lambda) \approx 4$.
+
+The two models are still not the same. A cubic keeps four directions completely and drops the rest. Ridge fades them out: at $\lambda = 0.05$ the factors are $1.00, 0.99, 0.96, 0.75, 0.34, 0.07, \dots$, and only their sum is close to four. All ten coefficients are still there.
+
+That is why $\lambda$ is a finer dial than the degree: it moves smoothly through every complexity in between.
+
+<Fragment slot="trap">"Three, because it has degree 3" – the constant term counts as well.</Fragment>
+</Question>
+
 On data with several correlated features, all coefficients move smoothly towards zero as $\sym{lam}{\lambda}$ grows – none of them ever becomes exactly zero.
 
 <CoefPaths mode="ridge" client:visible />
@@ -121,6 +134,7 @@ $$
 Let $\lambda_1 \ge \dots \ge \lambda_d \ge 0$ be the eigenvalues of $X^\top X$ and $\lambda > 0$. Find the eigenvalues and eigenvectors of $X^\top X + \lambda I$, show that it is invertible for every $X$, bound its condition number, and show that $L_\lambda(\beta) = \|y - X\beta\|^2 + \lambda\|\beta\|^2$ has exactly one minimiser – also when $d > n$.
 
 </Fragment>
+<Fragment slot="hint">Apply $X^\top X + \lambda I$ to an eigenvector of $X^\top X$. For uniqueness, look at the Hessian.</Fragment>
 <Derivation label="Solution">
 <Step>If $X^\top X v_j = \lambda_j v_j$ then $(X^\top X + \lambda I)v_j = (\lambda_j + \lambda)v_j$: the same eigenvectors, every eigenvalue shifted to $\lambda_j + \lambda \ge \lambda > 0$. So the matrix is positive definite and invertible for every $X$.</Step>
 <Step>
@@ -146,6 +160,8 @@ A tiny $\lambda_d$ means nearly collinear features; at $\lambda = 0$ the conditi
 Let $X$ be fixed with SVD $X = UDV^\top$ (singular values $d_j \ge 0$, columns $v_j$ of $V$), $Y = X\beta + \varepsilon$ with $\mathbb E\varepsilon = 0$ and $\operatorname{Cov}(\varepsilon) = \sigma^2 I$, and $\beta_r = (X^\top X + \lambda I)^{-1}X^\top Y$. Compute the bias and covariance of $\beta_r$, write them per singular direction, and show that the squared bias does not decrease and the total variance does not increase as $\lambda$ grows. What happens for $\lambda \to 0$ and $\lambda \to \infty$? What does the SVD form say about multicollinearity?
 
 </Fragment>
+<Fragment slot="hint">For the bias, write $X^\top X = (X^\top X + \lambda I) - \lambda I$.</Fragment>
+<Fragment slot="hint2">Insert $X = UDV^\top$ and use that the $v_j$ are orthonormal: everything becomes a sum over directions.</Fragment>
 <Derivation label="Solution">
 <Step>Under multicollinearity some $d_j = 0$ and $D^2$ is not invertible; $D^2 + \lambda I$ always is, so the ridge problem stays solvable.</Step>
 <Step>Write $A = (X^\top X + \lambda I)^{-1}$ (symmetric), so $\beta_r = AX^\top Y$. With $\mathbb E Y = X\beta$: $\mathbb E\beta_r = AX^\top X\beta = A(X^\top X + \lambda I - \lambda I)\beta = \beta - \lambda A\beta$, so the bias is $-\lambda A\beta$.</Step>
@@ -182,6 +198,17 @@ Each $\lambda/(d_j^2 + \lambda)$ grows with $\lambda$, so the squared bias does 
 <Question id="q1" q="Which directions does ridge shrink most?">
 
 Those with small singular values. The factor $\sym{dj}{d_j^2}/(d_j^2 + \sym{lam}{\lambda})$ is close to 1 when $d_j^2 \gg \lambda$ and close to 0 when $d_j^2 \ll \lambda$ – and small-$d_j$ directions are exactly where the least-squares coefficients are dominated by noise.
+
+</Question>
+
+<Question id="q3" q="What if one feature is given in centimetres instead of metres: does least squares change its predictions, and does ridge?">
+<Fragment slot="hint">Which weight gives the same prediction in the new unit, and what does the penalty charge for it?</Fragment>
+
+Least squares does not, ridge does.
+
+In centimetres the feature is 100 times larger, so the same prediction needs a weight 100 times smaller. Least squares simply makes that change. Ridge, however, charges for the *size* of the weight: the squared penalty on this feature becomes $100^2 = 10\,000$ times cheaper, so it is hardly shrunk any more.
+
+The unit of measurement should not decide which feature is trusted. That is why features are usually standardised – mean 0, variance 1 – before ridge or LASSO.
 
 </Question>
 

@@ -14,6 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import GaussMarkov from '~/components/widgets/m3/GaussMarkov.svelte';
 import LeverArm from '~/components/figures/m3/LeverArm.astro';
@@ -44,6 +45,20 @@ If the truth really is linear, the centre of that cloud sits exactly on the true
 **How wide is the cloud?** With one feature, centred at zero, the variance of the slope is $\sigma^2/\sum_i x_i^2$: noise divided by the spread of the inputs. Points far from the centre act like a long lever and fix the slope firmly. For several features the sum becomes the matrix $X^\top X$, and dividing becomes inverting – that is all $\sigma^2(X^\top X)^{-1}$ says.
 
 <LeverArm />
+
+<Question id="q1" kind="calculate" q="You may measure at four inputs between −1 and 1 and want the slope as precisely as possible. Where do you measure, and how much better is that than four equally spaced points?">
+<Fragment slot="hint">The inputs are centred at zero in both designs. Which number in the variance formula can you influence?</Fragment>
+
+Two at $-1$ and two at $+1$. The slope has variance $\sigma^2/\sum_i x_i^2$, so every point should be as far out as possible:
+
+- at the ends: $\sum x_i^2 = 4$;
+- equally spaced at $-1, -\frac13, \frac13, 1$: $\sum x_i^2 = 2 + \frac29 = 2.22$.
+
+The variance is $4/2.22 = 1.8$ times smaller, as if we had measured 1.8 times as many points.
+
+**The price:** with nothing in the middle, we could never notice that the truth is curved. The design is best only if the linear model is right.
+
+</Question>
 
 **What "linear estimator" means.** The matrix $C$ turns the outputs into weights: every estimated weight is a weighted sum of the observed $y_i$. Least squares is one such recipe; using only half of the rows is another. The theorem says that no recipe of this kind that is right on average beats least squares.
 
@@ -97,6 +112,7 @@ $$
 Let $Y = X\beta + \varepsilon$ with $\varepsilon \sim \mathcal N(0, \sigma^2 I)$, $X \in \mathbb R^{n\times d}$ containing a column of ones for the intercept, and $X^\top X$ invertible. (1) Show that $\hat\beta = (X^\top X)^{-1}X^\top Y$ is unbiased. (2) For another unbiased estimator $\tilde\beta = CY$, show $\operatorname{Var}(a^\top\tilde\beta) \ge \operatorname{Var}(a^\top\hat\beta)$ for every $a \in \mathbb R^d$, using the given fact $\operatorname{Var}(a^\top\tilde\beta) = a^\top\operatorname{Cov}(\tilde\beta)\,a \ge a^\top\sigma^2(X^\top X)^{-1}a$.
 
 </Fragment>
+<Fragment slot="hint">Everything follows from writing the estimator as truth plus transformed noise: insert $Y = X\beta + \varepsilon$ into $\hat\beta$.</Fragment>
 <Derivation label="Solution">
 <Step>$\mathbb E[Y] = X\beta$, so $\mathbb E[\hat\beta] = (X^\top X)^{-1}X^\top X\beta = \beta$: unbiased.</Step>
 <Step>For any random vector, $\operatorname{Var}(a^\top\hat\beta) = \mathbb E[(a^\top(\hat\beta - \mathbb E\hat\beta))^2] = a^\top \operatorname{Cov}(\hat\beta)\, a$.</Step>
@@ -114,6 +130,19 @@ $$
 </Derivation>
 <Fragment slot="takeaway">among linear unbiased estimators, nothing beats least squares in any direction $a$.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="An estimator that always answers 0 has no variance at all. Why does that not contradict Gauss–Markov?">
+<Fragment slot="hint">Which conditions does an estimator have to meet before the theorem says anything about it?</Fragment>
+
+Because it is not in the competition. It is linear ($C = 0$), but it is **biased**: its average is $0$, whatever $w^*$ is. Gauss–Markov compares only estimators that are right on average.
+
+The example is silly, but its lesson is not: leaving the unbiased estimators gives access to smaller variance. If the bias we accept is small, the total error can drop. Ridge regression does exactly this (<UnitLink id="M3.6" />).
+
+</Question>
 
 </Layer>
 

@@ -5,14 +5,12 @@
   import Dots from '../../plot/Dots.svelte';
   import Slider from '../../plot/Slider.svelte';
   import StackBars from '../../plot/StackBars.svelte';
-  import { fStar, sineSample } from '../../../lib/data/m3';
-  import { polyDesign, polyRow, RidgeSVD, dot } from '../../../lib/math/regression';
+  import { fStar } from '../../../lib/data/m3';
+  import { RIDGE_DEGREE as DEG, ridgeExample } from '../../../lib/data/m3-figures';
+  import { polyRow, dot } from '../../../lib/math/regression';
 
   /** M3.6: ridge on degree-9 polynomial features – the fit, and the shrinkage per singular direction. */
-  const DEG = 9;
-  const { xs, eps } = sineSample(15, 21);
-  const ys = xs.map((x, i) => fStar(x) + 0.25 * eps[i]!);
-  const ridge = new RidgeSVD(polyDesign(xs, DEG, [0, 1]), ys);
+  const { xs, ys, ridge } = ridgeExample();
   let lambda = $state(1e-3);
 
   const w = $derived(ridge.coef(lambda));
@@ -22,7 +20,7 @@
   const fmtL = (v: number) => (v < 0.01 ? v.toExponential(0) : v.toPrecision(2));
 </script>
 
-<Widget title="Ridge: turn up λ and watch which directions shrink" onreset={() => (lambda = 1e-3)}>
+<Widget name="ridge-explorer" state={{ lambda }} title="Ridge: turn up λ and watch which directions shrink" onreset={() => (lambda = 1e-3)}>
   <div class="grid gap-4 lg:grid-cols-2">
     <Plot x={[0, 1]} y={[-2, 2]} height={300} xLabel="x" yLabel="y" label="Ridge fit of a degree-9 polynomial to 15 noisy points">
       <Line fn={fStar} concept="truth" width={2} label="f*" />

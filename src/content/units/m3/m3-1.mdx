@@ -14,6 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import NoiseFloor from '~/components/widgets/m3/NoiseFloor.svelte';
@@ -47,7 +48,30 @@ So the quantity that matters is not the error on the training data but the error
 
 **With numbers** <Supplementary />. House prices scatter around the true value with standard deviation 30 (thousand), so $\sym{s2}{\sigma^2} = 900$. An estimate that is off by 40 at a typical house has expected risk $40^2 + 900 = 2500$. A perfect estimate still has 900. If your measured error is already close to 900, a better model cannot help you any more; only better features can, because they turn part of the "luck" into something predictable.
 
+<Question id="q1" kind="calculate" q="House prices scatter with σ² = 900. One model has expected risk 2500, another 1000. How much closer to the truth is the second one?">
+<Fragment slot="hint">Which part of each risk has nothing to do with the model?</Fragment>
+
+Four times closer. Subtract the noise first: $2500 - 900 = 1600$ and $1000 - 900 = 100$. These are mean squared distances to $f^*$, so the typical distances are $\sqrt{1600} = 40$ and $\sqrt{100} = 10$ (thousand).
+
+The noise hides this. On future data both models look bad, although the second one is nearly as good as anything can be: only 100 of its 1000 can still be removed.
+
+<Fragment slot="trap">"2.5 times, because 2500 / 1000 = 2.5" – that compares the errors with the noise still in them, and it compares squares rather than distances.</Fragment>
+</Question>
+
 <NoiseFloor client:visible />
+
+<Question id="q2" kind="figure" figure="noise-floor" q="When does the model's own mistake outweigh the noise?">
+<Fragment slot="setup">Set the noise and the test input so that the squared distance between $\hat f$ and $f^*$ at $x_0$ is clearly larger than $\sigma^2$.</Fragment>
+<Fragment slot="hint">Make the noise small, then look for the place where the blue and the green curve are furthest apart.</Fragment>
+
+For example at $\sigma = 0.1$ and $x_0 = 0.16$. Two things have to come together:
+
+- **Little noise.** $\sigma^2$ falls from $0.09$ at the start to $0.01$.
+- **An input where the model is too stiff.** A cubic cannot follow every bend of $f^*$. Near $x = 0.16$ it misses the truth clearly, while at the points where the two curves cross it makes no mistake at all.
+
+Here a better model is worth the effort. At the start setting the noise dominates, and even a perfect $\hat f$ would barely lower the expected error.
+
+</Question>
 
 Two things stand in our way: we only ever see a finite training set, and we do not know how rich a class of functions we should search. The rest of this module is about those two problems.
 
@@ -90,6 +114,20 @@ $$
 </Step>
 <Step>The first term is zero exactly when $\htmlClass{c-est}{\sym{fh}{\hat f}} = \htmlClass{c-truth}{\sym{fs}{f^*}}$, and $\htmlClass{c-truth}{f^*}(x) = \mathbb E(Y \mid X = x)$ because the noise has mean zero. So the conditional mean is the best possible predictor, and $\sym{s2}{\sigma^2}$ is the floor.</Step>
 </Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q3" q="What if every price in the data is reported 5 too high: which function does a perfect learner end up with?">
+<Fragment slot="hint">Go back to the assumption $\mathbb E[\varepsilon \mid X] = 0$. What is it now?</Fragment>
+
+With $f^*(x) + 5$. The best predictor under squared error is the conditional mean of what is *reported*, $\mathbb E(Y \mid X = x)$, and a constant error shifts that mean. The noise no longer has mean zero, and that assumption was what made $f^*$ and the conditional mean the same function.
+
+More data do not help, and the data cannot reveal the problem: "true value $f^*$, reported 5 too high" and "true value $f^* + 5$, reported correctly" produce exactly the same prices.
+
+<Fragment slot="trap">"The errors average out with enough data" – only errors with mean zero do.</Fragment>
+</Question>
 
 </Layer>
 

@@ -14,6 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import PenaltyPrior from '~/components/widgets/m3/PenaltyPrior.svelte';
@@ -46,7 +47,30 @@ The penalty looks like an engineering trick, but it has a clean meaning. Minimis
 
 **Why does a logarithm turn a prior into a penalty?** Probabilities multiply, costs add, and $-\log$ translates one into the other: a probability of 1 costs nothing, and every factor $\frac1e$ costs 1. Take the prior $\sym{P}{P(\theta)} \propto e^{-\theta^2/2}$. The value $\sym{theta}{\theta} = 2$ is $e^{-2} \approx 0.14$ times as plausible as $\theta = 0$, so choosing it costs $2$ units of loss. The data must be better explained by at least that much, or the estimate stays closer to zero.
 
+<Question id="q1" kind="calculate" q="With this prior, moving θ from 1 to 2 would lower the data loss by 1. Is θ = 2 the better estimate?">
+<Fragment slot="hint">Compare what the move gains in the loss with what it costs in the penalty.</Fragment>
+
+No, $\theta = 1$ is better. The penalty is $\theta^2/2$: it is $0.5$ at $\theta = 1$ and $2$ at $\theta = 2$. The move costs $1.5$ and gains only $1$.
+
+In terms of probability, the data are $e^{1} \approx 2.7$ times as likely under $\theta = 2$, but the prior finds $\theta = 2$ about $e^{1.5} \approx 4.5$ times less plausible. The product decides, and it falls.
+
+</Question>
+
 <PenaltyPrior client:visible />
+
+<Question id="q2" kind="figure" figure="penalty-prior" q="How strong must the penalty be to say: I am 95 % sure that θ lies between −1 and 1?">
+<Fragment slot="setup">Set the strength λ so that the prior on the right puts about 95 % of its area between −1 and 1. Either penalty will do.</Fragment>
+<Fragment slot="hint">A Gaussian has about 95 % of its probability within two standard deviations.</Fragment>
+<Fragment slot="hint2">Compare $e^{-\lambda\theta^2}$ with the Gaussian $e^{-\theta^2/(2\tau^2)}$: how does $\lambda$ follow from $\tau$?</Fragment>
+
+About $\lambda = 2$ for the squared penalty, and $\lambda = 3$ for the absolute one.
+
+- **Squared:** $e^{-\lambda\theta^2}$ is a Gaussian with $\frac{1}{2\tau^2} = \lambda$, where $\tau$ is its standard deviation. A Gaussian holds 95 % within about two standard deviations, so $\tau = \frac12$ and $\lambda = \frac{1}{2\cdot 0.25} = 2$.
+- **Absolute:** for the Laplace density, the probability beyond $\pm1$ is $e^{-\lambda}$. Setting $e^{-\lambda} = 0.05$ gives $\lambda = \log 20 = 3.0$.
+
+So a penalty strength is not an arbitrary number. It states how large we expect the parameter to be.
+
+</Question>
 
 **How strong should the penalty be?** The training error cannot tell: it is always smallest without any penalty. So measure the error on data the model has not seen. **Cross-validation** <Supplementary /> does this without giving up any data for good.
 
@@ -92,6 +116,7 @@ $$
 Let $y = X\beta + \varepsilon$ with $X$ fixed, $\varepsilon \sim \mathcal N(0, \sigma^2 I)$, and the prior $\beta \sim \mathcal N(0, \tau^2 I)$, independent of $\varepsilon$. Show that the MAP estimator $\hat\beta_{\text{MAP}} = \arg\max_\beta p(\beta \mid y, X)$ is the ridge estimator with $\lambda = \sigma^2/\tau^2$.
 
 </Fragment>
+<Fragment slot="hint">Take the logarithm of likelihood times prior, then multiply by $-2\sigma^2$ so that $\|y - X\beta\|^2$ stands alone.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -117,6 +142,19 @@ the ridge objective with $\lambda = \sigma^2/\tau^2$. Hence $\hat\beta_{\text{MA
 </Derivation>
 <Fragment slot="takeaway">the penalty is the negative log-prior. The full posterior, not just its mode, is worked out in <UnitLink id="M2.3" />.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q3" q="Why not choose λ the way we choose θ, by minimising training loss plus penalty over both?">
+<Fragment slot="hint">Fix $\theta$ and look at the objective as a function of $\lambda$ alone.</Fragment>
+
+Because the answer would always be $\lambda = 0$. For any fixed $\theta$, a smaller $\lambda$ makes $\lambda\|\theta\|^2$ smaller, so the minimisation switches the penalty off and returns the overfitted model we wanted to avoid.
+
+The penalty is there because the training loss is too optimistic. The same training loss cannot judge how much correction it needs; data that were not used for fitting can. That is what cross-validation provides.
+
+</Question>
 
 </Layer>
 

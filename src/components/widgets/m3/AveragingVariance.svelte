@@ -45,7 +45,7 @@
   const fmt = (v: number) => v.toFixed(3).replace('-', '−');
 </script>
 
-<Widget
+<Widget name="averaging" state={{ tab, s1, s2, c: cc }}
   title={tab === 'avg' ? 'The variance of an average: the correlation sets a floor' : 'Two unbiased estimators: the best weights'}
   onreset={() => {
     tab = 'avg';

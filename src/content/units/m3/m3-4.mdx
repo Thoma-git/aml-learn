@@ -52,6 +52,19 @@ Notice that no single model has "a bias of 1" or "a variance of 2". Both are pro
 
 <BiasVarianceFan client:visible />
 
+<Question id="q2" kind="figure" figure="bias-variance" q="At the start a cubic (degree 3) has the lowest total error. When does a more flexible polynomial win?">
+<Fragment slot="setup">Change the number of training points or the noise until the lowest total error is at degree 5 or higher.</Fragment>
+<Fragment slot="hint">Which of the three parts makes high degrees expensive, and what makes that part smaller?</Fragment>
+
+With more data, for example $n = 60$ at the same noise, or with much less noise, for example $\sigma = 0.1$. In both cases degree 5 takes over.
+
+The bias of each degree hardly changes: averaged over the inputs, the cubic has a bias² of about $0.005$ in all these settings, because it cannot follow $f^*$. What changes is the variance. From $n = 15$ to $n = 60$ it falls from about $0.024$ to $0.007$ for the cubic, and by even more for degree 5. The extra flexibility has become affordable, so its smaller bias now decides.
+
+The best complexity is therefore not a property of the truth alone. It depends on **how much data you have and how noisy they are**.
+
+<Fragment slot="trap">"The best degree is the degree of the truth" – with little data, a model that is too simple but stable often predicts better than the right kind of model.</Fragment>
+</Question>
+
 Small data and a large hypothesis class give large variance and small bias – **overfitting**. Large data and a small class give small variance and large bias – **underfitting**. The goal is the best balance, the bottom of the U. Least squares is usually unbiased but can have a lot of variance; accepting a little bias can remove much more variance – the idea behind every regulariser that follows.
 
 </Layer>
@@ -96,6 +109,7 @@ The proof adds and subtracts the right quantities and lets the averages kill the
 Let $Y = f(X) + \varepsilon$ with $\mathbb E[\varepsilon] = 0$ and $\operatorname{Var}(\varepsilon) = \sigma^2$; $\hat f$ is learned from training data $D$; $D$, the test input $X$ and the test noise $\varepsilon$ are independent. (1) Prove the decomposition at a fixed test point $x$ and show that the noise term equals $\sigma^2$. (2) Deduce the decomposition of $\mathbb E_{D,X,Y}[(\hat f(X) - Y)^2]$ over random test inputs.
 
 </Fragment>
+<Fragment slot="hint">Add and subtract $\bar f(x) = \mathbb E_D[\hat f(x)]$, and look for a factor with mean zero in every cross term.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -128,6 +142,18 @@ $$
 <Question id="q1" q="Which term can no model reduce?">
 
 The noise $\sym{s2}{\sigma^2}$. Bias and variance depend on the model and the data; the noise is the scatter of $\sym{Y}{Y}$ around $\sym{fs}{\mathbb E(Y \mid X = x)}$ itself, so even the true function pays it.
+
+</Question>
+
+<Question id="q3" q="You collect ten times more training data and keep the same kind of model. Which of the three parts shrinks?">
+<Fragment slot="hint">Picture the fan of curves. What happens to its width, and what to its centre?</Fragment>
+
+Only the variance, to roughly a tenth. The fits from different training sets move closer together.
+
+- The **bias** stays: the centre of the fan stays (almost) where it was, and a model that is too stiff remains too stiff.
+- The **noise** stays: future targets scatter as before.
+
+This is a useful diagnosis. If a model already does equally badly on training and new data, the problem is bias or noise, and collecting more data is the wrong investment.
 
 </Question>
 

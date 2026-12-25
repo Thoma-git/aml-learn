@@ -14,7 +14,7 @@
   const prior = (th: number) => Math.exp(-R(th)) / Z;
 </script>
 
-<Widget
+<Widget name="penalty-prior" state={{ kind, lambda }}
   title="Penalty on the left, the prior it stands for on the right"
   onreset={() => {
     kind = 'l2';

@@ -7,24 +7,23 @@
   import Slider from '../../plot/Slider.svelte';
   import StackBars from '../../plot/StackBars.svelte';
   import { fStar } from '../../../lib/data/m3';
-  import { biasVariance } from '../../../lib/math/biasvar';
+  import { polynomialErrors } from '../../../lib/data/m3-figures';
 
   /**
    * M3.4 key animation: polynomials of degree k fitted to many resampled training sets.
    * The fan's centre line is E_D f̂ (its distance to f* is the bias); its width is the variance.
    */
-  const DEGREES = Array.from({ length: 11 }, (_, k) => k);
   const SHOWN = 30;
   let degree = $state(3);
   let n = $state(15);
   let sigma = $state(0.3);
 
-  const sim = $derived(biasVariance({ f: fStar, sigma, n, degrees: DEGREES, R: 120, seed: 4, gridSize: 81 }));
+  const sim = $derived(polynomialErrors(n, sigma));
   const current = $derived(sim.results[degree]!);
   const motion = { duration: () => (prefersReducedMotion.current ? 0 : 450), easing: cubicOut };
   const fan = Tween.of(() => current.fits.slice(0, SHOWN), motion);
   const mean = Tween.of(() => current.mean, motion);
-  const best = $derived(sim.results.reduce((b, r) => (r.bias2 + r.variance < b.bias2 + b.variance ? r : b)));
+  const best = $derived(sim.best);
   const cap = $derived(Math.max(1.2, 2.2 * (best.bias2 + best.variance + best.noise)));
 
   const pts = (ys: number[]) => sim.grid.map((x, i) => [x, ys[i]!] as [number, number]);
@@ -41,7 +40,7 @@
   const f3 = (v: number) => (v >= 100 ? v.toExponential(1) : v.toFixed(3));
 </script>
 
-<Widget
+<Widget name="bias-variance" state={{ n, sigma }}
   title="Bias and variance: fit many training sets, watch the fan"
   onreset={() => {
     degree = 3;

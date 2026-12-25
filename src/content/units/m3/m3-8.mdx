@@ -11,6 +11,7 @@ summary: "Penalise Σ|βⱼ|^q: q = 2 is ridge, q = 1 is LASSO, and only q ≥ 1
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import BridgeBall from '~/components/widgets/m3/BridgeBall.svelte';
@@ -44,6 +45,16 @@ Under ridge, direction does not matter, only length. The smaller $\sym{q}{q}$ is
 
 <BridgeBall client:visible />
 
+<Question id="q1" kind="figure" figure="bridge-ball" q="Can the exponent alone decide whether a coefficient survives?">
+<Fragment slot="setup">First place the least-squares solution so that $q = 1$ keeps both coefficients. Then lower $q$ until one of them is exactly zero, without moving the point.</Fragment>
+<Fragment slot="hint">At q = 1, look for a position where the ellipses touch a side of the diamond, not a corner.</Fragment>
+
+Yes. Drag $\hat\beta$ to about $(1.2, 1.6)$. At $q = 1$ the ellipses touch the side of the diamond, near $(0.74, 0.46)$, and both coefficients stay. Now lower $q$ to $\frac12$ without moving $\hat\beta$: the sides have caved in, the arms still reach out to $1.2$, and the first contact is at the tip of an arm, $(1.2, 0)$.
+
+The data are the same in both cases. Only the price of a second coefficient has changed.
+
+</Question>
+
 Why shrink at all? A heuristic: white noise raises all Fourier coefficients of a signal by about the same amount on average. Shrinking every coefficient by the estimated noise level therefore removes much of the noise and little of the signal, which makes the predictor robust.
 
 </Layer>
@@ -55,6 +66,28 @@ $$
 $$
 
 The level sets of $\sym{pen}{\sum_j|\beta_j|^q}$ for $\sym{q}{q} = 4, 2, 1, 0.5, 0.1$ morph from a rounded square to a circle to a diamond to a star. The penalty is convex for $q \ge 1$ and non-convex for $q < 1$. As $q \to 0$ the penalty approaches the number of non-zero coefficients, i.e. best-subset selection <Supplementary />.
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="With q = 1/2, an optimiser returns a sparse solution and cannot improve it by small steps. What can you conclude?">
+<Fragment slot="hint">What does convexity guarantee about local minima, and what is lost for $q < 1$?</Fragment>
+
+Only that it found a *local* minimum. For $q < 1$ the penalty is not convex, and there can be a dip at each arm of the star. Another set of non-zero coefficients may give a lower value, and small steps will never find it. A different starting point may lead to a different "selection".
+
+With $q = 1$ the problem is convex, and the same observation would settle the matter: a local minimum is a global one. This guarantee is what LASSO gets in exchange for a slightly weaker push towards zeros.
+
+</Question>
+
+<Question id="q3" q="Why not take q = 1.5 as a compromise that is smooth and still gives some exact zeros?">
+<Fragment slot="hint">How much does it save to shrink a coefficient that is already tiny?</Fragment>
+
+Because it gives none. Near zero, the penalty $\lambda|\beta|^{1.5}$ has slope $1.5\,\lambda\sqrt{|\beta|}$, which vanishes as $\beta \to 0$. The last bit of a coefficient costs almost nothing, so there is nothing to gain from removing it. This is ridge's behaviour, in a milder form.
+
+Exact zeros need a penalty that still has a price at the very end, that is, a corner at zero. This is the case for $q \le 1$ only. So $q = 1$ is special from both sides: the largest exponent with exact zeros and the smallest one that is convex.
+
+</Question>
 
 </Layer>
 

@@ -8,14 +8,10 @@
   import Dots from '../../plot/Dots.svelte';
   import Handle from '../../plot/Handle.svelte';
   import Slider from '../../plot/Slider.svelte';
-  import { ellipsePoints, lqBall, quad, type P2, type Sym2 } from '../../../lib/math/geometry2d';
+  import { BRIDGE_T as T, CONTOUR as A, bridgeContact } from '../../../lib/data/m3-figures';
+  import { ellipsePoints, lqBall, quad, type P2 } from '../../../lib/math/geometry2d';
 
   /** M3.8: the ball Σ|βⱼ|^q ≤ t morphs from a rounded square (q = 4) to a star (q = 0.1). */
-  const A: Sym2 = [
-    [1.6, 0.6],
-    [0.6, 1],
-  ];
-  const T = 1.2;
   let q = $state(1);
   let b1 = $state(2.1);
   let b2 = $state(1.1);
@@ -24,23 +20,11 @@
   const ball = $derived(lqBall(qT.current, T, 360));
   const c = $derived<P2>([b1, b2]);
   const inside = $derived(Math.abs(b1) ** q + Math.abs(b2) ** q <= T ** q);
-  const contact = $derived.by<P2>(() => {
-    if (inside) return c;
-    let best: P2 = ball[0]!;
-    let val = Infinity;
-    for (const pt of lqBall(q, T, 1440)) {
-      const v = quad(A, pt, c);
-      if (v < val) {
-        val = v;
-        best = pt;
-      }
-    }
-    return best;
-  });
+  const contact = $derived(bridgeContact(q, c));
   const presets = [4, 2, 1, 0.5, 0.1];
 </script>
 
-<Widget
+<Widget name="bridge-ball" state={{ q, b1, b2 }}
   title="Bridge penalties: how the allowed set changes with q"
   onreset={() => {
     q = 1;

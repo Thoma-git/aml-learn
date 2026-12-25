@@ -15,6 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import TwoRoads from '~/components/widgets/m3/TwoRoads.svelte';
@@ -55,11 +56,33 @@ They arrive at the same line. Under Gaussian noise the log-likelihood is, up to 
 
 <TwoRoads client:visible />
 
+<Question id="q1" q="What if the statistician believes in noise twice as large: does the best line move?">
+<Fragment slot="hint">Where does $\sigma$ appear in the exponent of a Gaussian density?</Fragment>
+
+No. In the log-likelihood $-\frac{1}{2\sigma^2}\sum_i (y_i - w^\top x_i)^2 + \text{const}$, the spread $\sigma$ only scales the sum of squares. A larger $\sigma$ makes the likelihood flatter, so other lines become more plausible too, but the peak stays where the sum of squares is smallest.
+
+So $\sigma$ says how *sure* we are of the line, not where it lies. That changes as soon as a prior joins in: then $\sigma$ decides how much the data count against the prior (<UnitLink id="M3.5" />).
+
+</Question>
+
 **What the formula says.** At the best line, the residuals must not contain anything a feature could still explain. If the residuals still grew with the living area, a steeper line would be better. So every feature must be *uncorrelated* with the residuals: $\sym{X}{X}^\top(\sym{y}{y} - X\sym{w}{\hat w}) = 0$. Solving this for $\hat w$ gives the closed form.
 
 <OlsProjection />
 
 **The figure by hand** <Supplementary />. The points are (0, 1), (1, 2), (2, 4), and a column of ones carries the intercept. Then $\sym{XX}{X^\top X} = \begin{pmatrix}3 & 3\\ 3 & 5\end{pmatrix}$ (number of points, sum of $x$, sum of $x^2$) and $\sym{Xy}{X^\top y} = (7, 10)$. The two equations $3a + 3b = 7$ and $3a + 5b = 10$ give slope $b = 1.5$ and intercept $a = 0.83$.
+
+<Question id="q3" kind="calculate" q="For the line 0.83 + 1.5x and the points (0, 1), (1, 2), (2, 4): what are the residuals, and how do they show that no other line does better?">
+<Fragment slot="hint">Use the fraction 5/6 instead of 0.83. Then multiply the residuals by each column of X and add up.</Fragment>
+
+With $a = 5/6$ the predictions are $\frac56, \frac{14}6, \frac{23}6$, so the residuals are $\frac16, -\frac13, \frac16$. Two sums decide:
+
+- against the column of ones: $\frac16 - \frac13 + \frac16 = 0$, so moving the line up or down cannot help;
+- against $x$: $0\cdot\frac16 + 1\cdot(-\frac13) + 2\cdot\frac16 = 0$, so tilting it cannot help either.
+
+That is $X^\top(y - X\hat w) = 0$, line by line. The residuals themselves are not zero. What is left simply does not look like any combination of the features.
+
+<Fragment slot="trap">"The residuals sum to zero, so the line is optimal" – every line through the point of averages has that property. The second sum is needed too.</Fragment>
+</Question>
 
 The common answer is the **ordinary least-squares estimator (OLSE)**. It has a closed form, and computing it costs time linear in the number of examples and cubic in the number of features.
 
@@ -118,6 +141,7 @@ $$
 Show that $X^\top X$ is invertible if and only if $\operatorname{rank}(X) = d$, and that this requires $n \ge d$. What is the set of minimisers of $\|y - Xw\|^2$ when $\operatorname{rank}(X) < d$?
 
 </Fragment>
+<Fragment slot="hint">For the first part, compare the kernels of $X^\top X$ and $X$: what does $v^\top X^\top X v$ measure?</Fragment>
 <Derivation label="Solution">
 <Step>If $X^\top X v = 0$ then $\|Xv\|^2 = v^\top X^\top X v = 0$, so $Xv = 0$; conversely $Xv = 0$ gives $X^\top X v = 0$. Hence $\ker(X^\top X) = \ker(X)$.</Step>
 <Step>A square matrix is invertible iff its kernel is $\{0\}$, i.e. iff the columns of $X$ are linearly independent: $\operatorname{rank}(X) = d$. Since $\operatorname{rank}(X) \le \min(n, d)$, this needs $n \ge d$ – with fewer examples than features, $X^\top X$ is always singular.</Step>
@@ -133,6 +157,7 @@ Show that $X^\top X$ is invertible if and only if $\operatorname{rank}(X) = d$, 
 Let $y = Xw + \varepsilon$ with $X \in \mathbb R^{n\times d}$ fixed and $\varepsilon \sim \mathcal N(0, \sigma^2 I)$. Show that the maximum likelihood estimator of $w$ minimises $\|y - Xw\|^2$.
 
 </Fragment>
+<Fragment slot="hint">Write down the log-likelihood and cross out everything that does not depend on $w$.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -147,6 +172,19 @@ $$
 </Derivation>
 <Fragment slot="takeaway">the squared error is, up to constants, the negative log-likelihood of Gaussian noise.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="Suppose the noise follows a Laplace distribution, with density proportional to exp(−|ε|/b). Which loss does maximum likelihood minimise now?">
+<Fragment slot="hint">Take $-\log$ of the density of one observation.</Fragment>
+
+The sum of **absolute** residuals. The recipe is the same as for the Gaussian: multiply the densities, take the negative logarithm, drop what does not depend on $w$. This leaves $\frac1b\sum_i |y_i - w^\top x_i|$.
+
+A Laplace distribution has heavier tails, so it expects a far-off point now and then. The loss agrees: an outlier at distance 10 costs 10 instead of 100 and pulls the line much less. Choosing a loss always means choosing a belief about the noise, whether we say so or not.
+
+</Question>
 
 </Layer>
 

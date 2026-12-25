@@ -1,16 +1,5 @@
-import { gpKernel, gpPosterior, type KernelKind } from './math/gp';
-
-/**
- * What counts as solved for each "Try it in the figure" question, on the state its widget publishes.
- * `start` (the widget's initial state) must fail and `solution` must pass: tests/unit/questions.test.ts.
- */
-export interface FigureCheck<S = never> {
-  figure: string;
-  start: S;
-  solution: S;
-  ok: (s: S) => boolean;
-}
-const check = <S>(c: FigureCheck<S>) => c as unknown as FigureCheck;
+import { gpKernel, gpPosterior, type KernelKind } from '../math/gp';
+import { check, type Checks } from './types';
 
 interface GPState {
   kind: KernelKind;
@@ -33,7 +22,7 @@ const GP_START: GPState = {
   ],
 };
 
-export const CHECKS: Record<string, FigureCheck> = {
+export const CHECKS: Checks = {
   // the band pinches at every observation, but midway between neighbours the prior is back
   'M4.9#q4': check<GPState>({
     figure: 'gp-regression',

@@ -8,17 +8,14 @@
   import Dots from '../../plot/Dots.svelte';
   import Handle from '../../plot/Handle.svelte';
   import Slider from '../../plot/Slider.svelte';
-  import { ellipsePoints, lqBall, minOnL1Ball, minOnL2Ball, quad, type P2, type Sym2 } from '../../../lib/math/geometry2d';
+  import { CONTOUR as A } from '../../../lib/data/m3-figures';
+  import { ellipsePoints, lqBall, minOnL1Ball, minOnL2Ball, quad, type P2 } from '../../../lib/math/geometry2d';
 
   /**
    * M3.7 key animation: the least-squares contours grow around the unconstrained solution until they
    * touch the constraint set. The disc is touched at a generic point; the diamond usually at a corner,
    * where one coefficient is exactly zero.
    */
-  const A: Sym2 = [
-    [1.6, 0.6],
-    [0.6, 1],
-  ];
   const B0: P2 = [2.1, 1.1];
   let b1 = $state(B0[0]);
   let b2 = $state(B0[1]);
@@ -46,7 +43,7 @@
   ]);
 </script>
 
-<Widget
+<Widget name="lasso-geometry" state={{ b1, b2, t }}
   title="Why LASSO gives zeros: contours meet a disc or a diamond"
   onreset={() => {
     b1 = B0[0];
