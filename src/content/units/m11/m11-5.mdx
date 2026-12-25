@@ -62,11 +62,11 @@ import MaskToWeights from '~/components/figures/m11/MaskToWeights.astro';
 
 **Masked attention.**
 
-**Why $-\infty$ and not 0?** The mask is added to the *scores*, before the exponential. A score of 0 would become $e^0 = 1$, a perfectly ordinary weight. Only $e^{-\infty} = 0$ removes the word, and because the division by the sum happens afterwards, the remaining weights still sum to 1.
-
 $$
 \sym{M}{M_{ij}} = \begin{cases}0, & j\le i\\ -\infty, & j\gt i\end{cases},\qquad S = \operatorname{softmax}\Big(\frac{QK^\top}{\sqrt{d_k}} + \sym{M}{M}\Big):\quad \sym{s}{s_{ij}} = \frac{e^{a_{ij}}}{\sum_{l\le i}e^{a_{il}}}\ (j\le i),\quad \sym{s}{s_{ij}} = 0\ (j\gt i),\qquad o_i = \sum_{j\le i}\sym{s}{s_{ij}}\,v_j
 $$
+
+**Why $-\infty$ and not 0?** The mask is added to the *scores*, before the exponential. A score of 0 would become $e^0 = 1$, a perfectly ordinary weight. Only $e^{-\infty} = 0$ removes the word, and because the division by the sum happens afterwards, the remaining weights still sum to 1.
 
 **A stack of $L$ blocks**, written out <Supplementary />, with $E$ the word rows and $P$ the positions (<UnitLink id="M11.4" />):
 

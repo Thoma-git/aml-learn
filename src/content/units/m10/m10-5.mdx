@@ -59,6 +59,18 @@ The figure simulates random 10-layer networks of width 64, with weights drawn fr
 
 <GradientFlow client:visible />
 
+<Question id="q5" kind="figure" figure="gradient-flow" q="With ReLU and 20 layers about half of the error signal arrives at layer 1. How little do you have to enlarge the weights to make it explode?">
+<Fragment slot="setup">Choose ReLU, a depth of 20 and no residual connections. Find a weight scale of at most 1.30 for which at least ten times the output’s error signal arrives at layer 1.</Fragment>
+<Fragment slot="hint">How many weight matrices does the signal pass on its way back?</Fragment>
+
+By about 17 %. The error signal passes 19 weight matrices, and a scale $c$ multiplies every one of them, so it changes the share by $c^{19}$. For ReLU this is exact, because without biases a larger scale does not change which units are active. With $c = 1.2$ that is $1.2^{19} \approx 32$: from about 54 % to about 1700 %.
+
+It works the same in the other direction: $c = 0.85$ leaves only $0.85^{19} \approx 5\,\%$ of the 54 %.
+
+So a deep network is a narrow ridge. A few per cent per layer, which you would never notice in a shallow network, decide between vanishing and exploding. That is why the variance of the initial weights is set so carefully, and why normalisation layers and skip connections help: they keep the factor near 1.
+
+</Question>
+
 **Larger weights do not cure saturation.** In a chain of sigmoid units with a non-zero input, a larger weight pushes the pre-activations into the flat tails: one factor of the chain is $\sigma'(1) \approx 0.20$ for $w = 1$, but $10\,\sigma'(10) \approx 4.5\cdot10^{-4}$ for $w = 10$. That is why weights start small – pre-activations near 0, where the slopes are largest. In the wide random networks of the figure, larger weights also enlarge $\lVert W\rVert$, so the share can rise; but more units saturate and the tanh and ReLU gradients soon explode – large weights swap one problem for another <Supplementary />.
 
 A **step activation** has slope 0 wherever the slope exists, so no gradient passes through it and nothing before it learns.
@@ -88,6 +100,17 @@ $$
 **Where the bound comes from.** Insert the recursion $\delta_i = \sym{D}{D_i}W_{i+1}^\top\delta_{i+1}$ into itself until $\sym{d}{\delta_L}$ is reached. Each $D_i$ is diagonal, so it can stretch a vector by at most its largest entry, the steepest slope of the activation. Each $W_i^\top$ stretches it by at most $\sym{W}{\lVert W_i\rVert}$. Multiply the worst cases, and you have the bound.
 
 **In numbers** <Supplementary />. If every layer lets half of the signal through, ten layers leave $0.5^{10} \approx 0.001$. If every layer multiplies it by 1.5, ten layers give 58. A deep product is only harmless when its factors stay close to 1.
+
+<Question id="q6" kind="calculate" q="A sigmoid network has 5 layers, and every weight matrix has norm at most 2. Which share of the error signal can reach layer 1 at most? Which norm would keep the bound from shrinking?">
+<Fragment slot="hint">How many layers lie between layer 5 and layer 1, and what does one step multiply by at most?</Fragment>
+
+At most $6.25\,\%$. There are $L - 1 = 4$ steps back, and each multiplies by at most $\frac14 \cdot 2 = \frac12$: $\left(\frac12\right)^4 = \frac1{16}$.
+
+The bound stops shrinking at the norm 4, because then $\frac14 \cdot 4 = 1$. But that is only the bound. The slope $\frac14$ is reached at $a = 0$ alone, and large weights push the pre-activations away from there. So the real share stays below it.
+
+An upper bound can prove that a gradient is small. It can never prove that it is large enough.
+
+</Question>
 
 Three cases follow.
 
@@ -121,6 +144,8 @@ Consider the activations $\sigma(a) = 1/(1 + e^{-a})$, $\tanh(a) = (e^a - e^{-a}
 3. Dying ReLU: while a ReLU network trains, many units output 0 for every training example. Why does such a unit never recover, and which change to the activation avoids it?
 
 </Fragment>
+<Fragment slot="hint">Part 1: write $\sigma'$ as $s(1 - s)$ with $s = \sigma(a)$. For which $s$ is this largest?</Fragment>
+<Fragment slot="hint2">Part 2: the chain rule gives a product of $L$ factors. Bound each one. Then ask where $\sigma'$ is evaluated when $w$ is large.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -149,6 +174,7 @@ $$
 2. What difficulty do step activation functions cause for the backpropagation learning algorithm?
 
 </Fragment>
+<Fragment slot="hint">Look at the recursion for $\delta_i$. Which factor depends on the size of the pre-activation, and what is it for a step function?</Fragment>
 <Derivation label="Solution">
 <Step>Part 1. With small weights the pre-activations $\alpha = w^\top z + b$ stay near 0, where the slopes are largest: $\sigma'(0) = \frac14$, $\tanh'(0) = 1$.</Step>
 <Step>With large weights $|\alpha|$ is large, the units saturate and $\phi'(\alpha) \approx 0$. Every $\delta_i$ is multiplied by almost zero, and the gradients vanish.</Step>
@@ -171,32 +197,15 @@ $$
 
 <Layer kind="insights">
 
-<Question id="q1" q="What is the largest value of the sigmoid's derivative, and why do deep sigmoid networks learn their early layers slowly?">
+<Question id="q7" kind="think" q="A leaky ReLU keeps the slope β for negative inputs, and that saves dead units. Why not choose β = 1, so that nothing is lost at all?">
+<Fragment slot="hint">Insert β = 1 into max(βa, a).</Fragment>
 
-$\sym{ph}{\sigma'(a)} \le \frac14$, attained at $a = 0$. Each layer multiplies the error signal by such a factor (times $\lVert W\rVert$), so the gradients vanish, shrinking layer by layer on their way back: with $\sym{W}{\lVert W_i\rVert} \le 1$ the first layer receives at most $\sym{L}{4^{-(L-1)}}$ of it.
+Because then the function is $\max(a, a) = a$, the identity. The error signal passes undamped, but the network has lost its bends and collapses into a single linear map (<UnitLink id="M10.1" />).
 
-<Fragment slot="trap">"The gradients explode." Exploding needs $\sym{W}{\lVert W_i\rVert}\sym{ph}{\max|\phi'|} \gt 1$ in every layer; with sigmoids the factor $\frac14$ makes shrinking the typical case.</Fragment>
-</Question>
+There are two wishes here that pull in opposite directions. For the gradient, slopes near 1 are best everywhere. For the expressive power the slope has to *change* somewhere. ReLU changes it as much as possible, a leaky ReLU a little less, the identity not at all.
 
-<Question id="q2" q="Why does a step activation break backpropagation?">
+A small $\beta$ such as 0.05 is a compromise: the bend stays strong, and a unit on its negative side still gets a small push.
 
-Its derivative is 0 wherever it exists. Then $\delta_i = \sym{ph}{\phi_i'(\alpha_i)} \odot (W_{i+1}^\top\delta_{i+1}) = 0$, and every gradient of that layer and of all earlier layers is 0: nothing before the step units can learn.
-
-<Fragment slot="trap">"Because it is not differentiable at 0." That single point is harmless (ReLU has one too); the trouble is the zero slope everywhere else.</Fragment>
-</Question>
-
-<Question id="q3" q="What is the derivative of an active ReLU unit, and which gradient does a ReLU unit with pre-activation −1 receive?">
-
-1 when active ($a \gt 0$). At pre-activation $-1$ its derivative and its error signal are 0, so its incoming weights do not move; since it outputs 0, its outgoing weights get no gradient either. A unit inactive on every example is a dead ReLU.
-
-<Fragment slot="trap">"0.25." That is the sigmoid's largest slope, not a ReLU value.</Fragment>
-</Question>
-
-<Question id="q4" q="Which proposed fix for vanishing gradients is no remedy at all?">
-
-Switching to sigmoid activations everywhere. The sigmoid's derivative $\le \frac14$ is the cause of the shrinking, so more sigmoids make it worse. The real remedies are ReLU-type activations, variance-preserving initialisation, residual connections and normalisation layers.
-
-<Fragment slot="trap">"Residual connections." They are a remedy: their Jacobian $I + J_i$ keeps a direct gradient route (<UnitLink id="M10.6" />).</Fragment>
 </Question>
 
 </Layer>

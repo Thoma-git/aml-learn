@@ -52,6 +52,16 @@ Why the activations? Drop them – make every $\sym{phi}{\phi_i}$ the identity �
 
 <BendsNeedActivation />
 
+<Question id="q4" kind="calculate" q="A network has one input x, two ReLU units ReLU(x) and ReLU(−x), and an output that adds them. Which function is this? And which output weights give back x itself?">
+<Fragment slot="hint">Look at a positive and a negative x separately. Which unit is active?</Fragment>
+
+For $x \gt 0$ only the first unit is active and gives $x$. For $x \lt 0$ only the second one is and gives $-x$. The sum is $|x|$: a function with a kink, which no linear network can represent.
+
+With output weights $1$ and $-1$ you get $\operatorname{ReLU}(x) - \operatorname{ReLU}(-x) = x$. So two ReLU units can also pass a number on unchanged. Nothing is lost by the non-linear activation: a ReLU layer can still do what a linear one can, if it has enough units.
+
+<Fragment slot="trap">"ReLU cuts off half of the line, so the information about negative inputs is lost." One unit alone does lose it. The second unit keeps exactly the part that the first one drops.</Fragment>
+</Question>
+
 The classic example is XOR. No single line separates the four points below, but two hidden units with a step activation send them to a **feature space** $(z_1, z_2)$ where one line does. The hidden layer is a feature map, like the polynomial features of <UnitLink id="M4.2" /> – except that its weights are learned instead of chosen.
 
 <XorLab client:visible />
@@ -129,6 +139,8 @@ Training set $\mathcal Z = \lbrace ((1, 1), A), \allowbreak ((-1, -1), A), \allo
 The XOR lab above starts with exactly these hidden units.
 
 </Fragment>
+<Fragment slot="hint">Part 1: suppose there were such weights. Write down the four conditions, one for each point, and add the two that belong to the same class.</Fragment>
+<Fragment slot="hint2">Part 2: first compute the pair $(z_1, z_2)$ for all four points. Then look for a line that separates these pairs.</Fragment>
 <Derivation label="Solution">
 <Step>Part 1. Class A needs $y \lt 0$: for $(1, 1)$, $w_{11} + w_{12} + b \lt 0$; for $(-1, -1)$, $-w_{11} - w_{12} + b \lt 0$. Adding the two gives $2b \lt 0$.</Step>
 <Step>Class B needs $y \ge 0$: for $(1, -1)$, $w_{11} - w_{12} + b \ge 0$; for $(-1, 1)$, $-w_{11} + w_{12} + b \ge 0$. Adding gives $2b \ge 0$. Both cannot hold, so no weights and bias classify $\mathcal Z$: the classes sit on opposite diagonals and no line separates them.</Step>
@@ -170,6 +182,7 @@ A network has an input layer $x = (x_1, x_2, x_3) \in \mathbb R^3$, one hidden l
 2. For the input $x = (1, -1, -0.5)$ the output is $h(a_\text{out}) = \tfrac12$. What is the output for $x' = (-2, 2, 1)$? Explain briefly.
 
 </Fragment>
+<Fragment slot="hint">Without activations and constants the first two layers are a single vector $v$ with $a_\text{out} = v^\top x$. What does an output of $\tfrac12$ say about $v^\top x$? Then compare $x'$ with $x$.</Fragment>
 <Derivation label="Solution">
 <Step>Part 1: binary classification. The output $h(a_\text{out}) \in (0, 1)$ reads as the probability of class 1. Since the hidden layer is linear, the network is in fact logistic regression (<UnitLink id="M2.10" />), here without an intercept.</Step>
 <Step>Part 2. With linear activations and no additive constants the network collapses ($\tilde b = 0$): $a_\text{out} = v^\top x$ with $v^\top = W_2W_1 \in \mathbb R^{1\times3}$.</Step>
@@ -194,6 +207,7 @@ $$
 A perceptron with one hidden layer can approximate every continuous function arbitrarily well. Why is this not typically done in practice?
 
 </Fragment>
+<Fragment slot="hint">Which two things does the theorem *not* say?</Fragment>
 <Derivation label="Solution">
 <Step>The theorem says that *some* width suffices, not how large it is. For many functions the number of hidden units needed grows very quickly – in the worst case exponentially in the input dimension.</Step>
 <Step>Such a network has a huge number of parameters: it needs a lot of data, is hard to train and overfits.</Step>

@@ -84,6 +84,10 @@ The second row is decisive: it is what lets <UnitLink id="M5.8" /> replace $\sym
 
 **Dual QP.**
 
+$$
+\max_\alpha\ \sum_i\sym{a}{\alpha_i} - \tfrac12\sum_{i,j}\sym{a}{\alpha_i\alpha_j} y_iy_j\,\sym{xx}{x_i^\top x_j}\quad\text{s.t.}\ \sym{a}{\alpha_i\ge 0},\ \ \sum_i\sym{a}{\alpha_i} y_i = 0
+$$
+
 **Reading the objective.**
 
 $$
@@ -91,10 +95,6 @@ $$
 $$
 
 The second sum is nothing new: insert $w = \sum_i\sym{a}{\alpha_i}y_ix_i$ into $\|w\|^2 = w^\top w$ and multiply out. In the figure, $\sum_i\alpha_i = 1$ and $\|w\|^2 = 1$, so the dual value is $1 - \tfrac12 = \tfrac12$. The primal value is $\tfrac12\|w\|^2 = \tfrac12$ as well: no gap.
-
-$$
-\max_\alpha\ \sum_i\sym{a}{\alpha_i} - \tfrac12\sum_{i,j}\sym{a}{\alpha_i\alpha_j} y_iy_j\,\sym{xx}{x_i^\top x_j}\quad\text{s.t.}\ \sym{a}{\alpha_i\ge 0},\ \ \sum_i\sym{a}{\alpha_i} y_i = 0
-$$
 
 **Intercept.** With $x_+ \in \arg\min_{i:y_i=+1}\sym{w}{w^{*\top}}x_i$ and $x_- \in \arg\max_{i:y_i=-1}w^{*\top}x_i$, from $w^{*\top}x_+ + \sym{w0}{w_0^*} = 1$ and $w^{*\top}x_- + w_0^* = -1$:
 

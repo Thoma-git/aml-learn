@@ -34,6 +34,8 @@
 </script>
 
 <Widget
+  name="loss-landscape"
+  state={{ mode, t0, eta }}
   title="Gradient descent stops in the nearest valley; annealing can climb out"
   onreset={() => {
     mode = 'gd';
