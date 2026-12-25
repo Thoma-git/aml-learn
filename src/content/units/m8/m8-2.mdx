@@ -44,6 +44,15 @@ The **empirical error** counts the training points a hypothesis gets wrong. For 
 
 <ERMBias client:visible />
 
+<Question id="q3" kind="calculate" q="100 rules guess at random, so each has a true error of 50 %. You test them all on the same 10 examples. How likely is it that at least one makes at most one mistake?">
+<Fragment slot="hint">First compute the probability for one rule. Then ask how likely it is that none of the 100 manages it.</Fragment>
+
+About 66 %. A single rule makes at most one mistake with probability $\frac{1 + 10}{2^{10}} \approx 1.07\,\%$. None of the 100 does with probability $(1 - 0.0107)^{100} \approx 0.34$ (taking the rules as independent), so at least one does with probability $0.66$ <Supplementary />.
+
+So in two cases out of three you would find a rule that seems to be right in 90 % of cases or more and in truth knows nothing. To judge the winner you need examples that did not take part in the selection.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">

@@ -42,6 +42,18 @@ An idealised picture <Supplementary />: if $\sym{T}{T}$ learners each erred inde
 
 <MajorityVote client:visible />
 
+<Question id="q3" kind="figure" figure="majority-vote" q="200 voters are better than 5. But how much may they copy from each other before even 201 voters, each wrong in 40 % of cases, cannot get below an error of 5 %?">
+<Fragment slot="setup">Leave the edge γ at 0.10 and take 201 voters. Find the largest correlation at which the majority still errs in at most 5 % of cases.</Fragment>
+<Fragment slot="hint">The caption shows the error of the majority. Raise the correlation in small steps.</Fragment>
+
+Very little: the limit is a correlation of about $0.12$. Without any correlation, 201 voters err in only $0.2\,\%$ of cases.
+
+In this model, all voters repeat one common opinion with probability $\rho$, and that opinion is wrong in 40 % of cases. This part, $0.4\rho$, stays however many voters you add. For $\rho = 0.12$ it is already $0.048$.
+
+So beyond a certain number, further voters are wasted. It pays more to make them *different*: other data, other features, other starting points. That is what random forests do (<UnitLink id="M3.10" />).
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">
@@ -77,6 +89,15 @@ At most $1/2 - \sym{g}{\gamma}$ for a fixed $\gamma \gt 0$: better than a coin, 
 Guessing labels by a fair coin achieves error $1/2$ without any data, whatever the distribution. That is why the PAC definitions restrict $\epsilon \lt 1/2$ (<UnitLink id="M8.3" />).
 
 <Fragment slot="trap">"Because always predicting the majority class achieves it." Only on balanced data; the coin achieves $1/2$ on every distribution.</Fragment>
+</Question>
+
+<Question id="q4" q="What if a learner for two classes is wrong in 60 % of cases, reliably and on every distribution?">
+<Fragment slot="hint">You may use its answers as you like.</Fragment>
+
+Then it is a good find. Predict the opposite, and you are wrong in only 40 %: a weak learner with $\sym{g}{\gamma} = 0.1$.
+
+Worthless is only the error of exactly $\frac12$, because it carries no information about the label. What counts is the distance from $\frac12$, on either side. Boosting does this automatically: a learner with an error above $\frac12$ gets a negative weight in the vote (<UnitLink id="M3.11" />).
+
 </Question>
 
 </Layer>

@@ -83,6 +83,17 @@ When some $c \in \mathcal C$ labels every example correctly – $\sym{D}{\mathca
 <Fragment slot="trap">"When the Bayes error is zero." That is necessary but not sufficient: the perfect rule must also be in the class.</Fragment>
 </Question>
 
+<Question id="q3" kind="calculate" q="The best rule in your class errs in 30 % of cases, the learner returns one with 33 %, and the contract had ε = 0.05. The customer complains. Who is right?">
+<Fragment slot="hint">Compute the excess risk. What did the contract promise?</Fragment>
+
+Both. The contract is fulfilled: $0.33 - 0.30 = 0.03 \le 0.05$. It promised to come close to the best rule *of the class*, not that this rule is any good.
+
+If the customer needs 10 %, more data will not help, because they gain at most three points. Choose a richer class or better features, and check whether 10 % is possible at all: below the Bayes error nobody can go (<UnitLink id="M8.7" />).
+
+So with every guarantee of this kind, ask two questions: how close to the best in class, and how good is the best in class?
+
+</Question>
+
 </Layer>
 
 <Layer kind="L4">

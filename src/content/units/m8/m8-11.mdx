@@ -48,6 +48,17 @@ On $n$ points, a class of VC dimension $V$ produces at most about $n^V$ differen
 
 Up to $n = 4$ there is no restriction. After that, almost every labelling is out of reach, and that is what makes a good fit meaningful.
 
+<Question id="q3" kind="calculate" q="How many of the 1024 labellings of 10 points on a line can intervals produce?">
+<Fragment slot="hint">Which points can an interval select? Only neighbouring ones.</Fragment>
+
+Only 56. With $V = 2$, Sauer's lemma gives at most $\binom{10}0 + \binom{10}1 + \binom{10}2 = 1 + 10 + 45 = 56$ <Supplementary />.
+
+For intervals you can count them directly: an interval selects a run of neighbouring points. There are 55 such runs, from 10 single points to one run of all ten, and the empty selection makes 56. The bound is reached exactly.
+
+So if somebody gives you 10 points with random labels, an interval fits them with a probability of only $56/1024 \approx 5\,\%$. If it does fit, that is worth something.
+
+</Question>
+
 An exponential beats any polynomial, so the bound tends to 0: infinite classes can be learned. With an infinite VC dimension no such bound exists (<UnitLink id="M8.5" />).
 
 <BoundExplorer client:visible />

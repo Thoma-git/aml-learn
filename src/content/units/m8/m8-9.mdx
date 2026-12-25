@@ -112,6 +112,17 @@ Like $1/\epsilon^2$ with noisy labels (here) and like $1/\sym{e}{\epsilon}$ in t
 <Fragment slot="trap">"Both like $1/\sym{e}{\epsilon}$; noise only changes the constant." Halving $\epsilon$ quadruples the noisy sample size.</Fragment>
 </Question>
 
+<Question id="q3" kind="calculate" q="You compare 20 finished models on the same test set of 2000 examples. By how much may each measured error rate be off, if all 20 are to be right at once with probability 95 %?">
+<Fragment slot="hint">Use the bound for the uniform deviation with $|\mathcal C| = 20$.</Fragment>
+
+Set $2 \cdot 20\, e^{-2nt^2} = 0.05$ and solve for $t$:
+$$
+t = \sqrt{\frac{\ln(40/0.05)}{2 \cdot 2000}} = \sqrt{\frac{6.68}{4000}} \approx 0.041 .
+$$
+So each error rate is right to within about 4 percentage points. If the best model is measured at $12.0\,\%$ and the second at $12.5\,\%$, this bound gives you no reason to prefer the first. The bound is cautious, though, and a direct comparison of two models on the same examples can be more precise <Supplementary />.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L4">

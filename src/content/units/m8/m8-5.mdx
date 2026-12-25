@@ -84,6 +84,26 @@ Nature answers your $n$: it can spread $\mathcal D$ over more points than any sa
 <Fragment slot="trap">"With enough data every point is eventually seen." Only if $\mathcal D$ is fixed first; PAC requires one sample size for every $\mathcal D$.</Fragment>
 </Question>
 
+<Question id="q2" kind="calculate" q="The distribution is uniform on 1000 instances and every labelling is possible. You see 500 random examples. How large is the expected error of a learner that memorises them and guesses the rest?">
+<Fragment slot="hint">How likely is it that one particular instance never appears among the 500 examples?</Fragment>
+
+An instance is missing from the sample with probability $(1 - \frac1{1000})^{500} \approx 0.61$. Some examples are repeated, so more than half of the instances stay unseen. Half of the guesses are wrong, so the expected error is about $30\,\%$.
+
+For an error of $5\,\%$, only $10\,\%$ may stay unseen. This takes $\ln 0.1 / \ln 0.999 \approx 2300$ examples, more than twice as many as there are instances. And that is for 1000 instances. There are $2^{100}$ possible bit strings of length 100.
+
+</Question>
+
+<Question id="q3" q="If not everything is learnable, why does learning work so well in practice?">
+<Fragment slot="hint">What would the rule look like that nature needs to defeat every learner?</Fragment>
+
+Because the world does not pick its rules at random. The theorem lets every labelling be the target, also one in which two almost equal photos have unrelated labels. Real tasks have structure: similar inputs mostly have similar labels, and a few features decide.
+
+A learner uses this through its class. Straight lines, smooth functions or convolutional networks are all bets on a certain kind of structure. If the bet is right, few data suffice; if it is wrong, no amount of data helps this learner.
+
+So the theorem does not say that learning is hopeless. It says that *some* assumption is always at work, also if nobody has written it down.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L4">

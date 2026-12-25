@@ -23,6 +23,8 @@
 </script>
 
 <Widget
+  name="majority-vote"
+  state={{ gamma, T: Todd, rho }}
   title="Weak learners in a majority vote"
   onreset={() => {
     gamma = 0.1;

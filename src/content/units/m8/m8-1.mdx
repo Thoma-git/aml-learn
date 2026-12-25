@@ -64,6 +64,17 @@ The learner's class need not contain the concept. Circles never match a rectangl
 
 <DisagreementStrip />
 
+<Question id="q3" kind="calculate" q="Instances are numbers between 0 and 10, the concept is the interval [2, 6], the hypothesis [3, 7]. How large is the error if all numbers are equally likely? And if only numbers between 3 and 6 ever occur?">
+<Fragment slot="hint">Where do the two disagree, and how likely is it that an instance falls there?</Fragment>
+
+They disagree on $[2, 3)$ and on $(6, 7]$, a total length of 2. If all numbers between 0 and 10 are equally likely, the error is $\frac2{10} = 20\,\%$.
+
+If only numbers between 3 and 6 occur, the error is $0$, although the hypothesis is as wrong as before. It is just never asked about the places where it is wrong.
+
+So the error belongs to a hypothesis *and* a distribution. This also shows why a changed distribution is dangerous: the mistakes were there all along.
+
+</Question>
+
 **Why measure by probability?** Because we only pay for mistakes on instances that actually occur. A spam filter that would misjudge e-mails nobody ever writes is a perfect spam filter.
 
 $$

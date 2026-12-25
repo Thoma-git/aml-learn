@@ -48,6 +48,18 @@ The sample size must work **without knowing $\mathcal D$**: the guarantee is dis
 
 <PACCertificate client:visible />
 
+<Question id="q4" kind="figure" figure="pac-certificate" q="For ε = 0.1 and δ = 0.05 the proof asks for 176 examples. With how few does the promise already hold in this figure?">
+<Fragment slot="setup">Leave ε at 0.10 and δ at 0.05. Find a sample size of at most 85 for which at most 5 % of the experiments fail.</Fragment>
+<Fragment slot="hint">Raise n slowly and watch the share in the caption.</Fragment>
+
+With about 70 to 80, depending on the distribution: less than half.
+
+The proof is generous in several places. It covers *every* distribution, it adds up the four ways to fail as if they never happened together, and it demands that all four sides are good although the errors on them partly make up for each other.
+
+So the 176 is a guarantee and not a forecast. You need it when you know nothing about the distribution. The figure can only show that fewer are enough for these particular ones, and it takes 500 repetitions to see it. In real life you have one sample.
+
+</Question>
+
 </Layer>
 
 <Layer kind="L2">
