@@ -50,6 +50,15 @@ An estimator is a random variable: ask ten other neighbours and you get another 
 
 <EstimatorRace client:visible />
 
+<Question id="q2" q="What if one of the ten neighbours makes a typing error and answers 430 instead of 43? What happens to the sample mean and to the median?">
+<Fragment slot="hint">How does each of the two use the largest value?</Fragment>
+
+The mean jumps by $(430 - 43)/10 = 38.7$ and is useless. The median hardly moves: the wrong answer is simply one of the values on the upper side, whether it says 45 or 430.
+
+So Eve's proposal has its merits. Under Alan's model, where every answer is Gaussian, the mean is the better estimator. The median pays a somewhat larger variance and gets protection in case the model is wrong. Which one is better depends on how much you trust the data.
+
+</Question>
+
 All three histograms are centred on the truth, but only the sample mean and the median **narrow** as $n$ grows. Melchor's $y_1$ stays $\mathcal N(\theta_0, 1)$ for every $n$: it is unbiased but not **consistent**. The MLE is consistent, asymptotically normal and asymptotically efficient – it narrows as fast as any estimator can (<UnitLink id="M2.7" />, <UnitLink id="M2.8" />).
 
 **Unbiased and consistent are different questions.** Unbiased asks: do repeated surveys hit the truth *on average*? Consistent asks: does *one* survey get close when it is large? All four combinations exist <Supplementary />:
@@ -108,6 +117,8 @@ Let $x_1, \dots, x_n$ be i.i.d. $\mathcal N(\mu, \sigma^2)$ with $\mu$ unknown. 
 4. If $\sigma^2$ is also unknown, explain intuitively why $\hat\sigma_n^2 = \frac1n\sum_i(x_i - \hat\mu_n)^2$ is biased, and compute the bias.
 
 </Fragment>
+<Fragment slot="hint">For part 3, put the variance from part 2 into Chebyshev's inequality.</Fragment>
+<Fragment slot="hint2">For part 4, ask which point $c$ makes $\sum_i (x_i - c)^2$ smallest. Then split $x_i - \mu = (x_i - \hat\mu_n) + (\hat\mu_n - \mu)$.</Fragment>
 <Derivation label="Solution">
 <Step>$\mathbb E[\hat\mu_1] - \mu = \mathbb E[x_1] - \mu = 0$ and $\mathbb E[\hat\mu_n] - \mu = \frac1n\sum_i\mathbb E[x_i] - \mu = 0$: both are unbiased.</Step>
 <Step>For independent variables $\operatorname{Var}(X + Y) = \operatorname{Var}X + \operatorname{Var}Y$ and $\operatorname{Var}(aX) = a^2\operatorname{Var}X$, so $\operatorname{Var}(\hat\mu_1) = \sigma^2$ and $\operatorname{Var}(\hat\mu_n) = \frac{1}{n^2}\sum_i\operatorname{Var}(x_i) = \sigma^2/n$. Both are unbiased, so MSE = variance, and $\hat\mu_n$ has the lower MSE for $n \ge 2$: it improves with every sample, while $\hat\mu_1$ ignores all samples but the first.</Step>
@@ -147,6 +158,18 @@ $$
 Unbiased: yes, $\mathbb E[y_1] = \theta_0$. Consistent: no – its distribution is $\mathcal N(\theta_0, 1)$ for every $n$, so the probability of missing by more than $\sym{eps}{\epsilon}$ never shrinks.
 
 <Fragment slot="trap">"unbiased, so it converges to the truth" – unbiasedness is about the average over repetitions, consistency about the spread shrinking with $n$; $y_1$ has the first and not the second.</Fragment>
+</Question>
+
+<Question id="q3" kind="calculate" q="Four answers with variance 1, and the true value is θ = 1. Which has the smaller mean squared error: the sample mean Ȳ or the shrunken 0.8·Ȳ? What if θ = 3?">
+<Fragment slot="hint">MSE = bias² + variance, and $\operatorname{Var}(aZ) = a^2\operatorname{Var}(Z)$.</Fragment>
+
+$\bar Y$ is unbiased with variance $1/4$, so its MSE is $0.25$ for every $\theta$. For $0.8\,\bar Y$ the variance is $0.64 \cdot 0.25 = 0.16$ and the bias is $-0.2\,\theta$:
+
+- $\theta = 1$: $0.04 + 0.16 = 0.20$, better than the unbiased one;
+- $\theta = 3$: $0.36 + 0.16 = 0.52$, twice as bad.
+
+A little bias can pay off, but this simple shrinkage only helps if the truth is close to the point we shrink to. An estimator that adapts the shrinkage to the data is the topic of <UnitLink id="M2.9" />.
+
 </Question>
 
 </Layer>

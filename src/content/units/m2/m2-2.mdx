@@ -56,6 +56,18 @@ After $n$ answers, Alan's best guess – the posterior mean – is a **weighted 
 
 <AlanUpdate client:visible />
 
+<Question id="q2" kind="figure" figure="alan-update" q="How sure must Alan be of his prior for it to count as much as ten real answers?">
+<Fragment slot="setup">With at least five neighbours, change the prior variance until data and prior have equal weight (about 50 % each).</Fragment>
+<Fragment slot="hint">The weights are proportional to the precisions. What is the precision of the ten answers together?</Fragment>
+
+His prior variance must be $\tau^2 = 0.1$. What counts is precision, one over the variance: ten answers with variance 1 have precision 10, and a prior with $\tau^2 = 0.1$ has $1/0.1 = 10$ as well. The posterior mean then lies exactly halfway between $\bar Y$ and 42.
+
+In standard deviations, Alan would have to claim that he knows the mean to within about $\pm 0.3$ sizes *before asking anybody*. Translating a prior into "how many answers is it worth?" is a good way to check whether you really believe it.
+
+With another number of neighbours, the balance is at $\tau^2 = 1/n$.
+
+</Question>
+
 **Why exactly these weights?** One answer has variance 1, and so does the prior: the prior is worth exactly one neighbour. With ten answers there are eleven "neighbours" in total, ten real and one imaginary, and the posterior mean is their average. If Alan's ten answers average 44, his estimate is $(10 \cdot 44 + 42)/11 = 43.8$.
 
 The prior gives robustness: if the first few neighbours happen to have unusual feet, the estimate is not dragged all the way along. It also acts as a regulariser against overfitting – the same role a penalty plays in regression (<UnitLink id="M3.5" />).
@@ -136,6 +148,8 @@ Let $x_1, \dots, x_n$ be i.i.d. $\text{Poisson}(\lambda)$, $\lambda > 0$, with $
 4. Write the posterior mean as a weighted average of $\hat\lambda_{ML}$ and the prior mean $\alpha/\beta$. What happens to the weights as $n \to \infty$? How can $\alpha$ and $\beta$ be interpreted?
 
 </Fragment>
+<Fragment slot="hint">For part 2, collect the powers of $\lambda$ and the terms in the exponent, and ignore every factor without $\lambda$.</Fragment>
+<Fragment slot="hint2">For part 4, start from $(\alpha + \sum_i x_i)/(\beta + n)$ and split the fraction.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -195,6 +209,27 @@ A convex combination of the MLE and the prior mean, exactly like Alan's posterio
 $\tfrac{1}{11}$. The posterior mean is $\tfrac{10}{11}\sym{Ybar}{\bar Y} + \tfrac{1}{11}\,42$: the prior counts like one extra neighbour, because its variance (1) equals the variance of a single answer.
 
 <Fragment slot="trap">one half, because prior and likelihood are both Gaussians with variance 1 – but the likelihood combines ten answers, so its precision is 10, not 1.</Fragment>
+</Question>
+
+<Question id="q3" kind="calculate" q="A less confident Alan has prior mean 42 and prior variance 4. Two neighbours answer, with mean 45. What is his posterior mean?">
+<Fragment slot="hint">Precision = 1 / variance. Weight the two means by their precisions.</Fragment>
+
+The two answers have precision $2$, the prior has $1/4$. So
+$$
+\frac{2 \cdot 45 + \frac14 \cdot 42}{2 + \frac14} = \frac{100.5}{2.25} = 44.7 .
+$$
+This prior is worth only a quarter of a neighbour, so two answers are enough to pull the estimate most of the way.
+
+<Fragment slot="trap">$(2 \cdot 45 + 42)/3 = 44$ – this counts the prior as one full neighbour, which is right only for prior variance 1.</Fragment>
+</Question>
+
+<Question id="q4" q="What if Alan is absolutely sure that the mean is below 43 and gives every larger value the prior probability 0?">
+<Fragment slot="hint">Multiply the prior by any likelihood you like.</Fragment>
+
+Then no amount of data can change his mind. The posterior is likelihood times prior, and zero times anything is zero. With a thousand answers around 44, his posterior piles up just below 43, as close to the data as his prior allows.
+
+A prior of exactly zero is not a strong belief but a refusal to learn. If a value is merely unlikely, give it a small probability instead of none.
+
 </Question>
 
 </Layer>

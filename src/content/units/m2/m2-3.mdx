@@ -14,6 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import BayesLines from '~/components/widgets/m2/BayesLines.svelte';
 import Supplementary from '~/components/content/Supplementary.astro';
@@ -57,7 +58,28 @@ Each colleague's grade then reshapes that belief. The posterior over $\sym{w}{w}
 
 **One weight, by hand** <Supplementary />. Take a model without intercept, $y \approx \sym{w}{w}x$, and data with $\sum_i x_i^2 = 10$ and $\sum_i x_iy_i = 8$. Least squares gives $w = 8/10 = 0.8$. With $\sym{lam}{\lambda} = 2$ the solution becomes $w = 8/(10 + 2) = 0.67$: the penalty adds to the denominator and shrinks the weight. Ten times the data would make it $80/102 = 0.78$ – the same prior matters less and less.
 
+<Question id="q2" kind="calculate" q="Same data, noise σ = 0.5, and Bob now believes in weights with standard deviation τ = 0.25. Which weight does he get?">
+<Fragment slot="hint">First turn $\tau$ into the precision $\alpha = 1/\tau^2$, then compute $\lambda = \sigma^2\alpha$.</Fragment>
+
+The prior precision is $\alpha = 1/\tau^2 = 16$, so $\lambda = \sigma^2\alpha = 0.25 \cdot 16 = 4$ and $w = 8/(10 + 4) = 0.57$.
+
+Least squares said $0.8$. That is more than three standard deviations away from what Bob expected, so his prior pulls firmly. If he doubled $\tau$, $\lambda$ would fall to 1 and the weight would rise to $8/11 = 0.73$.
+
+</Question>
+
 <BayesLines client:visible />
+
+<Question id="q1" kind="figure" figure="bayes-lines" q="Can Bob ask many colleagues and still know almost nothing about the effect of study time?">
+<Fragment slot="setup">Keep the prior width at $\tau = 1$ or more. Click five or more colleagues into the left panel so that the slope stays almost as uncertain as before.</Fragment>
+<Fragment slot="hint">Which points can be explained by lines with very different slopes?</Fragment>
+
+Yes, if they all study about equally long. Points stacked near $x = 0$ fix the height of the line there, but every slope passes through them equally well. In weight space the ellipse shrinks in the direction of the intercept and stays long in the direction of the slope.
+
+The formula shows it: the precision of the slope grows with $\sum_i x_i^2$, and this sum hardly grows when all $x_i$ are close to 0.
+
+So the number of data points alone does not tell you how much you know. It matters *where* they are. Add one colleague at the far left or right, and the ellipse collapses.
+
+</Question>
 
 Unlike ridge, the Bayesian answer comes with uncertainty: the spread of the sampled lines shows which predictions the data pin down (near the colleagues) and which they do not (far from them).
 
@@ -97,6 +119,7 @@ Fix a design matrix $X \in \mathbb R^{n\times d}$ (row $i$ is $x_i^\top$) and ou
 3. Show that $\mu_{post}$ equals the ridge solution $\hat w_{ridge} = \arg\min_w \|y - Xw\|^2 + \lambda\|w\|^2$ for a suitable $\lambda > 0$, and compute $\lambda$.
 
 </Fragment>
+<Fragment slot="hint">Collect the terms with $w^\top(\dots)w$ and with $w^\top(\dots)$ in the exponent, and compare them with those of a general Gaussian.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -142,6 +165,19 @@ $$
 </Derivation>
 <Fragment slot="takeaway">Bayesian linear regression with a Gaussian prior is least squares with a regularisation term. A narrower prior (smaller $\tau$) means stronger regularisation; as $\tau \to \infty$ the prior becomes flat, $\lambda \to 0$ and $\mu_{post}$ tends to the least-squares solution $(X^\top X)^{-1}X^\top y$, the MLE (if $X^\top X$ is invertible). In the notation above, $\Lambda = \tau^{-2}I$ gives $\mu_\beta = (X^\top X + \sigma^2\Lambda)^{-1}X^\top y$.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q3" q="Every sampled line has the same noise σ. Why do the lines still spread out far away from the colleagues?">
+<Fragment slot="hint">What happens to a line far from its pivot when you turn it a little?</Fragment>
+
+Because uncertainty about the slope is multiplied by the distance. If the slope may be wrong by $0.2$, the prediction is wrong by $0.2$ one unit away from the data, and by $0.6$ three units away. Near the data, slope and intercept can only change together in such a way that the line still passes the points.
+
+The noise $\sigma$ is the same everywhere; what grows is the uncertainty about the *line*. A single ridge fit hides this difference, although its predictions far outside are just as shaky.
+
+</Question>
 
 </Layer>
 

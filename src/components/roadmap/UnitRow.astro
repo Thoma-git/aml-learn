@@ -32,7 +32,7 @@ const tag = d.role === 'optional' ? 'optional' : d.kind === 'recap' || d.kind ==
       {summary && <span class="mt-0.5 block text-sm text-muted">{d.summary}</span>}
     </span>
     {d.role !== 'story' ? (
-      <span class="unit-state ml-15 shrink-0 text-xs sm:ml-0 sm:max-w-56 sm:text-right" data-state={state.kind}>{stateText(state)}</span>
+      <span class="unit-state ml-15 min-w-0 text-xs sm:ml-0 sm:shrink-0 sm:max-w-56 sm:text-right" data-state={state.kind}>{stateText(state)}</span>
     ) : (
       <span class="ml-15 shrink-0 text-xs text-muted sm:ml-0">Opening story</span>
     )}

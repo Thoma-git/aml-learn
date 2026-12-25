@@ -15,6 +15,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import LogLikelihood from '~/components/widgets/m2/LogLikelihood.svelte';
@@ -54,7 +55,25 @@ R. A. Fisher (1890–1962) founded frequentist statistics together with Neyman a
 
 **A coin, by hand** <Supplementary />. You see 7 heads in 10 tosses. A fair coin produces this exact sequence with probability $0.5^{10} = 0.00098$; a coin with $p = 0.7$ does so with probability $0.7^7 \cdot 0.3^3 = 0.0022$, more than twice as much. No other $p$ does better: the maximum likelihood estimate is the observed frequency $7/10$.
 
+<Question id="q3" q="The likelihood at p = 0.7 is 0.0022. Is this the probability that p equals 0.7?">
+<Fragment slot="hint">Which quantity is assumed and which one gets a probability?</Fragment>
+
+No. It is the probability of the *data*, computed under the assumption $p = 0.7$. The likelihood is a function of $p$, but it is not a distribution over $p$: its values do not add up to 1. For these ten tosses, the area under the curve between 0 and 1 is only about $0.0008$.
+
+So only comparisons mean something: $p = 0.7$ makes the data $2.3$ times as probable as $p = 0.5$. To speak of the probability *of a parameter*, you need a prior and Bayes' rule (<UnitLink id="M2.2" />).
+
+</Question>
+
 <LogLikelihood client:visible />
+
+<Question id="q1" kind="calculate" q="You toss a coin five times and see no heads. What does maximum likelihood say, and what if you had started with one imaginary head and one imaginary tail?">
+<Fragment slot="hint">The maximum likelihood estimate is the observed frequency. Then add the two imaginary tosses to the counts.</Fragment>
+
+Maximum likelihood says $\hat p = 0/5 = 0$: heads are impossible. A single head in the next toss would refute the model completely, and its log-likelihood would be $-\infty$.
+
+With one imaginary toss of each kind the estimate is $(0 + 1)/(5 + 2) = \frac17 \approx 0.14$: heads are rare, but possible. This is what a prior does (<UnitLink id="M2.2" />) <Supplementary />. After 500 tosses without a head it would say $1/502$, so the imaginary tosses do not matter for long.
+
+</Question>
 
 For Alan the answer is the obvious one: the maximum likelihood estimate of the mean is the sample mean. For Bob, maximum likelihood under Gaussian noise turns out to be least squares – the squared error is not an arbitrary choice but a noise assumption.
 
@@ -144,6 +163,8 @@ Maximum likelihood under Gaussian noise **is** least squares.
 2. Let $x_1, \dots, x_n$ be i.i.d. $\mathcal N(\mu, \sigma^2)$ with both parameters unknown. Derive $\hat\mu$ and $\hat\sigma^2$.
 
 </Fragment>
+<Fragment slot="hint">Part 1: write $P(x_i \mid p) = p^{x_i}(1 - p)^{1 - x_i}$, so that the product has only two factors.</Fragment>
+<Fragment slot="hint2">Part 2: find $\hat\mu$ first; it does not depend on $\sigma^2$.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -179,6 +200,19 @@ $$
 </Derivation>
 <Fragment slot="takeaway">the recipe likelihood → log → derivative = 0 gives closed forms for the Bernoulli and the Gaussian, but it can land on the boundary ($\hat p = 1$ at $k = n$) when data are few.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="What if Alan asks the same neighbour ten times and treats the answers as independent?">
+<Fragment slot="hint">Which step of the recipe uses independence?</Fragment>
+
+He gets the same shoe size ten times, and the recipe goes through without complaint: $\hat\theta$ is that neighbour's size. But multiplying ten densities claims ten pieces of evidence where there is only one. The log-likelihood becomes ten times as sharply curved, and Alan is far too sure of himself.
+
+Independence is an assumption about how the data were collected, and no formula checks it. Real cases are less obvious: several photos of the same person, measurements a second apart, customers from one family.
+
+</Question>
 
 </Layer>
 

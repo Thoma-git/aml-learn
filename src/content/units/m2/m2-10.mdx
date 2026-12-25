@@ -15,6 +15,8 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import LogisticFit from '~/components/widgets/m2/LogisticFit.svelte';
 import GaussianBoundary from '~/components/widgets/m2/GaussianBoundary.svelte';
@@ -57,7 +59,25 @@ import LogisticSteps from '~/components/figures/m2/LogisticSteps.astro';
 
 **Why the sigmoid and not another S-curve?** Solve $p = \sym{sig}{\sigma(t)}$ for $t$ and you get $t = \log\frac{p}{1-p}$, the **log-odds**. So logistic regression says: the log-odds of label 1 are linear in the features. One more unit of $\sym{w}{w}^\top x$ always multiplies the odds by $e \approx 2.7$.
 
+<Question id="q1" kind="calculate" q="A model gives an example the probability 0.8. Its score rises by 1. What is the new probability?">
+<Fragment slot="hint">Go from probability to odds, multiply, and go back.</Fragment>
+
+About $0.92$. The odds are $0.8/0.2 = 4$; one more unit of score multiplies them by $e$, which gives $10.9$, and $10.9/11.9 = 0.916$.
+
+The same step takes $0.5$ to $0.73$ (odds from 1 to $2.72$). So a unit of score changes the *odds* by the same factor everywhere, but the *probability* moves most in the middle and hardly at the ends.
+
+</Question>
+
 Each label $y \in \{0, 1\}$ is a coin flip whose bias depends on $x$ through the sigmoid: $P(y = 1 \mid x) = \sym{sig}{\sigma}(\sym{w}{w}^\top x)$. The loss charges $-\log$ of the probability the model gave to the observed label – close to zero when the model is confident and right, large when it is confident and wrong.
+
+<Question id="q2" kind="calculate" q="The model predicts one example wrongly with 99 % confidence. How many correct predictions with 99 % confidence have the same loss together?">
+<Fragment slot="hint">The loss is $-\log$ of the probability given to the observed label.</Fragment>
+
+About 460. The wrong one costs $-\log 0.01 = 4.6$, a correct one $-\log 0.99 = 0.01$.
+
+This is why logistic regression reacts so strongly to a mislabelled example far on the wrong side: the loss grows without limit, roughly in proportion to the score. A model that says $0.9$ instead of $0.99$ pays $2.3$ for the same mistake, half as much. The loss rewards confidence only if it is justified.
+
+</Question>
 
 The gradient has the same form as for least squares – prediction minus label, weighted by the features – but $\sym{w}{w}$ sits *inside* $\sym{sig}{\sigma}$, so no single matrix inverse solves the stationarity equation. We iterate instead: gradient descent, or Newton's method, which here is **iteratively reweighted least squares**. Convexity guarantees there are no bad local minima.
 
@@ -106,6 +126,8 @@ Data $(x_i, y_i)$, $x_i \in \mathbb R^d$ (a constant feature 1 is appended for t
 4. (⋆) Let $P(y = 1) = \pi$ and $x \mid y = k \sim \mathcal N(\mu_k, \Sigma)$, $\Sigma \succ 0$ shared. Show $P(y = 1 \mid x) = \sigma(w^\top x + b)$ with $w = \Sigma^{-1}(\mu_1 - \mu_0)$, determine $b$, and describe what changes for $\Sigma_0 \ne \Sigma_1$.
 
 </Fragment>
+<Fragment slot="hint">Part 2: with $t_i = w^\top x_i$, first compute the derivative of one term with respect to $t_i$, then use the chain rule.</Fragment>
+<Fragment slot="hint2">Part 3: insert $w = t\bar w$ and let $t$ grow. Part 4: write the log-odds as the difference of the two log-densities and see what cancels.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -158,6 +180,30 @@ So $P(y = 1 \mid x) = \sigma(w^\top x + b)$ with $w = \Sigma^{-1}(\mu_1 - \mu_0)
 </Derivation>
 <Fragment slot="takeaway">logistic regression is Bernoulli maximum likelihood with an $x$-dependent bias – convex, but solved iteratively, and without regularisation it has no solution on separable data.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q3" q="Two classes can be separated perfectly. Why is this good news for the classifier and bad news for maximum likelihood?">
+<Fragment slot="hint">What happens to the loss when you double w?</Fragment>
+
+For the classifier it is good: there is a boundary without a single training mistake.
+
+Maximum likelihood, however, does not only want the right side; it wants probabilities as close to 1 as possible. If all points are on the right side, making $w$ larger always makes them more probable, so there is no best $w$. The boundary may be fine, but the probabilities become 0 and 1, which claims a certainty that a handful of points cannot give.
+
+A penalty on $\|w\|$ stops the growth. The other way out is to give up on probabilities and ask for the widest margin (<UnitLink id="M5.1" />).
+
+</Question>
+
+<Question id="q4" kind="calculate" q="You trained on as many sick as healthy patients, but in the real population only 1 % are sick. What must you change?">
+<Fragment slot="hint">Look at the formula for $b$ in the generative view. Where does $\pi$ appear?</Fragment>
+
+In the generative view, only the offset $b$. The class prior $\pi$ enters through $\log\frac{\pi}{1-\pi}$, which was $0$ in training and should be $\log\frac{0.01}{0.99} = -4.6$. So add $-4.6$ to $b$ and leave $w$ alone: how the measurements differ between sick and healthy people has not changed <Supplementary />.
+
+The effect is large. A patient whom the uncorrected model gives 90 % (log-odds $2.2$) has log-odds $-2.4$ after the correction, a probability of about 8 %. Forgetting this step is a common reason why a good classifier raises far too many alarms.
+
+</Question>
 
 </Layer>
 

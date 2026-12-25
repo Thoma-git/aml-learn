@@ -11,6 +11,8 @@ summary: "Parameters as fixed unknowns (frequentist), as random variables (Bayes
 ---
 import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import ThreeParadigms from '~/components/widgets/m2/ThreeParadigms.svelte';
 import WhatIsRandom from '~/components/figures/m2/WhatIsRandom.astro';
@@ -52,6 +54,17 @@ There are three ways to learn from the same data:
 
 <ThreeParadigms client:visible />
 
+<Question id="q1" q="Alan wants to say: with probability 95 %, the mean shoe size lies between 42.6 and 43.8. Which of the three ways of learning allows this sentence?">
+<Fragment slot="hint">In which of the three is the parameter itself random?</Fragment>
+
+Only the Bayesian one. The sentence gives a probability to a statement about $\theta_0$, so $\theta_0$ must be a random variable.
+
+For a frequentist, $\theta_0$ is a fixed number: it lies in the interval or it does not. The frequentist version, the **confidence interval** <Supplementary />, moves the probability to the procedure: "if I repeated the survey many times, 95 % of the intervals built this way would contain $\theta_0$". Statistical learning makes no statement about a parameter at all, only about future errors.
+
+The Bayesian sentence is the one people want to hear. Its price is a prior.
+
+</Question>
+
 | | Bayesian | Frequentist |
 | --- | --- | --- |
 | Priors | allowed | not allowed |
@@ -80,6 +93,20 @@ The constant feature $X_0 = 1$ carries the intercept. The paradigms differ in wh
 $$
 \min_{f \in \sym{C}{\mathcal C}}\ \htmlClass{c-est}{\sym{Rhat}{\hat R(f, Z^{\text{train}})}} .
 $$
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="What if the assumed likelihood is wrong, say the shoe sizes are not Gaussian at all. What does that mean for each of the three?">
+<Fragment slot="hint">Which of the three writes down a likelihood in the first place?</Fragment>
+
+- **Frequentist and Bayesian** learning both start from the likelihood. They still give an answer, namely the member of the family closest to the truth, but the stated uncertainty can be wrong (<UnitLink id="M2.8" />).
+- **Statistical learning** never assumed a likelihood. It promises less: a function whose error is close to the best in its class, whatever the distribution of the data. The best in the class may still be poor.
+
+Stronger assumptions buy stronger statements, and lose more when they fail.
+
+</Question>
 
 </Layer>
 

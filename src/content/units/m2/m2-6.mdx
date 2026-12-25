@@ -13,6 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import FisherScore from '~/components/widgets/m2/FisherScore.svelte';
@@ -50,6 +51,19 @@ The **score** is the slope of the log-likelihood. At the true parameter it is ze
 <SharpFlat />
 
 <FisherScore client:visible />
+
+<Question id="q1" kind="figure" figure="fisher-score" q="Your measuring device is twice as noisy as your colleague's, who took ten measurements at σ = 1. How many do you need to know as much?">
+<Fragment slot="setup">Set the noise to σ = 2 and find the sample size that gives the same Fisher information as ten measurements at σ = 1.</Fragment>
+<Fragment slot="hint">Read off the information at the start setting, then see how it depends on n and σ.</Fragment>
+
+Forty. The information is $I_n = n/\sigma^2$. Your colleague has $10/1 = 10$, and you need $n/4 = 10$, so $n = 40$.
+
+Look at the left panel: the curves have the same curvature as in your colleague's setting, and the two datasets are equally informative about $\mu$, although yours is four times larger.
+
+Noise enters with its square. A device that is twice as precise replaces *four* times as many measurements.
+
+<Fragment slot="trap">"20, because the noise is twice as large" – the information falls with the variance, not with the standard deviation.</Fragment>
+</Question>
 
 For a Gaussian mean with known variance the information of one observation is $\sym{I}{I(\mu)} = 1/\sigma^2$ <Supplementary /> – less noise, more information – and $n$ independent observations carry $n$ times as much.
 
@@ -126,6 +140,32 @@ $$
 
 </Step>
 </Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" kind="calculate" q="A coin shows heads with probability p. Which toss tells you more about p: one of a fair coin or one of a coin with p = 0.9?">
+<Fragment slot="hint">Differentiate $\log p$ (heads) and $\log(1 - p)$ (tails) with respect to $p$, then compute the mean of the square.</Fragment>
+
+One of the biased coin <Supplementary />. The score of a toss is $\frac1p$ for heads and $-\frac{1}{1-p}$ for tails. Its mean is $p \cdot \frac1p - (1 - p)\cdot\frac{1}{1-p} = 0$, and its variance is
+$$
+I(p) = p \cdot \frac{1}{p^2} + (1-p)\cdot\frac{1}{(1-p)^2} = \frac{1}{p(1-p)} .
+$$
+For $p = 0.5$ this is $4$, for $p = 0.9$ it is $11.1$.
+
+It may sound odd, because the fair coin is the less predictable one. But we are asking about $p$, not about the next toss. If heads come up almost always, the few tails say precisely how rare they are.
+
+</Question>
+
+<Question id="q3" q="At the true parameter the score is zero on average. What is its average at a parameter that is too small?">
+<Fragment slot="hint">Write down the score for a Gaussian mean and take its average.</Fragment>
+
+Positive: it says "move up". For the Gaussian mean, the score of $n$ observations at $\mu$ is $n(\bar Y - \mu)/\sigma^2$, and its average is $n(\mu_0 - \mu)/\sigma^2$, where $\mu_0$ is the truth. This is positive below the truth and negative above it, and it grows with the distance.
+
+That is why following the score works: on average it points towards the truth from both sides. Any single sample adds its own noise, so the point where the score is zero, the maximum likelihood estimate, lands near the truth but not exactly on it.
+
+</Question>
 
 </Layer>
 

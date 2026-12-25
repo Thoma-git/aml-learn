@@ -40,7 +40,7 @@
   const gain = $derived(1 - jsAt(r) / d);
 </script>
 
-<Widget
+<Widget name="stein-paradox" state={{ d, r }}
   title="Stein's paradox: shrinking towards 0 beats the MLE in three or more dimensions"
   onreset={() => {
     d = 5;

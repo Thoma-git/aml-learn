@@ -47,6 +47,15 @@ An unbiased estimator that sits on the floor is called **efficient**. For Alan t
 
 **With Alan's numbers.** Ten answers with variance 1 carry information $I_{10} = 10$. So no unbiased estimator can have a variance below $1/10$, a typical error below $\sqrt{0.1} \approx 0.32$ shoe sizes. The sample mean has exactly this variance. The median needs about 57 % more answers for the same precision <Supplementary />.
 
+<Question id="q2" kind="calculate" q="Alan wants to halve his typical error. How many neighbours must he ask, and how many would Eve need with the median?">
+<Fragment slot="hint">The typical error is the square root of the variance.</Fragment>
+
+Alan needs 40, Eve about 63. Half the error means a quarter of the variance, and the bound $1/n$ falls to a quarter when $n$ is four times as large. Eve needs 57 % more than that: $1.57 \cdot 40 \approx 63$.
+
+No clever computation can save Alan these answers as long as he insists on an unbiased estimator. To do better he needs more information: more answers, more precise ones, or a prior.
+
+</Question>
+
 <VarianceBound client:visible />
 
 **Why must there be a floor?** <Supplementary /> An unbiased estimator has a duty: when the true $\theta$ moves up by 1, its average must move up by 1 as well. The only thing that changes when $\theta$ moves is how probable each sample is – and the score measures exactly that change. So an unbiased estimator has to move *together with* the score; their covariance must be 1. If the score hardly varies (little information), the estimator has to vary a lot to reach a covariance of 1. That is the bound.
@@ -137,6 +146,7 @@ and adding the squared bias gives the bound on the mean squared error, $\mathbb 
 Two normal distributions share the same unknown mean $\mu$: $\mathcal N(\mu, 1)$ and $\mathcal N(\mu, 4)$ (standard deviation 2). From each, draw $n$ i.i.d. samples and compute the unbiased estimator of $\mu$ with minimum variance. Which of the two estimators has the lower MSE? Justify with the Cramér–Rao bound (the same bound, with the names in the other order).
 
 </Fragment>
+<Fragment slot="hint">Compute the score of one observation, $\partial_\mu \log p(x \mid \mu)$, and its variance for each of the two distributions.</Fragment>
 <Derivation label="Solution">
 <Step>Every unbiased estimator $\hat\mu$ from $n$ samples satisfies $\text{MSE}(\hat\mu) = \operatorname{Var}(\hat\mu) \ge 1/I_n(\mu)$ (MSE = variance because $\hat\mu$ is unbiased), where $I_n(\mu)$, the variance of the score of the sample, is $n\cdot\operatorname{Var}\big(\partial_\mu \log p(x \mid \mu)\big)$ for i.i.d. data.</Step>
 <Step>For $x \sim \mathcal N(\mu, \sigma^2)$, $\log p(x \mid \mu) = -(x - \mu)^2/(2\sigma^2) - \tfrac12\log(2\pi\sigma^2)$, so the score is $(x - \mu)/\sigma^2$ and $I_n(\mu) = n\operatorname{Var}(x)/\sigma^4 = n/\sigma^2$. Under regularity conditions the second-derivative form gives the same: $I_n(\mu) = -\mathbb E[\partial^2_\mu \log p(x_1, \dots, x_n \mid \mu)] = \sum_i 1/\sigma^2 = n/\sigma^2$.</Step>
@@ -162,6 +172,19 @@ $$
 Cauchy–Schwarz: the covariance of the score and the estimator equals $1 + b'$, and a squared covariance is at most the product of the variances, $I \cdot \sym{V}{\mathbb V[\hat\theta]}$.
 
 <Fragment slot="trap">Jensen's inequality – it also bounds expectations, but the proof needs a bound on a covariance by two variances, which is exactly Cauchy–Schwarz.</Fragment>
+</Question>
+
+<Question id="q3" kind="calculate" q="A colleague reports an unbiased estimator of a Gaussian mean with variance 0.008, from n = 100 observations with σ = 1. What do you say?">
+<Fragment slot="hint">Compute the bound for these numbers first.</Fragment>
+
+That it cannot be. The information is $100/1 = 100$, so no unbiased estimator can have a variance below $0.01$. Something in the claim is wrong, and these are the places to look:
+
+- the estimator is biased, for example because it shrinks towards some value – which may even be a good idea;
+- the 100 observations are not all that was used, or the noise is smaller than stated;
+- the variance was itself estimated from few repetitions and came out too small by chance.
+
+A lower bound is useful for exactly this: it exposes results that are too good to be true.
+
 </Question>
 
 </Layer>

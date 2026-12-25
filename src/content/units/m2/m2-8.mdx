@@ -13,6 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Correction from '~/components/content/Correction.astro';
 import SandwichMLE from '~/components/widgets/m2/SandwichMLE.svelte';
@@ -57,7 +58,25 @@ So error = vertical noise ÷ slope. The variance of a quantity divided by $\sym{
 
 <SandwichSlope />
 
+<Question id="q3" q="What if the score curve is completely flat in some direction, so that J has a zero there?">
+<Fragment slot="hint">Error = vertical noise ÷ slope.</Fragment>
+
+Then the data cannot tell the parameters along that direction apart, and the error in it is unbounded: dividing by a slope of zero gives infinity.
+
+An example is a model that contains only the sum of two parameters, $\mathcal N(\theta_1 + \theta_2, 1)$. The data fix the sum, but $\theta_1$ can grow as long as $\theta_2$ shrinks. More data do not help; the direction stays flat. A copy of a feature in linear regression has the same effect, and a prior or a penalty is the usual way out (<UnitLink id="M3.6" />).
+
+</Question>
+
 **A wrong model with numbers** <Supplementary />. Your model says $\mathcal N(\mu, 1)$, but the data really have variance 4. The score is $x - \mu$, with slope $-1$, so $\sym{J}{J} = 1$. Its true variance is $\sym{I}{I} = 4$. The sandwich gives $4$, the correct variance of $\sqrt n(\hat\mu - \mu)$. Trusting the model alone would give $1/J = 1$ and error bars half as long as they should be.
+
+<Question id="q1" kind="calculate" q="Now the other way round: the model says N(μ, 1), but the data have variance 0.25. What does the sandwich give, and what is wrong with the error bars of the model?">
+<Fragment slot="hint">Which of the two, I or J, depends on the true distribution here?</Fragment>
+
+$J = 1$ as before, because the curvature comes from the model alone. The score $x - \mu$ now has variance $I = 0.25$, so the sandwich is $1 \cdot 0.25 \cdot 1 = 0.25$, the true variance of $\sqrt n(\hat\mu - \mu)$.
+
+The model claims 1, so its error bars are *twice as long* as necessary. A wrong model can make us too careful as well as too confident, and the sandwich corrects both.
+
+</Question>
 
 <SandwichMLE client:visible />
 
@@ -162,6 +181,19 @@ $$
 </Step>
 <Step>Both expressions are the same quantity, so $-\sym{J}{J} + \sym{I}{I} = 0$: $J = I$. The sandwich becomes $I^{-1}II^{-1} = I^{-1}$, the Rao–Cramér bound.</Step>
 </Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="You fit a Gaussian to data that are really exponential with mean 1. With millions of data points, does the fitted model come close to the truth?">
+<Fragment slot="hint">What does $\hat\theta$ converge to when the truth is not in the family?</Fragment>
+
+It comes close to the best *Gaussian*, and that is not the truth. The fit settles on mean 1 and variance 1. This Gaussian says that $P(x < 0) = \Phi(-1) \approx 16\,\%$, while exponential data are never negative.
+
+More data make the estimate of $\theta_0$ more precise, but they do not move $\theta_0$. The error bars shrink around an answer that is wrong in its shape. So with a lot of data, the question "how precise is my estimate?" loses importance, and "is my model any good?" takes its place.
+
+</Question>
 
 </Layer>
 

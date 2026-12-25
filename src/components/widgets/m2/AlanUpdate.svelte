@@ -36,7 +36,7 @@
   const fmt = (v: number) => v.toFixed(2);
 </script>
 
-<Widget
+<Widget name="alan-update" state={{ n, tau2 }}
   title="Alan's Bayesian update: prior × likelihood → posterior"
   onreset={() => {
     n = 10;

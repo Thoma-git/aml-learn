@@ -55,7 +55,7 @@
   const peak = $derived(1 / Math.sqrt(2 * Math.PI * InT.current));
 </script>
 
-<Widget
+<Widget name="fisher-score" state={{ n, sigma }}
   title="Score and Fisher information: slope and curvature of the log-likelihood"
   onreset={() => {
     n = 10;
