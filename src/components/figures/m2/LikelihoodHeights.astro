@@ -1,0 +1,30 @@
+---
+/** M2.4: the likelihood of three candidate means as the product of the density heights at Alan's ten answers. */
+import Fig from '../Fig.astro';
+import { ALAN_TEN } from '../../../lib/data/m2';
+import { mean, normalPdf } from '../../../lib/math/estimation';
+import { base, curve, dot, line, note, scale, text } from '../../../lib/draw';
+
+const yb = mean(ALAN_TEN);
+const ll = (m: number) => ALAN_TEN.reduce((s, y) => s + Math.log(normalPdf(y, m, 1)), 0);
+const cand = [yb - 1.5, yb, yb + 1];
+const svg = cand
+  .map((m, c) => {
+    const x0 = 12 + c * 212;
+    const X = scale(40, 47.5, x0, x0 + 190);
+    const f = (px: number) => 128 - 190 * normalPdf(40 + ((px - x0) / 190) * 7.5, m, 1);
+    return [
+      text(x0, 16, `θ = ${m.toFixed(1)}${c === 1 ? ' (sample mean)' : ''}`, { b: true }),
+      note(x0, 33, 'log-likelihood', { size: 11.5 }), text(x0 + 84, 33, ll(m).toFixed(1), { b: c === 1, c: 'lik' }),
+      base(x0, x0 + 190, 128), curve(f, x0, x0 + 190, { c: 'lik' }),
+      ...ALAN_TEN.map((y) => line(X(y), 128, X(y), f(X(y)), { c: 'lik', w: 1.4 }) + dot(X(y), 128, { r: 3 })),
+      ...[41, 43, 45, 47].map((t) => note(X(t), 144, String(t), { at: 'middle', size: 11 })),
+    ].join('');
+  })
+  .join('');
+---
+
+<Fig title="Likelihood: slide the model until the data stand under its high part" size={[640, 150]} svg={svg} label={`Alan's ten answers under three Gaussian curves. The log-likelihood is ${ll(cand[0]!).toFixed(1)}, ${ll(cand[1]!).toFixed(1)} and ${ll(cand[2]!).toFixed(1)}; the curve centred on the sample mean has the highest.`}>
+  The dots are Alan's ten answers, the same in all three panels. Each vertical line is the density the model assigns to one answer. The
+  likelihood multiplies the ten heights, so a few very short lines ruin it.
+</Fig>

@@ -20,20 +20,36 @@ import Supplementary from '~/components/content/Supplementary.astro';
 import VarianceBound from '~/components/widgets/m2/VarianceBound.svelte';
 
 <Symbols items={[
-  { tex: '\\hat\\theta', meaning: 'an estimator', concept: 'est' },
-  { tex: 'I_n(\\theta_0)', meaning: 'Fisher information of n observations' },
-  { tex: '1/I_n', meaning: 'the Rao–Cramér bound', concept: 'constraint' },
-  { tex: 'b(\\theta)', meaning: 'bias 𝔼[θ̂] − θ' },
-  { tex: '\\Lambda', meaning: 'score', concept: 'lik' },
+  { id: 'th', tex: '\\hat\\theta', meaning: 'an estimator', concept: 'est', sketch: 'sampling-dist',
+    detail: 'Any recipe that computes a guess from the data. The bound holds for all of them.' },
+  { id: 'In', tex: 'I_n(\\theta_0)', meaning: 'Fisher information of n observations', sketch: 'info-sharp',
+    detail: 'The variance of the score of the whole sample (M2.6). For independent data it is $n$ times the information of one observation.',
+    example: 'Ten Gaussian answers with variance 1: $I_{10} = 10$.' },
+  { id: 'bound', tex: '1/I_n', meaning: 'the Rao–Cramér bound', concept: 'constraint', sketch: 'floor',
+    detail: 'The smallest variance any unbiased estimator can have. It falls like $1/n$.' },
+  { id: 'b', tex: 'b(\\theta)', meaning: 'bias 𝔼[θ̂] − θ', sketch: 'bias-shift',
+    detail: 'By how much the estimator misses the truth on average. It may depend on where the truth lies.' },
+  { id: 'score', tex: '\\Lambda', meaning: 'score', concept: 'lik', sketch: 'score-slope',
+    detail: 'The slope of the log-likelihood in $\\theta$: how the probability of the sample reacts when $\\theta$ moves.' },
+  { id: 't0', tex: '\\theta_0', meaning: 'true parameter', concept: 'truth', strip: false, sketch: 'sampling-dist',
+    detail: 'The fixed value that generated the data.' },
+  { id: 'db', tex: '\\partial_\\theta b(\\theta)', meaning: 'how the bias changes with θ', strip: false, sketch: 'bias-shift',
+    detail: 'Negative when the estimator reacts less than one-to-one to changes of $\\theta$, as every shrinkage estimator does.' },
+  { id: 'V', tex: '\\mathbb V[\\hat\\theta]', meaning: 'variance of the estimator', strip: false, sketch: 'spread',
+    detail: 'How much the estimate scatters over repeated samples.' },
 ]} />
 
 <Layer kind="L1">
 
-The Fisher information measures how much the data tell us about $\theta$. The Rao–Cramér bound turns that into a hard limit: **no unbiased estimator can have a variance below $1/I_n$**. More information means a lower floor; nothing we compute from the data can beat it.
+The Fisher information measures how much the data tell us about $\theta$. The Rao–Cramér bound turns that into a hard limit: **no unbiased estimator can have a variance below $\sym{bound}{1/I_n}$**. More information means a lower floor; nothing we compute from the data can beat it.
 
 An unbiased estimator that sits on the floor is called **efficient**. For Alan the sample mean is efficient; the median is not; and maximum likelihood is efficient in general, at least for large $n$.
 
+**With Alan's numbers.** Ten answers with variance 1 carry information $I_{10} = 10$. So no unbiased estimator can have a variance below $1/10$, a typical error below $\sqrt{0.1} \approx 0.32$ shoe sizes. The sample mean has exactly this variance. The median needs about 57 % more answers for the same precision <Supplementary />.
+
 <VarianceBound client:visible />
+
+**Why must there be a floor?** <Supplementary /> An unbiased estimator has a duty: when the true $\theta$ moves up by 1, its average must move up by 1 as well. The only thing that changes when $\theta$ moves is how probable each sample is – and the score measures exactly that change. So an unbiased estimator has to move *together with* the score; their covariance must be 1. If the score hardly varies (little information), the estimator has to vary a lot to reach a covariance of 1. That is the bound.
 
 The proof is short and its heart is one inequality – Cauchy–Schwarz: the score and the estimator are correlated, and a correlation cannot exceed the product of the two standard deviations.
 
@@ -44,21 +60,23 @@ The proof is short and its heart is one inequality – Cauchy–Schwarz: the sco
 **Unbiased case.**
 
 $$
-\mathbb E\big[(\htmlClass{c-est}{\hat\theta} - \theta_0)^2\big] \ \ge\ \htmlClass{c-constraint}{\frac{1}{I_n(\theta_0)}}\quad \text{for every unbiased } \hat\theta
+\mathbb E\big[(\htmlClass{c-est}{\sym{th}{\hat\theta}} - \sym{t0}{\theta_0})^2\big] \ \ge\ \htmlClass{c-constraint}{\sym{bound}{\frac{1}{I_n(\theta_0)}}}\quad \text{for every unbiased } \sym{th}{\hat\theta}
 $$
 
-**General (biased) case.** With bias $b(\theta) = \mathbb E[\hat\theta] - \theta$,
+**General (biased) case.** With bias $\sym{b}{b(\theta)} = \mathbb E[\sym{th}{\hat\theta}] - \theta$,
 
 $$
-\mathbb E\big[(\hat\theta - \theta)^2\big] \ \ge\ \frac{\big(1 + \partial_\theta b(\theta)\big)^2}{I^{(n)}(\theta)} + b(\theta)^2
+\mathbb E\big[(\sym{th}{\hat\theta} - \theta)^2\big] \ \ge\ \frac{\big(1 + \sym{db}{\partial_\theta b(\theta)}\big)^2}{\sym{In}{I^{(n)}(\theta)}} + b(\theta)^2
 $$
 
-For unbiased estimators, $b = 0$ recovers $\mathbb V[\hat\theta] \ge 1/I$. For biased estimators there is a bias–variance trade-off: a bias that decreases with $\theta$ ($\partial_\theta b < 0$) lowers the first term, so unbiased estimators need not be the best ones.
+For unbiased estimators, $b = 0$ recovers $\sym{V}{\mathbb V[\hat\theta]} \ge 1/I$. For biased estimators there is a bias–variance trade-off: a bias that decreases with $\theta$ ($\sym{db}{\partial_\theta b} < 0$) lowers the first term, so unbiased estimators need not be the best ones.
+
+An extreme example <Supplementary />: always answer 42. Then $\sym{b}{b(\theta)} = 42 - \theta$ and $\sym{db}{\partial_\theta b} = -1$, so the first term is $(1 - 1)^2/I = 0$. No variance at all – and the whole error sits in the bias.
 
 **Efficiency.** An unbiased estimator is efficient if it attains the bound. The MLE is **asymptotically efficient**:
 
 $$
-\lim_{n\to\infty}\mathbb E\big[(\hat\theta_{ML}-\theta_0)^2\big] = \frac{1}{I_n(\theta_0)},\qquad \lim_{n\to\infty}\Big(\mathbb V[\hat\theta_{ML}(x_1,\dots,x_n)]\,I(\theta)\Big)^{-1} = 1
+\lim_{n\to\infty}\mathbb E\big[(\hat\theta_{ML}-\sym{t0}{\theta_0})^2\big] = \sym{bound}{\frac{1}{I_n(\theta_0)}},\qquad \lim_{n\to\infty}\Big(\mathbb V[\hat\theta_{ML}(x_1,\dots,x_n)]\,I(\theta)\Big)^{-1} = 1
 $$
 
 </Layer>
@@ -68,22 +86,22 @@ $$
 **Proof**, one step at a time. Write $p = p(x; \theta)$ for the density of the whole sample.
 
 <Derivation>
-<Step>The expected score is zero: $\mathbb E[\Lambda] = 0$ (<UnitLink id="M2.6" />).</Step>
+<Step>The expected score is zero: $\mathbb E[\sym{score}{\Lambda}] = 0$ (<UnitLink id="M2.6" />).</Step>
 <Step>
 
-Expected score times estimator: since $\Lambda\,p = \partial_\theta p$,
+Expected score times estimator: since $\sym{score}{\Lambda}\,p = \partial_\theta p$,
 
 $$
-\mathbb E[\Lambda\,\hat\theta] = \int \hat\theta\,\partial_\theta p\,dx = \partial_\theta \int \hat\theta\,p\,dx = \partial_\theta\,\mathbb E[\hat\theta] = \partial_\theta(\theta + b) = 1 + b'(\theta).
+\mathbb E[\sym{score}{\Lambda}\,\sym{th}{\hat\theta}] = \int \sym{th}{\hat\theta}\,\partial_\theta p\,dx = \partial_\theta \int \sym{th}{\hat\theta}\,p\,dx = \partial_\theta\,\mathbb E[\sym{th}{\hat\theta}] = \partial_\theta(\theta + b) = 1 + b'(\theta).
 $$
 
 </Step>
 <Step>
 
-The cross-correlation of score and estimator: because $\mathbb E[\Lambda] = 0$, subtracting the means changes nothing,
+The cross-correlation of score and estimator: because $\mathbb E[\sym{score}{\Lambda}] = 0$, subtracting the means changes nothing,
 
 $$
-\mathbb E\big[(\Lambda - \mathbb E\Lambda)(\hat\theta - \mathbb E\hat\theta)\big] = \mathbb E[\Lambda\,\hat\theta] = 1 + b' \qquad (\text{unbiased: } = 1).
+\mathbb E\big[(\sym{score}{\Lambda} - \mathbb E\sym{score}{\Lambda})(\sym{th}{\hat\theta} - \mathbb E\sym{th}{\hat\theta})\big] = \mathbb E[\sym{score}{\Lambda}\,\sym{th}{\hat\theta}] = 1 + b' \qquad (\text{unbiased: } = 1).
 $$
 
 </Step>
@@ -92,7 +110,7 @@ $$
 Cauchy–Schwarz bounds a covariance by the product of the variances:
 
 $$
-\Big(\mathbb E\big[(\Lambda - \mathbb E\Lambda)(\hat\theta - \mathbb E\hat\theta)\big]\Big)^2 \le \mathbb E\big[(\Lambda - \mathbb E\Lambda)^2\big]\,\mathbb E\big[(\hat\theta - \mathbb E\hat\theta)^2\big] = \mathbb E[\Lambda^2]\,\mathbb V[\hat\theta].
+\Big(\mathbb E\big[(\sym{score}{\Lambda} - \mathbb E\sym{score}{\Lambda})(\sym{th}{\hat\theta} - \mathbb E\sym{th}{\hat\theta})\big]\Big)^2 \le \mathbb E\big[(\sym{score}{\Lambda} - \mathbb E\sym{score}{\Lambda})^2\big]\,\mathbb E\big[(\sym{th}{\hat\theta} - \mathbb E\sym{th}{\hat\theta})^2\big] = \mathbb E[\Lambda^2]\,\sym{V}{\mathbb V[\hat\theta]}.
 $$
 
 </Step>
@@ -101,10 +119,10 @@ $$
 $\mathbb E[\Lambda^2] = I$, so
 
 $$
-\mathbb V[\hat\theta] \ge \frac{(1 + b')^2}{I} ,
+\sym{V}{\mathbb V[\hat\theta]} \ge \frac{(1 + b')^2}{I} ,
 $$
 
-and adding the squared bias gives the bound on the mean squared error, $\mathbb E[(\hat\theta - \theta)^2] = \mathbb V[\hat\theta] + b^2$.
+and adding the squared bias gives the bound on the mean squared error, $\mathbb E[(\sym{th}{\hat\theta} - \theta)^2] = \sym{V}{\mathbb V[\hat\theta]} + b^2$.
 
 </Step>
 </Derivation>
@@ -141,7 +159,7 @@ $$
 
 <InsightCard question="Which inequality is the heart of the Rao–Cramér proof?">
 
-Cauchy–Schwarz: the covariance of the score and the estimator equals $1 + b'$, and a squared covariance is at most the product of the variances, $I \cdot \mathbb V[\hat\theta]$.
+Cauchy–Schwarz: the covariance of the score and the estimator equals $1 + b'$, and a squared covariance is at most the product of the variances, $I \cdot \sym{V}{\mathbb V[\hat\theta]}$.
 
 <Fragment slot="trap">Jensen's inequality – it also bounds expectations, but the proof needs a bound on a covariance by two variances, which is exactly Cauchy–Schwarz.</Fragment>
 </InsightCard>

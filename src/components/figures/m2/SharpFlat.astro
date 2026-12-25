@@ -1,0 +1,31 @@
+---
+/** M2.6: curvature of the log-likelihood = precision of the estimate: width at drop ½ is 2/√I. */
+import Fig from '../Fig.astro';
+import { arrow, axes, curve, dot, line, note, text } from '../../../lib/draw';
+
+const panel = (x0: number, title: string, sigma: number) => {
+  const n = 4;
+  const I = n / sigma ** 2;
+  const U = 62;
+  const cx = x0 + 145;
+  const V = 34;
+  const f = (x: number) => 40 + (V * I * ((x - cx) / U) ** 2) / 2;
+  const lim = Math.min(140, U * Math.sqrt((2 * 86) / (V * I)));
+  const w = U / Math.sqrt(I);
+  return [
+    text(x0, 16, title, { b: true }),
+    axes(x0, 134, x0 + 292, 28),
+    curve(f, cx - lim, cx + lim, { c: 'lik' }), dot(cx, 40, { c: 'est', r: 4 }),
+    line(cx - w, 40 + V / 2, cx - w, 134, { dash: true, w: 1 }), line(cx + w, 40 + V / 2, cx + w, 134, { dash: true, w: 1 }),
+    arrow(cx - w, 118, cx + w, 118, { c: 'est', both: true, w: 1.8 }),
+    note(x0 + 292, 128, 'θ', { at: 'end', size: 12.5 }),
+    text(x0, 152, `I = ${n}/${(sigma ** 2).toFixed(2).replace(/\.?0+$/, '')} = ${+I.toFixed(2)}, so θ is known to about ± ${(1 / Math.sqrt(I)).toFixed(2)}`, { size: 12 }),
+  ].join('');
+};
+const svg = panel(14, 'Little noise (σ = 0.5): a sharp peak', 0.5) + panel(336, 'Much noise (σ = 2): a flat hill', 2);
+---
+
+<Fig title="Information is sharpness" size={[640, 158]} svg={svg} label="Two log-likelihood curves from four observations. With noise 0.5 the information is 16 and the range of plausible values is narrow, plus or minus 0.25; with noise 2 the information is 1 and the range is plus or minus 1.">
+  Two samples of four answers. The blue arrow marks the values of θ whose log-likelihood lies less than ½ below the peak – the ones the
+  data can hardly tell apart from the best. Its half-width is 1/√I.
+</Fig>

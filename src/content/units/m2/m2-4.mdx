@@ -18,11 +18,28 @@ import WorkedExample from '~/components/content/WorkedExample.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import LogLikelihood from '~/components/widgets/m2/LogLikelihood.svelte';
+import LikelihoodHeights from '~/components/figures/m2/LikelihoodHeights.astro';
 
 <Symbols items={[
-  { tex: 'P(y_i \\mid \\theta)', meaning: 'likelihood of one observation', concept: 'lik' },
-  { tex: '\\log P(y_1, \\dots, y_n \\mid \\theta)', meaning: 'log-likelihood ℓ(θ)', concept: 'lik' },
-  { tex: '\\hat\\theta_{ML}', meaning: 'maximum likelihood estimate', concept: 'est' },
+  { id: 'lik', tex: 'P(y_i \\mid \\theta)', meaning: 'likelihood of one observation', concept: 'lik', sketch: 'lik-heights',
+    detail: 'The density the model with parameter $\\theta$ assigns to the observed value $y_i$: the height of its curve there.' },
+  { id: 'll', tex: '\\log P(y_1, \\dots, y_n \\mid \\theta)', meaning: 'log-likelihood ℓ(θ)', concept: 'lik', sketch: 'loglik-peak',
+    detail: 'The logarithm of the probability of all data, as a function of the parameter. Its highest point is the estimate.' },
+  { id: 'ml', tex: '\\hat\\theta_{ML}', meaning: 'maximum likelihood estimate', concept: 'est', sketch: 'loglik-peak',
+    detail: 'The parameter under which the data we saw are most probable. A new sample would give another value.',
+    example: '7 heads in 10 tosses: $\\hat p_{ML} = 0.7$.' },
+  { id: 'theta', tex: '\\theta', meaning: 'parameter of the model', strip: false, sketch: 'one-parameter',
+    detail: 'The candidate we vary while the data stay fixed.' },
+  { id: 'argmax', tex: '\\arg\\max_\\theta', meaning: 'the θ at which the maximum is reached', strip: false, sketch: 'loglik-peak',
+    detail: 'Not the largest value itself, but the place where it occurs. "∈" because there may be several.' },
+  { id: 'mu', tex: '\\mu', meaning: 'mean of the Gaussian', strip: false, sketch: 'one-parameter',
+    detail: 'The centre of the model\'s bell curve.' },
+  { id: 's2', tex: '\\sigma^2', meaning: 'variance of the noise', strip: false, sketch: 'noise-level',
+    detail: 'How far answers scatter around the mean. Here it is known.' },
+  { id: 'muhat', tex: '\\hat\\mu', meaning: 'estimated mean', concept: 'est', strip: false, sketch: 'loglik-peak',
+    detail: 'The value of $\\mu$ at the top of the log-likelihood: the sample mean.' },
+  { id: 'wml', tex: '\\hat w_{ML}', meaning: 'maximum likelihood weights', concept: 'est', strip: false, sketch: 'line-weights',
+    detail: 'The line with the smallest total squared error.' },
 ]} />
 
 <Layer kind="L1">
@@ -31,9 +48,17 @@ The frequentist answer to "which parameter?" is: the one under which the data we
 
 R. A. Fisher (1890–1962) founded frequentist statistics together with Neyman and Pearson: maximum likelihood, Fisher information (the information content of densities), sampling theory and hypothesis testing.
 
+<LikelihoodHeights />
+
+**Why the logarithm?** Ten heights of about 0.3 multiply to roughly $6 \cdot 10^{-6}$; a thousand of them are too small for a computer to store. Taking logarithms turns the product into a sum and changes nothing about which parameter wins.
+
+**A coin, by hand** <Supplementary />. You see 7 heads in 10 tosses. A fair coin produces this exact sequence with probability $0.5^{10} = 0.00098$; a coin with $p = 0.7$ does so with probability $0.7^7 \cdot 0.3^3 = 0.0022$, more than twice as much. No other $p$ does better: the maximum likelihood estimate is the observed frequency $7/10$.
+
 <LogLikelihood client:visible />
 
 For Alan the answer is the obvious one: the maximum likelihood estimate of the mean is the sample mean. For Bob, maximum likelihood under Gaussian noise turns out to be least squares – the squared error is not an arbitrary choice but a noise assumption.
+
+**Why squares?** The Gaussian density contains $e^{-(\text{distance})^2/\sym{s2}{2\sigma^2}}$. Its logarithm is minus the squared distance, up to constants. So "make the data as probable as possible" and "make the squared distances as small as possible" are the same request.
 
 </Layer>
 
@@ -42,7 +67,7 @@ For Alan the answer is the obvious one: the maximum likelihood estimate of the m
 The maximum likelihood estimator maximises the log-likelihood; for independent observations it becomes a sum:
 
 $$
-\htmlClass{c-est}{\hat\theta_{ML}}(y_1,\dots,y_n) \in \arg\max_\theta \htmlClass{c-lik}{\log P(y_1,\dots,y_n \mid \theta)} = \arg\max_\theta \sum_{i\le n}\log \htmlClass{c-lik}{P(y_i\mid\theta)}
+\htmlClass{c-est}{\sym{ml}{\hat\theta_{ML}}}(y_1,\dots,y_n) \in \sym{argmax}{\arg\max_\theta} \htmlClass{c-lik}{\sym{ll}{\log P(y_1,\dots,y_n \mid \theta)}} = \sym{argmax}{\arg\max_\theta} \sum_{i\le n}\log \htmlClass{c-lik}{P(y_i\mid\sym{theta}{\theta})}
 $$
 
 The logarithm is increasing, so it does not move the maximiser; it turns the product of densities into a sum, which is easier to differentiate.
@@ -51,15 +76,15 @@ The logarithm is increasing, so it does not move the maximiser; it turns the pro
 
 <Layer kind="recipe">
 
-1. Define a parametric model $P(y \mid \theta)$.
-2. Write the likelihood as a function of the parameters – for i.i.d. data, $\sum_i \log P(y_i \mid \theta)$.
+1. Define a parametric model $P(y \mid \sym{theta}{\theta})$.
+2. Write the likelihood as a function of the parameters – for i.i.d. data, $\sum_i \log \sym{lik}{P(y_i \mid \theta)}$.
 3. Maximise it: set the derivative to zero and check that it is a maximum (or iterate, when there is no closed form – <UnitLink id="M2.10" />, <UnitLink id="M2.11" />).
 
 </Layer>
 
 <Layer kind="L3">
 
-**Gaussian mean, known variance.** Alan's model $y_i \sim \mathcal N(\mu, \sigma^2)$:
+**Gaussian mean, known variance.** Alan's model $y_i \sim \mathcal N(\sym{mu}{\mu}, \sym{s2}{\sigma^2})$:
 
 <Derivation>
 <Step>
@@ -67,7 +92,7 @@ The logarithm is increasing, so it does not move the maximiser; it turns the pro
 The log-likelihood is a sum of squared deviations:
 
 $$
-\log \prod_{i\le n}\mathcal N(y_i \mid \mu, \sigma^2) = -\frac{1}{2\sigma^2}\sum_{i\le n}(y_i - \mu)^2 + \text{const}.
+\log \prod_{i\le n}\mathcal N(y_i \mid \sym{mu}{\mu}, \sym{s2}{\sigma^2}) = -\frac{1}{\sym{s2}{2\sigma^2}}\sum_{i\le n}(y_i - \sym{mu}{\mu})^2 + \text{const}.
 $$
 
 </Step>
@@ -76,14 +101,14 @@ $$
 Set its derivative to zero:
 
 $$
-\frac{\partial}{\partial\mu} = \frac{1}{\sigma^2}\sum_{i\le n}(y_i - \mu) = 0 \ \Rightarrow\ \hat\mu = \frac1n\sum_{i\le n} y_i .
+\frac{\partial}{\partial\sym{mu}{\mu}} = \frac{1}{\sym{s2}{\sigma^2}}\sum_{i\le n}(y_i - \sym{mu}{\mu}) = 0 \ \Rightarrow\ \sym{muhat}{\hat\mu} = \frac1n\sum_{i\le n} y_i .
 $$
 
 </Step>
-<Step>For Alan, $\hat\theta_{ML}$ is the sample mean $\bar Y$.</Step>
+<Step>For Alan, $\sym{ml}{\hat\theta_{ML}}$ is the sample mean $\bar Y$.</Step>
 </Derivation>
 
-**Bob, Gaussian noise.** With $P(y \mid x, w) = \mathcal N(y \mid w^\top x, \sigma^2)$:
+**Bob, Gaussian noise.** With $P(y \mid x, w) = \mathcal N(y \mid w^\top x, \sym{s2}{\sigma^2})$:
 
 <Derivation>
 <Step>
@@ -91,7 +116,7 @@ $$
 The log-likelihood is, up to constants, minus the squared error:
 
 $$
-\log \prod_{i\le n} \mathcal N(y_i \mid w^\top x_i, \sigma^2) = -\text{const}\cdot\sum_{i\le n}(y_i - w^\top x_i)^2 + \text{const}.
+\log \prod_{i\le n} \mathcal N(y_i \mid w^\top x_i, \sym{s2}{\sigma^2}) = -\text{const}\cdot\sum_{i\le n}(y_i - w^\top x_i)^2 + \text{const}.
 $$
 
 </Step>
@@ -100,7 +125,7 @@ $$
 Maximising it is minimising the squared error:
 
 $$
-\hat w_{ML} = \arg\min_w \sum_{i\le n}(y_i - w^\top x_i)^2 .
+\sym{wml}{\hat w_{ML}} = \arg\min_w \sum_{i\le n}(y_i - w^\top x_i)^2 .
 $$
 
 Maximum likelihood under Gaussian noise **is** least squares.

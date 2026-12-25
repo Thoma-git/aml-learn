@@ -1,0 +1,31 @@
+---
+/** M2.10: score → probability → loss, for three points. */
+import Fig from '../Fig.astro';
+import { arrow, axes, curve, dot, line, note, scale, text } from '../../../lib/draw';
+import { sigmoid } from '../../../lib/math/estimation';
+
+const T = [-2, 0.5, 3];
+const c1 = scale(-4, 4, 14, 194);
+const c2 = scale(-4, 4, 232, 412);
+const c3 = scale(0, 1, 452, 626);
+const sy = (t: number) => 118 - 12 * (t + 4);
+const py = (p: number) => 122 - 84 * p;
+const ly = (l: number) => 122 - 22 * l;
+const lab = ['a', 'b', 'c'];
+const svg = [
+  text(14, 16, '1 · score t = wᵀx', { b: true }), axes(14, 122, 200, 28), line(c1(-4), sy(-4), c1(4), sy(4), { c: 'est', w: 2.2 }), line(14, sy(0), 194, sy(0), { dash: true, w: 0.8 }),
+  ...T.map((t, i) => dot(c1(t), sy(t), { r: 4 }) + text(c1(t) + 7, sy(t) + 14, `${lab[i]}: ${t}`)),
+  note(14, 140, 'any number, also negative', { size: 11.5 }),
+  text(232, 16, '2 · probability σ(t)', { b: true }), axes(232, 122, 418, 28), curve((x) => py(sigmoid(-4 + ((x - 232) / 180) * 8)), 232, 412, { c: 'est' }), line(232, py(1), 412, py(1), { dash: true, w: 0.8 }),
+  ...T.map((t, i) => dot(c2(t), py(sigmoid(t)), { r: 4 }) + text(c2(t) + (i === 2 ? -4 : 8), py(sigmoid(t)) + (i === 2 ? 20 : i === 0 ? -8 : 14), `${lab[i]}: ${sigmoid(t).toFixed(2)}`, { at: i === 2 ? 'middle' : 'start' })),
+  note(232, 140, 'squeezed between 0 and 1', { size: 11.5 }),
+  text(452, 16, '3 · loss if the label is 1', { b: true }), axes(452, 122, 630, 28), curve((x) => ly(-Math.log((x - 452) / 174)), 455, 626, { c: 'lik' }),
+  ...T.map((t, i) => dot(c3(sigmoid(t)), ly(-Math.log(sigmoid(t))), { r: 4 }) + text(c3(sigmoid(t)) + (i === 2 ? 2 : 8), ly(-Math.log(sigmoid(t))) - [2, 30, 10][i]!, `${lab[i]}: ${(-Math.log(sigmoid(t))).toFixed(2)}`, { at: i === 2 ? 'end' : 'start' })),
+  note(452, 140, 'probability given to label 1', { size: 11.5 }),
+  arrow(204, 76, 224, 76), arrow(422, 76, 442, 76),
+].join('');
+---
+
+<Fig title="From a score to a probability to a loss" size={[640, 146]} svg={svg} label={`Three points a, b, c with scores ${T.join(', ')} become probabilities ${T.map((t) => sigmoid(t).toFixed(2)).join(', ')} and, when the label is 1, losses ${T.map((t) => (-Math.log(sigmoid(t))).toFixed(2)).join(', ')}.`}>
+  All three points have label 1. Point c is confidently right and costs almost nothing; point a is on the wrong side and pays most.
+</Fig>

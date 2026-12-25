@@ -16,24 +16,52 @@ import Step from '~/components/content/Step.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Correction from '~/components/content/Correction.astro';
 import SandwichMLE from '~/components/widgets/m2/SandwichMLE.svelte';
+import SandwichSlope from '~/components/figures/m2/SandwichSlope.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: 'P(x \\mid \\theta^*)', meaning: 'the true distribution', concept: 'truth' },
-  { tex: '\\theta_0', meaning: 'best parameter in the family (minimal KL divergence)' },
-  { tex: '\\hat\\theta^{ML}_n', meaning: 'maximum likelihood estimate', concept: 'est' },
-  { tex: 'J(\\theta)', meaning: 'expected negative Hessian of the log-likelihood' },
-  { tex: 'I(\\theta)', meaning: 'covariance of the score' },
+  { id: 'true', tex: 'P(x \\mid \\theta^*)', meaning: 'the true distribution', concept: 'truth', sketch: 'best-in-family',
+    detail: 'The distribution the data really come from. It need not belong to our model family.' },
+  { id: 't0', tex: '\\theta_0', meaning: 'best parameter in the family (minimal KL divergence)', sketch: 'best-in-family',
+    detail: 'The member of the family closest to the truth. The MLE converges to it, even when the family is wrong.' },
+  { id: 'ml', tex: '\\hat\\theta^{ML}_n', meaning: 'maximum likelihood estimate', concept: 'est', sketch: 'loglik-peak',
+    detail: 'The parameter with the highest likelihood on the $n$ observations.' },
+  { id: 'J', tex: 'J(\\theta)', meaning: 'expected negative Hessian of the log-likelihood', sketch: 'info-sharp',
+    detail: 'The average curvature of the log-likelihood: how fast the score falls when $\\theta$ moves away from $\\theta_0$.',
+    example: 'Gaussian mean with model variance 1: $J = 1$, whatever the data do.' },
+  { id: 'I', tex: 'I(\\theta)', meaning: 'covariance of the score', sketch: 'score-slope',
+    detail: 'How much the score scatters from sample to sample under the true distribution.',
+    example: 'The same model, but data with variance 4: $I = 4$.' },
+  { id: 'model', tex: 'P(x\\mid\\theta)', meaning: 'the model with parameter θ', concept: 'est', strip: false, sketch: 'best-in-family',
+    detail: 'One member of the family we fit.' },
+  { id: 'score', tex: '\\Lambda_n(\\theta)', meaning: 'score of the sample', concept: 'lik', strip: false, sketch: 'score-slope',
+    detail: 'The sum of the slopes of all $n$ log-densities. The MLE is where it is zero.' },
+  { id: 'toD', tex: '\\xrightarrow{d}', meaning: 'converges in distribution', strip: false, sketch: 'narrowing',
+    detail: 'The histogram of the left side looks more and more like the distribution on the right as $n$ grows.' },
+  { id: 'ttilde', tex: '\\tilde\\theta', meaning: 'a point between θ̂ and θ₀', strip: false,
+    detail: 'The Taylor expansion with remainder is exact at some point in between. As $\\hat\\theta \\to \\theta_0$, it is squeezed towards $\\theta_0$ as well.' },
 ]} />
 
 <Layer kind="L1">
 
 What does the MLE look like for large $n$? Two things happen. First, it settles on the **best model in the family** – the one closest to the truth in Kullback–Leibler divergence. If the truth is in the family, that is the truth itself. Second, its fluctuations around that point become **Gaussian**, shrinking like $1/\sqrt n$.
 
-The covariance of those fluctuations is the **sandwich** $J^{-1}IJ^{-1}$: the curvature $J$ of the expected log-likelihood on the outside, the variance $I$ of the score in the middle. When the model is correct, $J = I$ and the sandwich collapses to $1/I$ – the Rao–Cramér bound. When the model is wrong, the model's own Fisher information gives the wrong error bars.
+The covariance of those fluctuations is the **sandwich** $\sym{J}{J^{-1}}\sym{I}{I}J^{-1}$: the curvature $J$ of the expected log-likelihood on the outside, the variance $I$ of the score in the middle. When the model is correct, $J = I$ and the sandwich collapses to $1/I$ – the Rao–Cramér bound. When the model is wrong, the model's own Fisher information gives the wrong error bars.
+
+**Why this shape?** The MLE is the place where the score crosses zero. Two things decide how far that place can move.
+
+- **How noisy is the score?** A different sample shifts the score curve up or down. Its variance is $\sym{I}{I}$.
+- **How steep is the score?** Near $\sym{t0}{\theta_0}$ the curve falls with slope $-\sym{J}{J}$. A steep curve turns a vertical shift into a small horizontal one; a flat curve turns it into a large one.
+
+So error = vertical noise ÷ slope. The variance of a quantity divided by $\sym{J}{J}$ is its variance divided by $J^2$, which gives $\sym{I}{I}/J^2$. With several parameters $J$ is a matrix, "divide by $J$ on both sides" becomes $J^{-1}IJ^{-1}$ – and $I$ ends up between two slices of $J^{-1}$.
+
+<SandwichSlope />
+
+**A wrong model with numbers** <Supplementary />. Your model says $\mathcal N(\mu, 1)$, but the data really have variance 4. The score is $x - \mu$, with slope $-1$, so $\sym{J}{J} = 1$. Its true variance is $\sym{I}{I} = 4$. The sandwich gives $4$, the correct variance of $\sqrt n(\hat\mu - \mu)$. Trusting the model alone would give $1/J = 1$ and error bars half as long as they should be.
 
 <SandwichMLE client:visible />
 
-**Summary of the MLE's properties:** consistency ($\hat\theta \to_p \theta_0$), equivariance (<UnitLink id="M2.5" />), asymptotic normality, and asymptotic efficiency – the smallest variance for large $n$ among well-behaved estimators (<UnitLink id="M2.7" />).
+**Summary of the MLE's properties:** consistency ($\sym{ml}{\hat\theta} \to_p \sym{t0}{\theta_0}$), equivariance (<UnitLink id="M2.5" />), asymptotic normality, and asymptotic efficiency – the smallest variance for large $n$ among well-behaved estimators (<UnitLink id="M2.7" />).
 
 </Layer>
 
@@ -44,22 +72,24 @@ The covariance of those fluctuations is the **sandwich** $J^{-1}IJ^{-1}$: the cu
 **Theorem.**
 
 $$
-\sqrt n\,(\htmlClass{c-est}{\hat\theta^{ML}_n} - \theta_0) \xrightarrow{d} \mathcal N\big(0,\ J^{-1}(\theta_0)\,I(\theta_0)\,J^{-1}(\theta_0)\big)
+\sqrt n\,(\htmlClass{c-est}{\sym{ml}{\hat\theta^{ML}_n}} - \sym{t0}{\theta_0}) \sym{toD}{\xrightarrow{d}} \mathcal N\big(0,\ \sym{J}{J^{-1}(\theta_0)}\,\sym{I}{I(\theta_0)}\,\sym{J}{J^{-1}(\theta_0)}\big)
 $$
 
 with
 
 $$
-J(\theta) = -\mathbb E_{x\mid\theta^*}\Big[\frac{\partial^2\log P(x\mid\theta)}{\partial\theta\,\partial\theta^\top}\Big],\qquad I(\theta) = \mathbb V_{x\mid\theta^*}\Big[\frac{\partial\log P(x\mid\theta)}{\partial\theta}\Big]
+\sym{J}{J(\theta)} = -\mathbb E_{x\mid\theta^*}\Big[\frac{\partial^2\log \sym{model}{P(x\mid\theta)}}{\partial\theta\,\partial\theta^\top}\Big],\qquad \sym{I}{I(\theta)} = \mathbb V_{x\mid\theta^*}\Big[\frac{\partial\log \sym{model}{P(x\mid\theta)}}{\partial\theta}\Big]
 $$
 
 and
 
 $$
-\theta_0 \in \arg\min_\theta \mathbb E_{x\mid\theta^*}\Big[\log\frac{\htmlClass{c-truth}{P(x\mid\theta^*)}}{P(x\mid\theta)}\Big]\quad (\text{minimal KL divergence to the truth})
+\sym{t0}{\theta_0} \in \arg\min_\theta \mathbb E_{x\mid\theta^*}\Big[\log\frac{\htmlClass{c-truth}{\sym{true}{P(x\mid\theta^*)}}}{\sym{model}{P(x\mid\theta)}}\Big]\quad (\text{minimal KL divergence to the truth})
 $$
 
-All expectations are under the true distribution $\htmlClass{c-truth}{P(x \mid \theta^*)}$. In the **realizable** case the truth is in the family, $\theta_0 = \theta^*$, and $I = J$.
+Read the theorem from left to right: the error $\sym{ml}{\hat\theta} - \sym{t0}{\theta_0}$ shrinks like $1/\sqrt n$, so multiplying by $\sqrt n$ keeps it at a constant size; that rescaled error looks more and more like a Gaussian around 0; and its covariance is the sandwich.
+
+All expectations are under the true distribution $\htmlClass{c-truth}{\sym{true}{P(x \mid \theta^*)}}$. In the **realizable** case the truth is in the family, $\sym{t0}{\theta_0} = \theta^*$, and $\sym{I}{I} = \sym{J}{J}$.
 
 </Layer>
 
@@ -68,13 +98,13 @@ All expectations are under the true distribution $\htmlClass{c-truth}{P(x \mid \
 **Proof sketch.**
 
 <Derivation>
-<Step>The score of the sample is $\Lambda_n(\theta) = \sum_i \partial_\theta \log p(x_i \mid \theta)$. The MLE solves $\Lambda_n(\hat\theta) = 0$.</Step>
+<Step>The score of the sample is $\sym{score}{\Lambda_n(\theta)} = \sum_i \partial_\theta \log p(x_i \mid \theta)$. The MLE solves $\Lambda_n(\sym{ml}{\hat\theta}) = 0$.</Step>
 <Step>
 
-Taylor-expand around $\theta_0$, with $\tilde\theta$ between $\hat\theta$ and $\theta_0$:
+Taylor-expand around $\sym{t0}{\theta_0}$, with $\sym{ttilde}{\tilde\theta}$ between $\sym{ml}{\hat\theta}$ and $\theta_0$:
 
 $$
-0 = \Lambda_n(\hat\theta) = \Lambda_n(\theta_0) + \Big[\frac{\partial^2}{\partial\theta\,\partial\theta^\top}\sum_i \log p(x_i \mid \theta)\Big]_{\tilde\theta}(\hat\theta - \theta_0).
+0 = \sym{score}{\Lambda_n(\hat\theta)} = \sym{score}{\Lambda_n(\theta_0)} + \Big[\frac{\partial^2}{\partial\theta\,\partial\theta^\top}\sum_i \log p(x_i \mid \theta)\Big]_{\sym{ttilde}{\tilde\theta}}(\sym{ml}{\hat\theta} - \sym{t0}{\theta_0}).
 $$
 
 </Step>
@@ -83,33 +113,33 @@ $$
 Rearrange and scale by $\sqrt n$:
 
 $$
-\sqrt n(\hat\theta - \theta_0) = \Big(-\frac1n\sum_i \partial^2 \log p\,\Big|_{\tilde\theta}\Big)^{-1}\frac{1}{\sqrt n}\Lambda_n(\theta_0).
+\sqrt n(\sym{ml}{\hat\theta} - \sym{t0}{\theta_0}) = \Big(-\frac1n\sum_i \partial^2 \log p\,\Big|_{\sym{ttilde}{\tilde\theta}}\Big)^{-1}\frac{1}{\sqrt n}\sym{score}{\Lambda_n(\theta_0)}.
 $$
 
-The bracket is an average and tends to $J$ by the law of large numbers (since $\tilde\theta \to \theta_0$).
+The bracket is an average and tends to $\sym{J}{J}$ by the law of large numbers (since $\sym{ttilde}{\tilde\theta} \to \sym{t0}{\theta_0}$).
 
 </Step>
-<Step>$\frac{1}{\sqrt n}\Lambda_n(\theta_0)$ is a normalised sum of i.i.d. terms with mean zero ($\theta_0$ maximises the expected log-likelihood, so the expected score vanishes there) and covariance $I$. By the central limit theorem it tends in distribution to $\mathcal N(0, I)$.</Step>
+<Step>$\frac{1}{\sqrt n}\sym{score}{\Lambda_n(\theta_0)}$ is a normalised sum of i.i.d. terms with mean zero ($\sym{t0}{\theta_0}$ maximises the expected log-likelihood, so the expected score vanishes there) and covariance $\sym{I}{I}$. By the central limit theorem it tends in distribution to $\mathcal N(0, I)$.</Step>
 <Step>
 
 Therefore
 
 $$
-\sqrt n(\hat\theta - \theta_0) \xrightarrow{d} J^{-1}\,\mathcal N(0, I) = \mathcal N(0, J^{-1}IJ^{-1}),
+\sqrt n(\sym{ml}{\hat\theta} - \sym{t0}{\theta_0}) \sym{toD}{\xrightarrow{d}} \sym{J}{J^{-1}}\,\mathcal N(0, \sym{I}{I}) = \mathcal N(0, \sym{J}{J^{-1}}\sym{I}{I}\sym{J}{J^{-1}}),
 $$
 
-using $\mathbb E[J^{-1}\Lambda_n/\sqrt n] = 0$ and $\mathbb V[J^{-1}\Lambda_n/\sqrt n] = J^{-1}IJ^{-1}$ ($J$ is symmetric).
+using $\mathbb E[\sym{J}{J^{-1}}\sym{score}{\Lambda_n}/\sqrt n] = 0$ and $\mathbb V[J^{-1}\Lambda_n/\sqrt n] = J^{-1}\sym{I}{I}J^{-1}$ ($J$ is symmetric).
 
 </Step>
 </Derivation>
 
-**A correct model gives $J = I$.** In the realizable case $\theta_0 = \theta^*$. Define
+**A correct model gives $\sym{J}{J} = \sym{I}{I}$.** In the realizable case $\sym{t0}{\theta_0} = \theta^*$. Define
 
 $$
 \tilde K = \partial_\theta \int \partial_\theta^\top \log p(x \mid \theta)\,p(x \mid \theta)\,dx \quad \text{at } \theta = \theta^* .
 $$
 
-<Correction>The course material writes the second factor as $p(x \mid \theta^*)$. With the truth held fixed, differentiating gives only $-J$; the argument needs the density to move with $\theta$ and be evaluated at $\theta^*$ afterwards, as written here.</Correction>
+<Correction>The course material writes the second factor as $p(x \mid \theta^*)$. With the truth held fixed, differentiating gives only $-\sym{J}{J}$; the argument needs the density to move with $\theta$ and be evaluated at $\theta^*$ afterwards, as written here.</Correction>
 
 <Derivation>
 <Step>
@@ -126,11 +156,11 @@ $$
 Differentiating the product instead, with $p = p(x \mid \theta)$ and $\partial_\theta p = \partial_\theta \log p \cdot p$, and then setting $\theta = \theta^*$ so that the expectations are under the truth:
 
 $$
-\tilde K = \int \partial^2 \log p \cdot p\,dx + \int \partial \log p\ \partial^\top \log p \cdot p\,dx = -J + I .
+\tilde K = \int \partial^2 \log p \cdot p\,dx + \int \partial \log p\ \partial^\top \log p \cdot p\,dx = -\sym{J}{J} + \sym{I}{I} .
 $$
 
 </Step>
-<Step>Both expressions are the same quantity, so $-J + I = 0$: $J = I$. The sandwich becomes $I^{-1}II^{-1} = I^{-1}$, the Rao–Cramér bound.</Step>
+<Step>Both expressions are the same quantity, so $-\sym{J}{J} + \sym{I}{I} = 0$: $J = I$. The sandwich becomes $I^{-1}II^{-1} = I^{-1}$, the Rao–Cramér bound.</Step>
 </Derivation>
 
 </Layer>

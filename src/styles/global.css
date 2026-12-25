@@ -306,13 +306,18 @@
   color: var(--text-muted);
 }
 .fig-svg .ss-text {
-  stroke: none;
+  /* halo in the background colour, so labels stay readable where they cross a line */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
   font-family: var(--font-sans);
   font-size: 12.5px;
 }
 .sym-sketch .ss-text {
   fill: var(--text);
-  stroke: none;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 2.5px;
   font-family: var(--font-sans);
   font-size: 11px;
 }

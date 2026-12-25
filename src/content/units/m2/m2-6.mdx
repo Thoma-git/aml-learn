@@ -16,23 +16,42 @@ import Step from '~/components/content/Step.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import FisherScore from '~/components/widgets/m2/FisherScore.svelte';
+import SharpFlat from '~/components/figures/m2/SharpFlat.astro';
 
 <Symbols items={[
-  { tex: '\\log p(x; \\theta)', meaning: 'log-likelihood of one observation', concept: 'lik' },
-  { tex: '\\Lambda', meaning: 'score: slope of the log-likelihood in θ', concept: 'lik' },
-  { tex: 'I(\\theta)', meaning: 'Fisher information of one observation' },
-  { tex: 'I^{(n)}(\\theta)', meaning: 'Fisher information of n observations' },
+  { id: 'logp', tex: '\\log p(x; \\theta)', meaning: 'log-likelihood of one observation', concept: 'lik', sketch: 'loglik-peak',
+    detail: 'The logarithm of the density at the observed $x$, seen as a function of $\\theta$.' },
+  { id: 'score', tex: '\\Lambda', meaning: 'score: slope of the log-likelihood in θ', concept: 'lik', sketch: 'score-slope',
+    detail: 'The pull of the data on the parameter: positive means "a larger θ would explain this better", negative the opposite.',
+    example: 'Gaussian mean: $\\Lambda = (x - \\mu)/\\sigma^2$, the distance to the mean measured in units of the noise.' },
+  { id: 'I', tex: 'I(\\theta)', meaning: 'Fisher information of one observation', sketch: 'info-sharp',
+    detail: 'The variance of the score. Large: the likelihood reacts strongly to $\\theta$, and the data pin it down.',
+    example: 'Gaussian mean with noise $\\sigma = 2$: $I = 1/4$.' },
+  { id: 'In', tex: 'I^{(n)}(\\theta)', meaning: 'Fisher information of n observations', sketch: 'info-sharp',
+    detail: 'For independent observations the information simply adds up: $n$ times that of one.' },
+  { id: 'theta', tex: '\\theta', meaning: 'parameter of the model', strip: false, sketch: 'one-parameter',
+    detail: 'The unknown we want to learn about.' },
+  { id: 'E', tex: '\\mathbb E_\\theta', meaning: 'average over data drawn from the model with parameter θ', strip: false, sketch: 'sampling-dist',
+    detail: 'Data and slope are taken at the same $\\theta$. That is why the average score is zero.' },
+  { id: 'V', tex: '\\mathbb V_\\theta', meaning: 'variance over data drawn from the model', strip: false, sketch: 'spread',
+    detail: 'How much a quantity scatters around its mean when the data are drawn again and again.' },
+  { id: 'dth', tex: '\\frac{\\partial}{\\partial\\theta}', meaning: 'slope with respect to θ', strip: false, sketch: 'score-slope',
+    detail: 'How fast the expression after it changes when $\\theta$ moves a little.' },
 ]} />
 
 <Layer kind="L1">
 
-How much does a sample tell us about $\theta$? Look at the log-likelihood as a function of $\theta$. If it is **sharply curved**, moving $\theta$ a little makes the data much less probable – the data pin $\theta$ down. If it is flat, many values explain the data almost equally well.
+How much does a sample tell us about $\sym{theta}{\theta}$? Look at the log-likelihood as a function of $\theta$. If it is **sharply curved**, moving $\theta$ a little makes the data much less probable – the data pin $\theta$ down. If it is flat, many values explain the data almost equally well.
 
-The **score** is the slope of the log-likelihood. At the true parameter it is zero on average – the data do not push $\theta$ in any direction systematically – but in any one sample it fluctuates. The **Fisher information** is the size of these fluctuations, its variance. For well-behaved models it is also the expected curvature: steep slopes and sharp curvature are two views of the same quantity.
+The **score** is the slope of the log-likelihood. At the true parameter it is zero on average – the data do not push $\sym{theta}{\theta}$ in any direction systematically – but in any one sample it fluctuates. The **Fisher information** is the size of these fluctuations, its variance. For well-behaved models it is also the expected curvature: steep slopes and sharp curvature are two views of the same quantity.
+
+**Why measure information by the spread of a slope?** Each observation pulls on $\sym{theta}{\theta}$: a value above the mean says "move up", a value below says "move down". At the true $\theta$ these pulls cancel on average. What matters is how *hard* a single observation pulls. If all pulls are weak, the data have little to say about $\theta$; if they are strong, moving $\theta$ away from the truth meets strong resistance. The average size of a quantity with mean zero is its variance – hence the definition.
+
+<SharpFlat />
 
 <FisherScore client:visible />
 
-For a Gaussian mean with known variance the information of one observation is $I(\mu) = 1/\sigma^2$ <Supplementary /> – less noise, more information – and $n$ independent observations carry $n$ times as much.
+For a Gaussian mean with known variance the information of one observation is $\sym{I}{I(\mu)} = 1/\sigma^2$ <Supplementary /> – less noise, more information – and $n$ independent observations carry $n$ times as much.
 
 </Layer>
 
@@ -41,18 +60,22 @@ For a Gaussian mean with known variance the information of one observation is $I
 The score and its mean:
 
 $$
-\htmlClass{c-lik}{\Lambda} := \frac{\partial}{\partial\theta}\log p(x;\theta)\ \ (\text{score}),\qquad \mathbb E_\theta[\Lambda] = 0
+\htmlClass{c-lik}{\sym{score}{\Lambda}} := \sym{dth}{\frac{\partial}{\partial\theta}}\sym{logp}{\log p(x;\theta)}\ \ (\text{score}),\qquad \sym{E}{\mathbb E_\theta}[\sym{score}{\Lambda}] = 0
 $$
 
 The Fisher information of $n$ observations is the variance of the score of the whole sample:
 
 $$
-I^{(n)}(\theta) = \int \Big[\frac{\partial}{\partial\theta}\ln P(x_1,\dots,x_n;\theta)\Big]^2 P(x_1,\dots,x_n;\theta)\,dx_1\cdots dx_n = \mathbb V_\theta\Big[\frac{\partial}{\partial\theta}\log P(Y_1,\dots,Y_n\mid\theta)\Big] = n\,I(\theta)
+\sym{In}{I^{(n)}(\theta)} = \int \Big[\sym{dth}{\frac{\partial}{\partial\theta}}\ln P(x_1,\dots,x_n;\sym{theta}{\theta})\Big]^2 P(x_1,\dots,x_n;\sym{theta}{\theta})\,dx_1\cdots dx_n = \sym{V}{\mathbb V_\theta}\Big[\sym{dth}{\frac{\partial}{\partial\theta}}\log P(Y_1,\dots,Y_n\mid\sym{theta}{\theta})\Big] = n\,\sym{I}{I(\theta)}
 $$
 
 The first equality is the second moment of the score; it equals the variance because the mean is zero. The last equality holds for i.i.d. samples: the Fisher information of $n$ i.i.d. variables is $n$ times that of one.
 
-**Gaussian mean** <Supplementary />: $\log p(x; \mu) = -(x - \mu)^2/(2\sigma^2) + \text{const}$, so $\Lambda = (x - \mu)/\sigma^2$ and $I(\mu) = \operatorname{Var}(x)/\sigma^4 = 1/\sigma^2$.
+**In three steps:** take the log-density of one observation; differentiate it with respect to $\sym{theta}{\theta}$ – that is the score, a random number because $x$ is random; compute the variance of that number. For the Gaussian mean the next paragraph does exactly this.
+
+**Gaussian mean** <Supplementary />: $\log p(x; \mu) = -(x - \mu)^2/(2\sigma^2) + \text{const}$, so $\sym{score}{\Lambda} = (x - \mu)/\sigma^2$ and $\sym{I}{I(\mu)} = \operatorname{Var}(x)/\sigma^4 = 1/\sigma^2$.
+
+With numbers: for $\sigma = 0.5$ one observation carries information $1/0.25 = 4$, for $\sigma = 2$ only $1/4$. Sixteen noisy observations are worth one precise one.
 
 </Layer>
 
@@ -63,10 +86,10 @@ The first equality is the second moment of the score; it equals the variance bec
 <Derivation>
 <Step>
 
-The score is $\partial_\theta p / p$, so its expectation cancels the density:
+The score is $\partial_{\sym{theta}{\theta}} p / p$, so its expectation cancels the density:
 
 $$
-\mathbb E[\Lambda] = \int \frac{\partial_\theta p(x;\theta)}{p(x;\theta)}\,p(x;\theta)\,dx = \int \partial_\theta p(x;\theta)\,dx .
+\mathbb E[\sym{score}{\Lambda}] = \int \frac{\partial_{\sym{theta}{\theta}} p(x;\sym{theta}{\theta})}{p(x;\sym{theta}{\theta})}\,p(x;\sym{theta}{\theta})\,dx = \int \partial_{\sym{theta}{\theta}} p(x;\sym{theta}{\theta})\,dx .
 $$
 
 </Step>
@@ -75,7 +98,7 @@ $$
 Swap derivative and integral (regularity conditions), and use that every density integrates to one:
 
 $$
-\int \partial_\theta p\,dx = \partial_\theta \int p\,dx = \partial_\theta 1 = 0 .
+\int \partial_{\sym{theta}{\theta}} p\,dx = \partial_{\sym{theta}{\theta}} \int p\,dx = \partial_{\sym{theta}{\theta}} 1 = 0 .
 $$
 
 </Step>
@@ -89,7 +112,7 @@ $$
 For i.i.d. samples the joint log-likelihood is a sum, so the joint score is the sum of the single scores:
 
 $$
-\Lambda^{(n)} = \sum_{i\le n}\Lambda_i,\qquad \Lambda_i = \frac{\partial}{\partial\theta}\log p(x_i;\theta).
+\Lambda^{(n)} = \sum_{i\le n}\Lambda_i,\qquad \Lambda_i = \sym{dth}{\frac{\partial}{\partial\theta}}\log p(x_i;\sym{theta}{\theta}).
 $$
 
 </Step>
@@ -98,7 +121,7 @@ $$
 Square and take expectations. The cross terms vanish: for $i \ne j$ the scores are independent with mean zero, so $\mathbb E[\Lambda_i\Lambda_j] = \mathbb E[\Lambda_i]\,\mathbb E[\Lambda_j] = 0$:
 
 $$
-I^{(n)} = \mathbb E\Big[\Big(\sum_i \Lambda_i\Big)^2\Big] = \sum_i \mathbb E[\Lambda_i^2] = n \cdot I^{(1)} .
+\sym{In}{I^{(n)}} = \mathbb E\Big[\Big(\sum_i \Lambda_i\Big)^2\Big] = \sum_i \mathbb E[\Lambda_i^2] = n \cdot I^{(1)} .
 $$
 
 </Step>

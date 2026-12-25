@@ -19,28 +19,50 @@ import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import AlanUpdate from '~/components/widgets/m2/AlanUpdate.svelte';
+import BayesSteps from '~/components/figures/m2/BayesSteps.astro';
 
 <Symbols items={[
-  { tex: 'P(\\text{model})', meaning: 'prior', concept: 'prior' },
-  { tex: 'P(\\text{data} \\mid \\text{model})', meaning: 'likelihood', concept: 'lik' },
-  { tex: 'P(\\text{model} \\mid \\text{data})', meaning: 'posterior', concept: 'post' },
-  { tex: 'P(\\text{data})', meaning: 'evidence' },
-  { tex: '\\bar Y', meaning: 'sample mean of the n shoe sizes', concept: 'data' },
+  { id: 'pm', tex: 'P(\\text{model})', meaning: 'prior', concept: 'prior', sketch: 'prior-belief',
+    detail: 'How plausible each model is before we see the data.',
+    example: 'Alan: the mean shoe size is about 42, give or take 1.' },
+  { id: 'pd', tex: 'P(\\text{data} \\mid \\text{model})', meaning: 'likelihood', concept: 'lik', sketch: 'lik-heights',
+    detail: 'How probable the observed data would be if this model were true. It is not the probability of the model.' },
+  { id: 'post', tex: 'P(\\text{model} \\mid \\text{data})', meaning: 'posterior', concept: 'post', sketch: 'prior-post',
+    detail: 'How plausible each model is after seeing the data: prior times likelihood, rescaled to add up to 1.' },
+  { id: 'ev', tex: 'P(\\text{data})', meaning: 'evidence', sketch: 'evidence-sum',
+    detail: 'The total of prior times likelihood over all models. Dividing by it makes the posterior add up to 1. Hard to compute when there are many models.' },
+  { id: 'Ybar', tex: '\\bar Y', meaning: 'sample mean of the n shoe sizes', concept: 'data', sketch: 'sampling-dist',
+    detail: 'The average of the $n$ answers.',
+    example: 'Answers 43, 45, 44 give $\\bar Y = 44$.' },
+  { id: 'theta', tex: '\\theta', meaning: 'the mean shoe size, unknown', strip: false, sketch: 'one-parameter',
+    detail: 'The model here is a single number, so "model" and "θ" mean the same thing.' },
+  { id: 'N', tex: '\\mathcal N(\\theta\\mid 42,1)', meaning: 'Gaussian density with mean 42 and variance 1', concept: 'prior', strip: false, sketch: 'prior-belief',
+    detail: 'The first number after the bar is the centre of the bell curve, the second its variance.' },
+  { id: 'Ni', tex: '\\mathcal N(y_i\\mid\\theta,1)', meaning: 'density of one answer', concept: 'lik', strip: false, sketch: 'lik-heights',
+    detail: 'Each answer scatters around the true mean $\\theta$ with variance 1.' },
 ]} />
 
 <Layer kind="L1">
 
 In the Bayesian view the model is a random variable. Before seeing data we hold a **prior** belief about it; the data then update the prior into a **posterior**. Alan's prior says the mean shoe size is around 42, give or take 1.
 
+**The rule in four steps.** A good explanation needs two things: it was plausible to begin with, and it makes the data likely. Bayes' rule multiplies the two, then rescales so that the beliefs add up to 1 again.
+
+<BayesSteps />
+
+The last step is why the evidence $\sym{ev}{P(\text{data})}$ is in the denominator. It is the same number for every candidate, so it never changes which one wins – it only turns the products into probabilities. That is why we often write "posterior ∝ likelihood × prior" and leave it out.
+
 After $n$ answers, Alan's best guess – the posterior mean – is a **weighted average of the sample mean and the prior mean**. With few answers the prior still counts; with many, the data take over.
 
 <AlanUpdate client:visible />
+
+**Why exactly these weights?** One answer has variance 1, and so does the prior: the prior is worth exactly one neighbour. With ten answers there are eleven "neighbours" in total, ten real and one imaginary, and the posterior mean is their average. If Alan's ten answers average 44, his estimate is $(10 \cdot 44 + 42)/11 = 43.8$.
 
 The prior gives robustness: if the first few neighbours happen to have unusual feet, the estimate is not dragged all the way along. It also acts as a regulariser against overfitting – the same role a penalty plays in regression (<UnitLink id="M3.5" />).
 
 **Why not just collect more data?** For simple models with lots of data, priors are indeed unnecessary. But sophisticated models need them; big data can be biased (recidivism prediction is a well-known case); and machine learning often works in the small-sample regime of about ten samples per effective parameter.
 
-**The difficulty.** The evidence $P(\text{data})$ requires summing or integrating over *all* models. Inference in large function spaces is hard, and in practice the number of models we can afford to consider is often much smaller than the number of possible datasets.
+**The difficulty.** The evidence $\sym{ev}{P(\text{data})}$ requires summing or integrating over *all* models. Inference in large function spaces is hard, and in practice the number of models we can afford to consider is often much smaller than the number of possible datasets.
 
 **A little history.** Bayes' theorem was published in 1763, after Bayes' death. In 1854 Boole criticised the subjective choice of priors, and classical statisticians have objected to the lack of objectivity ever since. Bayesians reply that classical methods hide their subjectivity – in the sampling plan, for example – while Bayesian methods make it explicit. Bayesian decision theory combines prior probabilities over the states of nature with the information in the sample.
 
@@ -51,13 +73,13 @@ The prior gives robustness: if the first few neighbours happen to have unusual f
 **Bayes' rule.**
 
 $$
-\htmlClass{c-post}{P(\text{model} \mid \text{data})} = \frac{\htmlClass{c-lik}{P(\text{data}\mid\text{model})}\,\htmlClass{c-prior}{P(\text{model})}}{P(\text{data})} = \frac{\htmlClass{c-lik}{P(\text{data}\mid\text{model})}\,\htmlClass{c-prior}{P(\text{model})}}{\sum_{\text{model}} P(\text{data}\mid\text{model})\,P(\text{model})}
+\htmlClass{c-post}{\sym{post}{P(\text{model} \mid \text{data})}} = \frac{\htmlClass{c-lik}{\sym{pd}{P(\text{data}\mid\text{model})}}\,\htmlClass{c-prior}{\sym{pm}{P(\text{model})}}}{\sym{ev}{P(\text{data})}} = \frac{\htmlClass{c-lik}{\sym{pd}{P(\text{data}\mid\text{model})}}\,\htmlClass{c-prior}{\sym{pm}{P(\text{model})}}}{\sum_{\text{model}} \sym{pd}{P(\text{data}\mid\text{model})}\,\sym{pm}{P(\text{model})}}
 $$
 
-**Alan.** Prior $\htmlClass{c-prior}{P(\theta) = \mathcal N(\theta \mid 42, 1)}$, likelihood $\htmlClass{c-lik}{\prod_i \mathcal N(y_i \mid \theta, 1)}$, posterior
+**Alan.** Prior $\htmlClass{c-prior}{\sym{pm}{P(\theta)} = \sym{N}{\mathcal N(\theta \mid 42, 1)}}$, likelihood $\htmlClass{c-lik}{\prod_i \sym{Ni}{\mathcal N(y_i \mid \theta, 1)}}$, posterior
 
 $$
-\htmlClass{c-post}{P(\theta \mid y_1,\dots,y_n)} \propto \prod_{i\le n}\mathcal N(y_i\mid\theta,1)\,\mathcal N(\theta\mid 42,1) \propto \mathcal N\Big(\theta \,\Big|\, \tfrac{n}{n+1}\bar Y + \tfrac{1}{n+1}\,42,\ \tfrac{1}{n+1}\Big),\quad \bar Y = \tfrac1n\sum_{i\le n} y_i
+\htmlClass{c-post}{\sym{post}{P(\theta \mid y_1,\dots,y_n)}} \propto \prod_{i\le n}\sym{Ni}{\mathcal N(y_i\mid\theta,1)}\,\sym{N}{\mathcal N(\theta\mid 42,1)} \propto \mathcal N\Big(\sym{theta}{\theta} \,\Big|\, \tfrac{n}{n+1}\sym{Ybar}{\bar Y} + \tfrac{1}{n+1}\,42,\ \tfrac{1}{n+1}\Big),\quad \sym{Ybar}{\bar Y} = \tfrac1n\sum_{i\le n} y_i
 $$
 
 The sample mean gets weight $\tfrac{n}{n+1}$ and the prior mean $\tfrac{1}{n+1}$; the posterior variance $\tfrac{1}{n+1}$ shrinks with every answer.
@@ -66,24 +88,24 @@ The sample mean gets weight $\tfrac{n}{n+1}$ and the prior mean $\tfrac{1}{n+1}$
 
 <Layer kind="L3">
 
-Where the posterior comes from: multiply the Gaussians and complete the square in $\theta$ <Supplementary />.
+Where the posterior comes from: multiply the Gaussians and complete the square in $\sym{theta}{\theta}$ <Supplementary />.
 
 <Derivation>
 <Step>
 
-Keep only factors that depend on $\theta$:
+Keep only factors that depend on $\sym{theta}{\theta}$:
 
 $$
-P(\theta \mid y_1, \dots, y_n) \propto \exp\Big(-\tfrac12 \sum_{i\le n}(y_i - \theta)^2\Big)\exp\Big(-\tfrac12(\theta - 42)^2\Big).
+\sym{post}{P(\theta \mid y_1, \dots, y_n)} \propto \exp\Big(-\tfrac12 \sum_{i\le n}(y_i - \sym{theta}{\theta})^2\Big)\exp\Big(-\tfrac12(\sym{theta}{\theta} - 42)^2\Big).
 $$
 
 </Step>
 <Step>
 
-Expand the exponent; terms without $\theta$ go into the constant:
+Expand the exponent; terms without $\sym{theta}{\theta}$ go into the constant:
 
 $$
--\tfrac12\Big[(n + 1)\,\theta^2 - 2\theta\Big(\sum_{i\le n} y_i + 42\Big)\Big] + \text{const}.
+-\tfrac12\Big[(n + 1)\,\theta^2 - 2\sym{theta}{\theta}\Big(\sum_{i\le n} y_i + 42\Big)\Big] + \text{const}.
 $$
 
 </Step>
@@ -92,11 +114,11 @@ $$
 Complete the square:
 
 $$
--\frac{n+1}{2}\Big(\theta - \frac{\sum_i y_i + 42}{n+1}\Big)^2 + \text{const}.
+-\frac{n+1}{2}\Big(\sym{theta}{\theta} - \frac{\sum_i y_i + 42}{n+1}\Big)^2 + \text{const}.
 $$
 
 </Step>
-<Step>This is the exponent of a Gaussian. The **precisions add**: $n \cdot 1$ from the data plus $1$ from the prior gives $n + 1$, so the variance is $\tfrac{1}{n+1}$. The mean is $\tfrac{\sum_i y_i + 42}{n+1} = \tfrac{n}{n+1}\bar Y + \tfrac{1}{n+1}\,42$.</Step>
+<Step>This is the exponent of a Gaussian. The **precisions add**: $n \cdot 1$ from the data plus $1$ from the prior gives $n + 1$, so the variance is $\tfrac{1}{n+1}$. The mean is $\tfrac{\sum_i y_i + 42}{n+1} = \tfrac{n}{n+1}\sym{Ybar}{\bar Y} + \tfrac{1}{n+1}\,42$.</Step>
 </Derivation>
 
 </Layer>
@@ -170,7 +192,7 @@ A convex combination of the MLE and the prior mean, exactly like Alan's posterio
 
 <InsightCard question="With n = 10, how much weight does the prior mean get in Alan's posterior mean?">
 
-$\tfrac{1}{11}$. The posterior mean is $\tfrac{10}{11}\bar Y + \tfrac{1}{11}\,42$: the prior counts like one extra neighbour, because its variance (1) equals the variance of a single answer.
+$\tfrac{1}{11}$. The posterior mean is $\tfrac{10}{11}\sym{Ybar}{\bar Y} + \tfrac{1}{11}\,42$: the prior counts like one extra neighbour, because its variance (1) equals the variance of a single answer.
 
 <Fragment slot="trap">one half, because prior and likelihood are both Gaussians with variance 1 – but the likelihood combines ten answers, so its precision is 10, not 1.</Fragment>
 </InsightCard>
