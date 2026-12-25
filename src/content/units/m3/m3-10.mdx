@@ -189,20 +189,6 @@ $$
 
 <Layer kind="insights">
 
-<Question id="q1" q="About what fraction of the training points appears in a bootstrap sample when n is large?">
-
-$1 - 1/e \approx 63\,\%$. Each point is missed by all $\sym{n}{n}$ draws with probability $(1 - 1/n)^n \to e^{-1} \approx 0.368$.
-
-<Fragment slot="trap">"All of them, since the sample has size n." Drawing with replacement repeats some points and misses others.</Fragment>
-</Question>
-
-<Question id="q2" q="What does the ensemble variance approach as B → ∞ when 0 < ρ < 1, and why can bagging not push it to zero?">
-
-The floor $\sym{rho}{\rho\sigma^2}$. In bagging $\rho \gt 0$ because the bootstrap sets overlap: every one is drawn from the same dataset and holds about 63 % of its distinct points, so any two share much of their data and the models trained on them are positively correlated.
-
-<Fragment slot="trap">"Because the majority vote is non-linear." The floor already appears for plain averages; for votes it is $\sym{lam}{\lambda} \sym{p}{p}$, for the same reason.</Fragment>
-</Question>
-
 <Question id="q3" q="Why does the bootstrap draw with replacement, and what would happen without?">
 
 Without replacement, drawing $\sym{n}{n}$ of $n$ points just reproduces the training set: every model would see the same data, and averaging would gain nothing. With replacement, some points appear several times and about 37 % not at all, so every bootstrap set is a different perturbation of the data.

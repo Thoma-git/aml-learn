@@ -207,13 +207,6 @@ The repeated evaluation is worth one evaluation with noise $\sigma_n^2/2$. Cross
 <Fragment slot="trap">0.5, the plain average – ignores how reliable each source is. (1 would trust the measurement completely, right only for $\sym{sn}{\sigma_n^2} = 0$.)</Fragment>
 </Question>
 
-<Question id="q2" q="Does a surprising observation shrink the band more than an unsurprising one at the same input?">
-
-No. The variance update $\sigma_{t-1}^2(x) - k_{t-1}(x, x_t)^2/\sym{st}{s_t}$ contains no $y_t$: the band width after an evaluation is the same whatever value is observed – only its centre moves. Even an observation that exactly confirms the prediction leaves the mean unchanged but still shrinks the variance. Drag $y_t$ in the lab: the σ strip does not move.
-
-<Fragment slot="trap">"a confirmed prediction changes nothing" – it is still information; we are now more certain. (Nor can the variance ever increase.)</Fragment>
-</Question>
-
 <Question id="q3" kind="calculate" q="An input with current posterior variance 1 is evaluated 9 times with noise variance 1. What is its posterior variance afterwards?">
 
 $1/10$: each evaluation adds the precision $1/\sym{sn}{\sigma_n^2}$, so $(1/1 + 9/1)^{-1} = 1/10$. The variance falls roughly like $\sigma_n^2/\sym{m}{m}$ but never reaches 0.
@@ -240,13 +233,6 @@ It was taken where the band pinches most, and the direction in which the mean mo
 Where the current posterior covariance $k_{t-1}(x, 2.2)$ is negative – visibly between about $-1.4$ and $0.4$, with a minimum of about $-0.05$ near $x = -0.1$. Conditioning can make it negative: $f(0.5)$ is almost known, so a curve that is higher at 2.2 pivots around 0.5 and is slightly lower to its left. At 0.5 itself the posterior covariance is small and positive (0.017, against 0.105 for the prior kernel). The lab starts in exactly this setting: see the shaded part of the covariance panel.
 
 <Fragment slot="trap">"nowhere, because the RBF kernel is positive everywhere" – uses the prior kernel instead of the posterior covariance.</Fragment>
-</Question>
-
-<Question id="q7" q="How does the information gain of one evaluation, ½ log(1 + k(x, x)/σ_n²), behave as σ_n² → 0?">
-
-It grows without bound, like $\tfrac12\log(k(x, x)/\sym{sn}{\sigma_n^2})$: a noise-free measurement pins down the real number $f(x)$ exactly, which takes infinitely much information. As $\sigma_n^2 \to \infty$ it tends to 0; at $\sigma_n^2 = k(x, x)$ it is $\tfrac12\log 2$.
-
-<Fragment slot="trap">"it tends to 0" – that is the limit $\sym{sn}{\sigma_n^2} \to \infty$, where the measurement drowns in noise.</Fragment>
 </Question>
 
 <Question id="q8" kind="calculate" q="At four candidate inputs the current posterior variances are 0.02, 0.40, 0.90 and 0.15, and σ_n² = 0.1. Which evaluation gains the most information about f?">
