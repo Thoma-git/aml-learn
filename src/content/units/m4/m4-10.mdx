@@ -123,20 +123,6 @@ The four plots A–D show GP regression on the same four observations with the R
 
 <Layer kind="insights">
 
-<Question id="q1" q="In plot A above, the band spans about ±1.5 far from the observations. What does this tell you?">
-
-$\sym{sf}{\sigma_f} \approx 1.5$, i.e. $\sigma_f^2 = 2.25$. Far from the data $k \approx 0$, so the posterior reverts to the prior: mean 0, variance $k(x, x) = \sigma_f^2$. $\sym{l}{\ell}$ decides how quickly the band widens away from the data, not its final width.
-
-<Fragment slot="trap">$\sym{l}{\ell} \approx 1.5$ – confuses the two hyperparameters. (Nor is $\sym{sf}{\sigma_f}$ the standard deviation of the data: the prior variance is a modelling choice.)</Fragment>
-</Question>
-
-<Question id="q2" q="Which two of the plots A–D share the short lengthscale, and which features give the lengthscale away?">
-
-B and D: their means return towards 0 between neighbouring observations and their bands reopen there. With a short lengthscale $f$ decorrelates over short distances, so each observation informs only a narrow neighbourhood. The same two cues settle any such matching: the far-field band gives $\sym{sf}{\sigma_f}$; whether the band reopens and the mean sags between observations about $3\sym{l}{\ell}$ apart gives $\ell$.
-
-<Fragment slot="trap">A and D – they share $\sym{sf}{\sigma_f^2} = 2.25$ (wide far-field bands), not $\sym{l}{\ell}$.</Fragment>
-</Question>
-
 <Question id="q3" q="Why does plot B reopen almost to its prior width midway between the observations at −1 and 0.5, while plot C stays narrow there?">
 
 The midpoint is 0.75 from both observations. At that distance the correlation between $f$-values is about 0.10 for $\sym{l}{\ell} = 0.35$ but about 0.82 for $\ell = 1.2$. One observation at correlation $\rho$ removes roughly the fraction $\rho^2$ of the prior variance when the noise is small: about 1 % for $\ell = 0.35$, about two thirds for $\ell = 1.2$. Rule of thumb: an observation informs $f$ only within about one lengthscale.
