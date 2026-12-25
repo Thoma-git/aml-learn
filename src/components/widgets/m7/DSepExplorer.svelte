@@ -9,7 +9,7 @@
    * the two nodes is listed with its triples; the first blocking triple is named. One open path means dependence.
    * No quiz: the explorer always shows the reasoning.
    */
-  let { presets, title = 'd-separation explorer: every path, every triple' }: { presets: string[]; title?: string } = $props();
+  let { presets, title = 'd-separation explorer: every path, every triple', name: figure }: { presets: string[]; title?: string; name?: string } = $props();
   // svelte-ignore state_referenced_locally
   const first = presets[0]!;
   let id = $state(first);
@@ -49,7 +49,7 @@
   const qText = (q: { a: string; b: string; z: string[] }) => `${name(q.a)} ⊥⊥ ${name(q.b)}${q.z.length ? ' | ' + q.z.map(name).join(', ') : ''} ?`;
 </script>
 
-<Widget title={title} onreset={() => choose(first)}>
+<Widget name={figure} state={{ id, a, b, Z: [...Z] }} title={title} onreset={() => choose(first)}>
   <div class="grid gap-4 lg:grid-cols-[3fr_2fr]">
     <div>
       <CausalGraph

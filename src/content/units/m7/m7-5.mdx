@@ -50,7 +50,18 @@ Information flows along the paths of a causal graph, in either direction of the 
 
 **Why does a known effect connect its causes?** The lawn is wet, and it is wet either because of rain or because of the sprinkler. As long as you do not look at the lawn, rain says nothing about the sprinkler. But once you know that the lawn *is* wet and hear that it did not rain, the sprinkler must have been on. Ruling out one cause makes the other more likely. This is called *explaining away*.
 
-<DSepExplorer client:visible presets={DSEP_PRESETS} />
+<DSepExplorer client:visible name="d-separation" presets={DSEP_PRESETS} />
+
+<Question id="q3" kind="figure" figure="d-separation" q="An observed descendant has opened the path between A and D. Can you close the path again while the descendant stays observed?">
+<Fragment slot="setup">Choose the graph "observed descendant", observe E, and make A and D independent without removing E.</Fragment>
+<Fragment slot="hint">A path needs only one blocked triple to be blocked. Which other triple is on it?</Fragment>
+
+Yes, by observing $C$. The path is $A \to B \leftarrow C \to D$. The observed $E$ keeps the collider at $B$ open, and nothing you add can change that. But a path is only open if *every* triple on it is open. $C$ is the middle of a fork, and observing it blocks the path there.
+
+Observing $B$ does not help: it is the collider itself, and observing it opens it just as $E$ does. So the same action, observing a node, closes the path at $C$ and opens it at $B$. What matters is the direction of the arrows at that node.
+
+<Fragment slot="trap">"Observe $B$, the node in the middle." This would close a chain or a fork, but $B$ is a collider.</Fragment>
+</Question>
 
 </Layer>
 
@@ -97,6 +108,8 @@ For each question, list every path between the two variables, decide for each pa
 The graphs are presets of the explorer above, with the questions as buttons.
 
 </Fragment>
+<Fragment slot="hint">List all paths first, ignoring the direction of the arrows. Then look at one triple after the other.</Fragment>
+<Fragment slot="hint2">One open path is enough for dependence. Do not stop at the first blocked one.</Fragment>
 <Derivation label="Solution">
 <Step>Part 1. Each graph has a single path between $A$ and $C$, through $B$. (i) Chain $A \to B \to C$: open without conditioning, so $A$ and $C$ are dependent; given $B$ the middle node of the chain is observed and the path is blocked: $A \indep C \mid B$.</Step>
 <Step>(ii) Fork $A \leftarrow B \to C$: the same – dependent, and $A \indep C \mid B$.</Step>

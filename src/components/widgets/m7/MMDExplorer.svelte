@@ -111,6 +111,8 @@
 </script>
 
 <Widget
+  name="mmd"
+  state={{ mode, kern, bw, mp, mq, sp, sq, pValue: test.pValue }}
   title="Maximum mean discrepancy: kernel averages, the witness and a permutation test"
   onreset={() => {
     mode = 'gauss';

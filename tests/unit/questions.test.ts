@@ -4,6 +4,7 @@ import type { Checks } from '../../src/lib/checks/types';
 import { createWatcher } from '../../src/lib/figure-check';
 import { QUESTION_KINDS, questionKey, questionsIn } from '../../src/lib/questions';
 import { GRAPH_K, GRAPH_W } from '../../src/lib/data/m6';
+import { gaussK1, permutationTest } from '../../src/lib/math/mmd';
 import { bisectionKey, exactBisection, noisyWeights } from '../../src/lib/math/maxent';
 import { rng } from '../../src/lib/math/rng';
 import { RETIRED } from '../../src/lib/retired';
@@ -56,6 +57,17 @@ describe('figure checks', () => {
     };
     expect(hits(0.02)).toBeGreaterThan(15);
     expect(hits(0.05)).toBeLessThanOrEqual(15);
+  });
+
+  it('M7.7#q3 is reached by moving the means of the first sample to 0.4 apart', () => {
+    const pValue = (mp: number, mq: number) => {
+      const [a, b] = [rng(101), rng(201)];
+      const xs = Array.from({ length: 30 }, () => mp + a.normal()).sort((u, v) => u - v);
+      const ys = Array.from({ length: 30 }, () => mq + b.normal()).sort((u, v) => u - v);
+      return permutationTest(xs, ys, gaussK1(1), 200, rng(501)).pValue;
+    };
+    expect(pValue(-0.5, 0.5)).toBeLessThan(0.05);
+    expect(pValue(-0.2, 0.2)).toBeGreaterThan(0.05);
   });
 });
 
