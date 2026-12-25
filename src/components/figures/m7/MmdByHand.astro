@@ -1,0 +1,30 @@
+---
+/** M7.7: the MMD on four numbers: kernel matrix, block averages and the witness function. */
+import Fig from '../Fig.astro';
+import { curve, dot, base, note, rect, scale, text } from '../../../lib/draw';
+
+const x = [0, 1];
+const y = [2, 3];
+const z = [...x, ...y];
+const k = (a: number, b: number) => Math.exp(-((a - b) ** 2) / 2);
+const xx = k(0, 1);
+const yy = k(2, 3);
+const xy = x.reduce((s, a) => s + y.reduce((t, b) => t + k(a, b), 0), 0) / 4;
+const mmd = xx - 2 * xy + yy;
+const n = (v: number) => v.toFixed(2).replace('-', '−');
+const X = scale(-1.6, 4.6, 424, 626);
+const inv = scale(424, 626, -1.6, 4.6);
+const w = (t: number) => (k(0, t) + k(1, t) - k(2, t) - k(3, t)) / 2;
+const svg = [
+  text(14, 16, '1 · all kernel values', { b: true }),
+  ...z.flatMap((a, i) => z.map((b, j) => rect(44 + j * 40, 44 + i * 28, 40, 28, { w: 0.6, fill: i < 2 === j < 2 ? 'est' : 'post', fo: +(i === j ? 0 : 0.5 * k(a, b) + 0.06).toFixed(2) }) + text(64 + j * 40, 62 + i * 28, i === j ? '–' : n(k(a, b)), { at: 'middle', c: i === j ? 'muted' : 'text', size: 11.5 }))),
+  ...z.map((v, i) => note(64 + i * 40, 38, `${i < 2 ? 'x' : 'y'} = ${v}`, { at: 'middle', size: 10.5 }) + note(38, 62 + i * 28, String(v), { at: 'end', size: 11 })),
+  text(230, 16, '2 · averages', { b: true }), text(230, 56, `among x:  ${n(xx)}`, { c: 'est' }), text(230, 78, `among y:  ${n(yy)}`, { c: 'est' }), text(230, 100, `x with y:  ${n(xy)}`, { c: 'post' }), text(230, 134, `${n(xx)} − 2 · ${n(xy)} + ${n(yy)}`), text(230, 154, `MMD² = ${n(mmd)}`, { b: true }),
+  text(424, 16, '3 · where they differ', { b: true }), base(424, 630, 100), curve((p) => 100 - 70 * w(inv(p)), 424, 626, { c: 'lik', w: 2.4 }), ...x.map((v) => dot(X(v), 100, { r: 4 })), ...y.map((v) => dot(X(v), 100, { r: 4, fill: 'surface', w: 2 })), note(X(0.4), 118, 'filled: x', { at: 'middle', size: 11.5 }), note(X(2.6), 92, 'hollow: y', { at: 'middle', size: 11.5 }), note(630, 40, 'witness function', { at: 'end', size: 11.5 }),
+].join('');
+---
+
+<Fig title="The MMD of four numbers" size={[640, 168]} svg={svg} label={`Samples x = 0, 1 and y = 2, 3 with a Gaussian kernel. Average similarity within x ${n(xx)}, within y ${n(yy)}, between them ${n(xy)}, so the squared MMD estimate is ${n(mmd)}. The witness function is positive near the x values and negative near the y values.`}>
+  If both samples came from the same distribution, a point would be as similar to the other sample as to its own, and the three averages
+  would cancel. Here the points resemble their own sample much more.
+</Fig>

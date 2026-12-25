@@ -1,0 +1,25 @@
+---
+/** M7.1: one scatter plot, four causal stories. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { arrow, axes, dot, dots, note, text } from '../../../lib/draw';
+
+const g = rng(5);
+const pts = Array.from({ length: 42 }, () => { const u = g.normal(); const v = 0.8 * u + 0.6 * g.normal(); return [104 + u * 32, 88 - v * 24] as const; });
+const node = (x: number, y: number, s: string) => dot(x, y, { r: 13, fill: 'surface', w: 1.6 }) + text(x, y + 4, s, { at: 'middle' });
+const st = (i: number, title: string, foot: string, body: (x: number, y: number) => string) => { const x = 268 + (i % 2) * 190; const y = 16 + Math.floor(i / 2) * 94; return text(x, y, title, { b: true }) + body(x, y) + note(x, y + 72, foot, { size: 11.5 }); };
+const X = (x: number) => x + 20;
+const Y = (x: number) => x + 120;
+const svg = [
+  text(14, 16, 'What you see', { b: true }), axes(14, 160, 200, 28), dots(pts, { r: 2.8 }), note(200, 176, 'X', { at: 'end', size: 12 }), note(20, 38, 'Y', { size: 12 }),
+  st(0, 'X causes Y', 'changing X helps', (x, y) => node(X(x), y + 34, 'X') + node(Y(x), y + 34, 'Y') + arrow(x + 36, y + 34, x + 104, y + 34, { c: 'truth', w: 2.2 })),
+  st(1, 'Y causes X', 'changing X does nothing', (x, y) => node(X(x), y + 34, 'X') + node(Y(x), y + 34, 'Y') + arrow(x + 104, y + 34, x + 36, y + 34, { c: 'post', w: 2.2 })),
+  st(2, 'A third cause', 'changing X does nothing', (x, y) => node(X(x), y + 44, 'X') + node(Y(x), y + 44, 'Y') + node(x + 70, y + 22, 'U') + arrow(x + 57, y + 25, x + 34, y + 37, { c: 'post', w: 2.2 }) + arrow(x + 83, y + 25, x + 106, y + 37, { c: 'post', w: 2.2 })),
+  st(3, 'Chance', 'gone in the next data set', (x, y) => node(X(x), y + 34, 'X') + node(Y(x), y + 34, 'Y')),
+].join('');
+---
+
+<Fig title="One picture, four stories" size={[640, 192]} svg={svg} label="Left, a scatter plot in which X and Y rise together. Right, four explanations as graphs: X causes Y, Y causes X, a hidden U causes both, or pure chance.">
+  The data on the left look the same in all four cases. What differs is what happens when you <em>change</em> X – and that no scatter plot
+  can show.
+</Fig>

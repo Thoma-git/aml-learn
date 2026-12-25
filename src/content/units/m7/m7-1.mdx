@@ -14,23 +14,36 @@ import Symbols from '~/components/content/Symbols.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import SpuriousWalks from '~/components/widgets/m7/SpuriousWalks.svelte';
+import SameScatter from '~/components/figures/m7/SameScatter.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: 'X \\to Y', meaning: 'X is a direct cause of Y' },
-  { tex: 'U', meaning: 'hidden (unobserved) cause' },
-  { tex: 'r', meaning: 'correlation coefficient' },
+  { id: 'xy', tex: 'X \\to Y', meaning: 'X is a direct cause of Y', sketch: 'cause-arrow',
+    detail: 'If we could change $X$ and keep everything else, $Y$ would change too.',
+    example: 'Wind → windmills: more wind leads to more windmills, not the other way round.' },
+  { id: 'U', tex: 'U', meaning: 'hidden (unobserved) cause', sketch: 'hidden-cause',
+    detail: 'A variable that nobody recorded and that influences both others.',
+    example: 'Short-sighted parents in the night-light example.' },
+  { id: 'r', tex: 'r', meaning: 'correlation coefficient', sketch: 'correlation-scale',
+    detail: 'How closely two quantities follow a straight line, from −1 to 1. It has no direction: $X$ with $Y$ gives the same number as $Y$ with $X$.' },
+  { id: 'S', tex: 'S_t', meaning: 'value of a random walk at time t', strip: false,
+    detail: 'Each step adds a new random change to the previous value.' },
+  { id: 'e', tex: '\\varepsilon_t', meaning: 'random step', strip: false,
+    detail: 'The change from one year to the next.' },
 ]} />
 
 <Layer kind="L1">
 
 You observe that $X$ and $Y$ go together. Does $X$ cause $Y$? Four explanations produce the same correlation, and only one of them is "$X$ causes $Y$".
 
+<SameScatter />
+
 | trap | what we believe | what is true | example |
 |---|---|---|---|
-| reverse causality | $X \to Y$ | $Y \to X$ | "Windmills create wind": windmills are built where the wind blows. "Lice keep you healthy": lice leave a body with fever. |
-| a third cause | $X \to Y$ | $X \leftarrow U \to Y$ | Children who sleep with a night light are more often short-sighted. The hidden cause: short-sighted parents, who both pass on the trait and prefer a light on. |
+| reverse causality | $\sym{xy}{X \to Y}$ | $Y \to X$ | "Windmills create wind": windmills are built where the wind blows. "Lice keep you healthy": lice leave a body with fever. |
+| a third cause | $X \to Y$ | $X \leftarrow \sym{U}{U} \to Y$ | Children who sleep with a night light are more often short-sighted. The hidden cause: short-sighted parents, who both pass on the trait and prefer a light on. |
 | bidirectional causation | $X \to Y$ | $X \rightleftarrows Y$ | Poverty limits education, and lack of education keeps people poor. |
-| spurious relation | $X \to Y$ | no link at all | Cheese eaten per person and deaths by tangled bedsheets ($r = 0.95$); films with a well-known actor and drownings in pools ($r = 0.67$). |
+| spurious relation | $X \to Y$ | no link at all | Cheese eaten per person and deaths by tangled bedsheets ($\sym{r}{r = 0.95}$); films with a well-known actor and drownings in pools ($r = 0.67$). |
 
 The last trap needs no mechanism at all. Compare enough series over a short time and some pairs will move together by chance. Tyler Vigen's collection of spurious correlations is built that way. So is the figure below, from series that are independent by construction.
 
@@ -40,9 +53,11 @@ The last trap needs no mechanism at all. Compare enough series over a short time
 
 <Layer kind="L2">
 
-**Why trending series fool us.** A random walk, $S_t = S_{t-1} + \varepsilon_t$, drifts. Two independent walks over ten years each have a trend, and two trends always look either alike or opposite. The correlation of the *levels* is therefore spread widely around 0, even though the walks are independent. Among $\binom{n}{2}$ pairs, the strongest one gets close to $\pm 1$.
+**Why trending series fool us.** A random walk, $\sym{S}{S_t} = S_{t-1} + \sym{e}{\varepsilon_t}$, drifts. Two independent walks over ten years each have a trend, and two trends always look either alike or opposite. The correlation of the *levels* is therefore spread widely around 0, even though the walks are independent. Among $\binom{n}{2}$ pairs, the strongest one gets close to $\pm 1$.
 
-Their year-to-year *changes* $\varepsilon_t$ do not trend, so their correlations cluster around 0. Looking at changes instead of levels is a quick check against the trend effect. It does not protect against the search effect: the best of thousands of pairs is extreme even for the changes, so a correlation found by searching must be confirmed on fresh data.
+Their year-to-year *changes* $\sym{e}{\varepsilon_t}$ do not trend, so their correlations cluster around 0. Looking at changes instead of levels is a quick check against the trend effect. It does not protect against the search effect: the best of thousands of pairs is extreme even for the changes, so a correlation found by searching must be confirmed on fresh data.
+
+**How many chances does chance get?** With 20 series there are $\binom{20}{2} = 190$ pairs, with 1000 series almost half a million. If each pair has one chance in a thousand to look impressive, 1000 series give about 500 impressive pairs without a single real relation <Supplementary />.
 
 A correlation, however strong, is a property of the data we happened to collect. It does not tell us what would happen if we changed $X$. For that we need assumptions about how the data arose, written as a causal graph (<UnitLink id="M7.4" />).
 
