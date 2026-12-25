@@ -46,12 +46,12 @@
     <div class="text-sm">
       <p class="mb-1">Photos (B = boring session); the number is the classifier's output.</p>
       {#each [['Wednesday', 'wed'], ['Friday', 'fri']] as const as [day, key] (key)}
-        <div class="mb-2 flex items-center gap-1">
-          <span class="w-20 shrink-0 text-xs">{day}</span>
+        <div class="mb-2 flex flex-wrap items-center gap-1 sm:flex-nowrap">
+          <span class="w-full shrink-0 text-xs sm:w-20">{day}</span>
           {#each PHOTOS[key] as y, i (i)}
             {@const f = key === 'wed' ? S.fw[i]! : S.ff[i]!}
             <span
-              class={`flex h-9 w-7 flex-col items-center justify-center rounded border text-[11px] leading-tight ${y ? 'border-[var(--text)] bg-surface-2' : 'border-border'} ${f !== y ? 'outline-2 outline-[var(--c-post)]' : ''}`}
+              class={`flex h-9 min-w-0 flex-1 flex-col sm:w-7 sm:flex-none items-center justify-center rounded border text-[11px] leading-tight ${y ? 'border-[var(--text)] bg-surface-2' : 'border-border'} ${f !== y ? 'outline-2 outline-[var(--c-post)]' : ''}`}
               title={`${day} photo ${i + 1}: ${y ? 'boring' : 'not boring'}, output ${f}`}
             >
               <span class="font-semibold">{y ? 'B' : '·'}</span><span class="font-mono">{f}</span>

@@ -23,12 +23,12 @@
       <p class="mt-3 mb-1 font-medium">{grp.name}</p>
       {#each [['A', grp.A], ['B', grp.B]] as const as [t, s] (t)}
         {@const win = rate(s) > rate(t === 'A' ? grp.B : grp.A)}
-        <div class="mb-1.5 flex items-center gap-2">
-          <span class="w-24 shrink-0 text-right text-xs">treatment {t}</span>
-          <div class="relative h-5 flex-1 rounded bg-surface-2">
+        <div class="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+          <span class="shrink-0 text-xs sm:w-24 sm:text-right">treatment {t}</span>
+          <div class="relative order-last h-5 basis-full rounded sm:order-none sm:flex-1 bg-surface-2">
             <div class={`h-5 rounded ${t === 'A' ? 'bg-[var(--c-est)]' : 'border border-dashed border-[var(--text-muted)] bg-[var(--surface)]'}`} style={`width: ${100 * rate(s)}%`}></div>
           </div>
-          <span class="w-44 shrink-0 font-mono text-xs">{s[0]}/{s[1]} = {rate(s).toFixed(2)}{win ? ' ◀ better' : ''}</span>
+          <span class="shrink-0 font-mono text-xs sm:w-44">{s[0]}/{s[1]} = {rate(s).toFixed(2)}{win ? ' ◀ better' : ''}</span>
         </div>
       {/each}
     {/each}

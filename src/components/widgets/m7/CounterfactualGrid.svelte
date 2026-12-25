@@ -46,7 +46,7 @@
 
 <Widget title="Counterfactuals: the cells we never photograph" onreset={() => (sel = 1)}>
   <div class="grid gap-4 md:grid-cols-[auto_1fr] md:items-start">
-    <div class="grid grid-cols-[auto_1fr_1fr] gap-2 text-sm" role="group" aria-label="Label by environment grid">
+    <div class="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm" role="group" aria-label="Label by environment grid">
       <span></span><span class="text-center font-medium">grass</span><span class="text-center font-medium">desert</span>
       {#each ['cow', 'camel'] as const as y (y)}
         <span class="self-center pr-1 font-medium">{y}</span>
@@ -56,7 +56,7 @@
             type="button"
             aria-pressed={sel === i}
             onclick={() => (sel = i)}
-            class={`w-36 rounded-lg border-2 p-1 ${sel === i ? 'border-link' : 'border-border'} ${observed(c) ? 'bg-surface' : 'border-dashed bg-surface-2'}`}
+            class={`w-full sm:w-36 rounded-lg border-2 p-1 ${sel === i ? 'border-link' : 'border-border'} ${observed(c) ? 'bg-surface' : 'border-dashed bg-surface-2'}`}
           >
             <svg viewBox="0 0 150 108" class="block h-auto w-full" aria-hidden="true">
               {@render ground(c.w)}
