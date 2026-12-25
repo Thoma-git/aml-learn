@@ -44,6 +44,27 @@ export function setUnderstood(id: string, value: boolean) {
   progress.set({ ...p, understood: value ? [...p.understood, id] : p.understood.filter((x) => x !== id) });
 }
 
+/** Forgets some units (all when `ids` is omitted) and returns what was removed, for undo. */
+export function resetUnits(ids?: string[]): Progress {
+  const p = progress.get();
+  const hit = (id: string) => !ids || ids.includes(id);
+  const keep = (list: string[]) => list.filter((id) => !hit(id));
+  const lastHit = p.last !== undefined && hit(p.last);
+  progress.set({ visited: keep(p.visited), understood: keep(p.understood), last: lastHit ? undefined : p.last });
+  return { visited: p.visited.filter(hit), understood: p.understood.filter(hit), last: lastHit ? p.last : undefined };
+}
+
+/** Undo of resetUnits; keeps whatever has been marked since. */
+export function restoreUnits(removed: Progress) {
+  const p = progress.get();
+  const merge = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+  progress.set({
+    visited: merge(p.visited, removed.visited),
+    understood: merge(p.understood, removed.understood),
+    last: p.last ?? removed.last,
+  });
+}
+
 export interface ExportFile {
   app: 'aml-learn';
   version: 1;

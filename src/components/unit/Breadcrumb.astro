@@ -15,7 +15,7 @@ const stageLabel = stage === 'F' || stage === 'O' ? STAGES[stage].name : `${stag
 
 <nav aria-label="Breadcrumb" class="text-sm text-muted">
   <ol class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-    <li><a class={`stage-${stage} stage-fg no-underline hover:underline`} href={`${url('')}?stage=${stage}#map`}>{stageLabel}</a></li>
+    <li><a class={`stage-${stage} stage-fg no-underline hover:underline`} href={`${url('map/')}?stage=${stage}#map`}>{stageLabel}</a></li>
     <li aria-hidden="true">›</li>
     <li><a class="text-muted no-underline hover:underline" href={moduleUrl(moduleId)}>{moduleId} {moduleTitle}</a></li>
     <li aria-hidden="true">›</li>

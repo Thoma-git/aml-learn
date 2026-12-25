@@ -1,5 +1,6 @@
 <script lang="ts">
   import { exportState, importState, progress } from '../lib/stores';
+  import ResetProgress from './ResetProgress.svelte';
 
   let message = $state('');
   let input: HTMLInputElement;
@@ -35,5 +36,6 @@
       <input bind:this={input} type="file" accept="application/json,.json" class="sr-only" onchange={upload} />
     </label>
   </div>
+  <ResetProgress label="Reset all progress" confirm />
   <p role="status" aria-live="polite" class="text-sm">{message}</p>
 </div>

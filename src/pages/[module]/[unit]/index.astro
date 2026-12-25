@@ -12,6 +12,7 @@ import { dependentsMap, isBlocking } from '../../../lib/graph';
 import { moduleOf, moduleSlug, unitSlug } from '../../../lib/ids';
 import { neighbours } from '../../../lib/path';
 import { unitUrl, url } from '../../../lib/urls';
+import { trackOf } from '../../../data/tracks';
 import { MODULE_BY_ID } from '../../../data/modules';
 
 export async function getStaticPaths() {
@@ -36,7 +37,9 @@ const ref = (id: string) => {
 };
 const prereqs = d.prereqs.map((id) => ({ ...ref(id), blocking: isBlocking(id) }));
 const leadsTo = (dependentsMap(units.map((u) => ({ id: u.data.id, prereqs: u.data.prereqs }))).get(d.id) ?? []).map(ref);
-const { prev, next } = neighbours(d.id, ids);
+const optional = new Set(units.filter((u) => u.data.role === 'optional').map((u) => u.data.id));
+const { prev, next } = neighbours(d.id, ids, optional);
+const track = trackOf(d.id);
 const { Content } = d.status === 'stub' ? { Content: null } : await render(unit);
 const kindNote =
   d.kind === 'recap'
@@ -59,16 +62,19 @@ const kindNote =
 
     <div class="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
       <WhereAreWe primary={d.stage.primary} secondary={d.stage.secondary} contribution={d.contribution} />
-      <a
-        href={`${url('')}?focus=${d.id}#map`}
-        class="inline-flex items-center gap-1.5 self-start rounded-md border border-border px-3 py-1.5 text-sm no-underline hover:border-link"
-      >
-        <span aria-hidden="true">⤢</span> Zoom out to the course map
-      </a>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 self-start text-sm">
+        <a
+          href={`${url('')}#track-${track?.id}`}
+          class="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 no-underline hover:border-link"
+        >
+          <span aria-hidden="true">⤢</span> Show on the roadmap
+        </a>
+        <a href={`${url('map/')}?focus=${d.id}#map`}>All its connections</a>
+      </div>
     </div>
 
     <div class="mt-4">
-      <DependencyStrip client:idle prereqs={prereqs} leadsTo={leadsTo} />
+      <DependencyStrip client:idle id={d.id} role={d.role} prereqs={prereqs} leadsTo={leadsTo} />
     </div>
 
     {
@@ -84,14 +90,14 @@ const kindNote =
           <h2 class="font-semibold">This unit is being written</h2>
           <p class="mt-1 text-sm text-muted">
             The intuition, the formal statements, the derivations and the interactive figures arrive module by module. Until then, the
-            summary above, the connections and the course map show where it fits.
+            summary above, the connections and the roadmap show where it fits.
           </p>
         </section>
       )
     }
 
     <div class="mt-10 flex flex-wrap items-center gap-3">
-      <UnderstoodToggle client:idle id={d.id} />
+      <UnderstoodToggle client:idle id={d.id} story={d.role === 'story'} />
     </div>
 
     <PrevNext current={{ stage: d.stage.primary }} prev={prev ? ref(prev) : undefined} next={next ? ref(next) : undefined} />

@@ -67,6 +67,12 @@ export function downstream(id: string, units: UnitNode[]): string[] {
   return closure(id, (x) => dep.get(x) ?? []);
 }
 
+/** Direct prerequisites that another direct prerequisite already builds on (drawn links leave them out). */
+export function impliedPrereqs(id: string, units: UnitNode[]): Set<string> {
+  const own = units.find((u) => u.id === id)?.prereqs ?? [];
+  return new Set(own.flatMap((p) => upstream(p, units)).filter((p) => own.includes(p)));
+}
+
 /** Longest chain of blocking prerequisites below each unit (entry points have depth 0). */
 export function depths(units: UnitNode[]): Map<string, number> {
   const byId = new Map(units.map((u) => [u.id, u]));

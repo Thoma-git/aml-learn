@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { graphProblems, isEntryPoint } from '../../src/lib/graph';
 import { moduleOf, moduleSlug, unitSlug } from '../../src/lib/ids';
 import { recommendedPath } from '../../src/lib/path';
+import { TRACKS, trackOf } from '../../src/data/tracks';
 import { MODULES } from '../../src/data/modules';
 import { STAGE_IDS } from '../../src/data/stages';
 import glossary from '../../src/data/glossary.json';
@@ -24,7 +25,7 @@ const files = walk(ROOT);
 const units = files.map((file) => {
   const fm = /^---\n([\s\S]*?)\n---/.exec(readFileSync(file, 'utf8'));
   if (!fm) throw new Error(`${file}: no frontmatter`);
-  return { file: relative(ROOT, file), ...(parse(fm[1]!) as { id: string; prereqs: string[]; stage: { primary: string; secondary?: string }; title: string; summary: string }) };
+  return { file: relative(ROOT, file), ...(parse(fm[1]!) as { id: string; prereqs: string[]; role?: 'core' | 'optional' | 'story'; stage: { primary: string; secondary?: string }; title: string; summary: string }) };
 });
 const ids = new Set(units.map((u) => u.id));
 
@@ -59,6 +60,20 @@ describe('unit files', () => {
     const path = recommendedPath([...ids]);
     expect(new Set(path).size).toBe(path.length);
     expect(path.length).toBe(units.filter((u) => moduleOf(u.id) !== 'M0').length);
+  });
+  it('have a place on the roadmap, and every track has core units', () => {
+    for (const u of units) expect(trackOf(u.id), u.id).toBeDefined();
+    for (const t of TRACKS) expect(units.some((u) => trackOf(u.id) === t && !u.role), t.id).toBe(true);
+  });
+  it('come after everything they build on along the recommended path', () => {
+    const optional = new Set(units.filter((u) => u.role === 'optional').map((u) => u.id));
+    const path = recommendedPath([...ids], optional);
+    for (const u of units.filter((x) => moduleOf(x.id) !== 'M0'))
+      for (const p of u.prereqs.filter((x) => moduleOf(x) !== 'M0')) expect(path.indexOf(p), `${p} before ${u.id}`).toBeLessThan(path.indexOf(u.id));
+  });
+  it('never need an optional unit or a story', () => {
+    const side = new Set(units.filter((u) => u.role && u.role !== 'core').map((u) => u.id));
+    for (const u of units) for (const p of u.prereqs) expect(side.has(p), `${u.id} needs ${p}`).toBe(false);
   });
   it('link every \\sym{id}{…} in a formula to a symbol card of the same unit', () => {
     for (const f of files) {

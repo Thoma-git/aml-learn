@@ -1,6 +1,6 @@
 ---
 import { layoutMap } from '../../lib/map-layout';
-import { downstream, isBlocking, isEntryPoint, upstream } from '../../lib/graph';
+import { downstream, impliedPrereqs, isBlocking, isEntryPoint, upstream } from '../../lib/graph';
 import { moduleOf } from '../../lib/ids';
 import { unitUrl } from '../../lib/urls';
 import type { Unit } from '../../lib/units';
@@ -10,7 +10,13 @@ interface Props {
 }
 const { units } = Astro.props;
 const graphNodes = units.map((u) => ({ id: u.data.id, prereqs: u.data.prereqs }));
-const layout = await layoutMap(graphNodes);
+// links that follow from others are left out: they only add clutter
+const layout = await layoutMap(
+  graphNodes.map((n) => {
+    const implied = impliedPrereqs(n.id, graphNodes);
+    return { ...n, prereqs: n.prereqs.filter((p) => !implied.has(p)) };
+  }),
+);
 const byId = new Map(units.map((u) => [u.data.id, u]));
 const foundationY = Math.min(...layout.nodes.filter((n) => n.foundation).map((n) => n.y));
 ---
@@ -18,10 +24,10 @@ const foundationY = Math.min(...layout.nodes.filter((n) => n.foundation).map((n)
 <section id="map" aria-labelledby="map-title" class="scroll-mt-28">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h2 id="map-title" class="text-xl font-semibold">Course map</h2>
+      <h1 id="map-title" class="text-2xl font-semibold">All connections</h1>
       <p class="mt-1 max-w-2xl text-sm text-muted">
         Units run left to right in the order they build on each other. Nothing is locked: hover or focus a unit to light up what it
-        builds on and what it leads to. <span class="whitespace-nowrap">⚑ = start here</span> (needs no other unit).
+        builds on and what it leads to. <span class="whitespace-nowrap">⚑ = needs no other unit</span>.
       </p>
     </div>
     <div class="flex items-center gap-1" role="group" aria-label="Map view">
@@ -58,12 +64,13 @@ const foundationY = Math.min(...layout.nodes.filter((n) => n.foundation).map((n)
             layout.nodes.map((n) => {
               const u = byId.get(n.id)!;
               const d = u.data;
-              const entry = moduleOf(d.id) !== 'M0' && isEntryPoint({ id: d.id, prereqs: d.prereqs });
+              const entry = d.role !== 'story' && moduleOf(d.id) !== 'M0' && isEntryPoint({ id: d.id, prereqs: d.prereqs });
               return (
                 <a
                   href={unitUrl(d.id)}
                   class={`map-node stage-${d.stage.primary}`}
                   data-unit-id={d.id}
+                  data-role={d.role}
                   data-module={moduleOf(d.id)}
                   data-title={d.title}
                   data-x={n.x}
