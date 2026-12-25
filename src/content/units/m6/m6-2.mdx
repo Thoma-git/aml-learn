@@ -14,13 +14,27 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import NoisyBisection from '~/components/widgets/m6/NoisyBisection.svelte';
+import Supplementary from '~/components/content/Supplementary.astro';
 
 <Symbols items={[
-  { tex: 'X \\in \\mathcal X', meaning: 'input: a random instance' },
-  { tex: 'c \\in \\mathcal C', meaning: 'a solution' },
-  { tex: 'R(c, X)', meaning: 'cost (risk, energy)' },
-  { tex: 'c^\\perp = \\mathcal A_\\theta(X)', meaning: 'solution the algorithm returns', concept: 'est' },
-  { tex: 'P^{\\mathcal A}(c \\mid X)', meaning: 'posterior the algorithm induces', concept: 'post' },
+  { id: 'X', tex: 'X \\in \\mathcal X', meaning: 'input: a random instance', sketch: 'noisy-runs',
+    detail: 'One measured copy of the problem. A second measurement gives slightly different numbers.',
+    example: 'The weighted graph as measured today.' },
+  { id: 'c', tex: 'c \\in \\mathcal C', meaning: 'a solution', sketch: 'outcome-set',
+    detail: 'One possible answer of the algorithm.',
+    example: 'One particular split $(T, U)$ of vertices.' },
+  { id: 'R', tex: 'R(c, X)', meaning: 'cost (risk, energy)', sketch: 'cost-order',
+    detail: 'How bad solution $c$ is on this instance. Lower is better.' },
+  { id: 'cp', tex: 'c^\\perp = \\mathcal A_\\theta(X)', meaning: 'solution the algorithm returns', concept: 'est', sketch: 'cost-order',
+    detail: 'The answer that looks best on this noisy instance. On another copy it may be a different one.' },
+  { id: 'P', tex: 'P^{\\mathcal A}(c \\mid X)', meaning: 'posterior the algorithm induces', concept: 'post', sketch: 'noisy-runs',
+    detail: 'How often the algorithm would return $c$ if the measurement were repeated.' },
+  { id: 'A', tex: '\\mathcal A', meaning: 'the algorithm', strip: false, sketch: 'noisy-runs',
+    detail: 'A fixed recipe from data to a solution. Its output is random only because its input is.' },
+  { id: 'th', tex: '\\theta', meaning: 'parameters of the algorithm', concept: '|', strip: false,
+    detail: 'Its settings, for example how many exchanges it tries.' },
+  { id: 'W', tex: 'W_{ij}', meaning: 'edge weight', concept: '|', strip: false,
+    detail: 'How strongly vertices $i$ and $j$ are connected.' },
 ]} />
 
 <Layer kind="L1">
@@ -42,13 +56,15 @@ Reporting one solution hides this. A better output is the *distribution* over so
 
 <Layer kind="L2">
 
-**Algorithms induce posteriors.** An algorithm maps data to solutions, $\mathcal A : \mathcal X \to \mathcal C$, $X \mapsto \mathcal A(X) = c$. Because $X$ is random, $c$ is random too:
+**Algorithms induce posteriors.** An algorithm maps data to solutions, $\sym{A}{\mathcal A : \mathcal X \to \mathcal C}$, $X \mapsto \mathcal A(X) = c$. Because $X$ is random, $c$ is random too:
 
 $$
-c \sim P^{\mathcal A}(c \mid X) \in [0, 1]^{|\mathcal C|}.
+c \sim \sym{P}{P^{\mathcal A}(c \mid X)} \in [0, 1]^{|\mathcal C|}.
 $$
 
-We want (1) a compact representation of $P^{\mathcal A}(c \mid X)$ and (2) a way to validate it.
+We want (1) a compact representation of $\sym{P}{P^{\mathcal A}(c \mid X)}$ and (2) a way to validate it.
+
+**Reading the notation.** $[0, 1]^{|\mathcal C|}$ is a list of numbers between 0 and 1, one per possible solution. For the bisection figure that is a list of 9240 probabilities. To estimate them you could run the algorithm 1000 times on fresh copies of the data and count: if solution $A$ came out 420 times, $P^{\mathcal A}(A \mid X) \approx 0.42$. With millions of solutions, counting is hopeless, and we need a formula with few parameters instead. That is what "compact representation" asks for.
 
 **Modelling assumptions.**
 
@@ -58,22 +74,24 @@ We want (1) a compact representation of $P^{\mathcal A}(c \mid X)$ and (2) a way
 4. This order goes by many names: cost, risk, energy or Hamiltonian (to be minimised), or score (to be maximised).
 5. Algorithms compute posteriors that concentrate on regions of low cost or high score. Sampling from the posterior therefore yields good solutions.
 
-**Noisy optimisation, the traditional view.** We have variables $c \in \mathcal C$, an instance $X \in \mathcal X$, a cost $R : \mathcal C \times \mathcal X \to \mathbb R$ and an algorithm $\mathcal A : \mathcal X \times \Theta \to \mathcal C$ with parameters $\theta$. The goal is
+**Noisy optimisation, the traditional view.** We have variables $\sym{c}{c \in \mathcal C}$, an instance $\sym{X}{X \in \mathcal X}$, a cost $R : \mathcal C \times \mathcal X \to \mathbb R$ and an algorithm $\sym{A}{\mathcal A : \mathcal X \times \Theta \to \mathcal C}$ with parameters $\sym{th}{\theta}$. The goal is
 
 $$
-c^\perp := \mathcal A_\theta(X) \in \arg\min_c R(c, X).
+\sym{cp}{c^\perp} := \mathcal A_{\sym{th}{\theta}}(X) \in \arg\min_c \sym{R}{R(c, X)}.
 $$
 
-$c^\perp$ minimises the *empirical* risk – the cost on this one noisy instance. It is a random variable, and it often fluctuates strongly. Good algorithm design aims for solutions that are stable and reproducible: the same answer on a second instance from the same source.
+$\sym{cp}{c^\perp}$ minimises the *empirical* risk – the cost on this one noisy instance. It is a random variable, and it often fluctuates strongly. Good algorithm design aims for solutions that are stable and reproducible: the same answer on a second instance from the same source.
+
+**Why not simply report $\sym{cp}{c^\perp}$?** Suppose two solutions have true costs 10.0 and 10.1 and the noise in a measured cost has standard deviation 0.5 <Supplementary />. Then the measured order is close to a coin flip, although the algorithm reports its winner without any hint of doubt. The posterior would show about half and half.
 
 **Example: the sparse minimum bisection problem (sMBP).**
 
 - *Instances:* weighted graphs $G = (V, E, W)$ with $n$ vertices, $n$ even.
-- *Solutions:* $c = (T, U)$ with $T \cap U = \emptyset$ and $|T| = |U| \ll n$.
+- *Solutions:* $\sym{c}{c = (T, U)}$ with $T \cap U = \emptyset$ and $|T| = |U| \ll n$.
 - *Cost:* the weight of the edges between the two sets,
 
 $$
-R(c, G) = \sum_{(i,j)\in E,\ i\in T,\ j\in U}W_{ij}.
+\sym{R}{R(c, G)} = \sum_{(i,j)\in E,\ i\in T,\ j\in U}\sym{W}{W_{ij}}.
 $$
 
 - *Algorithm:* a heuristic that exchanges random vertices.

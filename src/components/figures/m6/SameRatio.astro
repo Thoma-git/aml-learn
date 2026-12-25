@@ -1,0 +1,23 @@
+---
+/** M6.5: three states with costs 0, 1, 2 and average cost ½: the max-ent probabilities fall by a constant factor. */
+import Fig from '../Fig.astro';
+import { arrow, base, note, rect, text } from '../../../lib/draw';
+
+const mu = 0.5;
+// q + 2q² = μ(1 + q + q²)
+const q = (-(1 - mu) + Math.sqrt((1 - mu) ** 2 + 4 * (2 - mu) * mu)) / (2 * (2 - mu));
+const Z = 1 + q + q * q;
+const pME = [1 / Z, q / Z, (q * q) / Z];
+const alt = [0.7, 0.1, 0.2];
+const H = (p: number[]) => -p.reduce((s, v) => s + v * Math.log(v), 0);
+const bars = (x0: number, title: string, p: number[], c: 'post' | 'muted') => text(x0, 16, title, { b: true }) + base(x0, x0 + 190, 132) + p.map((v, i) => rect(x0 + 12 + i * 60, 132 - v * 130, 42, v * 130, { w: 0, fill: c, fo: 0.8 }) + text(x0 + 33 + i * 60, 126 - v * 130, v.toFixed(2), { at: 'middle' }) + note(x0 + 33 + i * 60, 148, `cost ${i}`, { at: 'middle', size: 12 })).join('') + text(x0, 170, `average ${mu}, entropy ${H(p).toFixed(2)}`, { b: c === 'post' });
+const svg = [
+  bars(14, 'Some distribution', alt, 'muted'), arrow(212, 90, 240, 90), bars(256, 'After all useful swaps', pME, 'post'),
+  text(470, 50, 'same factor each step:', { size: 12 }), text(470, 72, `${pME[1]!.toFixed(2)} / ${pME[0]!.toFixed(2)} = ${q.toFixed(2)}`), text(470, 92, `${pME[2]!.toFixed(2)} / ${pME[1]!.toFixed(2)} = ${q.toFixed(2)}`), text(470, 120, `factor = e^(−λ), λ = ${(-Math.log(q)).toFixed(2)}`, { c: 'post', b: true, size: 12 }),
+].join('');
+---
+
+<Fig title="Why the probabilities fall exponentially" size={[640, 178]} svg={svg} label={`Three states with costs 0, 1 and 2 and average cost one half. The arbitrary distribution 0.70, 0.10, 0.20 has entropy ${H(alt).toFixed(2)}. The maximum-entropy distribution ${pME.map((v) => v.toFixed(2)).join(', ')} has entropy ${H(pME).toFixed(2)}, and each probability is ${q.toFixed(2)} times the one before.`}>
+  The allowed swap: take a little from cost 0 and from cost 2, put both into cost 1. The average stays the same. Swapping stops paying
+  exactly when every step up in cost has the same factor.
+</Fig>
