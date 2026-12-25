@@ -13,6 +13,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import SVMStreet from '~/components/widgets/m5/SVMStreet.svelte';
 import SameLine from '~/components/figures/m5/SameLine.astro';
@@ -45,6 +46,18 @@ $(w, w_0)$ and $(cw, cw_0)$ describe the same line for every $c > 0$, so $\sym{n
 Minimising $\tfrac12\|w\|^2$ instead of $\sym{nw}{\|w\|}$ is smooth and gives nicer derivatives. The result is a convex quadratic program: Hessian $I \succ 0$ and $n$ affine constraints.
 
 <SVMStreet client:visible mode="primal" />
+
+<Question id="q1" kind="figure" figure="svm-street" q="Which single point holds the street back the most?">
+<Fragment slot="setup">Move just one point, so that the street becomes at least $2.9$ wide. (Reset the figure if you have moved others.)</Fragment>
+<Fragment slot="hint">Only ringed points matter. On which side does a single point hold the edge alone?</Fragment>
+
+The one near $(2.7, 2.3)$. Move it back into its group, for example to $(1.75, 2.25)$, and the street grows from $2.44$ to more than $3.1$.
+
+It is the only point on its edge of the street. As soon as it leaves, that edge can move back until it touches the next point. On the other side, *two* points hold the edge. Move one of them away and the other still blocks the street, which can only turn a little: at most about $2.56$.
+
+Moving any of the other seven points away from the street does nothing at all. The width depends on very few points – a strength if they are right, a weakness if one of them is an error.
+
+</Question>
 
 </Layer>
 
@@ -102,6 +115,28 @@ $$
 </Derivation>
 
 **Slater holds.** By separability some $(w, w_0)$ has $y_i(w^\top x_i + w_0) \ge 1$. Take $\varepsilon > 1$ and $(\varepsilon w, \varepsilon w_0)$: $y_i(\varepsilon w^\top x_i + \varepsilon w_0) \ge \varepsilon > 1$. Every constraint holds strictly ⇒ strong duality (<UnitLink id="M5.4" />).
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" kind="calculate" q="An SVM returns w = (0.6, 0.8) and w₀ = −3. How wide is the street, and where does the point (4, 2) with label +1 lie?">
+<Fragment slot="hint">Width $= 2/\|w\|$. Then insert the point into $w^\top x + w_0$.</Fragment>
+
+$\|w\| = \sqrt{0.36 + 0.64} = 1$, so the street is $2/\|w\| = 2$ wide.
+
+For the point, $0.6 \cdot 4 + 0.8 \cdot 2 - 3 = 1$. The value is exactly $+1$: the point lies on the edge of the street on its own side, at a distance of 1 from the separating line.
+
+</Question>
+
+<Question id="q3" q="What if we only asked for yᵢ(wᵀxᵢ + w₀) to be positive, not at least 1, and still minimised ‖w‖?">
+<Fragment slot="hint">Replace $(w, w_0)$ by $(\frac w2, \frac{w_0}2)$. Which of the two conditions still holds?</Fragment>
+
+Then the problem would have no solution. If $(w, w_0)$ separates the classes, so does $(\frac w2, \frac{w_0}2)$, with half the norm, and we can go on halving for ever. The infimum 0 is reached only at $w = 0$, which separates nothing.
+
+The number 1 sets the scale: it forbids shrinking $w$ without paying attention to the points. Any other positive number would do as well. With 5 instead of 1 we would get $5w$ and $5w_0$, which is the same line.
+
+</Question>
 
 </Layer>
 

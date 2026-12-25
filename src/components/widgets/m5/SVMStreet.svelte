@@ -5,6 +5,7 @@
   import Dots from '../../plot/Dots.svelte';
   import Handle from '../../plot/Handle.svelte';
   import Arrow from '../../plot/Arrow.svelte';
+  import { STREET_LABELS, STREET_POINTS } from '../../../lib/data/m5-figures';
   import { convexHull, levelLine, linearKernel, smo, type P2 } from '../../../lib/math/svm';
 
   /**
@@ -13,20 +14,9 @@
    * mode "dual": the α of every point as bars, the convex hulls and their closest points.
    */
   let { mode = 'primal' }: { mode?: 'primal' | 'dual' } = $props();
-  const START: [P2, number][] = [
-    [[4, 4.5], 1],
-    [[5, 3.4], 1],
-    [[4.6, 5.6], 1],
-    [[5.6, 4.8], 1],
-    [[3.3, 5.6], 1],
-    [[1, 1.5], -1],
-    [[2.1, 1], -1],
-    [[1.5, 2.6], -1],
-    [[2.7, 2.3], -1],
-    [[0.8, 3.4], -1],
-  ];
-  let pts = $state<P2[]>(START.map((s) => [...s[0]] as P2));
-  const ys = START.map((s) => s[1]);
+  const start = () => STREET_POINTS.map((p) => [...p] as P2);
+  let pts = $state<P2[]>(start());
+  const ys = STREET_LABELS;
   let showProj = $state(false);
   let showHulls = $state(true);
   const XD: [number, number] = [0, 6.5];
@@ -55,9 +45,11 @@
 </script>
 
 <Widget
+  name={mode === 'primal' ? 'svm-street' : 'svm-dual'}
+  state={{ pts: pts.map((p) => [p[0], p[1]]) }}
   title={mode === 'primal' ? 'The widest street: hard-margin SVM' : 'The dual: one α per point, support vectors and convex hulls'}
   onreset={() => {
-    pts = START.map((s) => [...s[0]] as P2);
+    pts = start();
     showProj = false;
     showHulls = true;
   }}

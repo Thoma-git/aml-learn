@@ -14,6 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import DualityFlow from '~/components/content/DualityFlow.astro';
@@ -50,6 +51,15 @@ Charging for violations instead of forbidding them can only make the problem che
 <PriceBounds />
 
 Every price gives a number at most 1, without our knowing the solution. That is the use of a dual: it *certifies* how good any answer could possibly be.
+
+<Question id="q1" kind="calculate" q="In the smallest example you guess x = 1.2, and a colleague proposes the price α = 1. What do the two numbers say together about the best cost?">
+<Fragment slot="hint">With the price $\alpha$ the cost is $x^2 + \alpha(1 - x)$, smallest at $x = \alpha/2$.</Fragment>
+
+Your guess is allowed ($1.2 \ge 1$) and costs $1.44$, so the best cost is *at most* $1.44$. The price gives $\theta(1) = 1 - \frac14 = 0.75$, so the best cost is *at least* $0.75$.
+
+The truth lies between $0.75$ and $1.44$, and neither of you had to solve the problem. With the better price $\alpha = 1.8$, the lower bound rises to $0.99$: now you know that no answer beats yours by more than $0.45$. Solvers use this gap to decide when to stop.
+
+</Question>
 
 The dual trades simpler constraints (only $\alpha \ge 0$) for a more complex objective. For SVMs that trade is exactly what we want (<UnitLink id="M5.6" />).
 
@@ -125,6 +135,7 @@ $$
 Compute the dual function, the dual optimum $d^*$ and compare with $p^*$ for $\min x^2$ s.t. $x \ge 1$.
 
 </Fragment>
+<Fragment slot="hint">Rewrite the constraint as $1 - x \le 0$, then minimise $L$ over all $x$, not only over $x \ge 1$.</Fragment>
 <Derivation label="Solution">
 <Step>Standard form: $h(x) = 1 - x \le 0$; $L(x, \alpha) = x^2 + \alpha(1 - x)$, $\alpha \ge 0$.</Step>
 <Step>$\partial L/\partial x = 2x - \alpha = 0 \Rightarrow x = \alpha/2$.</Step>
@@ -142,6 +153,7 @@ Compute the dual function, the dual optimum $d^*$ and compare with $p^*$ for $\m
 2. For $A \in \mathbb R^{m\times n}$, $b \in \mathbb R^m$, $c \in \mathbb R^n$ consider the linear program $\min_x c^\top x$ s.t. $Ax \ge b$, $x \ge 0$. Write the Lagrangian and derive the dual.
 
 </Fragment>
+<Fragment slot="hint">Sort the Lagrangian by $x$. It is linear in $x$: when is its infimum not $-\infty$?</Fragment>
 <Derivation label="Solution">
 <Step>(a) True: $\theta = \inf_x[f_0 + \sum\alpha_if_i + \sum\lambda_jh_j]$ is, for each fixed $x$, affine in the multipliers; a pointwise infimum of affine functions is concave, so maximising $\theta$ is a convex problem. (b) False: convexity alone does not guarantee strong duality; a regularity condition such as Slater's is sufficient, but not necessary (<UnitLink id="M5.4" />).</Step>
 <Step>
@@ -187,6 +199,7 @@ $c \in \mathbb R^d$ and symmetric positive-definite $A_i \in \mathbb R^{d\times 
 2. Derive the dual; it must not contain $x$. (Hint: $I + \sum_i\alpha_iA_i$ is invertible whenever every $\alpha_i \ge 0$.)
 
 </Fragment>
+<Fragment slot="hint">For part 2, collect the quadratic terms of $L$ in one matrix $I + \sum_i\alpha_iA_i$ and set the gradient to zero.</Fragment>
 <Derivation label="Solution">
 <Step>Convexity: $\nabla^2f = I \succ 0$ and $\nabla^2(\tfrac12x^\top A_ix - 1) = A_i \succ 0$. Slater needs some $\tilde x$ with $\tfrac12\tilde x^\top A_i\tilde x < 1$ for every $i$: $\tilde x = 0$ gives $0 < 1$. Strong duality holds.</Step>
 <Step>
@@ -222,6 +235,21 @@ After solving the dual, $x^* = (I + \sum_i\alpha_i^*A_i)^{-1}c$.
 </Derivation>
 <Fragment slot="takeaway">for a quadratic Lagrangian, complete the square: the minimiser is a linear solve, and the dual contains a matrix inverse but no $x$.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="What if we allow a negative price for an inequality constraint?">
+<Fragment slot="hint">Which step of the weak duality proof uses $\alpha \ge 0$?</Fragment>
+
+Then the "lower bound" can be wrong. Take $\min x^2$ subject to $x \ge -1$. The best is $x = 0$ with cost 0. With $L = x^2 + \alpha(-1 - x)$ the dual function is $\theta(\alpha) = -\alpha - \alpha^2/4$, and $\alpha = -1$ gives $+0.75$: larger than the true optimum 0.
+
+The proof shows where it breaks. For a feasible $w$, the extra term $\alpha_jh_j(w)$ must not be positive. Since $h_j \le 0$, this needs $\alpha_j \ge 0$. A negative price would *charge* those who keep the rule.
+
+Equality constraints have no such restriction, because their term is exactly zero for every feasible point.
+
+</Question>
 
 </Layer>
 

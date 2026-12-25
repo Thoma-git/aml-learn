@@ -88,6 +88,8 @@ Data $\{(x_i, y_i)\}_{i\le n} \subset \mathbb R^d \times \{-1, +1\}$ with $n_+ \
 4. Show that the dual is infeasible if $\nu > 2\min(n_+, n_-)/n$, and show directly that the primal is then unbounded below.
 
 </Fragment>
+<Fragment slot="hint">For part 2, sort $L$ by the variables $w$, $b$, $\rho$ and $\xi_i$. All but $w$ enter linearly.</Fragment>
+<Fragment slot="hint2">For part 3, ask what complementary slackness says about $\beta\rho$ and about $\mu_i\xi_i$ for a margin error.</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -159,6 +161,15 @@ At most 10 margin errors and at least 10 support vectors ($\sym{nu}{\nu} n = 10$
 <Question id="q2" q="Why can ν not exceed 2 min(n₊, n₋)/n?">
 
 $\sum\sym{a}{\alpha_i}y_i = 0$ forces both classes to push equally hard, and with at most $1/n$ per point each class supplies at most $\min(\sym{np}{n_+, n_-})/n$. The total $\sum\alpha_i$ therefore cannot reach a larger $\sym{nu}{\nu}$: the dual is infeasible.
+
+</Question>
+
+<Question id="q3" kind="calculate" q="A colleague trained a ν-SVM with ν = 0.2 and reports 25 % margin errors and 30 % support vectors. What do you say?">
+<Fragment slot="hint">Which of the two fractions is bounded from above, and which from below?</Fragment>
+
+That the numbers cannot be right. The fraction of margin errors is at most $\nu = 20\,\%$ (provided $\rho^* > 0$), so 25 % is impossible. The 30 % support vectors are fine: they must be *at least* 20 %.
+
+Perhaps the errors were counted on the test set, for which the bound makes no promise. Or the solver stopped too early. It may also be that $\rho^* = 0$, the trivial case in which the bound does not apply.
 
 </Question>
 

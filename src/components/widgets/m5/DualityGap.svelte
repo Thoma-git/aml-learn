@@ -97,7 +97,7 @@
   const th = $derived(cur.theta(a));
 </script>
 
-<Widget title="Weak and strong duality: the dual function bounds the primal value from below" onreset={() => (key = 'sq')}>
+<Widget name="duality-gap" state={{ key, a }} title="Weak and strong duality: the dual function bounds the primal value from below" onreset={() => (key = 'sq')}>
   <div class="grid gap-4 lg:grid-cols-2">
     <div>
       <p class="mb-1 text-center text-sm">primal: {cur.problem}</p>

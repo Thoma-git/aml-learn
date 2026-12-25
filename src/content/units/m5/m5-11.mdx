@@ -11,6 +11,7 @@ contribution: "Recap: the chain of tools and the checks to run"
 summary: "One page that chains the tools – Lagrange multipliers to kernels – and lists the checks to run on every problem."
 ---
 import Layer from '~/components/content/Layer.astro';
+import Supplementary from '~/components/content/Supplementary.astro';
 import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import DualityFlow from '~/components/content/DualityFlow.astro';
@@ -92,6 +93,17 @@ For a convex problem satisfying Slater's condition. Sufficiency alone needs only
 <Question id="q2" q="Where does the dual constraint Σ αᵢyᵢ = 0 come from?">
 
 $L$ is linear in the intercept $w_0$, with coefficient $-\sum\alpha_iy_i$. Unless that coefficient vanishes, sending $w_0 \to \pm\infty$ drives the infimum to $-\infty$.
+
+</Question>
+
+<Question id="q3" q="What if you want an SVM with the RBF kernel but skip the dual and solve the primal directly?">
+<Fragment slot="hint">How many numbers do you have to find in each of the two problems?</Fragment>
+
+Then you would have to find $w$, and for the RBF kernel it has infinitely many entries. The primal cannot even be written down in the computer.
+
+The dual avoids this twice. It has one unknown $\alpha_i$ per training point, however large the feature space is, and the features enter only as inner products, which the kernel supplies. So the chain Lagrangian → dual → inner products → kernel is not a detour but the way to make the problem finite.
+
+There is another way: insert $w = \sum_i\beta_i\varphi(x_i)$ into the primal from the start <Supplementary />. But that such a $w$ is enough is exactly what the dual has taught us.
 
 </Question>
 

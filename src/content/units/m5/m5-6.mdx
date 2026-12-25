@@ -53,6 +53,18 @@ $\sym{w}{w^*}$ is a weighted sum of training points, and only the points on the 
 
 <SVMStreet client:visible mode="dual" />
 
+<Question id="q3" kind="figure" figure="svm-dual" q="How few points can carry the whole solution?">
+<Fragment slot="setup">Move points until exactly two support vectors are left, with the classes still separable.</Fragment>
+<Fragment slot="hint">Look at the hulls. What must their closest points be, corners or points on an edge?</Fragment>
+
+Two. Drag point 2 away to the top right, for instance: only points 1 and 9 keep an $\alpha$ above zero. The closest points of the two hulls are then two corners, and the separator is the perpendicular bisector of the line between them.
+
+Both $\alpha$ are equal, because $\sum_i\alpha_iy_i = 0$ demands the same push from both sides. This also shows why *one* support vector is impossible: nobody would push back.
+
+At the start there are three support vectors, because the closest point $p^*$ lies on an *edge* of the upper hull, between points 1 and 2. They share the push.
+
+</Question>
+
 **The pushes in numbers.** Here are three points for which the solution can be read off by eye:
 
 <PushBalance />
@@ -142,6 +154,7 @@ $$
 $x_1 = (1, 1)$ with $y_1 = +1$ and $x_2 = (-1, -1)$ with $y_2 = -1$. Solve the hard-margin SVM through its dual and read off $w^*$, $w_0^*$ and the street width.
 
 </Fragment>
+<Fragment slot="hint">The constraint $\sum_i\alpha_iy_i = 0$ leaves only one unknown.</Fragment>
 <Derivation label="Solution">
 <Step>The dual constraint $\sum\alpha_iy_i = \alpha_1 - \alpha_2 = 0$ forces $\alpha_1 = \alpha_2 =: a$.</Step>
 <Step>$w = \sum\alpha_iy_ix_i = a(x_1 - x_2) = (2a, 2a)$, and $\theta(a) = \sum\alpha_i - \tfrac12\|w\|^2 = 2a - 4a^2$.</Step>
@@ -165,6 +178,8 @@ A linearly separable dataset in $\mathbb R^d$; $C_+$ and $C_-$ are the convex hu
 (Bennett and Bredensteiner, *ICML*, 2000.)
 
 </Fragment>
+<Fragment slot="hint">Part 1: the constraints hold for all points of the hulls too. Subtract the one for $q$ from the one for $p$.</Fragment>
+<Fragment slot="hint2">Part 2: scale $w$ along $p^* - q^*$ so that $w^\top p^* + b = 1$ and $w^\top q^* + b = -1$.</Fragment>
 <Derivation label="Solution">
 <Step>Feasibility means $w^\top x_i + b \ge 1$ for $y_i = +1$ and $w^\top x_j + b \le -1$ for $y_j = -1$. These inequalities are linear, so they survive convex combinations: $w^\top p + b \ge 1$ for every $p \in C_+$ and $w^\top q + b \le -1$ for every $q \in C_-$.</Step>
 <Step>
@@ -229,6 +244,19 @@ Nothing: its $\sym{a}{\alpha_i} = 0$, so it does not appear in $\sym{w}{w^*} = \
 <Question id="q2" q="Which training points determine the hard-margin separator geometrically?">
 
 Those spanning the closest points of the two convex hulls. They lie on the margin and are exactly the support vectors.
+
+</Question>
+
+<Question id="q4" kind="calculate" q="A hard-margin SVM has three support vectors: one negative with α = 0.3, and two positive, the first with α = 0.1. What is the other α, and how wide is the street?">
+<Fragment slot="hint">Use $\sum_i\alpha_iy_i = 0$ first. For the width, use that there is no duality gap.</Fragment>
+
+The pushes of both classes must balance, so the second positive one has $\alpha = 0.3 - 0.1 = 0.2$.
+
+For the width we need $\|w^*\|$. At the optimum, the dual value equals the primal value:
+$$
+\sum_i\alpha_i - \tfrac12\|w^*\|^2 = \tfrac12\|w^*\|^2 \quad\Rightarrow\quad \|w^*\|^2 = \sum_i\alpha_i = 0.6 .
+$$
+The street is $2/\sqrt{0.6} = 2.6$ wide. We never needed the points themselves: strong pushes mean a narrow street.
 
 </Question>
 

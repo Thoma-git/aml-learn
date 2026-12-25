@@ -52,6 +52,18 @@ That balance is the whole idea of **Lagrange multipliers**: at a constrained opt
 
 <DroneKKT client:visible />
 
+<Question id="q2" kind="figure" figure="drone-kkt" q="Can one of the two multipliers be negative?">
+<Fragment slot="setup">Move the drone so that $\lambda$ is clearly negative (at most $-0.5$) while the edge still pushes ($\alpha > 0$). Then try to make $\alpha$ negative as well.</Fragment>
+<Fragment slot="hint">On which side of the disk does the floor have to pull instead of push?</Fragment>
+
+The one of the floor can: put the drone *below* the disk, and $\lambda = 2z_0$ is negative. The person must stay at height exactly 0, and the floor holds them there against a pull in either direction, up or down.
+
+The multiplier of the edge cannot. If the drone is outside, the edge pushes the person back towards the centre ($\alpha > 0$); if it is inside, the edge does nothing ($\alpha = 0$). No position of the drone makes the edge *pull* the person outwards.
+
+This is the difference between an equality and an inequality: a rail holds in both directions, a wall only pushes back.
+
+</Question>
+
 **Walk along the constraint.** While a level curve of $f$ still crosses the constraint, you can go further downhill along it. You stop where a level curve only touches it. There the two curves are tangent, their normals $\sym{grad}{\nabla f}$ and $\nabla g$ are parallel, and $\nabla f(\sym{ws}{w^*}) = -\sum_i\lambda_i\nabla g_i(w^*)$: $\nabla f$ has no component along the constraint set.
 
 <LevelLine client:visible />
@@ -176,6 +188,7 @@ the last step by $\sym{g}{g_i(w) = 0}$ and $\alpha_jh_j(w) = 0$. No feasible poi
 Minimise $f(x, y) = x^2 + y^2$ subject to $g(x, y) = x + y - 1 = 0$.
 
 </Fragment>
+<Fragment slot="hint">Three unknowns need three equations: the two partial derivatives of $L$ and the constraint.</Fragment>
 <Derivation label="Solution">
 <Step>Lagrangian: $L(x, y, \lambda) = x^2 + y^2 + \lambda(x + y - 1)$.</Step>
 <Step>Stationarity and feasibility: $\partial L/\partial x = 2x + \lambda = 0$, $\partial L/\partial y = 2y + \lambda = 0$, $\partial L/\partial\lambda = x + y - 1 = 0$.</Step>
@@ -192,6 +205,8 @@ Minimise $f(x, y) = x^2 + y^2$ subject to $g(x, y) = x + y - 1 = 0$.
 Find the largest value of $3x + 4y$ for real $x, y$ with $x^2 + y^2 = 14x + 6y + 6$ (a competition problem, AHSME 1996). Completing the squares turns the constraint into the circle $g(x, y) = (x - 7)^2 + (y - 3)^2 - 64 = 0$.
 
 </Fragment>
+<Fragment slot="hint">Solve stationarity for $x$ and $y$ in terms of $\lambda$, then insert both into the circle.</Fragment>
+<Fragment slot="hint2">You will find two candidates. Which one is the maximum?</Fragment>
 <Derivation label="Solution">
 <Step>$L = 3x + 4y + \lambda((x - 7)^2 + (y - 3)^2 - 64)$.</Step>
 <Step>Stationarity: $3 + 2\lambda(x - 7) = 0$ and $4 + 2\lambda(y - 3) = 0$, so $x = 7 - 3/(2\lambda)$ and $y = 3 - 2/\lambda$.</Step>
@@ -215,6 +230,7 @@ $$
 Real numbers satisfy $a + b + c + d + e = 8$ and $a^2 + b^2 + c^2 + d^2 + e^2 = 16$ (a competition problem, USAMO 1978). How large and how small can $e$ be? (Solution supplementary.)
 
 </Fragment>
+<Fragment slot="hint">Compare the stationarity equations for $a$, $b$, $c$ and $d$. What do they have in common?</Fragment>
 <Derivation label="Solution">
 <Step>Maximise $e$ with $L = e + \lambda_1(a + b + c + d + e - 8) + \lambda_2(a^2 + \dots + e^2 - 16)$. Stationarity in $a$: $\lambda_1 + 2\lambda_2a = 0$, and the same for $b, c, d$ – so $a = b = c = d =: t$ (if $\lambda_2 \ne 0$; $\lambda_2 = 0$ would force $\lambda_1 = 0$ and then $1 = 0$ from the $e$-equation).</Step>
 <Step>The constraints become $4t + e = 8$ and $4t^2 + e^2 = 16$. Insert $t = (8 - e)/4$: $(8 - e)^2/4 + e^2 = 16$, i.e. $5e^2 - 16e = 0$.</Step>
@@ -229,6 +245,7 @@ Real numbers satisfy $a + b + c + d + e = 8$ and $a^2 + b^2 + c^2 + d^2 + e^2 = 
 Minimise $(x - 3)^2$ subject to $x \le 1$.
 
 </Fragment>
+<Fragment slot="hint">Complementary slackness leaves two cases: $\alpha = 0$ or $x = 1$. Try both.</Fragment>
 <Derivation label="Solution">
 <Step>Standard form $h(x) = x - 1 \le 0$; $L(x, \alpha) = (x - 3)^2 + \alpha(x - 1)$.</Step>
 <Step>Stationarity: $2(x - 3) + \alpha = 0$, i.e. $\alpha = 6 - 2x$. Primal feasibility $x - 1 \le 0$; dual feasibility $\alpha \ge 0$; complementary slackness $\alpha(x - 1) = 0$.</Step>
@@ -245,6 +262,7 @@ Minimise $(x - 3)^2$ subject to $x \le 1$.
 Restrict the person of the drone example to the segment $y = 0$, $z = 0$, $0 \le x \le 1$. Write the problem as a convex optimisation problem and solve its KKT conditions. (Solution supplementary.)
 
 </Fragment>
+<Fragment slot="hint">You need two equality and two inequality constraints. Then distinguish where the drone is: left of the segment, above it, or right of it.</Fragment>
 <Derivation label="Solution">
 <Step>$\min \|(x, y, z) - (x_0, y_0, z_0)\|^2$ s.t. $g_1 = y = 0$, $g_2 = z = 0$, $h_1 = -x \le 0$, $h_2 = x - 1 \le 0$: a convex objective with affine constraints.</Step>
 <Step>$L = f + \lambda_1y + \lambda_2z + \alpha_1(-x) + \alpha_2(x - 1)$. Stationarity: $2(x - x_0) - \alpha_1 + \alpha_2 = 0$, $2(y - y_0) + \lambda_1 = 0$, $2(z - z_0) + \lambda_2 = 0$; with $y = z = 0$ this gives $\lambda_1 = 2y_0$, $\lambda_2 = 2z_0$.</Step>
@@ -260,6 +278,15 @@ Restrict the person of the drone example to the segment $y = 0$, $z = 0$, $0 \le
 <Question id="q1" kind="calculate" q="In the first worked example (λ* = −1), the constraint x + y = 1 is relaxed to x + y = 1.01. How does the optimal value change?">
 
 By about $-\lambda^*\cdot0.01 = +0.01$; exactly $(1.01)^2/2 - \tfrac12 = 0.01005$. The multiplier is the rate at which the optimal value responds to loosening the constraint.
+
+</Question>
+
+<Question id="q3" kind="calculate" q="Minimise (x − 3)² subject to x ≤ 5. Someone assumes that the wall is active and finds x = 5. What does the multiplier say?">
+<Fragment slot="hint">Write down $L = (x - 3)^2 + \alpha(x - 5)$ and set its derivative to zero.</Fragment>
+
+Stationarity $2(x - 3) + \alpha = 0$ gives $\alpha = -4$ at $x = 5$. A negative multiplier would mean that the wall *pulls* the point towards it, which walls do not do. So this case must be dropped.
+
+The sign also tells you what to do: let go of the wall. With $\alpha = 0$ we get $x = 3$, which satisfies $x \le 5$, and this is the solution. Its price $0$ says that moving the wall from 5 to 6 would be worth nothing.
 
 </Question>
 
