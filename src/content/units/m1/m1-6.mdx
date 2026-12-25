@@ -13,6 +13,8 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PipelineTasks from '~/components/widgets/m1/PipelineTasks.svelte';
+import ManyFits from '~/components/figures/m1/ManyFits.astro';
+import TaskGallery from '~/components/figures/m1/TaskGallery.astro';
 
 <Symbols items={[
   { id: 'f', tex: 'f \\in \\mathcal C', meaning: 'a function from the hypothesis class', concept: 'est', sketch: 'function-class',
@@ -56,6 +58,8 @@ Supporting tools: quantisation of the solution space (information and rate–dis
 
 **Typical tasks.** *Classification* partitions the data space (disks versus crosses). *Regression* estimates a real-valued function (feature 2 from feature 1). *Density estimation* estimates the probability density of the source (the joint density of both features). *Dimension reduction* projects linearly or non-linearly; *data compression* finds a coding-efficient representation; *behaviour learning* learns how to act.
 
+<TaskGallery />
+
 </Layer>
 
 <Layer kind="L2">
@@ -67,6 +71,8 @@ $$
 $$
 
 Without extra assumptions this is ill-posed: many functions fit noisy data, so inference must aim at future data – the expected, not the empirical, quality. The **complexity of the function class** $\sym{C}{\mathcal C}$ is the key quantity: too complex for too few data means overfitting, noise mistaken for signal.
+
+<ManyFits />
 
 **Supervised data.** Pairs $\{(x_1, y_1), \dots, (x_n, y_n)\}$ with $x_i \in \sym{Xin}{\mathcal X} \subset \mathbb R^d$ and $y_i \in \sym{K}{\mathcal K}$, where $\sym{K}{\mathcal K} = \{1, \dots, k\}$ for classification, $\mathcal K \subset [0,1]^k$ with $\sum_j y_j = 1$ (the probability simplex) for probabilistic classification, and $\mathcal K \subset \mathbb R$ for regression.
 

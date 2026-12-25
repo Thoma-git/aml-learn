@@ -1,0 +1,35 @@
+---
+/** M1.5: posterior agreement computed by hand for five hypotheses: multiply the two posteriors, add up. */
+import Fig from '../Fig.astro';
+import { bars, base, note, text } from '../../../lib/draw';
+
+const cases = [
+  { name: 'too broad', a: [0.2, 0.2, 0.2, 0.2, 0.2], b: [0.2, 0.2, 0.2, 0.2, 0.2], say: 'always agree, say nothing' },
+  { name: 'just right', a: [0.05, 0.55, 0.3, 0.08, 0.02], b: [0.04, 0.4, 0.46, 0.08, 0.02], say: 'sharp, and still agree' },
+  { name: 'too sharp', a: [0, 0.96, 0.04, 0, 0], b: [0, 0.04, 0.96, 0, 0], say: 'sure, but of different answers' },
+];
+const BW = 26;
+const GAP = 8;
+const svg = cases
+  .map((k, c) => {
+    const x0 = 14 + c * 212;
+    const prod = k.a.map((v, i) => v * k.b[i]!);
+    const row = (y: number, h: number[], s: object, lab: string, max: number) =>
+      base(x0, x0 + 170, y) + bars(x0 + 2, BW, GAP, y, h.map((v) => (46 * v) / max), s) + note(x0, y - 52, lab, { size: 11 });
+    return [
+      text(x0, 16, k.name, { b: true, size: 13.5 }),
+      row(86, k.a, { c: 'post' }, 'P(h | X′)', 1),
+      row(156, k.b, { c: 'post', w: 1.6, fo: 0.2, dash: true, fill: 'post' }, 'P(h | X″)', 1),
+      row(232, prod, { c: 'text', fo: 0.75 }, 'product, drawn 2.5 times taller', 0.4),
+      ...[1, 2, 3, 4, 5].map((n, i) => note(x0 + 15 + i * (BW + GAP), 246, `h${'₁₂₃₄₅'[n - 1]}`, { at: 'middle', size: 11 })),
+      text(x0, 270, `sum = ${prod.reduce((s, v) => s + v, 0).toFixed(2)}`, { b: true, size: 14 }),
+      note(x0, 287, k.say, { size: 12 }),
+    ].join('');
+  })
+  .join('');
+---
+
+<Fig title="Posterior agreement, step by step: multiply, then add up" size={[640, 296]} svg={svg} label="Three pairs of posteriors over five hypotheses with their products. Two flat posteriors give a sum of 0.20, two moderately sharp overlapping ones 0.37, two very sharp ones on different hypotheses 0.08.">
+  Each column: the posterior from X′ (filled), the posterior from X″ (dashed) and their product, hypothesis by hypothesis. A product is large
+  only where <em>both</em> posteriors are large. The middle pair wins.
+</Fig>

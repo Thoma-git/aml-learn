@@ -12,6 +12,7 @@ summary: "A full ML pipeline: features → classifier → post-processing → sc
 import Layer from '~/components/content/Layer.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import HearingAidClassifier from '~/components/widgets/m1/HearingAidClassifier.svelte';
+import HearingPipeline from '~/components/figures/m1/HearingPipeline.astro';
 
 <Layer kind="L1">
 
@@ -23,6 +24,8 @@ A modern hearing instrument listens to its surroundings and decides which of fou
 4. **Scoring** (stage 5). Evaluate the decisions – which then control the device.
 
 The candidate features include the broadband signal-to-noise ratio, the mean and the variance of the **spectral centre of gravity**, common onsets across frequency bands, tonality, pitch variance, the balance of low versus high frequencies, wind and telephone detectors, the mean RMS level and low-frequency power. The spectral centre of gravity is a good psychoacoustic feature because the shape of a spectrum stays the same when the overall level changes.
+
+<HearingPipeline />
 
 **Overfitting, made visible.** With two features, compare one Gaussian per class (a smooth boundary), ten Gaussians per class, a nearest-neighbour classifier – both of which memorise the training set – and a tuned non-linear classifier.
 

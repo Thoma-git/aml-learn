@@ -62,7 +62,7 @@ test('every internal link on the main pages resolves under the base path', async
 for (const path of ['', 'm3/m3-4/', 'm3/', 'glossary/', 'about/']) {
   test(`no serious accessibility violations on /${path}`, async ({ page }) => {
     await page.goto(path);
-    const results = await new AxeBuilder({ page }).analyze();
+    const results = await new AxeBuilder({ page }).options({ resultTypes: ['violations'] }).setLegacyMode(true).analyze();
     const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
   });

@@ -1,0 +1,43 @@
+---
+/** M1.12: why the spectral centre of gravity is a good feature, and what post-processing does. Synthetic data. */
+import Fig from '../Fig.astro';
+import { rng } from '../../../lib/math/rng';
+import { arrow, base, curve, line, note, rect, text } from '../../../lib/draw';
+
+const spec = (h: number) => (x: number) => 120 - h * (Math.exp(-(((x - 80) / 26) ** 2)) + 0.55 * Math.exp(-(((x - 150) / 30) ** 2)));
+const cog = (f: (x: number) => number) => {
+  let a = 0;
+  let b = 0;
+  for (let x = 20; x <= 230; x++) { a += x * (120 - f(x)); b += 120 - f(x); }
+  return a / b;
+};
+const loud = spec(80);
+const quiet = spec(34);
+const g = rng(5);
+const truth = Array.from({ length: 36 }, (_, i) => (i < 17 ? 0 : 1));
+const raw = truth.map((t) => (g.uniform() < 0.2 ? 1 - t : t));
+const smooth = raw.map((_, i) => {
+  const w = raw.slice(Math.max(0, i - 3), i + 4);
+  return w.reduce((s, v) => s + v, 0) > w.length / 2 ? 1 : 0;
+});
+const flips = (v: number[]) => v.reduce((s, x, i) => s + (i && x !== v[i - 1] ? 1 : 0), 0);
+const strip = (y: number, v: number[], lab: string) =>
+  text(290, y - 6, `${lab}: ${flips(v)} change${flips(v) === 1 ? '' : 's'}`) + v.map((x, i) => rect(290 + i * 9.4, y, 8.6, 20, { w: 1, c: 'est', fill: x ? 'est' : 'surface', fo: x ? 0.75 : 1 })).join('');
+const svg = [
+  text(16, 16, 'A feature that ignores loudness', { b: true }),
+  base(20, 240, 120), curve(loud, 20, 238, { c: 'data' }), curve(quiet, 20, 238, { c: 'data', dash: true }),
+  text(60, 34, 'loud', { at: 'end' }), text(80, 104, 'quiet', { at: 'middle' }),
+  line(cog(loud), 30, cog(loud), 120, { c: 'est', w: 2 }),
+  text(cog(loud) + 6, 32, 'centre of gravity', { c: 'est' }),
+  arrow(130, 136, 236, 136), note(20, 140, 'frequency', { size: 11.5 }),
+  text(290, 16, 'Post-processing: speech (hollow) or noise (filled)?', { b: true }),
+  strip(46, raw, 'classifier output'), strip(96, smooth, 'majority of 7 neighbours'),
+  arrow(290, 136, 628, 136), note(290, 150, 'time', { size: 11.5 }),
+].join('');
+---
+
+<Fig title="Two steps of the pipeline up close" size={[640, 154]} svg={svg} label="Left: the spectrum of a loud and a quiet version of the same sound; their centres of gravity coincide. Right: classifier decisions over time that flicker, and the same decisions after a majority vote over neighbouring moments, which change far less often.">
+  Left (step 1): the same sound, loud and quiet. The heights differ, the centre of gravity does not. Right (step 3): isolated wrong
+  decisions make the device switch back and forth; a majority vote over neighbouring moments removes them, at the price of reacting a
+  little later.
+</Fig>

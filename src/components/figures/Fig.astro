@@ -1,0 +1,20 @@
+---
+/**
+ * Frame for the static explanatory figures: title, drawing, caption. `svg` is markup from
+ * src/lib/draw.ts, computed at build time; `label` describes the drawing for screen readers.
+ */
+interface Props {
+  title: string;
+  label: string;
+  /** width and height of the drawing in SVG units */
+  size: [number, number];
+  svg: string;
+}
+const { title, label, size, svg } = Astro.props;
+---
+
+<figure class="not-prose my-6 rounded-xl border border-border bg-surface p-3 font-sans sm:p-4">
+  <p class="mb-2 text-sm font-semibold">{title}</p>
+  <svg viewBox={`0 0 ${size[0]} ${size[1]}`} class="fig-svg mx-auto block w-full" style={`max-width:${Math.round(size[0] * 1.15)}px`} role="img" aria-label={label} stroke-linecap="round" stroke-linejoin="round" set:html={svg} />
+  <figcaption class="mt-2 text-sm text-muted"><slot /></figcaption>
+</figure>

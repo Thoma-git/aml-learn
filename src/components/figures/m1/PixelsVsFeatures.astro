@@ -1,0 +1,42 @@
+---
+/** M1.7: the representation decides what "close" means. Distances are computed from the drawn grids. */
+import Fig from '../Fig.astro';
+import { grid, note, text } from '../../../lib/draw';
+
+const N = 8;
+const make = (on: (i: number, j: number) => boolean) => Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, j) => (on(i, j) ? 1 : 0)));
+const one = make((i, j) => j === 4 && i >= 1 && i <= 6);
+const shifted = make((i, j) => j === 5 && i >= 1 && i <= 6);
+const seven = make((i, j) => (j === 4 && i >= 1 && i <= 6) || (i === 1 && (j === 2 || j === 3)));
+const pix = (a: number[][], b: number[][]) => a.reduce((s, r, i) => s + r.reduce((t, v, j) => t + Math.abs(v - b[i]![j]!), 0), 0);
+/** two features: width and height of the inked box */
+const feat = (a: number[][]) => {
+  const on = a.flatMap((r, i) => r.flatMap((v, j) => (v ? [[i, j] as const] : [])));
+  const w = Math.max(...on.map((p) => p[1])) - Math.min(...on.map((p) => p[1])) + 1;
+  const h = Math.max(...on.map((p) => p[0])) - Math.min(...on.map((p) => p[0])) + 1;
+  return { w, h };
+};
+const fd = (a: number[][], b: number[][]) => Math.abs(feat(a).w - feat(b).w) + Math.abs(feat(a).h - feat(b).h);
+const imgs = [
+  { m: shifted, t: 'a 1, moved by one pixel', x: 20 },
+  { m: one, t: 'a 1', x: 268 },
+  { m: seven, t: 'a 7', x: 516 },
+];
+const svg = [
+  ...imgs.map((k) => grid(k.x, 26, 13, k.m) + text(k.x + 52, 16, k.t, { at: 'middle', b: true }) + note(k.x + 52, 148, `width ${feat(k.m).w}, height ${feat(k.m).h}`, { at: 'middle', size: 11.5 })),
+  ...[
+    { x: 196, a: shifted },
+    { x: 444, a: seven },
+  ].flatMap(({ x, a }) => [
+    note(x, 54, 'pixels that differ', { at: 'middle', size: 11.5 }),
+    text(x, 72, String(pix(one, a)), { at: 'middle', b: true, size: 16 }),
+    note(x, 100, 'difference in features', { at: 'middle', size: 11.5 }),
+    text(x, 118, String(fd(one, a)), { at: 'middle', b: true, size: 16 }),
+  ]),
+].join('');
+---
+
+<Fig title="What counts as close? It depends on the representation" size={[640, 156]} svg={svg} label={`Three small pixel images. In pixels, the 1 differs from its shifted copy in ${pix(one, shifted)} places but from the 7 in only ${pix(one, seven)}. In the features width and height, the shifted copy is identical and the 7 differs by ${fd(one, seven)}.`}>
+  Compare raw pixels and the 1 is closer to a 7 than to its own shifted copy. Compare two features – width and height of the ink – and the
+  order flips to what we want.
+</Fig>

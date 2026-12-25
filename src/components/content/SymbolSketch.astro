@@ -2,9 +2,10 @@
 /**
  * Small qualitative pictures (220 × 90) for symbol cards: what a symbol looks like in data.
  * Concept colours as everywhere (truth green, estimate blue, posterior vermilion, data neutral).
- * The pictures live in one component per group; this picks the right one.
+ * M1's pictures live in one component per group; the others are drawn from parts (src/lib/sketches/).
  */
-import { groupOf, type SymbolSketchName } from '../../lib/symbol-sketches';
+import { groupOf, type GroupedSketchName, type SymbolSketchName } from '../../lib/symbol-sketches';
+import { DRAWN } from '../../lib/sketches';
 import Noise from './symbol-sketches/Noise.astro';
 import Inference from './symbol-sketches/Inference.astro';
 import Learning from './symbol-sketches/Learning.astro';
@@ -14,7 +15,10 @@ interface Props {
   name: SymbolSketchName;
 }
 const { name } = Astro.props;
-const Group = { noise: Noise, inference: Inference, learning: Learning, pca: Pca }[groupOf(name)];
+const drawn = (DRAWN as Record<string, () => string>)[name]?.() ?? null;
+const grouped = name as GroupedSketchName;
+const Group = drawn === null ? { noise: Noise, inference: Inference, learning: Learning, pca: Pca }[groupOf(grouped)] : null;
 ---
 
-<Group name={name} />
+{Group && <Group name={grouped} />}
+{drawn !== null && <svg viewBox="0 0 220 90" class="sym-sketch" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" set:html={drawn} />}

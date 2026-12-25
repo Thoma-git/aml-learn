@@ -14,6 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import InsightCard from '~/components/content/InsightCard.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import PosteriorAgreement from '~/components/widgets/m1/PosteriorAgreement.svelte';
+import AgreementSteps from '~/components/figures/m1/AgreementSteps.astro';
 
 <Symbols items={[
   { id: 'Xtrain', tex: "X'", meaning: 'training measurement', concept: 'data', sketch: 'two-draws',
@@ -66,6 +67,12 @@ It should be **informative**: concentrated on few hypotheses, so it says somethi
 
 The best generalisation sits in between: maximal overlap at a useful sharpness. Model complexity – here the inverse temperature – is the dial.
 
+**Agreement as a number.** Let two people each draw one hypothesis: the first from the posterior of $X'$, the second from the posterior of $X''$. How likely is it that they draw the **same** one? For one particular $h$ the chance is the product $P(h \mid X')\,P(h \mid X'')$; for any $h$ at all, add the products up. That sum is the posterior agreement – criterion (3) below just takes its logarithm.
+
+<AgreementSteps />
+
+Two flat posteriors over $k$ hypotheses score $k \cdot \frac1k \cdot \frac1k = \frac1k$: they agree only by luck. Two sharp posteriors on different hypotheses score almost 0. To score high, a posterior must be concentrated **and** concentrated in the same place on both measurements.
+
 <PosteriorAgreement client:visible />
 
 Classical analysis of algorithms asks about runtime, memory and energy. Machine learning has to add **robustness, abstraction and generalisation**.
@@ -75,6 +82,14 @@ Classical analysis of algorithms asks about runtime, memory and energy. Machine 
 </Layer>
 
 <Layer kind="L2">
+
+**How to read the three formulas.** Each one is read from right to left. Take one hypothesis and ask how well it does on $X''$; average over the hypotheses the posterior of $X'$ would return; average over many pairs of measurements; then pick the posterior with the best average. They differ only in the first question:
+
+| Criterion | What is asked of $h$ on the second measurement |
+| --- | --- |
+| (1) out-of-sample risk | how many mistakes does $h$ make? |
+| (2) log loss | how surprised is the posterior of $X''$ by $h$? |
+| (3) posterior agreement | how likely is the posterior of $X''$ to return the same $h$? |
 
 **Validation criteria.** *Informativity:* $P(\cdot \mid X')$ maximally concentrated. *Robustness:* $P(\cdot \mid X') \approx P(\cdot \mid X'')$, large overlap. Three ways to choose the posterior $P^*$:
 
@@ -91,6 +106,8 @@ $$
 $$
 
 Criterion (2) shows that risks and probabilities are linked: for a Gibbs posterior the log loss is the risk plus the log partition function.
+
+Why: take the logarithm of $P(h \mid X'') = e^{-\beta R(h, X'')} / Z(X'')$. The exponential disappears and the fraction becomes a difference, so $-\log P(h \mid X'') = \beta R(h, X'') + \log Z(X'')$. The first term rewards hypotheses with low risk; the second stops us from lowering the loss just by making $\beta$ small, because then $\log Z$ grows.
 
 **Three-dataset form.** With $\sym{Xtrain}{X'}$ (training), $\sym{Xtest}{X''}$ (validation) and $\sym{Xthird}{X'''}$ (test): the posterior $\mathbb P^{\mathcal A}(\theta \mid X)$ is chosen with $X'$ and $X''$ by one of the criteria, and the final hypothesis is then drawn on the third dataset, $\sym{thetastar}{\theta^*} \sim \sym{Palg}{\mathbb P^{\mathcal A}(\theta \mid X''')}$. Writing $\sym{Econd}{\mathbb E_{X''\mid X'}}$ makes explicit that $X''$ is a second measurement of the same experiment:
 

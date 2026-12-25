@@ -1,0 +1,28 @@
+---
+/** M1.6: ill-posedness. Two functions pass through the same training points and disagree in between. */
+import Fig from '../Fig.astro';
+import { axes, curve, dots, note, text, type Pt } from '../../../lib/draw';
+
+const smooth = (x: number) => 95 - 0.16 * x + 14 * Math.sin(x / 55);
+const xs = [50, 110, 170, 230, 290, 350];
+const wild = (x: number) => smooth(x) - 38 * Math.sin((Math.PI * (x - 50)) / 60) * (0.6 + 0.4 * Math.cos(x / 70));
+const train: Pt[] = xs.map((x) => [x, smooth(x)] as const);
+const fresh: Pt[] = [75, 142, 200, 262, 322].map((x, i) => [x, smooth(x) + [4, -5, 3, -3, 4][i]!] as const);
+const svg = [
+  axes(30, 130, 400, 10),
+  curve(wild, 36, 364, { c: 'est', dash: true }, 200),
+  curve(smooth, 36, 364, { c: 'est', w: 2.6 }),
+  dots(train, { r: 4.5 }),
+  dots(fresh, { r: 4, fill: 'surface', w: 1.6 }),
+  text(372, 56, 'f₁', { c: 'est', b: true }),
+  text(372, 12, 'f₂ (dashed)', { c: 'est', b: true }),
+  dots([[430, 70]], { r: 4.5 }), text(442, 74, 'training points: both have error 0'),
+  dots([[430, 96]], { r: 4, fill: 'surface', w: 1.6 }), text(442, 100, 'future points: f₂ is far off'),
+  note(215, 147, 'input x', { at: 'middle', size: 11.5 }),
+].join('');
+---
+
+<Fig title="Ill-posed: the training data alone cannot choose" size={[640, 152]} svg={svg} label="Six training points with two curves passing exactly through all of them: a smooth one and a strongly oscillating one. Five future points lie close to the smooth curve and far from the oscillating one.">
+  Both functions explain the six training points perfectly. Only an extra assumption – here, that the class contains no wild wiggles – or
+  future data can tell them apart.
+</Fig>

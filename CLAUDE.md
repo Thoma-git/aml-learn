@@ -22,6 +22,14 @@ Audience: the repo owner first, polished enough to share with classmates. Englis
 - **Literature:** published papers may be named in L4 (Connections) as supplementary material; the no-citation rule covers slides and exercise series only.
 - **Names in exercise stories:** replace film-franchise or brand names with neutral invented ones; the mathematics stays the same.
 
+### Explanation standard (every unit, new ones included)
+A unit passes when a reader can say, **without leaving the page**: what each symbol means, why the formula has this shape, what each parameter is for, and what happens with concrete numbers. Close a gap with the smallest thing that does it; a clear unit needs symbol cards only. M1.4 is the benchmark for hard units, M1.2 for conceptual ones.
+- **Picture for a claim:** what the text states but a reader cannot see gets a drawing (`src/components/figures/m<k>/`, framed by `Fig`, drawn from the parts in `src/lib/draw.ts`, numbers computed at build time).
+- **Symbol cards:** every symbol of a unit's formulas has a card (`Symbols` item with `id`, `detail`, optional `example` and `sketch`; `strip: false` = card only) and is marked `\sym{id}{…}` in the formulas. Card pictures: `src/lib/sketches/`. A recurring symbol keeps its wording across units unless its meaning changes.
+- **Formula built from its need:** say what is wanted, build it in steps, label the parts (`\underbrace`), then why this shape, why this parameter, why this name, and one small example with numbers. A widget only when moving something explains more than a still picture.
+- **Why at all:** say what a concept is for before using it. In derivations, no step without its reason.
+- Length: Intuition may grow to about 500 words in short paragraphs with bold lead-ins. Explanations beyond the course carry the "supplementary" badge; course formulas stay as they are.
+
 ### No quizzing
 The app never asks the learner to answer: no scores, no answer options, no generated questions. Check items and multiple-choice quiz items render as **key-insight cards** (question as heading, answer and reasoning visible, plus the tempting wrong answer and why it fails). Exercises and old exam questions render as **worked examples** (statement, then the solution step by step with "show all"). Trainers are explorers, games are pre-sorted galleries.
 
