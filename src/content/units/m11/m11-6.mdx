@@ -50,6 +50,17 @@ A language model writes one word at a time. To write word $t + 1$ it needs row $
 
 <KVCache client:visible />
 
+<Question id="q4" kind="think" q="A text of 1000 words is written and cached. Now you change word 10. Which part of the cache can you still use?">
+<Fragment slot="hint">Which rows have read word 10, directly or through other rows?</Fragment>
+
+Essentially only the keys and values of words 1 to 9 <Supplementary />. In the first block, the later words could keep theirs too, because there they are computed from the word itself. But the *output* of that block has read word 10. So from the second block on, every row from 10 on has changed.
+
+If you change the *last* word instead, almost everything stays valid. So the cache rewards texts that share their *beginning*.
+
+You can use this: put what always stays the same, such as long instructions, first and what changes last. Then the expensive part has to be computed only once for many requests.
+
+</Question>
+
 The same idea works in text-to-image diffusion: the prompt's keys and values do not change over the $T$ denoising steps, so every cross-attention layer computes them once; only the image's queries change in every step.
 
 </Layer>
@@ -93,6 +104,8 @@ A language model of $L$ blocks writes one word at a time. To write word $t + 1$ 
 4. In a diffusion model an image reads a prompt by cross-attention; the image changes in each of the $T$ denoising steps, the prompt does not. Which of $Q$, $K$ and $V$ can be computed once and used in all $T$ steps?
 
 </Fragment>
+<Fragment slot="hint">Part 1: add up the cost of one block over $t = 1, \dots, n$. You need $\sum t$ and $\sum t^2$.</Fragment>
+<Fragment slot="hint2">Part 2: go through the block for a *single* new row. What does it need from the old rows? Part 4: which of the three depends on the prompt alone?</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -117,6 +130,7 @@ $$
 Write a function that generates text with the key–value store, check that it computes the same rows as the function without a store, and time both for texts of 64 to 1024 words.
 
 </Fragment>
+<Fragment slot="hint">First compare the outputs of both functions on the same text. For the times, look at what happens when the text gets twice as long.</Fragment>
 <Derivation label="Solution">
 <Step>Both functions compute the same rows: the stored keys and values are exactly those the full recomputation would produce, because the mask freezes earlier rows.</Step>
 <Step>
@@ -139,25 +153,15 @@ For a model of $L = 2$ blocks with $d = 32$ (seconds; the numbers vary from comp
 
 <Layer kind="insights">
 
-<Question id="q1" q="Why may the keys and values of earlier words be reused when writing the next word?">
+<Question id="q5" kind="calculate" q="A block has about 12d² weights. How long does a text have to be until its cache takes as much memory as the weights of the model?">
+<Fragment slot="hint">Write down both sizes and set them equal.</Fragment>
 
-With the causal mask, rows $1, \dots, t$ of every block do not change when word $t + 1$ is added, and they enter the new row only through their keys and values. So computing those once and storing them loses nothing.
+Six times the row width: $2Lnd = 12Ld^2$ gives $n = 6d$. The number of blocks cancels. For $d = 4096$ that is about $24\,600$ words.
 
-<Fragment slot="trap">"Because the weights do not change during writing." True, but not enough: without the mask, every old row would change when a word is added.</Fragment>
-</Question>
+The weights exist once, however many texts are written. The cache exists once *per text*. With 100 texts at the same time, about 250 words each are enough to reach the same size.
 
-<Question id="q2" kind="calculate" q="How many numbers does the key–value cache hold after n words?">
+So for a service with many users, memory for the caches is often tighter than memory for the model.
 
-$\sym{C}{2Lnd}$: in each of the $L$ blocks, $\sym{n}{n}$ keys and $n$ values, of total width $d$ over all heads. For $L = 32$, $d = n = 4096$ that is $2^{30}$ numbers, about 2.1 GB at 2 bytes each – for one text.
-
-<Fragment slot="trap">"$L\sym{n}{n}d$, one vector per word and block." Keys and values are both stored: two vectors per word and block.</Fragment>
-</Question>
-
-<Question id="q3" q="In a text-to-image cross-attention layer, which blocks can be computed once for all denoising steps?">
-
-$K$ and $V$: they depend only on the prompt and the weights. $Q$ depends on the image, which changes in every step, and is recomputed each time.
-
-<Fragment slot="trap">"$Q$, because the queries always come from the same positions." The positions stay, but their contents – the image – change in every step.</Fragment>
 </Question>
 
 </Layer>

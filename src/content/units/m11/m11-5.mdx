@@ -46,6 +46,17 @@ import MaskToWeights from '~/components/figures/m11/MaskToWeights.astro';
 
 <MaskToWeights />
 
+<Question id="q4" kind="think" q="What if you computed the softmax over all words first and then simply set the weights of the later words to 0?">
+<Fragment slot="hint">Compute the first row. Which scores does the remaining weight depend on?</Fragment>
+
+Take the row of "she" in the picture, with the scores 2, 1, 0, 3. The softmax over all four words gives "she" the weight $0.24$. If you then cross out the rest, the row sums to $0.24$ instead of 1.
+
+That is not only untidy, it is a **leak**. The $0.24$ depends on the score 3 of "boat", a word that "she" must not know. If a word that matched less well stood there, the weight would be larger. So the row still says something about the future, and training would learn to use it.
+
+You could divide each row by its sum afterwards; then the result is correct again. Setting the scores to $-\infty$ before the softmax does the same in one step.
+
+</Question>
+
 **The transformer block.** Masked multi-head attention, then a feed-forward network applied to every row on its own; each is wrapped in a residual connection that adds the input row to the output row (<UnitLink id="M10.6" />).
 
 **Why causality survives the whole stack.** $W_O$, the residual connections and the feed-forward network all act row by row, so they cannot move information from later rows to earlier ones. Only attention mixes rows, and the mask controls it. By induction over the blocks, row $i$ of the last block sees only words $1, \dots, i$.
@@ -82,6 +93,17 @@ $$
 \htmlClass{c-lik}{\sym{Lo}{\mathcal L}} = -\sum_{i=1}^{n-1}\log P\big(\htmlClass{c-truth}{\sym{w}{w_{i+1}}}\mid w_1,\dots,w_i\big)
 $$
 
+<Question id="q5" kind="calculate" q="A model gives the three words that really follow the chances 0.5, 0.25 and 0.1. How large is the loss, and which chance does the model give to the whole sequence?">
+<Fragment slot="hint">What does a sum of logarithms turn into?</Fragment>
+
+The loss is $-\ln 0.5 - \ln 0.25 - \ln 0.1 = 0.69 + 1.39 + 2.30 = 4.38$.
+
+The chance of the sequence, given its first word, is the product $0.5 \cdot 0.25 \cdot 0.1 = 0.0125$, and $-\ln 0.0125 = 4.38$ is exactly the loss. So "small loss on the next words" and "large probability for the text" are the same goal.
+
+The average loss is $4.38/3 = 1.46$ per word, and $e^{1.46} \approx 4.3$. The model is as unsure as if it had to choose among 4.3 equally likely words each time. This number is called the *perplexity* <Supplementary />.
+
+</Question>
+
 **Decoder block** for translation: masked self-attention on the German rows, then cross-attention (queries from the German rows, keys and values from the English rows), then a feed-forward network <Supplementary />.
 
 </Layer>
@@ -99,6 +121,8 @@ One attention layer maps rows $E \in \mathbb R^{n\times d}$ to new rows $O$: $Q 
 4. In the decoder of a translation model, every block applies masked attention among the German words and then cross-attention to the English words. Why does the cross-attention need no mask?
 
 </Fragment>
+<Fragment slot="hint">Part 1: which scores are left in row $i$ after the mask? Part 2: go through the parts of a block. Which of them mixes different rows at all?</Fragment>
+<Fragment slot="hint2">Part 4: what is a mask there to hide? At which moment is the English sentence known?</Fragment>
 <Derivation label="Solution">
 <Step>
 
@@ -123,31 +147,6 @@ Only $q_i = e_iW_Q$ and $k_j = e_jW_K$, $v_j = e_jW_V$ with $j \le i$ occur, so 
 </WorkedExample>
 
 A small language model trained this way, with and without positions, is the second worked example of <UnitLink id="M11.4" />.
-
-</Layer>
-
-<Layer kind="insights">
-
-<Question id="q1" q="Why can a language model be trained on all n next-word predictions of a sentence in one pass?">
-
-Because of the mask, row $i$ depends only on words $1, \dots, i$ – exactly as when the model writes – and never reads word $i + 1$. So all $n$ rows can be computed at once, each predicting its own next word.
-
-<Fragment slot="trap">"Because the words are independent." They are not; the mask is what keeps each prediction from seeing its answer.</Fragment>
-</Question>
-
-<Question id="q2" q="What happens if a language model is trained without the causal mask?">
-
-Row $i$ can read word $i + 1$ and simply copies it: the training loss falls to almost 0, and the model learns nothing about predicting the next word. When it then writes, the next word is not there to copy.
-
-<Fragment slot="trap">"It learns faster because it sees more context." The extra context is the answer itself.</Fragment>
-</Question>
-
-<Question id="q3" q="Why does the cross-attention of a translation decoder need no mask?">
-
-The English sentence is complete before writing starts, so reading all of it is allowed at every step. The German words not yet written are already hidden by the masked self-attention one layer earlier.
-
-<Fragment slot="trap">"It does need one, for the English words after the current position." Translation reads the whole source sentence; only the target is written word by word.</Fragment>
-</Question>
 
 </Layer>
 
