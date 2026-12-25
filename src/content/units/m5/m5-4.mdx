@@ -14,6 +14,7 @@ import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
 import WorkedExample from '~/components/content/WorkedExample.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import Correction from '~/components/content/Correction.astro';
@@ -52,6 +53,18 @@ This is what "a little room inside" (Slater's condition) is for: with room on bo
 **Complementary slackness.** A constraint the optimum does not touch could be deleted without changing anything, so its price is zero. A positive price means the constraint pushes against the solution, so it must be tight – like a wall you lean on. Read it in both directions: $\alpha_j^* > 0 \Rightarrow h_j(\sym{w}{w^*}) = 0$ (active); $h_j(w^*) < 0 \Rightarrow \alpha_j^* = 0$ (inactive, price zero).
 
 <DualityGap client:visible />
+
+<Question id="q1" kind="figure" figure="duality-gap" q="Slater fails for min x s.t. x² ≤ 0. Can a high enough price still close the gap?">
+<Fragment slot="setup">Choose the problem "Slater fails" and bring the gap between $\theta(\alpha)$ and $p^*$ down to $0.02$ or less.</Fragment>
+<Fragment slot="hint">Which direction makes breaking the rule more expensive?</Fragment>
+
+You can make it as small as you like, but never zero. Here $\theta(\alpha) = -\frac{1}{4\alpha}$, so a gap of $0.02$ needs $\alpha = 12.5$, a gap of $0.002$ needs $\alpha = 125$, and so on. No finite price reaches $p^* = 0$.
+
+The best lower bound is still right: the supremum of $\theta$ is $0 = p^*$, so there is no duality *gap*. What is missing is a price that attains it, and with it the KKT conditions have no solution. This is what the room inside the feasible set is for: it guarantees a finite best price.
+
+In the fourth preset it is worse. There $\theta$ is 0 for every price, and the gap stays at 1.
+
+</Question>
 
 </Layer>
 
@@ -143,6 +156,8 @@ Primal: $\min f_0(x)$ s.t. $f_i(x) \le 0$ ($i \le n$), $Ax = b$. Lagrange dual: 
 <Correction>The course material requires the equality multiplier to be positive; an equality multiplier is unrestricted in sign, as written here.</Correction>
 
 </Fragment>
+<Fragment slot="hint">For each statement, ask which assumptions it needs: convexity, Slater, both or none.</Fragment>
+<Fragment slot="hint2">Two small problems refute most of the false ones: $\min x$ s.t. $x^2 \le 0$, and a function that is not convex.</Fragment>
 <Derivation label="Solution">
 <Step>(1) True. For feasible $x$ and $\alpha \ge 0$, $\theta(\alpha, \lambda) \le L \le f_0(x)$ (<UnitLink id="M5.3" />); no convexity is needed. If the primal is infeasible, $p^* = +\infty$ and the inequality is trivial.</Step>
 <Step>(2) False. Slater implies strong duality only for convex problems; the statement assumes no convexity.</Step>
@@ -160,6 +175,7 @@ Primal: $\min f_0(x)$ s.t. $f_i(x) \le 0$ ($i \le n$), $Ax = b$. Lagrange dual: 
 $\min x^2 + y^2$ s.t. $x + y \ge 1$: compute the dual, check Slater, and solve the KKT conditions by cases.
 
 </Fragment>
+<Fragment slot="hint">By symmetry, stationarity gives $x = y$.</Fragment>
 <Derivation label="Solution">
 <Step>Standard form $h(x, y) = 1 - x - y \le 0$; $L = x^2 + y^2 + \alpha(1 - x - y)$. Stationarity: $2x = \alpha$, $2y = \alpha$, so $x = y = \alpha/2$.</Step>
 <Step>$\theta(\alpha) = \alpha^2/4 + \alpha^2/4 + \alpha(1 - \alpha) = \alpha - \alpha^2/2$, a concave parabola; its maximum over $\alpha \ge 0$ is at $\alpha^* = 1$ with $d^* = \tfrac12$.</Step>
@@ -179,6 +195,7 @@ $a_1, \dots, a_d > 0$; split a unit budget over $d$ tasks by solving $\min\sum_i
 3. Compute the dual function $\theta(\alpha)$, solve the dual and verify that there is no duality gap.
 
 </Fragment>
+<Fragment slot="hint">Solve stationarity for $x_i$ in terms of $\alpha$, then use that the whole budget is spent.</Fragment>
 <Derivation label="Solution">
 <Step>Convexity: on $x_i > 0$ each term $a_i^2/x_i$ has second derivative $2a_i^2/x_i^3 > 0$; the budget constraint is affine and the domain convex. Slater: $x_i = 1/(2d)$ gives $\sum x_i = \tfrac12 < 1$.</Step>
 <Step>
@@ -217,6 +234,8 @@ $\min_{x\in\mathbb R^2} x_2 - x_1$ s.t. $\sqrt{x_1^2 + 1} - x_2 \le 0$.
 3. Show that the primal never attains its infimum $p^* = d^*$.
 
 </Fragment>
+<Fragment slot="hint">$L$ is linear in $x_2$. What does this force $\alpha$ to be?</Fragment>
+<Fragment slot="hint2">For part 3, compare $\sqrt{x_1^2 + 1}$ with $|x_1|$.</Fragment>
 <Derivation label="Solution">
 <Step>The objective is linear. $\sqrt{x_1^2 + 1} = \|(x_1, 1)\|_2$ is a norm of an affine function of $x$, hence convex, and subtracting $x_2$ keeps the constraint convex. Slater: at $(0, 2)$, $1 - 2 = -1 < 0$.</Step>
 <Step>
@@ -232,6 +251,32 @@ $$
 </Derivation>
 <Fragment slot="takeaway">Slater guarantees $d^* = p^*$ and an optimal multiplier, not a primal minimiser – the mirror image of the Slater-fails toy, where the primal is attained but the dual is not.</Fragment>
 </WorkedExample>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="Can an optimum touch a constraint although its price is zero?">
+<Fragment slot="hint">Look for a problem whose unconstrained minimum happens to lie on the wall.</Fragment>
+
+Yes. Minimise $x^2$ subject to $x \ge 0$. The optimum $x = 0$ lies exactly on the wall, but it would be the optimum without the wall too. The wall does not push, so its price is 0.
+
+Complementary slackness only forbids that *both* are non-zero: a positive price *and* room left. It allows both to be zero. So from $\alpha_j^* > 0$ you may conclude that the constraint is tight, but from a tight constraint you may not conclude that $\alpha_j^* > 0$.
+
+You will meet this in the SVM: a point can lie exactly on the edge of the street and still have $\alpha_i = 0$.
+
+</Question>
+
+<Question id="q3" kind="calculate" q="In the budget example, take two tasks with a = (1, 3). What is the best split, and roughly what does 1 % more budget save?">
+<Fragment slot="hint">Use the results of the worked example: the split, the cost and the multiplier all come from S.</Fragment>
+
+$S = 1 + 3 = 4$, so the split is $x^* = (\frac14, \frac34)$ and the cost is $p^* = S^2 = 16$.
+
+The multiplier is $\alpha^* = S^2 = 16$: the gain per unit of extra budget. For $0.01$ more it is about $0.16$. The exact new cost is $16/1.01 = 15.84$, which agrees.
+
+You did not have to solve the problem again. This is what makes multipliers useful in practice: they tell you which constraint is worth paying for.
+
+</Question>
 
 </Layer>
 

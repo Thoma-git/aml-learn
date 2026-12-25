@@ -25,6 +25,8 @@
 </script>
 
 <Widget
+  name="drone-kkt"
+  state={{ lambda, alpha }}
   title="Lagrange multipliers as forces: closest point of a disk to a drone"
   onreset={() => {
     rho0 = 2.4;

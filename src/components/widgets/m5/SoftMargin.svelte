@@ -5,7 +5,7 @@
   import Dots from '../../plot/Dots.svelte';
   import Slider from '../../plot/Slider.svelte';
   import Segmented from '../../plot/Segmented.svelte';
-  import { twoClouds } from '../../../lib/data/m5';
+  import { SOFT_DATA as D } from '../../../lib/data/m5-figures';
   import { levelLine, linearKernel, smo, type P2, type SVMFit } from '../../../lib/math/svm';
 
   /**
@@ -13,7 +13,6 @@
    * point to its own margin line; ringed points are support vectors (blue ring: 0 < α < C, on the margin;
    * vermilion ring: α = C, inside the margin or misclassified – these also carry a slack segment).
    */
-  const D = twoClouds(40, 2.2, 14, 0.8);
   const XD: [number, number] = [-3.5, 3.5];
   const YD: [number, number] = [-3, 3];
   let logC = $state(0);
@@ -64,6 +63,8 @@
 {/snippet}
 
 <Widget
+  name="soft-margin"
+  state={{ view, logC }}
   title="Soft margin: buy a wider street with slack"
   onreset={() => {
     logC = 0;

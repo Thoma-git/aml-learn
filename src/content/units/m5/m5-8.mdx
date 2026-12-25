@@ -47,6 +47,16 @@ A kernel measures similarity. The prediction $\sum_{i\in SV}\sym{a}{\alpha_i^*}y
 
 <KernelSVM client:visible />
 
+<Question id="q2" kind="figure" figure="kernel-svm" q="Can an SVM classify every training point correctly and still have learned almost nothing?">
+<Fragment slot="setup">Find a setting with perfect training accuracy in which at least 90 % of the points are support vectors.</Fragment>
+<Fragment slot="hint">When does a training point get no help from its neighbours?</Fragment>
+
+Yes. With $\gamma = 100$ all 60 circle points are right, but 57 of them are support vectors. Each point resembles only itself, so each has to vote for its own surroundings. The boundary falls apart into islands, and in the empty space between them the prediction is just the constant $w_0^*$.
+
+The number of support vectors gives it away. At $\gamma = 1$, 22 points were enough for the same training accuracy. If almost every point is needed, the SVM has stored the data instead of summarising them.
+
+</Question>
+
 **The RBF bandwidth γ** sets how fast similarity decays with distance. Small $\sym{g}{\gamma}$: every point resembles many others, the boundary is very smooth (risk of underfitting). Large $\gamma$: each point resembles only itself, and the SVM memorises the training set (overfitting).
 
 </Layer>
@@ -109,6 +119,8 @@ Data $(x_i, y_i)$, $i \le N$, $x_i \in \mathbb R^p$, $y_i \in \{-1, 1\}$. For ea
 3. With $S^\pm$ the indices of each class, $m^\pm = |S^\pm|$ and feature-space centroids $\mu_\pm = (1/m^\pm)\sum_{i\in S^\pm}\varphi(x_i)$, the classifier assigns $z$ to the nearest centroid, $h(z) = \operatorname{sgn}(\|\varphi(z) - \mu_-\|^2 - \|\varphi(z) - \mu_+\|^2)$. Use the kernel trick to write $h(z)$ with kernel values only.
 
 </Fragment>
+<Fragment slot="hint">For part 2, multiply out the product: from each factor you choose either $1$ or $x_kz_k$.</Fragment>
+<Fragment slot="hint2">For part 3, expand the squared distances. Which term appears in both?</Fragment>
 <Derivation label="Solution">
 <Step>For $p = 2$ the four subsets are $\emptyset, \{1\}, \{2\}, \{1, 2\}$ – include the empty set: its feature is the constant 1. So $\varphi(x) = (1, x_1, x_2, x_1x_2)$ and $K_C(x, z) = 1 + x_1z_1 + x_2z_2 + x_1x_2z_1z_2$.</Step>
 <Step>
@@ -153,6 +165,26 @@ with $K_C(z, x_i) = \prod_k(1 + z_kx_{ik})$. $b$ depends on the training data on
 <Question id="q1" q="In kernel SVM prediction, which training points contribute?">
 
 Only those with $\sym{a}{\alpha_i} > 0$ – the support vectors. All other terms of $\sum_i\alpha_i^*y_iK(x_i, x)$ vanish, so prediction costs one kernel evaluation per support vector.
+
+</Question>
+
+<Question id="q3" kind="calculate" q="A new point has two support vectors nearby (γ = 1, w₀ = 0): a positive one with α = 2 at distance 1, and a negative one with α = 1 at distance 0.5. How is it classified?">
+<Fragment slot="hint">Similarity $= e^{-\gamma\,\text{distance}^2}$. Multiply by $\alpha$ and by the label, then add.</Fragment>
+
+Negative, but only just. The similarities are $e^{-1} = 0.37$ and $e^{-0.25} = 0.78$, so the vote is
+$$
+2 \cdot 0.37 - 1 \cdot 0.78 = -0.04 .
+$$
+The positive point has twice the weight, but the negative one is closer, and closeness wins here. With $\gamma = 0.5$ the similarities would be $0.61$ and $0.88$, and the vote $+0.33$: the bandwidth decides how much being close is worth.
+
+</Question>
+
+<Question id="q4" q="Why can a polynomial kernel of degree 2 separate the two circles perfectly, although it is much less flexible than the RBF kernel?">
+<Fragment slot="hint">Write the equation of a circle in terms of x₁² and x₂².</Fragment>
+
+Because its features contain exactly what is needed. Inside and outside are told apart by $x_1^2 + x_2^2$, and this is a *linear* function of the features $x_1^2$ and $x_2^2$. In feature space, the circle is a flat plane.
+
+The figure confirms it: with $C = 1$ the polynomial kernel needs only 6 support vectors, the RBF kernel with $\gamma = 1$ needs 22. A kernel that fits the structure of the problem beats a more flexible one that does not know it. If the ring were replaced by a spiral, the roles would be swapped.
 
 </Question>
 

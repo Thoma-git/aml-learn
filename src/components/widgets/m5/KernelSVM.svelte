@@ -6,14 +6,13 @@
   import Slider from '../../plot/Slider.svelte';
   import Segmented from '../../plot/Segmented.svelte';
   import GridShade from '../../plot/GridShade.svelte';
-  import { circles, twoClouds, xor } from '../../../lib/data/m5';
+  import { KERNEL_DATA as DATA } from '../../../lib/data/m5-figures';
   import { contour, linearKernel, polyKernel, rbfKernel, smo, type Kern, type P2 } from '../../../lib/math/svm';
 
   /**
    * M5.8: kernel SVM on data no line separates. The decision function Σ αᵢyᵢK(xᵢ, x) + b is evaluated on a
    * grid; marching squares traces f = 0 (boundary) and f = ±1 (street). Shaded: where the SVM predicts +1.
    */
-  const DATA = { circles: circles(), xor: xor(), clouds: twoClouds(60, 2.6, 21, 0.75) };
   let set = $state<keyof typeof DATA>('circles');
   let kind = $state<'lin' | 'poly' | 'rbf'>('rbf');
   let logGamma = $state(0);
@@ -31,6 +30,8 @@
 </script>
 
 <Widget
+  name="kernel-svm"
+  state={{ set, kind, logGamma, logC }}
   title="Kernel SVM: a straight street in feature space, a curved one in input space"
   onreset={() => {
     set = 'circles';

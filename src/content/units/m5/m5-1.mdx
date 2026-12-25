@@ -10,6 +10,7 @@ contribution: "The maximum-margin objective"
 summary: "Many lines separate the data; the one with the widest gap is unique and the most stable."
 ---
 import Layer from '~/components/content/Layer.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import Supplementary from '~/components/content/Supplementary.astro';
 import PerceptronLines from '~/components/widgets/m5/PerceptronLines.svelte';
@@ -28,6 +29,37 @@ The **maximum-margin** line is different: of all separating lines, take the one 
 **Why is the widest street unique, when so many lines separate?** Suppose two different lines had equally wide empty streets. Then the line halfway between them would have a street that is even wider, because it can use the free space of both. So a tie is impossible: there is only one winner.
 
 <PerceptronLines client:visible />
+
+<Question id="q1" q="Two hospitals train a perceptron on the same patients and get different lines. Has one of them made a mistake?">
+<Fragment slot="hint">What does the perceptron check before it stops?</Fragment>
+
+No. Both lines separate the training data without error, and that is all the perceptron promises. The hospitals only showed it the patients in a different order.
+
+This is unpleasant in practice: for a new patient between the two lines, the diagnosis depends on how a file happened to be sorted. The maximum margin removes the arbitrariness by adding a second wish, "and keep as far away from everybody as possible", which only one line fulfils.
+
+</Question>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" q="What if one healthy patient has been labelled as sick by mistake, in the middle of the healthy group?">
+<Fragment slot="hint">Can you still draw a line with all sick patients on one side?</Fragment>
+
+Then no line separates the training data any more. The perceptron never stops: there is always a misclassified patient to correct. The widest empty street does not exist either.
+
+A single wrong label is enough to break both methods in this pure form. Since real data always contain such cases, we need a version that may ignore a few points at a price: the soft margin of <UnitLink id="M5.7" />.
+
+</Question>
+
+<Question id="q3" q="What if the temperature is measured in Fahrenheit instead of Celsius? Do we get the same widest street?">
+<Fragment slot="hint">Stretch the plot horizontally. Do the distances of all points to the line grow by the same factor?</Fragment>
+
+In general, no <Supplementary />. One degree Celsius is $1.8$ degrees Fahrenheit, so all differences in temperature become larger while the weeks of coughing stay the same. The "widest" street is measured in these mixed units, and stretching one axis changes which line has the widest one.
+
+Whether a line *separates* the patients does not depend on the units, but the *distance* to the line does. This is why the features are usually brought to a common scale before training a support vector machine.
+
+</Question>
 
 </Layer>
 

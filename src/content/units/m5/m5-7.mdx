@@ -14,6 +14,7 @@ import Layer from '~/components/content/Layer.astro';
 import Symbols from '~/components/content/Symbols.astro';
 import Derivation from '~/components/content/Derivation.astro';
 import Step from '~/components/content/Step.astro';
+import Question from '~/components/content/Question.astro';
 import UnitLink from '~/components/content/UnitLink.astro';
 import SoftMargin from '~/components/widgets/m5/SoftMargin.svelte';
 import HingeZones from '~/components/figures/m5/HingeZones.astro';
@@ -48,6 +49,16 @@ Small $\sym{C}{C}$: violations are cheap → a wide margin held by many support 
 **What $\sym{C}{C}$ does, in numbers** <Supplementary />. Suppose a wide street has $\tfrac12\|w\|^2 = 0.5$ and total slack 2.1, and a narrow one has $\tfrac12\|w\|^2 = 2$ and total slack 0.3. With $C = 0.1$ the costs are 0.71 against 2.03: the wide street wins. With $C = 10$ they are 21.5 against 5: the narrow one wins.
 
 <SoftMargin client:visible />
+
+<Question id="q1" kind="figure" figure="soft-margin" q="At C = 1, one training point is on the wrong side. What does it cost to get rid of this last mistake?">
+<Fragment slot="setup">Raise $C$ until no training point is misclassified, and watch the width of the street.</Fragment>
+<Fragment slot="hint">The caption counts the training errors.</Fragment>
+
+Most of the street. The mistake disappears only at about $C = 45$, and the width has then dropped from $1.60$ to $0.27$. The classes can be separated after all, but only by squeezing a thin line between two points that almost touch.
+
+Nothing is gained by it. The line now depends on just four points, one of which is probably an outlier, and to please them it has turned by $40°$. A few training errors with a wide street usually predict better than none with a narrow one. This is why $C$ is chosen by cross-validation and not by counting training errors.
+
+</Question>
 
 In the push picture of <UnitLink id="M5.6" />, the only change in the dual is a cap: no point may push harder than $\sym{C}{C}$ – which is why outliers cannot dominate the solution.
 
@@ -130,6 +141,32 @@ $$
 </Step>
 <Step>The $\xi$-terms then cancel, so $\theta(\alpha)$ is the hard-margin dual function of <UnitLink id="M5.6" />; the only change is the box constraint $\sym{C}{0 \le \alpha_i \le C}$.</Step>
 </Derivation>
+
+</Layer>
+
+<Layer kind="insights">
+
+<Question id="q2" kind="calculate" q="Three points with label +1 have the outputs f(x) = 2, 0.3 and −0.5. What are their slacks, and which of them are misclassified?">
+<Fragment slot="hint">Slack is what is missing to 1, and never negative.</Fragment>
+
+$\xi = \max(0, 1 - f(x))$ gives $0$, $0.7$ and $1.5$.
+
+- $f = 2$: outside the street, no cost.
+- $f = 0.3$: on the correct side, but inside the street. It costs something although the prediction is right.
+- $f = -0.5$: misclassified, since the slack is above 1.
+
+The total slack $2.2$ is at least the number of errors (1), as it must be.
+
+</Question>
+
+<Question id="q3" q="What if a single wrong label lies extremely far on the wrong side? How much can it distort the soft-margin solution?">
+<Fragment slot="hint">What is the largest value that $\alpha_i$ can take?</Fragment>
+
+Its slack grows with the distance, but its push does not: $\alpha_i$ is capped at $C$. In $w^* = \sum_i\alpha_iy_ix_i$ it counts no more than any other point inside the street, although a far-out $x_i$ is still a long vector.
+
+Compare this with squared errors, where the pull grows with the distance itself: there, a point ten times as far away pulls ten times as hard. In the hard margin, $C = \infty$, there is no cap at all, and a single wrong label can make the problem unsolvable.
+
+</Question>
 
 </Layer>
 
