@@ -3,15 +3,17 @@ import UnitRow from './UnitRow.astro';
 import ResetProgress from '../ResetProgress.svelte';
 import { TRACKS, sectionIds, type Track } from '../../data/tracks';
 import { MODULE_BY_ID } from '../../data/modules';
+import { allProjects } from '../../lib/projects';
 import { isBlocking } from '../../lib/graph';
 import { trackProgress } from '../../lib/progress';
-import { moduleUrl, unitUrl, url } from '../../lib/urls';
+import { moduleUrl, projectUrl, unitUrl, url } from '../../lib/urls';
 import type { Unit } from '../../lib/units';
 
 interface Props {
   units: Unit[];
 }
 const { units } = Astro.props;
+const projects = await allProjects();
 const byId = new Map(units.map((u) => [u.data.id, u]));
 const ids = units.map((u) => u.data.id);
 const optional = new Set(units.filter((u) => u.data.role === 'optional').map((u) => u.data.id));
@@ -93,6 +95,14 @@ const groups: { kind: Track['kind']; label: string }[] = [
                         </Fragment>
                       );
                     })}
+                    {projects
+                      .filter((p) => p.data.track === t.id)
+                      .map((p) => (
+                        <p class="px-4 pt-3 text-sm text-muted">
+                          <span class="mr-1.5 rounded bg-surface-2 px-1.5 py-0.5 text-xs">extra project</span>
+                          <a href={projectUrl(p.id)}>{p.data.title}</a>
+                        </p>
+                      ))}
                     <div class="px-4 pt-2">
                       <ResetProgress client:visible ids={t.ids} label="Reset this part" confirm />
                     </div>

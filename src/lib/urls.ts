@@ -6,4 +6,5 @@ const BASE = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 export const url = (path = '') => BASE + path.replace(/^\/+/, '');
 export const moduleUrl = (moduleId: string) => url(`${moduleSlug(moduleId)}/`);
+export const projectUrl = (slug: string) => url(`projects/${slug}/`);
 export const unitUrl = (unitId: string) => url(`${moduleSlug(moduleOf(unitId))}/${unitSlug(unitId)}/`);

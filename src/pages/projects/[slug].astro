@@ -1,0 +1,42 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Milestone from '../../components/content/Milestone.astro';
+import UnitLink from '../../components/content/UnitLink.astro';
+import { TRACKS } from '../../data/tracks';
+import { allProjects, type Project } from '../../lib/projects';
+import { url } from '../../lib/urls';
+
+export async function getStaticPaths() {
+  return (await allProjects()).map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+const { project } = Astro.props as { project: Project };
+const d = project.data;
+const track = TRACKS.find((t) => t.id === d.track)!;
+const { Content } = await render(project);
+---
+
+<BaseLayout title={d.title} description={d.question}>
+  <article data-pagefind-body>
+    <p class="text-sm text-muted"><a href={url('projects/')}>Projects</a> · {track.title}</p>
+    <h1 class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{d.title}</h1>
+    <p class="prose mt-3 text-lg">{d.question}</p>
+    <dl class="mt-5 grid gap-x-6 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm sm:grid-cols-[auto_1fr]">
+      <dt class="font-medium">Data</dt>
+      <dd class="text-muted">{d.data}</dd>
+      <dt class="font-medium">Tools</dt>
+      <dd class="text-muted">{d.tools}</dd>
+      <dt class="font-medium">Uses</dt>
+      <dd>
+        <ul class="flex flex-wrap gap-x-4 gap-y-1">
+          {d.uses.map((id) => <li><UnitLink id={id} /></li>)}
+        </ul>
+      </dd>
+    </dl>
+    <div class="prose mt-6"><Content components={{ Milestone, UnitLink }} /></div>
+    <p class="mt-8 text-sm text-muted">
+      The numbers under “What you should see” come from one run of our own solution. Yours will differ a little, because the random numbers
+      and small choices differ. The pattern should be the same.
+    </p>
+  </article>
+</BaseLayout>

@@ -1,0 +1,96 @@
+---
+title: "Forecast the CO₂ curve with a Gaussian process"
+track: "kernels"
+order: 1
+question: "Can a kernel say what the air will look like in fifteen years, and how sure it is?"
+data: "Monthly CO₂ at Mauna Loa since 1958, file co2_mm_mlo.csv from the NOAA Global Monitoring Laboratory (free to use, credit NOAA)"
+tools: "Python with NumPy and a plotting library"
+uses: [M4.7, M4.8, M4.9, M4.10]
+---
+
+The curve has a slow rise, a yearly wave and small irregular bumps. Each of these can become a kernel, and kernels may be added. You train on the months before 2010 and forecast the rest, so you can check not only the forecast but also its error bars.
+
+Download the file from [gml.noaa.gov/ccgg/trends/data.html](https://gml.noaa.gov/ccgg/trends/data.html). You need the columns "decimal date" and "average". Subtract the training mean from the CO₂ values.
+
+<Milestone n={1} title="One kernel, and its limit">
+
+Implement GP regression with the Cholesky decomposition. Use a single squared-exponential kernel with length scale 2 years and standard deviation 30 ppm. Draw the forecast with its 95 % band until today.
+
+<Fragment slot="hint">
+
+Solve $L L^\top a = y$ with two triangular systems instead of inverting the matrix. With about 620 months this takes a fraction of a second.
+
+</Fragment>
+<Fragment slot="expect">
+
+Within the data the fit looks fine. After 2010 the forecast bends *down* and returns to the training mean of about 346 ppm within a few years, while the real curve passes 429 in November 2026.
+
+That is no bug. Two years beyond the last point the kernel says "unrelated", so the model falls back on its prior mean.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="Say what you know">
+
+Add two kernels: a slow trend with a length scale of 67 years and a standard deviation of 67 ppm, and a yearly wave: a periodic kernel with period 1, multiplied by a slow squared exponential so that the wave may change its shape. Use 0.6 ppm for the noise. Measure the forecast error for 2010–2014.
+
+<Fragment slot="hint">
+
+The wave: $2.4^2\exp\big(-\frac{d^2}{2\cdot 90^2} - \frac{2\sin^2(\pi d)}{1.3^2}\big)$ with $d$ the time difference in years.
+
+</Fragment>
+<Fragment slot="expect">
+
+The root mean squared error for 2010–2014 is about 0.45 ppm, and nearly all measured values lie in the 95 % band. The single kernel of step 1 was off by 41 ppm in the same years.
+
+No new data were needed for this. The structure of the kernel did it.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="Let the marginal likelihood decide">
+
+The residuals of step 2 still show bumps that last a year or two. Add a third kernel for them, lower the noise to 0.19 ppm, and compare the log marginal likelihood of both models. Which one do you expect to forecast better until today?
+
+<Fragment slot="hint">
+
+A rational quadratic kernel works: $0.66^2\big(1 + \frac{d^2}{2\cdot 0.78\cdot 1.2^2}\big)^{-0.78}$.
+
+</Fragment>
+<Fragment slot="hint2">
+
+The log marginal likelihood is $-\frac12 y^\top a - \sum_i\log L_{ii} - \frac n2\log 2\pi$.
+
+</Fragment>
+<Fragment slot="expect">
+
+The log marginal likelihood rises from about −690 to −220, a huge gain. The forecast gets *worse*: at the end of 2026 it is about 12 ppm too low, and only 18 % of the measured values since 2010 lie in the 95 % band. The simpler model was about 1 ppm off there.
+
+The marginal likelihood judges how well the model explains the *training* years, and there the bumps are real. It has hardly any information about the long-range trend. And the simpler model was partly lucky: give its trend kernel 50 or 100 (years and ppm) instead of 67, and its forecast is off by 3 to 5 ppm too.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="Repair the trend">
+
+The rise is getting faster, and a squared exponential returns to its mean. Fit a parabola to the training data first and use the GP with all three kernels only for what is left. Compare again.
+
+<Fragment slot="hint">
+
+Scale the time before you fit the parabola, for example (year − 1980)/30.
+
+</Fragment>
+<Fragment slot="expect">
+
+The error since 2010 falls from about 6.4 to 2.2 ppm with the same three kernels. But the band is still too narrow: only about half of the values lie inside. It counts the uncertainty of the GP and knows nothing of the uncertainty of the parabola.
+
+The lesson for every forecast: the error bars are right *if* the model is right. That the trend might change is in none of these numbers.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- Put the parabola into the kernel as well (a polynomial kernel) instead of subtracting it. What happens to the width of the band?
+- Remove two years in the middle of the data and let the GP fill the gap. Why is this so much easier than the forecast?
+- Optimise the kernel parameters by maximising the marginal likelihood, starting from several points.

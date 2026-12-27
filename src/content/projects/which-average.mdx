@@ -1,0 +1,102 @@
+---
+title: "Which average should you trust?"
+track: "inference"
+order: 1
+question: "The mean is the textbook estimate. When does another one beat it, and how would you notice?"
+data: "Simulated, so that you know the truth"
+tools: "Python with NumPy and a plotting library"
+uses: [M2.4, M2.5, M2.6, M2.7, M2.8, M2.9]
+---
+
+A formula tells you that an estimator is good *under its assumptions*. A simulation shows you what happens when they fail. You draw many samples from a distribution you know, apply an estimator to each, and look at how far off it is.
+
+<Milestone n={1} title="Mean against median">
+
+Draw 20 000 samples of size $n = 50$ from a normal distribution with centre 0 and variance 1. Compute the mean and the median of each sample, and compare their mean squared errors. Then do the same for the Laplace distribution with density $\frac12 e^{-|x|}$. Compare both results with the Rao–Cramér bound.
+
+<Fragment slot="hint">
+
+Fill one array of shape 20 000 × 50 and take the mean and the median along the second axis. No loop is needed.
+
+</Fragment>
+<Fragment slot="hint2">
+
+The Fisher information per observation is 1 in both cases, so the bound is $1/50 = 0.02$.
+
+</Fragment>
+<Fragment slot="expect">
+
+| | mean | median | bound |
+|---|---|---|---|
+| normal | 0.020 | 0.031 | 0.020 |
+| Laplace | 0.040 | 0.024 | 0.020 |
+
+The better estimator depends on the distribution. For the normal distribution the mean *is* the maximum likelihood estimate, for the Laplace distribution the median is. The median does not quite reach the bound at $n = 50$: $n$ times its variance is about 1.19. At $n = 1000$ it is 1.05. The theory promises the bound only for large samples.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="A few bad measurements">
+
+Take the normal samples again and multiply each observation by 10 with probability 5 %. Which estimator suffers more?
+
+<Fragment slot="hint">
+
+Compute the variance of a single observation first: 95 % have variance 1 and 5 % have variance 100.
+
+</Fragment>
+<Fragment slot="expect">
+
+The error of the mean rises from 0.020 to about 0.12, six times as much. That of the median hardly moves: from 0.031 to about 0.034.
+
+For the clean data the mean was better by a third. With only 5 % bad values it is worse by a factor of 3.5. This is a choice between a small, certain gain and protection against a large loss.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="Does a 95 % interval contain the truth 95 % of the time?">
+
+The usual interval is mean ± 1.96 · standard deviation / $\sqrt n$. Check it on samples from the exponential distribution with mean 1, for $n = 10$, $30$ and $200$. How often does it contain the 1?
+
+<Fragment slot="hint">
+
+Use the standard deviation of each sample, not the true one.
+
+</Fragment>
+<Fragment slot="expect">
+
+About 87 %, 92 % and 94.5 %. The interval rests on asymptotic normality, and the exponential distribution is skewed. With 10 observations the interval misses the truth more than twice as often as it claims.
+
+Look at *where* it misses, too: nearly always the interval lies too low.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="Stein’s surprise">
+
+Draw a true vector $\theta \in \mathbb R^d$ once, observe $x = \theta + $ noise with variance 1 in every coordinate, and compare the total squared error of $x$ itself with that of the James–Stein estimator. Try $d = 1, 2, 3, 10, 50$, and make the entries of $\theta$ small and large.
+
+<Fragment slot="hint">
+
+The estimator is $\big(1 - \frac{d-2}{\lVert x\rVert^2}\big)x$. Average over many noisy observations of the *same* $\theta$.
+
+</Fragment>
+<Fragment slot="expect">
+
+For $d = 2$ both are equal, because the factor is 1. From $d = 3$ on James–Stein is better for *every* $\theta$. How much depends on the size of $\theta$. For $d = 10$:
+
+| spread of the entries of θ | x itself | James–Stein |
+|---|---|---|
+| 0 | 10.0 | 2.0 |
+| 1 | 10.0 | 6.3 |
+| 3 | 10.0 | 9.4 |
+
+For $d = 1$ the formula is a disaster: the average error is in the thousands and never settles. The factor $d - 2$ is then negative, and dividing by a tiny $x^2$ throws the estimate far away.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- Shrink towards the average of the observations instead of 0. When does that help?
+- Estimate the end of a uniform distribution on $[0, \theta]$ in two ways: from the largest observation and from twice the mean. Compare how fast the errors fall with $n$. Why does the Rao–Cramér bound not apply here?

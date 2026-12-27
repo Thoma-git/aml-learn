@@ -1,0 +1,119 @@
+---
+title: "How loose are the guarantees?"
+track: "learning-theory"
+order: 1
+question: "The theory promises a small gap between training and true error. How much of its bound do you really see?"
+data: "Simulated coin flips and points in a cube"
+tools: "Python with NumPy and a plotting library"
+uses: [M8.2, M8.6, M8.9, M8.10, M8.11]
+---
+
+Bounds hold for every distribution, so they have to be prepared for the worst one. Here you measure the gap that really occurs and put it next to the bound. In doing so you find out which part of the theory is pessimism and which part is a real danger.
+
+<Milestone n={1} title="Choosing among fools">
+
+Every rule is a coin flip and has a true error of 50 %. Draw the number of mistakes of $H$ such rules on $n$ examples and take the best one. How low does its training error look? Use $n = 50$ and $H = 1, 10, 1000, 100\,000$.
+
+<Fragment slot="hint">
+
+You need no data and no rules: the number of mistakes of one rule is binomial.
+
+</Fragment>
+<Fragment slot="expect">
+
+| rules | best training error (n = 50) | n = 500 |
+|---|---|---|
+| 1 | 0.50 | 0.50 |
+| 10 | 0.39 | 0.47 |
+| 1000 | 0.27 | 0.43 |
+| 100 000 | 0.20 | 0.40 |
+
+With 100 000 rules and 50 examples the best one seems to be right in 80 % of the cases, and knows nothing.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="Put the bound next to it">
+
+Repeat step 1 several hundred times and take the 95 % quantile of the gap between true and training error. Compare it with the bound $\sqrt{\ln(2H/\delta)/(2n)}$ for $\delta = 0.05$.
+
+<Fragment slot="expect">
+
+For $n = 50$:
+
+| rules | gap, 95 % quantile | bound |
+|---|---|---|
+| 1 | 0.10 | 0.19 |
+| 10 | 0.18 | 0.25 |
+| 1000 | 0.28 | 0.33 |
+| 100 000 | 0.32 | 0.39 |
+
+The bound is surprisingly good here: with many rules it is only about a fifth too large. Independent rules are its worst case, because the union bound then loses little.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="Rules that resemble each other">
+
+Now real rules: thresholds on one of $d$ features, in both directions. Draw points in $[0, 1]^d$; the label is 1 if the first feature exceeds 0.3, and 20 % of the labels are flipped. Find the rule with the smallest training error by trying all thresholds, and compare its training error with its true error.
+
+<Fragment slot="hint">
+
+Sort one feature. Between two neighbouring points the training error does not change, so there are only n + 1 thresholds per feature and direction to try. A cumulative sum gives all errors at once.
+
+</Fragment>
+<Fragment slot="hint2">
+
+You can compute the true error with a large number of fresh points.
+
+</Fragment>
+<Fragment slot="expect">
+
+| d | n | training error | true error |
+|---|---|---|---|
+| 1 | 20 | 0.17 | 0.24 |
+| 1 | 1000 | 0.20 | 0.20 |
+| 100 | 20 | 0.10 | 0.36 |
+| 100 | 100 | 0.19 | 0.21 |
+| 100 | 1000 | 0.20 | 0.20 |
+
+The lowest possible true error is 0.20. With 100 features and 20 examples the training error lies *below* it: a sign that noise was fitted. With 100 examples the danger is almost over, although there are as many features as examples.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="The bound for infinitely many rules">
+
+There are infinitely many thresholds, so $\ln H$ is useless. Count the labellings that the rules can produce on $2n$ points instead, and use $\sqrt{8\ln(4\,m(2n)/\delta)/n}$, with $m$ the growth function. Compare it with the 95 % quantile of the gap from step 3.
+
+<Fragment slot="hint">
+
+On $2n$ points, one feature gives at most $2(2n + 1)$ labellings, so $m(2n) \le 2d(2n + 1)$.
+
+</Fragment>
+<Fragment slot="expect">
+
+For $d = 1$ and $n = 100$ the bound is about 0.9, the measured quantile 0.07. At $n = 1000$ it is 0.32 against 0.02. So it is too large by a factor of 12 to 15, and says nothing at all for small samples.
+
+But look at the *rate*. Ten times as many examples divide both numbers by about 3. The bound is useless as a forecast and right about how the gap shrinks. That is mostly what such theorems are for.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={5} title="A learner without a bound">
+
+Give 500 random points in $[0, 1]^{10}$ completely random labels, and use the label of the nearest neighbour as the prediction. What are the training error and the true error?
+
+<Fragment slot="expect">
+
+Training error 0, true error 0.5: the largest gap there can be. The nearest neighbour can reproduce *any* labels, so its VC dimension is infinite, and no bound of this kind can exist.
+
+Still, with sensible labels this method often works well. The theory says that nothing is guaranteed. It does not say that it goes wrong.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- In step 3, replace the flipped labels by clean ones. How does the gap now shrink with $n$: like $1/\sqrt n$ or faster?
+- Measure the gap of a small neural network with true and with random labels.

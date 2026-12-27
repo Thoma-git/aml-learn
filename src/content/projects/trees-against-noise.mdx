@@ -1,0 +1,110 @@
+---
+title: "Bagging or boosting when the labels lie"
+track: "ensembles"
+order: 1
+question: "Both turn weak trees into a strong classifier. Which one still works when a fifth of the labels is wrong?"
+data: "Breast Cancer Wisconsin (Diagnostic), 569 cases with 30 measurements, UCI repository (CC BY 4.0); in scikit-learn as load_breast_cancer"
+tools: "Python with NumPy and scikit-learn (only for the single trees)"
+uses: [M3.9, M3.10, M3.11]
+---
+
+Bagging averages trees that were trained independently. Boosting trains one tree after another, and each looks at what the previous ones got wrong. You write both from single trees. Then you spoil the labels and see which idea suffers.
+
+Use 380 cases for training and the rest for testing, and average everything over about 20 random splits: a single split is too noisy to compare methods.
+
+<Milestone n={1} title="One tree, one stump">
+
+Train a full decision tree and a tree with a single split (a stump). Compare their test errors, and look at how much the test error of the full tree changes from split to split.
+
+<Fragment slot="expect">
+
+The stump is wrong in about 10 % of the cases, the full tree in about 8 %. A single question already gets most of it, which is why this is a good weak learner.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="Bagging and random forest">
+
+Draw 200 bootstrap samples, train a full tree on each and let them vote. Then let every split choose from a random subset of the features only. Also compute the out-of-bag error: judge each case only by the trees that have not seen it.
+
+<Fragment slot="hint">
+
+A bootstrap sample leaves out about 37 % of the cases. Keep a list of them for each tree.
+
+</Fragment>
+<Fragment slot="hint2">
+
+For the correlation, write down for every tree which test cases it got wrong (0 or 1) and average the correlation over pairs of trees.
+
+</Fragment>
+<Fragment slot="expect">
+
+| | test error | out-of-bag error | correlation of the trees’ mistakes |
+|---|---|---|---|
+| one tree | 8.1 % | – | – |
+| bagging | 5.1 % | 4.1 % | 0.47 |
+| random forest | 4.2 % | 3.8 % | 0.41 |
+
+The random subsets make each tree a little worse and the trees less alike, and the second effect wins. The out-of-bag error is close to the test error, and you got it for nothing.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="AdaBoost">
+
+Write AdaBoost with stumps. Record the training and the test error after every round up to 200.
+
+<Fragment slot="hint">
+
+After each round, multiply the weight of a case by $e^{-b\,y\,h(x)}$ with $b = \frac12\ln\frac{1 - \text{err}}{\text{err}}$ and labels $\pm1$, then make the weights sum to 1. Most libraries accept them as sample_weight.
+
+</Fragment>
+<Fragment slot="expect">
+
+The test error is about 5.5 % after 10 rounds, 4.0 % after 50 and 3.5 % after 200, a little better than the random forest. The training error reaches 0, and the test error still does not rise.
+
+At the end 10 % of the cases hold about 87 % of the weight. AdaBoost spends nearly all its effort on a few difficult ones.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="Now the labels lie">
+
+Flip 20 % of the *training* labels at random and repeat everything. The test labels stay clean. Before you run it, write down which method you expect to suffer most, and why.
+
+<Fragment slot="expect">
+
+| | clean labels | 20 % flipped |
+|---|---|---|
+| one tree | 8.1 % | 26 % |
+| random forest | 4.2 % | 6.2 % |
+| AdaBoost, 10 rounds | 5.5 % | 9.2 % |
+| AdaBoost, 200 rounds | 3.5 % | 12.8 % |
+
+The single tree learns the wrong labels by heart. The forest averages most of that away, because every tree sees a different part of them. For AdaBoost, more rounds now *hurt*: the flipped cases are one fifth of the data but hold about 44 % of the weight at the end. It mistakes a wrong label for a difficult case.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={5} title="A strange number">
+
+Look at the out-of-bag error of the random forest with the flipped labels. It is about 25 %, although the test error is 6 %. What is wrong?
+
+<Fragment slot="hint">
+
+Against which labels is it computed?
+
+</Fragment>
+<Fragment slot="expect">
+
+Nothing is wrong. The out-of-bag error compares with the *flipped* training labels. A forest with a true error of 6 % disagrees with them in $0.8 \cdot 0.06 + 0.2 \cdot 0.94 \approx 24\,\%$ of the cases.
+
+So with noisy labels no validation error can fall below the share of the noise. You can still use it to compare methods, but not to say how good one is.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- Stop AdaBoost early by watching a validation set with noisy labels. Does it find a good number of rounds?
+- Rank the training cases by their final AdaBoost weight. How many of the top 50 are flipped ones? This is a simple tool for finding wrong labels.

@@ -40,6 +40,12 @@ The app may ask; it never scores, says "wrong", offers answer options or holds u
 - **Looking things up** stays easy: "Show all answers" is remembered, answers are searchable and open without JavaScript.
 - Trainers are explorers, galleries are pre-sorted.
 
+### Project briefs
+- One or two per branch of the roadmap, some for the trunk: `src/content/projects/<slug>.mdx`, listed on `/projects/`, on the module pages and in the roadmap. Written briefs only, done in the learner's own editor; extra, never a prerequisite, no progress to tick off.
+- Frontmatter: `title, track, order, question, data, tools, uses`. Body: introduction, 3–6 `<Milestone n={1} title="…">` (task; slots `hint`, `hint2`, `expect` = "What you should see", required), "Going further". `Milestone` and `UnitLink` need no import.
+- Carry the project out before writing it: every number under `expect` comes from a real run. Data simulated, or public and freely licensed with its origin credited.
+- Stay clear of the graded course projects: no similar task, data type or pipeline.
+
 ## Stack (all OSI open source; verified Nov 2026)
 
 | Layer | Choice |
@@ -78,7 +84,7 @@ GitHub Pages gotchas: set `site` and `base: '/aml-learn'`, `trailingSlash: 'alwa
 
 ## App structure
 
-- **Pages:** Review (`/review/`: questions marked "review again", grouped or shuffled), Home (continue and one suggested next unit, roadmap), all connections (`/map/`, the full prerequisite graph), module pages (story hook, stages touched, units), unit pages, glossary and notation, search, About (notice, content notice, export/import progress).
+- **Pages:** Projects (`/projects/`, the briefs), Review (`/review/`: questions marked "review again", grouped or shuffled), Home (continue and one suggested next unit, roadmap), all connections (`/map/`, the full prerequisite graph), module pages (story hook, stages touched, units), unit pages, glossary and notation, search, About (notice, content notice, export/import progress).
 - **Unit page order:** pipeline bar + breadcrumb → title, L0, "where are we", builds-on / leads-to strip → symbol strip → L1 + widget → L2 → Recipe box → L3 stepper → worked examples → "Check yourself" questions → L4 + transition card → previous / next on the recommended path, "I understand this". Questions also stand inside L1–L3 where they fit. Depth switch Intuition / Standard (default: all but L3 open) / Everything, and "Show all answers", both remembered.
 - **Roadmap:** `src/data/tracks.ts` is the single source: a trunk (M1 → M2 → M3.1–M3.8), branches that can be learned one at a time, and the M0 toolbox. It also defines the recommended path. A new module needs a place in a track (a test checks this). Links between branches show as a note on the unit, not as lines.
 - **Unit states:** done / ready now / needs X first, from "I understand this" alone (`src/lib/progress.ts`). Un-marking a unit leaves later finished units done. **Prerequisites never lock**; M0 refreshers never block. Every state change can be undone: toggle, and reset with undo for a unit, a track or everything.

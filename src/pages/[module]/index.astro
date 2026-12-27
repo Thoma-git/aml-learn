@@ -1,9 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import UnitRow from '../../components/roadmap/UnitRow.astro';
+import { allProjects } from '../../lib/projects';
 import { allUnits } from '../../lib/units';
+import { TRACKS } from '../../data/tracks';
 import { moduleOf, moduleSlug } from '../../lib/ids';
-import { moduleUrl } from '../../lib/urls';
+import { moduleUrl, projectUrl } from '../../lib/urls';
 import { MODULES, type Module } from '../../data/modules';
 import { STAGES, PIPELINE, type StageId } from '../../data/stages';
 
@@ -24,6 +26,7 @@ for (const u of units) {
   if (u.data.stage.secondary) touched.add(u.data.stage.secondary);
 }
 const stageList = (['F', ...PIPELINE, 'O'] as StageId[]).filter((s) => touched.has(s));
+const projects = (await allProjects()).filter((p) => TRACKS.find((t) => t.id === p.data.track)!.sections.some((s) => s.module === mod.id));
 const present = MODULES.filter((m) => all.some((u) => moduleOf(u.data.id) === m.id));
 const i = present.findIndex((m) => m.id === mod.id);
 const prevMod = present[i - 1];
@@ -51,6 +54,21 @@ const nextMod = present[i + 1];
     <ol class="mt-8 divide-y divide-border rounded-lg border border-border">
       {units.map((u) => <UnitRow unit={u} summary />)}
     </ol>
+
+    {
+      projects.length > 0 && (
+        <section class="mt-8" aria-labelledby="projects-title">
+          <h2 id="projects-title" class="text-xl font-semibold">Try it on data</h2>
+          <ul class="mt-2 space-y-2">
+            {projects.map((p) => (
+              <li>
+                <a href={projectUrl(p.id)}>{p.data.title}</a> <span class="text-sm text-muted">– {p.data.question}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     <nav aria-label="Other modules" class="mt-8 flex justify-between gap-3 text-sm">
       {prevMod ? <a href={moduleUrl(prevMod.id)}>← {prevMod.id} {prevMod.title}</a> : <span />}

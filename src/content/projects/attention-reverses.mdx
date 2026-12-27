@@ -1,0 +1,90 @@
+---
+title: "Teach attention to read backwards"
+track: "networks"
+order: 2
+question: "One attention layer, one toy task: can you predict what the weight matrix will look like before you train it?"
+data: "Random digit sequences that you generate yourself"
+tools: "Python with PyTorch; the processor is enough"
+uses: [M11.1, M11.2, M11.4, M11.7]
+---
+
+Real language models are too large to look inside. Reversing a sequence of digits is so simple that you know in advance what the attention has to do. That turns the weight matrix into something you can check.
+
+<Milestone n={1} title="Predict first">
+
+The input is a sequence of 10 random digits, the output is the same sequence backwards. Draw the $10 \times 10$ weight matrix that solves the task on paper. What does the query of position 3 have to look for?
+
+<Fragment slot="expect">
+
+Output position $i$ needs the digit at position $9 - i$ (counted from 0). So the matrix is 1 on the diagonal from top right to bottom left and 0 elsewhere. The query must look for a *position*; the digit itself does not matter for the search.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={2} title="One layer is enough">
+
+Build a model from an embedding of the digits (width 64), sinusoidal positions, a single attention head and a linear output layer. No feed-forward network, no mask. Train it with fresh random sequences and look at the average weight matrix.
+
+<Fragment slot="hint">
+
+Write the attention yourself, it is three lines. Adam with a learning rate of 0.003 and batches of 128 sequences works.
+
+</Fragment>
+<Fragment slot="expect">
+
+After a few hundred steps it makes no mistakes, and training takes seconds. The matrix shows the diagonal from step 1. But its weights are only about 0.64 instead of 1. The output layer can already read the right digit from a mixture, so there is hardly any gradient left to sharpen the weights.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={3} title="Take the positions away">
+
+Remove the positional code and train again. How many digits will it get right?
+
+<Fragment slot="hint">
+
+Without positions, what is the best it can still know about the sequence?
+
+</Fragment>
+<Fragment slot="expect">
+
+About 28 % of the digits, and practically no whole sequence. Why not 10 %, like guessing? The model still knows *which* digits occur and how often. The best it can do is to name the most frequent one every time, and in ten random digits that one makes up about 27 % on average.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={4} title="Different lengths">
+
+Go back to the model with positions, but train it with lengths between 3 and 10, drawn at random for every batch. What goes wrong?
+
+<Fragment slot="hint">
+
+Where does the query of position 0 have to look in a sequence of length 5? And of length 9? What does the query know?
+
+</Fragment>
+<Fragment slot="expect">
+
+The accuracy collapses: about 38 % of the digits at length 10 and 60 % at length 4. Position 0 needs the *last* digit, but a query is made from its own row alone, and that row does not say how long the sequence is.
+
+The task that was solved by one lookup now needs a fact that no row contains.
+
+</Fragment>
+</Milestone>
+
+<Milestone n={5} title="Give it what is missing">
+
+Repair this by adding a second code to every row: its position counted from the *end*, multiplied by a learned matrix. Train with lengths 3 to 10 again, and also test lengths 12 and 20, which it has never seen.
+
+<Fragment slot="expect">
+
+All lengths from 3 to 10 are now perfect. At length 12 only about 56 % of the digits are right and at 20 about 38 %, with practically no whole sequence correct.
+
+So the model has not learned "reverse". It has learned to match the positions that occurred in training. A sinusoidal code has a value for every position, but the learned matrices were never asked about the new ones.
+
+</Fragment>
+</Milestone>
+
+## Going further
+
+- Let the same model *sort* the digits. With one layer it gets about 98 % of the digits but only about 85 % of the sequences of length 10. Which sequences does it get wrong, and what does this have to do with counting (<UnitLink id="M11.7" />)?
+- Add a second attention layer to the model of step 4. Can the first one pass on the length?
